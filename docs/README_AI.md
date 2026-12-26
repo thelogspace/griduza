@@ -33,13 +33,19 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                          | Durum                                                                                                                   |
-| ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Boşta  | 4, 7 ve 8. bölüm dengesi    | 5 ve 6 güncellendi. Önce oyuncu denemelerini değerlendir.                                                               |
-| Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak. |
-| Herkes | Seviye denemesi             | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                    |
+| Kim    | İş                          | Durum                                                                                                                         |
+| ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak.       |
+| Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Codex · 0.0.11 Büyüyen şehirler
+
+- Ürün sahibi eski kampanyayı 6–7 dakikada bitirdi. 0.0.9 çözüm testlerinde 02–07 ilk ağla bitebiliyordu. 0.0.10 yalnız 05 ve 06'yı değiştirmişti. 01 öğretici kaldı, 02–08 yenilendi. Aşama sürelerini uzatmadım.
+- 02 çıkış paylaşımı, 03 merkez kapasitesi, 04 üretim değişince hattı taşıma, 05 dar geçit, 06 iki eşzamanlı açılış, 07 hazır ağ ve Liman'ın ikinci girişi, 08 iki merkezle yedi şehir. Plan düğmesi aşama tablosunu açar. Teslimat tamamlanınca kalan oran hedefi görünür.
+- 86 birim ve 19 tarayıcı testi geçti. İlk tarayıcı koşusunda geliştirme sunucusu değişiklik nedeniyle sayfayı yeniledi, tam koşu tekrarlandı. Android Chrome'da HTML ile 08 son aşama kaydından Plan ve son iki hat denendi, 144 krediyle üç yıldız alındı.
+- 02–08 referans çözümlerinde iki geçişte de beklemenin yetmediğini test ettim. Alternatifleri de 120 başlangıç kredisiyle doğruladım. Bu testler oyuncu süresini veya eğlenceyi ölçmüyor. Sonraki adım gerçek oyuncu testi. Sıradaki sürüm 0.0.12.
 
 ### 26 Aralık 2026 · Codex · 0.0.10 İkinci hat
 

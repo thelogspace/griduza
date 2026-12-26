@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.11",
+    "title": "Büyüyen şehirler",
+    "items": [
+      "2–8. bölümler yenilendi. Yeni şehirler açıldıkça çıkışları paylaş, hatları değiştir ve son bölümde yedi şehri besle.",
+      "Hedef kartına dokunarak her aşamanın üretimini ve talebini karşılaştırabilirsin.",
+      "Teslimat hedefi dolunca gösterge karşılanan talebe geçiyor.",
+      "Yenilenen bölümlerde yarım ağlar sıfırlanır. Yıldızlar ve açılan bölümler korunur."
+    ]
+  },
+  {
     "version": "0.0.10",
     "title": "İkinci hat",
     "items": [

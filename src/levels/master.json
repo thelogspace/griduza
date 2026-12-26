@@ -1,16 +1,26 @@
 {
   "id": "master",
-  "version": 1,
+  "version": 2,
   "name": "Grid Ustası",
-  "brief": "Bu kez merkezlerin yerini sen seçiyorsun. Boş bir kareye dokunup merkez kur. İki şehre yakın bir merkez hattı kısaltır.",
+  "brief": "Yedi şehir için iki merkez kurabilirsin. Karşı köşelerdeki üreticilerin çıkışlarını ve son iki şehre ulaşacak yolları planla.",
   "size": 20,
-  "goldBudget": 150,
+  "goldBudget": 154,
   "hubs": 2,
   "obstacles": [
+    [6, 6],
+    [7, 6],
     [8, 6],
     [9, 6],
-    [8, 13],
-    [9, 13]
+    [10, 6],
+    [11, 6],
+    [12, 6],
+    [9, 13],
+    [10, 13],
+    [11, 13],
+    [12, 13],
+    [13, 13],
+    [14, 13],
+    [15, 13]
   ],
   "nodes": [
     {
@@ -22,8 +32,9 @@
     {
       "id": "p2",
       "type": "P",
-      "x": 1,
-      "y": 9
+      "x": 18,
+      "y": 9,
+      "labelBelow": true
     },
     {
       "id": "p3",
@@ -34,37 +45,52 @@
     {
       "id": "c1",
       "type": "C",
-      "x": 14,
+      "x": 11,
       "y": 2,
       "name": "Safran"
     },
     {
       "id": "c2",
       "type": "C",
-      "x": 14,
+      "x": 11,
       "y": 5,
       "name": "Mercan"
     },
     {
       "id": "c3",
       "type": "C",
-      "x": 14,
+      "x": 8,
       "y": 9,
       "name": "Yasemin"
     },
     {
       "id": "c4",
       "type": "C",
-      "x": 14,
+      "x": 8,
       "y": 12,
       "name": "Kardelen"
     },
     {
       "id": "c5",
       "type": "C",
-      "x": 14,
+      "x": 11,
       "y": 16,
       "name": "Poyraz"
+    },
+    {
+      "id": "c6",
+      "name": "İnci",
+      "type": "C",
+      "x": 5,
+      "y": 5
+    },
+    {
+      "id": "c7",
+      "name": "Koru",
+      "type": "C",
+      "x": 14,
+      "y": 12,
+      "labelBelow": true
     }
   ],
   "stages": [
@@ -77,10 +103,12 @@
       },
       "demand": {
         "c1": 1,
-        "c2": 1,
+        "c2": 0,
         "c3": 1,
         "c4": 0,
-        "c5": 1
+        "c5": 1,
+        "c6": 0,
+        "c7": 0
       },
       "target": 100,
       "min": 90
@@ -97,7 +125,9 @@
         "c2": 1,
         "c3": 2,
         "c4": 1,
-        "c5": 2
+        "c5": 2,
+        "c6": 0,
+        "c7": 0
       },
       "target": 220,
       "min": 90
@@ -105,8 +135,8 @@
     {
       "name": "Genişlet",
       "rate": {
-        "p1": 4,
-        "p2": 4,
+        "p1": 5,
+        "p2": 5,
         "p3": 2
       },
       "demand": {
@@ -114,7 +144,9 @@
         "c2": 2,
         "c3": 2,
         "c4": 2,
-        "c5": 2
+        "c5": 2,
+        "c6": 1,
+        "c7": 1
       },
       "target": 300,
       "min": 95

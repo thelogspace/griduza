@@ -1,10 +1,10 @@
 {
   "id": "double-demand",
-  "version": 1,
+  "version": 2,
   "name": "Çift Talep",
-  "brief": "Tek merkez iki şehre yetmeyebilir. Merkezi yükselt veya üreticiden şehre ayrı hat çek.",
+  "brief": "Defne büyürken Kavak açılıyor. Son aşamada Söğüt de küp bekleyecek. Üreticinin iki çıkışını nasıl paylaşacaksın?",
   "size": 14,
-  "goldBudget": 80,
+  "goldBudget": 90,
   "obstacles": [
     [7, 6],
     [8, 6]
@@ -35,6 +35,13 @@
       "x": 10,
       "y": 9,
       "name": "Kavak"
+    },
+    {
+      "id": "c3",
+      "name": "Söğüt",
+      "type": "C",
+      "x": 5,
+      "y": 11
     }
   ],
   "stages": [
@@ -43,7 +50,8 @@
       "rate": 2,
       "demand": {
         "c1": 1,
-        "c2": 1
+        "c2": 0,
+        "c3": 0
       },
       "target": 40,
       "min": 90
@@ -53,17 +61,19 @@
       "rate": 3,
       "demand": {
         "c1": 2,
-        "c2": 1
+        "c2": 1,
+        "c3": 0
       },
       "target": 120,
       "min": 90
     },
     {
       "name": "Genişlet",
-      "rate": 4,
+      "rate": 5,
       "demand": {
         "c1": 2,
-        "c2": 2
+        "c2": 2,
+        "c3": 1
       },
       "target": 160,
       "min": 95

@@ -12,6 +12,7 @@ import {
   offers,
   opensNext,
   output,
+  rateOf,
   shortage,
   started,
   validateCommand,
@@ -48,21 +49,33 @@ export function createUI(s, view, send, signal, save) {
     endless = !!s.level.endless;
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
+  if (!intro && !endless) {
+    const plan = document.createElement("button");
+    plan.id = "plan";
+    plan.setAttribute("aria-label", "Ağ planını aç");
+    plan.onclick = () => {
+      ui.cancel();
+      showPlan();
+    };
+    get("stage").before(plan);
+    plan.append(get("stage"));
+  }
   set("version", versionLabel);
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   // A city's label goes below it when it would cover a building standing behind.
   const covers = (n) =>
-    n.type === "C" &&
-    s.nodes.some((o) => {
-      const dx = n.x - o.x,
-        dy = n.y - o.y;
-      return (
-        dx + dy > 0 &&
-        dx + dy <= 4 &&
-        Math.abs(dx - dy) <= (o.type === "C" ? 4 : 3)
-      );
-    });
+    n.labelBelow ??
+    (n.type === "C" &&
+      s.nodes.some((o) => {
+        const dx = n.x - o.x,
+          dy = n.y - o.y;
+        return (
+          dx + dy > 0 &&
+          dx + dy <= 4 &&
+          Math.abs(dx - dy) <= (o.type === "C" ? 4 : 3)
+        );
+      }));
   const labels = new Map();
   function createLabel(n) {
     const el = document.createElement("span");
@@ -154,7 +167,19 @@ export function createUI(s, view, send, signal, save) {
   function update() {
     const a = s.level.stages[s.stage];
     document.body.classList.toggle("reduced", settings.reduced);
-    set("stage", "Aşama " + (s.stage + 1) + "/" + s.level.stages.length);
+    set(
+      "stage",
+      (intro ? "Aşama " : "Plan ") +
+        (s.stage + 1) +
+        "/" +
+        s.level.stages.length,
+    );
+    const needsRatio =
+      !endless &&
+      s.stageDelivered >= a.target &&
+      s.ratio !== null &&
+      !s.completed &&
+      !s.notice;
     set(
       "goal",
       s.stage || !intro
@@ -165,6 +190,12 @@ export function createUI(s, view, send, signal, save) {
     set("credits", String(s.credits));
     get("fill").style.width =
       Math.min(100, (100 * s.stageDelivered) / a.target) + "%";
+    if (needsRatio) {
+      const percent = Math.floor(100 * s.ratio);
+      set("goal", "Talebi karşıla");
+      set("progress", "%" + percent + " / %" + a.min);
+      get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
+    }
     if (endless) {
       set("stage", "Bu hafta +" + weekIncome(s) + " kredi");
       set("goal", s.stage + 1 + ". hafta");
@@ -190,12 +221,8 @@ export function createUI(s, view, send, signal, save) {
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
       ? "Üreticiden şehre hat kur. Az kredi harca, daha çok yıldız kazan."
-      : s.stageDelivered >= a.target && s.ratio !== null
-        ? "Karşılanan talep %" +
-          Math.floor(100 * s.ratio) +
-          ". Aşama için en az %" +
-          a.min +
-          " gerekiyor."
+      : needsRatio
+        ? "Teslimat tamam. Son 10 tur için gereken oran %" + a.min + "."
         : budget();
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
@@ -229,6 +256,7 @@ export function createUI(s, view, send, signal, save) {
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = s.bottleneck && shortage(s);
     syncLabels();
+    const manyHubs = s.nodes.filter((n) => n.built).length > 1;
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -237,7 +265,11 @@ export function createUI(s, view, send, signal, save) {
         name(n.id) +
         (waiting ? " " + patienceOf(n) + " sn" : "") +
         (cause ? " " + short.gives + "/" + short.needs : "") +
-        (n.active ? "" : " · yakında");
+        (n.active
+          ? ""
+          : endless || intro
+            ? " · yakında"
+            : " · " + (s.stage + 2) + ".");
       if (el.textContent !== text) el.textContent = text;
       el.classList.toggle(
         "alert",
@@ -245,9 +277,9 @@ export function createUI(s, view, send, signal, save) {
       );
       el.classList.toggle(
         "hidden",
-        // Colours tell buildings apart here, so only cities keep their names.
+        // Leave room for city labels on busy maps.
         n.active
-          ? endless &&
+          ? (endless || (!!n.built && manyHubs)) &&
               n.type !== "C" &&
               !cause &&
               selection.source !== n &&
@@ -413,6 +445,19 @@ export function createUI(s, view, send, signal, save) {
         (n.demand || output(n)) +
         " küp/tur",
     ];
+    if (
+      !intro &&
+      !endless &&
+      n.type !== "H" &&
+      s.stage + 1 < s.level.stages.length
+    ) {
+      const next = s.level.stages[s.stage + 1];
+      lines.push(
+        "Gelecek aşama · " +
+          (n.type === "P" ? rateOf(next, n) : next.demand[n.id]) +
+          " küp/tur",
+      );
+    }
     if (n.type !== "P")
       lines.push(
         incoming.length
@@ -425,8 +470,14 @@ export function createUI(s, view, send, signal, save) {
           ? "Ortalama çıkış " + mean(outgoing) + " küp/tur"
           : "Çıkış hattı yok.",
       );
-    const cause = s.bottleneck && shortage(s)?.cause === n;
-    if (cause && n.type === "C")
+    const short = s.bottleneck && shortage(s);
+    const cause = short && short.cause === n;
+    if (cause && short.shared)
+      lines.push(
+        name(short.shared.id) +
+          " iki hattan küp alıyor. Bir hattı başka şehre yönlendir.",
+      );
+    else if (cause && n.type === "C")
       lines.push(
         "Hat kapasitesi yetersiz. " +
           (endless ? "Hattı genişlet veya ikinci hat çek." : "İkinci hat çek."),
@@ -619,6 +670,47 @@ export function createUI(s, view, send, signal, save) {
     settings[k] = !settings[k];
     save.write(s);
     resume();
+  }
+  function showPlan() {
+    const table = document.createElement("table");
+    table.className = "plan";
+    const row = (label, values) => {
+      const tr = table.insertRow();
+      const th = document.createElement("th");
+      th.scope = "row";
+      th.textContent = label;
+      tr.append(th);
+      values.forEach((value, i) => {
+        const td = tr.insertCell();
+        td.textContent = value || "—";
+        if (i === s.stage) td.className = "now";
+      });
+      return tr;
+    };
+    const stages = s.level.stages;
+    for (const type of ["P", "C"]) {
+      row(
+        type === "P" ? "Üretim" : "Talep",
+        stages.map((_, i) => i + 1 + "."),
+      ).className = "heading";
+      for (const n of s.nodes.filter((n) => n.type === type)) {
+        const tr = row(
+          name(n.id),
+          stages.map((a) => (type === "P" ? rateOf(a, n) : a.demand[n.id])),
+        );
+        if (n.unmet) {
+          tr.className = "short";
+          tr.cells[0].textContent += " !";
+        }
+      }
+    }
+    const body = document.createElement("div");
+    body.append(
+      "Tur başına küp sayısı. Yeşil sütun şu anki aşamayı, çizgi kapalı şehri gösterir.",
+      table,
+      "Şehir hattı 2 küp taşır. Merkez çıkışı 2, yükseltince 4 küptür.",
+    );
+    modal("Ağ planı · " + (s.stage + 1) + ". aşama", body, [["Kapat", resume]]);
   }
   function help() {
     modal("Şehre küp taşı", helpText, [

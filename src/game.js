@@ -183,6 +183,7 @@ function begin(s) {
     n.rate = rateOf(a, n);
     n.demand = a.demand[n.id] ?? 0;
     n.active = isActive(n);
+    n.unmet = 0;
     n.wait ??= 0;
   }
 }
@@ -423,11 +424,31 @@ function network(s, start) {
 export function shortage(s) {
   const sum = (list, k) => list.reduce((v, n) => v + n[k], 0);
   // A hub upgrade cannot increase the capacity of a single city line.
-  for (const city of s.nodes.filter((n) => n.unmet > 0)) {
+  const waiting = s.nodes.filter((n) => n.unmet > 0);
+  for (const city of waiting) {
     const incoming = s.edges.filter((e) => e.to === city.id);
     const gives = sum(incoming, "cap");
     if (gives && gives < city.demand && sum(incoming, "flow") === gives)
       return { cause: city, gives, needs: city.demand };
+  }
+  // A full shared destination can divert both suppliers from their other cities.
+  for (const city of waiting) {
+    if (s.level.endless) break;
+    const joined = network(s, city);
+    const shared = joined.find(
+      (n) =>
+        n.type === "C" &&
+        n.demand <= r.branch &&
+        n.stock >= n.cap - n.demand &&
+        s.edges.filter((e) => e.to === n.id).length === 2,
+    );
+    if (shared && sum(joined, "rate") >= sum(joined, "demand"))
+      return {
+        cause: city,
+        gives: city.demand - city.unmet,
+        needs: city.demand,
+        shared,
+      };
   }
   const hub = overloadedHub(s);
   if (hub) {
@@ -441,7 +462,7 @@ export function shortage(s) {
       ),
     };
   }
-  for (const city of s.nodes.filter((n) => n.unmet > 0)) {
+  for (const city of waiting) {
     const joined = network(s, city),
       cause = joined.find((n) => n.type === "P"),
       gives = sum(joined, "rate"),

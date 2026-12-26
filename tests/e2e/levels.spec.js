@@ -42,6 +42,12 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText("2. Kısa Yol");
   await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#plan").tap();
+  await expect(dialog).toContainText("Ada");
+  await expect(
+    dialog.locator("tr").filter({ hasText: "Ada" }).locator("td"),
+  ).toHaveText(["—", "—", "1"]);
+  await dialog.getByText("Kapat").tap();
   for (const id of ["p1", "h1", "h1"]) await tap(page, id);
   await expect(page.locator("#credits")).toHaveText("106");
   await expect(page.locator("#play")).toHaveText("Başlat");
@@ -106,18 +112,18 @@ test("the player chooses where a hub stands", async ({ page }) => {
     await page.touchscreen.tap(x, y);
   };
   // This cell touches a city, so it also proves that the tap is precise enough.
-  await touch("tile13,2");
+  await touch("tile10,2");
   await expect(page.locator("#confirm")).toHaveText("Merkez kur");
   await page.locator("#confirm").tap();
   await expect(page.locator("#label-b1")).toHaveText("Merkez");
   await page.locator("#undo").tap();
   await expect(page.locator("#label-b1")).toHaveCount(0);
-  await touch("tile13,2");
+  await touch("tile10,2");
   await page.locator("#confirm").tap();
   await touch("p1");
   await touch("b1");
   await page.locator("#confirm").tap();
-  await expect(page.locator("#credits")).toHaveText("96");
+  await expect(page.locator("#credits")).toHaveText("102");
   expect(errors).toEqual([]);
 });
 test("endless mode pays weekly, offers a gift and keeps the run", async ({

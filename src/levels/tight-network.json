@@ -1,10 +1,10 @@
 {
   "id": "tight-network",
-  "version": 1,
+  "version": 2,
   "name": "Sıkışan Ağ",
-  "brief": "İki üretici üç şehri besliyor ve hızları farklı. Yükü iyi paylaştır.",
+  "brief": "İkinci aşamada Kumsal tarafındaki üretim hızlanıyor. Zeytin’e kimin küp gönderdiğini yeniden düşün. Silinen hatların maliyetinin %75’i geri gelir.",
   "size": 14,
-  "goldBudget": 85,
+  "goldBudget": 112,
   "obstacles": [
     [7, 7],
     [8, 7],
@@ -55,6 +55,13 @@
       "x": 11,
       "y": 10,
       "name": "Kumsal"
+    },
+    {
+      "id": "c4",
+      "name": "Kıyı",
+      "type": "C",
+      "x": 5,
+      "y": 13
     }
   ],
   "stages": [
@@ -67,7 +74,8 @@
       "demand": {
         "c1": 1,
         "c2": 1,
-        "c3": 1
+        "c3": 1,
+        "c4": 0
       },
       "target": 60,
       "min": 90
@@ -75,13 +83,14 @@
     {
       "name": "Darboğaz",
       "rate": {
-        "p1": 3,
-        "p2": 2
+        "p1": 2,
+        "p2": 3
       },
       "demand": {
         "c1": 2,
         "c2": 1,
-        "c3": 2
+        "c3": 2,
+        "c4": 0
       },
       "target": 140,
       "min": 90
@@ -89,13 +98,14 @@
     {
       "name": "Genişlet",
       "rate": {
-        "p1": 4,
-        "p2": 2
+        "p1": 2,
+        "p2": 5
       },
       "demand": {
         "c1": 2,
         "c2": 2,
-        "c3": 2
+        "c3": 2,
+        "c4": 1
       },
       "target": 200,
       "min": 95

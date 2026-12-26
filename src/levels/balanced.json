@@ -1,8 +1,8 @@
 {
   "id": "balanced",
-  "version": 2,
+  "version": 3,
   "name": "Dengeli Dağıtım",
-  "brief": "Lavanta büyüdüğünde tek hat yetmeyecek. Dört şehir için çıkışları ve yükseltme bütçeni planla.",
+  "brief": "İki merkez, dört şehir. Lavanta ve Badem aynı anda açılıyor. İki merkezi de yükseltirsen son bağlantıya ne kadar kredi kalacak?",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [
@@ -74,9 +74,9 @@
       },
       "demand": {
         "c1": 1,
-        "c2": 1,
+        "c2": 0,
         "c3": 1,
-        "c4": 1
+        "c4": 0
       },
       "target": 80,
       "min": 90

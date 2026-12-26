@@ -29,85 +29,84 @@ const solutions = {
     direct: [["p h", "h c1"], ["p c2 2,8"], []],
   },
   "short-path": {
-    hubs: [["p1 h1 2,3", "p1 h2 2,9", "h1 c1", "h2 c2"], [], []],
-    direct: [["p1 c1 2,2 11,2", "p1 c2 2,10 11,10"], [], []],
+    fork: [["p1 h1 2,3", "h1 c1"], ["p1 h2 2,9", "h2 c2"], ["h2 c3 6,7 10,7"]],
+    bypass: [["p1 c1 2,2 11,2"], ["p1 h2 2,9", "h2 c2"], ["h2 c3 6,7 10,7"]],
   },
   "double-demand": {
-    upgrade: [["p1 h1", "h1 c1 5,3", "h1 c2 5,9"], ["+h1"], []],
-    direct: [["p1 h1", "h1 c1 5,3", "p1 c2 1,12 10,12"], [], []],
+    upgrade: [["p1 h1", "h1 c1 5,3"], ["h1 c2 5,9", "+h1"], ["p1 c3 1,11"]],
+    split: [["p1 h1", "h1 c1 5,3"], ["p1 c2 1,12 10,12"], ["h1 c3", "+h1"]],
   },
   "tight-network": {
-    direct: [["p1 h1", "h1 c1 5,2", "p1 c2 1,5", "p2 h2", "h2 c3"], [], []],
-    upgrade: [
+    transfer: [
+      ["p1 h1", "h1 c1 5,2", "p1 c2 1,5", "p2 h2", "h2 c3"],
+      ["-p1 c2", "p2 c2 1,5"],
+      ["h2 c4", "+h2"],
+    ],
+    shared: [
       ["p1 h1", "h1 c1 5,2", "h1 c2 5,5", "p2 h2", "h2 c3"],
-      ["+h1"],
-      [],
+      ["-h1 c2", "h2 c2 5,6 11,6", "+h2"],
+      ["p2 c4 1,13"],
     ],
   },
   "far-point": {
     direct: [
-      ["p1 h1", "h1 c1", "p1 c2 1,4 13,4", "p2 c3 1,11"],
-      [],
+      ["p1 h1", "h1 c1", "p2 c3 1,11"],
+      ["p1 c2 1,4 13,4"],
       ["p2 c2 1,8"],
     ],
     upgrade: [
-      ["p1 h1", "h1 c1", "h1 c2 7,4 13,4", "p2 c3 1,11"],
-      ["+h1"],
+      ["p1 h1", "h1 c1", "p2 c3 1,11"],
+      ["h1 c2 7,4 13,4", "+h1"],
       ["p2 c2 1,8"],
     ],
   },
   balanced: {
     direct: [
-      ["p1 h1", "h1 c1", "p1 c2 1,6", "p2 h2", "h2 c3", "h2 c4 6,14"],
-      ["+h2"],
+      ["p1 h1", "h1 c1", "p2 h2", "h2 c3"],
+      ["p1 c2 1,6", "h2 c4 6,14", "+h2"],
       ["p2 c2 1,8 11,8"],
     ],
     upgrade: [
-      ["p1 h1", "h1 c1", "h1 c2 6,6", "p2 h2", "h2 c3", "h2 c4 6,14"],
-      ["+h1", "+h2"],
+      ["p1 h1", "h1 c1", "p2 h2", "h2 c3"],
+      ["h1 c2 6,6", "h2 c4 6,14", "+h1", "+h2"],
       ["p2 c2 1,8 11,8"],
     ],
   },
   rewire: {
-    direct: [["-h1 c4", "p1 c2 1,7", "p2 h2", "h2 c3", "p2 c4 1,15"], [], []],
+    direct: [
+      ["-h1 c4", "p2 h2", "h2 c3", "p2 c4 1,16 14,16"],
+      ["p1 c2 1,7"],
+      ["h2 c4 6,15", "+h2"],
+    ],
     upgrade: [
-      ["-h1 c4", "h1 c2 6,7", "p2 h2", "h2 c3", "h2 c4 6,15"],
-      ["+h1", "+h2"],
-      [],
+      ["-h1 c4", "p2 h2", "h2 c3", "h2 c4 6,15"],
+      ["h1 c2 6,7", "+h1", "+h2"],
+      ["p2 c4 1,16 14,16"],
     ],
   },
   master: {
     near: [
-      [
-        "@13,2",
-        "@13,9",
-        "p1 b1",
-        "b1 c1",
-        "b1 c2 13,5",
-        "p2 b2",
-        "b2 c3",
-        "p3 c5",
-      ],
-      ["b2 c4 13,12", "+b1", "+b2"],
-      [],
+      ["@10,2", "@9,9", "p1 b1", "b1 c1", "p2 b2", "b2 c3", "p3 c5"],
+      ["b1 c2 10,5", "b2 c4 9,12", "+b1", "+b2"],
+      ["p1 c6 1,5", "p2 c7 18,12"],
     ],
-    mixed: [
-      ["@13,2", "p1 b1", "b1 c1", "b1 c2 13,5", "p2 c3", "p3 c5"],
-      ["p2 c4 1,12", "+b1"],
-      [],
+    early: [
+      ["@8,2", "@10,9", "p1 b1", "b1 c1", "p2 b2", "b2 c3", "p3 c5"],
+      ["b1 c2 8,5", "b2 c4 10,12", "+b1", "+b2"],
+      ["p1 c6 1,5", "p2 c7 18,12"],
     ],
   },
 };
 // The cheaper route of each level must be worth three stars.
 const best = {
   intro: 34,
-  "short-path": 48,
-  "double-demand": 60,
-  "tight-network": 66,
+  "short-path": 62,
+  "double-demand": 78,
+  "tight-network": 102,
   "far-point": 112,
   balanced: 144,
-  rewire: 92,
-  master: 134,
+  rewire: 138,
+  master: 144,
 };
 
 function command(s, line) {
@@ -169,7 +168,7 @@ function play(level, stages) {
     // Reload from disk so that every level also proves its save format.
     s = reload(s);
     s.speed = 1;
-    const limit = s.tick + 10000;
+    const limit = s.tick + 500;
     while (!s.notice && !s.completed && s.tick < limit) {
       const { produced, delivered } = tick(s);
       stock += produced - delivered;
@@ -256,11 +255,11 @@ it("lets the player place, remove and restore a limited number of hubs", () => {
   expect(place(1, 2).reasonKey).toBe("cell");
   expect(place(8, 6).reasonKey).toBe("cell");
   expect(place(20, 6).reasonKey).toBe("cell");
-  expect(place(13, 2)).toMatchObject({ ok: true, cost: 0 });
+  expect(place(10, 2)).toMatchObject({ ok: true, cost: 0 });
   expect(started(s)).toBe(true);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
   expect(started(s)).toBe(false);
-  place(13, 2);
+  place(10, 2);
   place(13, 9);
   expect(place(5, 5).reasonKey).toBe("hubs");
   applyCommand(s, command(s, "p1 b1"));
@@ -274,7 +273,7 @@ it("lets the player place, remove and restore a limited number of hubs", () => {
   place(6, 9);
   const saved = reload(s);
   expect(saved.nodes.filter((n) => n.built)).toMatchObject([
-    { id: "b1", x: 13, y: 2 },
+    { id: "b1", x: 10, y: 2 },
     { id: "b2", x: 6, y: 9 },
   ]);
   expect(
@@ -288,7 +287,7 @@ it("lets the player place, remove and restore a limited number of hubs", () => {
 it("runs producers at their own rate and rejects a missing one", () => {
   const level = structuredClone(levels["tight-network"]);
   const rates = createState(level).nodes.map((n) => n.rate);
-  expect(rates).toEqual([2, 1, 0, 0, 0, 0, 0]);
+  expect(rates).toEqual([2, 1, 0, 0, 0, 0, 0, 0]);
   delete level.stages[1].rate.p2;
   expect(() => createState(level)).toThrow();
 });
@@ -315,3 +314,27 @@ it.each(["far-point", "balanced"])(
     expect(s.completed).toBe(true);
   },
 );
+
+it.each(order.slice(1).map((l) => l.id))(
+  "%s requires another decision after each reference setup",
+  (id) => {
+    const route = Object.values(solutions[id])[0];
+    for (const count of [1, 2]) {
+      const s = play(levels[id], route.slice(0, count));
+      while (s.notice) advance(s, Math.min(100, s.notice));
+      for (let i = 0; i < 500; i++) tick(s);
+      expect(s.completed || !!s.notice).toBe(false);
+    }
+  },
+);
+it("identifies stranded supply after a second producer joins Zeytin", () => {
+  const s = play(levels["tight-network"], [
+    solutions["tight-network"].shared[0],
+  ]);
+  while (s.notice) advance(s, Math.min(100, s.notice));
+  for (const line of ["h2 c2 5,6 11,6", "+h2"])
+    expect(applyCommand(s, command(s, line)).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 100; i++) tick(s);
+  expect(shortage(s)).toMatchObject({ shared: { id: "c2" } });
+});

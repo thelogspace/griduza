@@ -85,7 +85,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     return step(
       "Aşama tamamlandı · +20 kredi",
       (!intro
-        ? "Talep artıyor: " + growth(s)
+        ? growth(s)
         : s.stage
           ? "Yeni Şehir iki kat küp isteyecek"
           : "Yeni Şehir açılacak") +
@@ -107,7 +107,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           "p",
           "Tahtadaki sarı bacalı binaya dokun.",
         )
-      : step("Hat çiz", "Bir başlangıç noktası seç.");
+      : step("Hat çiz", "Üreticiyi seç. İleriyi görmek için Plan’a dokun.");
   const starved = s.nodes.find(
     (n) =>
       n.type === "H" && !linked(n.id) && s.edges.some((e) => e.from === n.id),
@@ -155,6 +155,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (short) {
     const { cause, gives, needs, joined } = short;
     const amount = " · " + gives + "/" + needs + " küp";
+    if (short.shared)
+      return step(
+        name(cause.id) + " · Akış eksik" + amount,
+        name(short.shared.id) +
+          " iki hattan besleniyor. Birini başka şehre yönlendir.",
+        cause.id,
+      );
     if (cause.type === "C")
       return step(
         name(cause.id) + " · Hat sınırı" + amount,
@@ -166,7 +173,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     if (cause.type === "P")
       return step(
         "Üretim yetmiyor" + amount,
-        "Bir şehri başka bir üreticiden besle.",
+        "Bir şehri başka bir üreticiye bağla. Gerekirse eski hattı sil.",
         s.nodes.find((n) => n.type === "P" && free(n) && !joined.includes(n))
           ?.id,
       );
@@ -215,7 +222,13 @@ function growth(s) {
   const { demand } = s.level.stages[s.stage + 1];
   return s.nodes
     .filter((n) => n.type === "C" && demand[n.id] > n.demand)
-    .map((n) => nodeName(s, n.id) + " (" + n.demand + "→" + demand[n.id] + ")")
+    .map(
+      (n) =>
+        nodeName(s, n.id) +
+        " " +
+        (n.demand ? n.demand + "→" : "açılıyor · ") +
+        demand[n.id],
+    )
     .join(", ");
 }
 const introNames = { p: "Üretici", h: "Merkez", c1: "Şehir", c2: "Yeni Şehir" };

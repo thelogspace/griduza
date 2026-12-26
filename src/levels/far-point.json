@@ -1,8 +1,8 @@
 {
   "id": "far-point",
-  "version": 2,
+  "version": 3,
   "name": "Uzak Nokta",
-  "brief": "Göller son aşamada tur başına 3 küp isteyecek. Kayaların iki yanından da şehre ulaşacak yer bırak.",
+  "brief": "Göller açılınca kayalardaki geçitler değer kazanacak. Tek bir hat tur başına en fazla 2 küp taşır.",
   "size": 16,
   "goldBudget": 125,
   "obstacles": [
@@ -11,7 +11,14 @@
     [7, 7],
     [8, 5],
     [8, 6],
-    [8, 7]
+    [8, 7],
+    [6, 5],
+    [6, 6],
+    [9, 6],
+    [9, 7],
+    [7, 9],
+    [8, 9],
+    [9, 9]
   ],
   "nodes": [
     {
@@ -63,7 +70,7 @@
       },
       "demand": {
         "c1": 1,
-        "c2": 1,
+        "c2": 0,
         "c3": 1
       },
       "target": 60,

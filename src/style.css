@@ -887,3 +887,59 @@ dialog.choose {
 .levels .current {
   border-color: var(--mint);
 }
+
+.task {
+  position: relative;
+}
+#plan {
+  min-height: 0;
+  padding: 1px 7px;
+  background: #c7f4e6;
+  border: 0;
+  box-shadow: none;
+}
+#plan::after {
+  z-index: 1;
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+#plan #stage {
+  color: #07564e;
+  white-space: nowrap;
+}
+#plan #stage::after {
+  content: " ▾";
+}
+.plan {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 10px 0;
+  font-size: 15px;
+}
+.plan th {
+  text-align: left;
+}
+.plan td {
+  width: 17%;
+  text-align: center;
+}
+.plan td,
+.plan th {
+  padding: 3px 5px;
+}
+.plan .now {
+  background: #b6f1de;
+  color: #07564e;
+}
+.plan .heading {
+  background: #143453;
+  color: white;
+}
+.plan .heading .now {
+  background: #087b71;
+  color: white;
+}
+.plan .short th {
+  color: #ae361d;
+}
