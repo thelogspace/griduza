@@ -565,18 +565,19 @@ test("lines one cell apart are marked and need no second lesson", async ({
   await expect(page.locator("#step")).toContainText("Yol 1/2");
   await expect(page.locator("#instruction")).toHaveText("");
   // The dashes do not reach this corner of a cell, only its mark does.
-  const corners = await page.evaluate(() => {
-    const { spots } = window.__stats();
-    return [
-      ["tile5,10", "tile5,9"],
-      ["tile5,11", "tile5,12"],
-    ].map(([cell, away]) =>
-      spots[cell].map((v, i) => v + 0.36 * (spots[away][i] - v)),
-    );
-  });
-  const marks = () =>
+  const corners = () =>
+    page.evaluate(() => {
+      const { spots } = window.__stats();
+      return [
+        ["tile5,10", "tile5,9"],
+        ["tile5,11", "tile5,12"],
+      ].map(([cell, away]) =>
+        spots[cell].map((v, i) => v + 0.36 * (spots[away][i] - v)),
+      );
+    });
+  const marks = async () =>
     Promise.all(
-      corners.map(async ([x, y]) => {
+      (await corners()).map(async ([x, y]) => {
         const clip = { x, y, width: 1, height: 1 };
         const shot = (await page.screenshot({ clip })).toString("base64");
         return page.evaluate(async (shot) => {

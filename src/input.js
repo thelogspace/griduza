@@ -266,7 +266,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     pointercancel: cancel,
     // A tap can open a window. Its late click would press the button that
     // appeared under the finger, such as the one that confirms a deletion.
-    touchend: (e) => e.preventDefault(),
+    touchend: (e) => e.cancelable && e.preventDefault(),
     wheel: (e) => {
       e.preventDefault();
       view.move(0, 0, Math.exp(-e.deltaY * 0.001));
