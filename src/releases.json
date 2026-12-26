@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.15",
+    "title": "Sorunu bul, çözümü dene",
+    "items": [
+      "Üretim yetmiyor, hat dolu veya bir şehir boşuna iki hattan besleniyor: oyun nedenini söyler, çözümü sana bırakır. Duraklatınca da görünür.",
+      "Merkezi yükseltmeden önce İncele’de sonucunu gör: 10 turda yüzde kaçtan yüzde kaça çıkar?",
+      "Denemede eksik kalan şehre dokun, haritada yerini gör.",
+      "Sonsuz Ağ’da oyun artık yanlış renkteki veya kapalı bir üreticiyi göstermez."
+    ]
+  },
+  {
     "version": "0.0.14",
     "title": "Sorun merkezde mi, üretimde mi?",
     "items": [
