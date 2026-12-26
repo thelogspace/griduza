@@ -11,4 +11,11 @@ export const rules = {
   tickMs: 200,
   noticeMs: 5000,
   maxTurns: 6,
+  // Endless mode: a week lasts 30 seconds, a city without cubes gives up after 40.
+  weekTicks: 150,
+  weekIncome: 20,
+  cubesPerCredit: 80,
+  patience: 400,
+  hubPrice: 50,
+  gifts: { credits: 40, hub: 1, bridge: 1 },
 };

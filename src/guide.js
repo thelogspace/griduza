@@ -1,18 +1,21 @@
 import { rules } from "./config.js";
-import { hubsLeft, shortage } from "./game.js";
+import { hubsLeft, kindOf, opensNext, shortage } from "./game.js";
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
   const free = (n) => s.edges.filter((e) => e.from === n.id).length < 2;
-  // Prefer a supplied hub with a spare port, then a producer.
-  const supplier =
-    s.nodes.find((n) => n.type === "H" && linked(n.id) && free(n)) ??
-    s.nodes.find((n) => n.type === "P" && free(n));
   const missing = s.nodes.find(
     (n) => n.active && n.type === "C" && !linked(n.id),
   );
+  // Prefer a supplied hub with a spare port, then a producer.
+  const fits = (n) =>
+    n.active && free(n) && (!missing || kindOf(s, n) === kindOf(s, missing));
+  const supplier =
+    s.nodes.find((n) => n.type === "H" && linked(n.id) && fits(n)) ??
+    s.nodes.find((n) => n.type === "P" && fits(n));
+  const { endless } = s.level;
   const step = (title, text, next, tip) => ({
     title,
     text: enabled && idle && tip ? tip : text,
@@ -21,7 +24,10 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const left = hubsLeft(s);
   if (command?.type === "PLACE_HUB")
     return {
-      title: "Merkez · ücretsiz · " + left + " hakkın var",
+      title:
+        left > 0
+          ? "Merkez · ücretsiz · " + left + " hakkın var"
+          : "Ek merkez · " + rules.hubPrice + " kredi",
       text: "Buraya kur veya başka bir kareye dokun.",
       confirm: command,
     };
@@ -34,7 +40,8 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         name(target.id) +
         " · " +
         result.cost +
-        " kredi",
+        " kredi" +
+        (result.bridges ? " · " + result.bridges + " köprü" : ""),
       text: "Hattı kur veya başka hedef seç.",
       next: target.id,
       confirm: command,
@@ -87,12 +94,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         " sn" +
         (!s.speed ? " · Başlat’a bas." : ""),
     );
-  if (left && !s.edges.length)
+  if (left > 0 && !endless && !s.edges.length)
     return step(
       "Merkezin yerini seç",
       "Boş bir kareye dokun. " + left + " merkez hakkın var.",
     );
-  if (!s.edges.length)
+  if (!s.edges.length && !endless)
     return enabled && intro
       ? step(
           "1 / 3 · İlk hattı kur",
@@ -118,6 +125,14 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       "h",
       "Turkuaz Merkez’e, sonra Şehir’e dokun.",
     );
+  if (missing && endless)
+    return step(
+      name(missing.id) + " küp bekliyor",
+      kindNames[kindOf(s, missing)] +
+        " bir üreticiden veya merkezden hat çek." +
+        (supplier ? "" : " Boş kareye merkez kurabilirsin."),
+      supplier?.id,
+    );
   if (missing)
     return step(
       intro && missing.id === "c2"
@@ -125,7 +140,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         : "Bağlantı eksik",
       name(missing.id) +
         " için Merkez’den veya Üretici’den hat çek." +
-        (left ? " Boş kareye merkez de kurabilirsin." : ""),
+        (left > 0 ? " Boş kareye merkez de kurabilirsin." : ""),
       supplier?.id,
     );
   if (!s.speed)
@@ -159,11 +174,33 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       upgrade: true,
     };
   }
+  if (endless)
+    return step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır.");
   const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio);
   return step(
     s.stageDelivered ? "Teslimat sürüyor" : "Küpler yolda",
     "Son 10 turda karşılanan talep " + actual,
   );
+}
+const kindNames = ["Sarı", "Mor"];
+// What the next week brings, one line for each change.
+export function forecast(s) {
+  const next = s.level.stages[s.stage + 1],
+    lines = [];
+  for (const n of s.nodes) {
+    const colour = kindNames[n.kind]?.toLowerCase();
+    if (opensNext(s, n))
+      lines.push(
+        n.type === "P"
+          ? "Yeni " + colour + " üretici"
+          : "Yeni " + colour + " şehir: " + nodeName(s, n.id),
+      );
+    else if (n.type === "C" && n.active && next.demand[n.id] > n.demand)
+      lines.push(
+        nodeName(s, n.id) + " büyüyor: " + n.demand + "→" + next.demand[n.id],
+      );
+  }
+  return lines;
 }
 // Which cities will ask for more in the next stage, for example "Çınar (1→2)".
 function growth(s) {
@@ -187,6 +224,8 @@ export function nodeName(s, id) {
   );
 }
 const errors = {
+  kind: "Renkler farklı. Aynı renkteki üretici ve şehri bağla.",
+  bridges: "Bu yol için köprün yetmiyor.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var.",
   funds: "Kredin yetmiyor. Daha kısa bir hat dene.",

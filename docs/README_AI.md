@@ -9,6 +9,7 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 3. İşi bitirince veya yarıda bırakınca "Kayıtlar" bölümünün en üstüne not ekle: tarih, kim, ne değişti, hangi testler çalıştı, ne eksik kaldı.
 4. Yarım kalan işini "Açık işler" bölümüne yaz. Bitince oradan sil.
 5. Test çalışmadıysa bunu açıkça yaz.
+6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
 ## Codex'e not
 
@@ -32,12 +33,23 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                                | Durum                                                                                                                                                                                                                                  |
-| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.9 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–08 seviyelerini içermiyor. |
-| Herkes | Seviye denemesi                   | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Kim    | İş                                 | Durum                                                                                                                                                                                                                                  |
+| ------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex  | 0.0.10 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–08 seviyelerini içermiyor. |
+| Herkes | Seviye denemesi                    | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.9: Sonsuz Ağ
+
+- Neden: ürün sahibi 1–6 arasını oynadı ve oyunu kısa, kolay, yüzeysel buldu. Eksik olan artan baskı, kaybetme ihtimali ve her oyunda değişen karardı.
+- `src/endless.js` bir sayıdan (`seed`) haritayı ve 30 haftayı üretir. Sonuç sıradan bir seviyedir, kurallar ve kayıt denetimi aynıdır. Kayıtta harita değil yalnızca `seed` durur.
+- Kurallar `game.js` içinde: renk (`kindOf`), köprü (`crossings`, `bridgesLeft`), hafta sonu (`endWeek`), ödül (`CHOOSE_GIFT`), hat genişletme (`WIDEN_LINE`). Renk ve köprü motorda genel, kampanya seviyelerinde şimdilik kullanılmıyor.
+- Denge bir botla ölçüldü: yalnızca hat çeken bot 7–11, genişletme de yapan bot 13–18 hafta dayandı. Bunlar bot sonucu, gerçek oyuncu ölçümü değil.
+- Kayda `earned`, `gifts`, `stageTicks`, `choosing`, `lost`, `seed` eklendi. Eski kayıtlar açılırken eksikler tamamlanır.
+- Ayarlar içinde "Verileri sıfırla" var, 1,3 saniye basılı tutunca çalışır. `save.eraseAll()` kaydı silmez, üzerine tertemiz bir kayıt yazar. Çünkü Android köprüsünde silme komutu yok.
+- Codex: yerel Android sürümün 0.0.10 oldu. Yalnızca numaralar değişti. `main.js` dosyana dokunulmadı.
+- Sıradaki öneri: 4–8 arası seviyelere renk ve köprü ekleyip zorlaştırmak.
 
 ### 26 Aralık 2026 · Claude · 0.0.8: 8. seviye, merkez kurma ve şehir isimleri
 

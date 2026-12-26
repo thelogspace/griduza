@@ -7,11 +7,15 @@ import {
   versionLabel,
 } from "./about.js";
 import {
+  bridgesLeft,
   hubsLeft,
-  validateCommand,
+  offers,
+  opensNext,
   output,
   shortage,
   started,
+  validateCommand,
+  weekIncome,
 } from "./game.js";
 import { rules } from "./config.js";
 const icons = {
@@ -32,7 +36,7 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
-import { nodeName, guidance } from "./guide.js";
+import { forecast, nodeName, guidance } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
@@ -40,7 +44,8 @@ const set = (id, text) => {
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
-  const intro = s.levelId === "intro";
+  const intro = s.levelId === "intro",
+    endless = !!s.level.endless;
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
   set("version", versionLabel);
@@ -65,7 +70,9 @@ export function createUI(s, view, send, signal, save) {
     el.id = "label-" + n.id;
     el.style.setProperty(
       "--color",
-      { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
+      endless && n.type !== "H"
+        ? ["#ffc321", "#b48cff"][n.kind]
+        : { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
     );
     get("markers").append(el);
     labels.set(n.id, el);
@@ -119,6 +126,7 @@ export function createUI(s, view, send, signal, save) {
         (below ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
       if (el.style.transform !== transform) el.style.transform = transform;
     }
+    if (s.choosing && !dialog.open) chooseGift();
     if (!settings.guide || dialog.open || !suggestion.next) return;
     const elapsed = performance.now() - lastInput;
     if (!pulsed && elapsed >= 8000) {
@@ -157,6 +165,12 @@ export function createUI(s, view, send, signal, save) {
     set("credits", String(s.credits));
     get("fill").style.width =
       Math.min(100, (100 * s.stageDelivered) / a.target) + "%";
+    if (endless) {
+      set("stage", "Bu hafta +" + weekIncome(s) + " kredi");
+      set("goal", s.stage + 1 + ". hafta");
+      set("progress", s.total.toLocaleString("tr-TR") + " küp");
+      get("fill").style.width = (100 * s.stageTicks) / rules.weekTicks + "%";
+    }
     get("undo").disabled = !s.undo || !!s.speed;
     for (const m of ["build", "remove"])
       get(m).classList.toggle("on", ui.mode === m);
@@ -186,6 +200,10 @@ export function createUI(s, view, send, signal, save) {
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
         "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
+    if (endless)
+      purpose = teaching
+        ? "Aynı renkteki üretici ve şehri bağla. Hiçbir şehri uzun süre bekletme."
+        : hubsLeft(s) + " merkez, " + bridgesLeft(s) + " köprü hakkın var.";
     if (s.notice) purpose = "Hedefe ulaştın! Yeni aşamada stokların korunacak.";
     set("purpose", purpose);
     set(
@@ -213,17 +231,38 @@ export function createUI(s, view, send, signal, save) {
     syncLabels();
     for (const n of s.nodes) {
       const el = labels.get(n.id),
-        cause = !!short && short.cause === n;
+        cause = !!short && short.cause === n,
+        waiting = n.wait > rules.patience / 4;
       const text =
         name(n.id) +
+        (waiting ? " " + patienceOf(n) + " sn" : "") +
         (cause ? " " + short.gives + "/" + short.needs : "") +
         (n.active ? "" : " · yakında");
       if (el.textContent !== text) el.textContent = text;
-      el.classList.toggle("alert", cause || (!!short && n.unmet > 0));
+      el.classList.toggle(
+        "alert",
+        cause || waiting || (!!short && n.unmet > 0),
+      );
+      el.classList.toggle(
+        "hidden",
+        // Colours tell buildings apart here, so only cities keep their names.
+        n.active
+          ? endless &&
+              n.type !== "C" &&
+              !cause &&
+              selection.source !== n &&
+              n.id !== suggestion.next
+          : !opensNext(s, n),
+      );
       el.classList.toggle("soon", !n.active);
       el.classList.toggle("active", selection.source === n);
       el.classList.toggle("next", n.id === suggestion.next);
     }
+  }
+  // Seconds left at normal speed before a waiting city ends the game.
+  function patienceOf(n) {
+    const pace = n.unmet < n.demand ? 1 : 2;
+    return Math.ceil(((rules.patience - n.wait) / pace / 1000) * rules.tickMs);
   }
   function starsFor(spent) {
     const gold = s.level.goldBudget;
@@ -311,6 +350,16 @@ export function createUI(s, view, send, signal, save) {
   }
   function inspect(n, e) {
     if (!n) {
+      const actions = [["Kapat", resume]],
+        widen = { type: "WIDEN_LINE", id: e.id };
+      if (endless && !e.wide)
+        actions.unshift([
+          "Hattı genişlet · " + e.cost + " kredi",
+          () => {
+            ui.mode = "build";
+            send(widen);
+          },
+        ]);
       modal(
         name(e.from) + " → " + name(e.to),
         "Akış " +
@@ -320,7 +369,7 @@ export function createUI(s, view, send, signal, save) {
           " küp/tur\nHat bedeli " +
           e.cost +
           " kredi",
-        [["Kapat", resume]],
+        actions,
         "inspect",
       );
       return;
@@ -380,22 +429,73 @@ export function createUI(s, view, send, signal, save) {
       lines.push("Şehirlerin talebi kapasiteni aşıyor.");
     modal(
       name(n.id),
-      n.active ? lines.join("\n") : "Bu şehir sonraki aşamada açılır.",
+      n.active
+        ? lines.join("\n")
+        : endless
+          ? "Buraya ileride bir üretici veya şehir gelecek."
+          : "Bu şehir sonraki aşamada açılır.",
       actions,
       "inspect",
     );
   }
   const canPlace = ([x, y]) =>
-    ui.mode === "build" &&
-    hubsLeft(s) > 0 &&
-    validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
+    ui.mode === "build" && validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
     guide(null, null, null, { type: "PLACE_HUB", x, y });
     return true;
   }
+  function chooseGift() {
+    const labels = {
+      credits: "+" + rules.gifts.credits + " kredi",
+      hub: "+1 merkez",
+      bridge: "+" + rules.gifts.bridge + " köprü",
+    };
+    const news = forecast(s);
+    modal(
+      s.stage + 1 + ". hafta bitti · +" + weekIncome(s) + " kredi",
+      "Gelecek hafta:\n" +
+        (news.join("\n") || "Yeni bir şey yok, ağını güçlendir.") +
+        "\n\nÖdülünü seç:",
+      offers(s).map((gift) => [
+        labels[gift],
+        () => {
+          send({ type: "CHOOSE_GIFT", gift });
+          ui.cancel();
+        },
+      ]),
+      "gift",
+    );
+  }
+  function finishEndless() {
+    const best = save.best,
+      record = !best || s.total > best.total;
+    if (record) {
+      save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
+      save.write(s);
+    }
+    const count = (n) => n.toLocaleString("tr-TR") + " küp";
+    modal(
+      s.lost ? name(s.lost) + " çok bekledi" : "Bütün haftaları tamamladın!",
+      s.stage +
+        1 +
+        ". haftaya ulaştın\n" +
+        count(s.total) +
+        " teslim edildi\n" +
+        (record ? "Yeni rekor!" : "Rekorun " + count(best.total) + "."),
+      [
+        ["Yeni harita", () => open("endless")],
+        ["Aynı haritayı dene", reset],
+        ["Seviyeler", chooseLevel],
+      ],
+    );
+  }
   function finish() {
+    if (endless) {
+      finishEndless();
+      return;
+    }
     const stars = starsFor(s.spent);
     const best = save.best;
     const record = !best || s.spent < best.spent;
@@ -478,10 +578,33 @@ export function createUI(s, view, send, signal, save) {
       };
       list.append(btn);
     }
+    list.append(endlessButton());
     if (levels.some((l) => !save.unlocked(l.id)))
       list.append("Bir seviyeyi bitirince sıradaki açılır.");
     if (!canSwitch()) list.append("Kayıt kapalıyken seviye değiştirilemez.");
     modal("Seviyeler", list, [["Kapat", back]], "choose");
+  }
+  function endlessButton() {
+    const btn = document.createElement("button"),
+      title = document.createElement("b"),
+      note = document.createElement("small"),
+      best = save.bestOf("endless"),
+      ready = save.unlocked("endless");
+    btn.className = "endless";
+    btn.disabled = !ready || !canSwitch();
+    title.textContent = "Sonsuz Ağ";
+    note.textContent = !ready
+      ? "3. seviyeden sonra açılır"
+      : best
+        ? "Rekor " + best.total.toLocaleString("tr-TR") + " küp"
+        : "Ne kadar dayanabilirsin?";
+    btn.append(title, note);
+    btn.onclick = () => {
+      dialog.close();
+      if (!endless) open("endless");
+      else back();
+    };
+    return btn;
   }
   function toggle(k) {
     settings[k] = !settings[k];
@@ -532,10 +655,10 @@ export function createUI(s, view, send, signal, save) {
           ? "Yedekten kurtarıldı"
           : "Kaldığın yerden devam et",
         s.level.name +
-          " · Aşama " +
-          (s.stage + 1) +
-          " / 3\n" +
-          s.stageDelivered +
+          (endless
+            ? " · " + (s.stage + 1) + ". hafta\n"
+            : " · Aşama " + (s.stage + 1) + " / 3\n") +
+          (endless ? s.total : s.stageDelivered) +
           " küp teslim edildi · " +
           s.credits +
           " kredi",
@@ -556,11 +679,13 @@ export function createUI(s, view, send, signal, save) {
       ]);
     else if (s.level.brief)
       modal(
-        levelNumber(s.levelId) + ". " + s.level.name,
+        (endless ? "" : levelNumber(s.levelId) + ". ") + s.level.name,
         s.level.brief +
-          "\n\n★★★ için en çok " +
-          (s.level.goldBudget - 10) +
-          " kredi harca.",
+          (endless
+            ? ""
+            : "\n\n★★★ için en çok " +
+              (s.level.goldBudget - 10) +
+              " kredi harca."),
         [
           ["Başla", () => guide()],
           ["Seviyeler", chooseLevel],
@@ -576,7 +701,7 @@ export function createUI(s, view, send, signal, save) {
   dialog.addEventListener(
     "cancel",
     (e) => {
-      if (s.completed) e.preventDefault();
+      if (s.completed || s.choosing) e.preventDefault();
       else resume();
     },
     { signal },
@@ -610,6 +735,38 @@ export function createUI(s, view, send, signal, save) {
     modal("Hakkında", body, [["Menüye dön", handlers.menu]], "info");
   }
 
+  // Erasing needs a long press, so a stray tap cannot lose progress.
+  function eraseButton() {
+    const btn = document.createElement("button"),
+      title = document.createElement("span"),
+      note = document.createElement("small");
+    btn.className = "erase";
+    title.textContent = "Verileri sıfırla";
+    note.textContent = "Bütün ilerlemen silinir. Basılı tut.";
+    btn.append(title, note);
+    let timer;
+    const stop = () => {
+      clearTimeout(timer);
+      timer = 0;
+      btn.classList.remove("holding");
+    };
+    const start = () => {
+      if (timer) return;
+      btn.classList.add("holding");
+      timer = setTimeout(() => {
+        stop();
+        if (!btn.isConnected || !dialog.open) return;
+        if (save.eraseAll()) location.reload();
+        else note.textContent = "Silinemedi. Kayıt alanına ulaşılamıyor.";
+      }, 1300);
+    };
+    btn.onpointerdown = (e) => e.button === 0 && start();
+    btn.onpointerup = btn.onpointerleave = btn.onpointercancel = stop;
+    btn.onkeydown = (e) => ["Enter", " "].includes(e.key) && start();
+    btn.onkeyup = btn.onblur = stop;
+    btn.oncontextmenu = (e) => e.preventDefault();
+    return btn;
+  }
   function preferences() {
     const rows = document.createElement("div");
     for (const [key, name] of [
@@ -634,6 +791,7 @@ export function createUI(s, view, send, signal, save) {
       rows.append(label);
       if (input.disabled) rows.append("Cihazın hareket azaltma ayarı açık.");
     }
+    rows.append(eraseButton());
     modal("Ayarlar", rows, [["Menüye dön", handlers.menu]], "settings");
   }
   const handlers = {

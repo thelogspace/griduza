@@ -59,7 +59,12 @@ it("keeps every level's network and record apart", () => {
 it("starts a finished level afresh and keeps its record", () => {
   const storage = memory();
   const save = finishIntro(storage);
-  Object.assign(save.state, { stage: 2, credits: 154, completed: true });
+  Object.assign(save.state, {
+    stage: 2,
+    credits: 154,
+    earned: 40,
+    completed: true,
+  });
   Object.assign(save.state.nodes[0], { rate: 4 });
   Object.assign(save.state.nodes[2], { demand: 2 });
   Object.assign(save.state.nodes[3], { demand: 2, active: true });
@@ -123,4 +128,25 @@ it("rejects damaged level data and protects unknown levels", () => {
   const loaded = openSave(null, storage);
   expect(loaded.status).toBe("future");
   expect(loaded.write(loaded.state)).toBe(false);
+});
+it("erases levels, records and settings at once", () => {
+  const storage = memory();
+  const save = finishIntro(storage);
+  save.settings.sound = false;
+  save.select("short-path", save.state);
+  const second = openSave(null, storage);
+  connect(second.state, "p1", "h1");
+  second.write(second.state);
+  expect(second.eraseAll()).toBe(true);
+  // The page can still fire a late save while it unloads.
+  second.write(second.state);
+  const fresh = openSave(null, storage);
+  expect(fresh.state).toEqual(createState(levels[0]));
+  expect(fresh.best).toBe(null);
+  expect(fresh.unlocked("short-path")).toBe(false);
+  expect(fresh.started("short-path")).toBe(false);
+  expect(fresh.settings.sound).toBe(true);
+  // The backup must not bring the old progress back.
+  storage.setItem(key, "broken");
+  expect(openSave(null, storage).best).toBe(null);
 });

@@ -10,7 +10,7 @@ function element(tag, text) {
   return el;
 }
 export const helpText =
-  "Sarı üreticiden turkuaz merkeze, oradan yeşil şehre hat kur.\n\nBaşlangıca ve hedefe dokun, bedeli kontrol edip Hat kur’a bas. İstersen sürükle.\n\nBaşlat’a dokun. Şehirler büyüdükçe yeni hat kur veya merkezi yükselt. Kırmızı etiket sorunun nerede olduğunu gösterir.\n\nDaha az kredi harcayarak daha çok yıldız kazan.";
+  "Sarı üreticiden turkuaz merkeze, oradan yeşil şehre hat kur.\n\nBaşlangıca ve hedefe dokun, bedeli kontrol edip Hat kur’a bas. İstersen sürükle.\n\nBaşlat’a dokun. Şehirler büyüdükçe yeni hat kur veya merkezi yükselt. Kırmızı etiket sorunun nerede olduğunu gösterir.\n\nSonsuz Ağ’da renkler eşleşmeli. Bir hatta dokunup genişletebilir, boş kareye merkez kurabilirsin. Bir şehir çok beklerse oyun biter.\n\nDaha az kredi harcayarak daha çok yıldız kazan.";
 export function welcomeContent() {
   const body = element("div"),
     flow = element("div");

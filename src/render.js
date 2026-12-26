@@ -19,6 +19,8 @@ import {
   CylinderGeometry,
   BoxGeometry,
 } from "three";
+import { kindOf } from "./game.js";
+import { reachOf } from "./endless.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
 // everything that faces away on all three axes. Boxes are scaled but never turned.
@@ -97,6 +99,10 @@ export function createView(canvas, s) {
     navy = 0x183457,
     white = 0xfff9da,
     amber = 0xffa411;
+  const tones = [
+    { wall: amber, roof: 0xffc321, cube: 0xffde35 },
+    { wall: 0x7a45e0, roof: 0xa678ff, cube: 0xc9a8ff },
+  ];
   add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, 0x276680);
   add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, 0x25b798);
   // Every level gets its own ground pattern and scenery, the same on each visit.
@@ -258,11 +264,11 @@ export function createView(canvas, s) {
     add(crown, x + 0.24, 0.2, z + 0.25, 0.5, 0.52, 0.48, 0xd9d2bb, i);
     fx.end();
   }
-  const blocks = batch(0, 160),
-    parts = batch(6, 240),
+  const blocks = batch(0, 420),
+    parts = batch(6, 420),
     caps = batch(2, 60),
-    belt = batch(6, 850),
-    cargo = batch(0, 100),
+    belt = batch(6, 2400),
+    cargo = batch(0, 240),
     glow = batch(1, 700, flat);
   let built = [];
   function buildings() {
@@ -284,7 +290,10 @@ export function createView(canvas, s) {
         add(parts, x, 0.12, z, 0.58, 0.02, 0.58, 0xbad0b5);
         continue;
       }
-      const c = t === "P" ? amber : t === "H" ? mint : 0x80d414;
+      // Endless mode colours both ends of a delivery alike.
+      const tone = s.level.endless ? tones[kindOf(s, n)] : null;
+      const c =
+        t === "H" ? mint : (tone?.wall ?? (t === "P" ? amber : 0x80d414));
       const box = (y, w, h, d, col, dx = 0, dz = 0) =>
         add(blocks, x + dx, y, z + dz, w, h, d, col);
       box(0.14, 1.21, 0.24, 1.21, navy);
@@ -307,7 +316,7 @@ export function createView(canvas, s) {
         face(0.07, 0.31, mint, 0.6);
       }
       if (t === "P") {
-        box(0.89, 1.16, 0.19, 1.16, 0xffc321);
+        box(0.89, 1.16, 0.19, 1.16, tone?.roof ?? 0xffc321);
         for (const [dx, dz, h] of [
           [-0.29, -0.24, 0.72],
           [0.13, -0.24, 0.46],
@@ -316,15 +325,15 @@ export function createView(canvas, s) {
           box(1 + h, 0.35, 0.13, 0.35, white, dx, dz);
           box(1.08 + h, 0.23, 0.04, 0.23, navy, dx, dz);
         }
-        box(1.14, 0.36, 0.34, 0.36, 0xffde35, 0.2, 0.22);
+        box(1.14, 0.36, 0.34, 0.36, tone?.cube ?? 0xffde35, 0.2, 0.22);
       } else if (t === "H") {
         box(0.92, 1.16, 0.22, 1.16, mint);
         add(caps, x, 1.09, z, 0.8, 0.16, 0.8, navy);
         add(caps, x, 1.2, z, 0.66, 0.12, 0.66, white);
-        box(1.35, 0.42, 0.24, 0.42, mint);
+        box(1.35, 0.42, 0.24, 0.42, tone?.cube ?? mint);
         if (n.upgraded) box(1.56, 0.33, 0.2, 0.33, amber);
       } else {
-        box(0.87, 1.15, 0.18, 1.15, 0xabef21);
+        box(0.87, 1.15, 0.18, 1.15, tone?.roof ?? 0xabef21);
         for (const [dx, dz, h] of [
           [-0.23, -0.2, 0.9],
           [0.21, -0.2, 0.55],
@@ -332,13 +341,40 @@ export function createView(canvas, s) {
           [0.21, 0.21, 0.28],
         ]) {
           box(0.94 + h / 2, 0.37, h, 0.37, white, dx, dz);
-          box(0.96 + h, 0.38, 0.09, 0.38, 0xc7fa4a, dx, dz);
+          box(0.96 + h, 0.38, 0.09, 0.38, tone?.cube ?? 0xc7fa4a, dx, dz);
         }
       }
     }
     fx.end();
   }
-  function network(path, preview = false, ok = true) {
+  // Inner cells where a newer line passes over an older one.
+  let bridges = new Map();
+  function findBridges() {
+    bridges = new Map();
+    const used = new Set();
+    for (const e of s.edges)
+      for (const p of e.path.slice(1, -1).map(String))
+        if (used.has(p)) bridges.set(p, e.id);
+        else used.add(p);
+  }
+  function deck({ path, id }) {
+    for (let i = 1; i < path.length - 1; i++) {
+      if (bridges.get(String(path[i])) !== id) continue;
+      const [x, z] = path[i],
+        along = path[i - 1][0] !== x;
+      const slab = (y, h, length, w, col) =>
+        add(belt, x, y, z, along ? length : w, h, along ? w : length, col);
+      slab(0.3, 0.1, 1.24, 0.62, white);
+      slab(0.37, 0.05, 1.24, 0.42, navy);
+    }
+  }
+  function network(
+    path,
+    preview = false,
+    ok = true,
+    wide = false,
+    tint = 0x186483,
+  ) {
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1],
         [u, v] = path[i];
@@ -358,9 +394,9 @@ export function createView(canvas, s) {
           );
       } else {
         for (const [w, h, col] of [
-          [0.55, 0.12, navy],
-          [0.36, 0.155, mint],
-          [0.18, 0.18, 0x186483],
+          [wide ? 0.78 : 0.55, 0.12, navy],
+          [wide ? 0.6 : 0.36, 0.155, mint],
+          [wide ? 0.36 : 0.18, 0.18, tint],
         ]) {
           add(
             belt,
@@ -376,12 +412,27 @@ export function createView(canvas, s) {
       }
     }
   }
+  const kindOfEdge = (e) =>
+    kindOf(
+      s,
+      s.nodes.find((n) => n.id === e.from),
+    ) ?? 0;
   let needsFrame = true;
+  let framed = s.stage;
   function rebuild(preview) {
     needsFrame = true;
+    if (framed !== s.stage) {
+      framed = s.stage;
+      resize();
+    }
     buildings();
     belt.count = glow.count = 0;
-    for (const e of s.edges) network(e.path);
+    findBridges();
+    for (const e of s.edges) {
+      const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined;
+      network(e.path, false, true, e.wide, tint);
+      deck(e);
+    }
     if (preview?.hub) add(glow, ...preview.hub, 0.86, 0.5, 0.86, mint);
     else if (preview) network(preview.path, true, preview.ok);
   }
@@ -403,7 +454,11 @@ export function createView(canvas, s) {
       height - top - free + "px",
     );
     const shift = top + free / 2 - height / 2;
-    unit = Math.min(width / (size * 1.49), free / (size * 1.2 + 1)) * zoom;
+    // The endless map starts close and opens up week by week.
+    const shown = s.level.endless
+      ? Math.min(size, 2 * reachOf(s.stage + 1) + 3)
+      : size;
+    unit = Math.min(width / (shown * 1.49), free / (shown * 1.2 + 1)) * zoom;
     const w = width / unit / 2,
       h = height / unit / 2;
     panX = Math.max(-width * 0.38, Math.min(width * 0.38, panX));
@@ -453,15 +508,16 @@ export function createView(canvas, s) {
           i = Math.floor(t),
           a = e.path[i],
           b = e.path[i + 1];
+        const near = String(t - i < 0.5 ? a : b);
         add(
           cargo,
           a[0] + (b[0] - a[0]) * (t - i),
-          0.38,
+          bridges.get(near) === e.id ? 0.56 : 0.38,
           a[1] + (b[1] - a[1]) * (t - i),
           0.34,
           0.34,
           0.34,
-          0xffbb00,
+          s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
         );
       }
     }

@@ -1,5 +1,7 @@
 import {
   addHub,
+  hubsLeft,
+  isActive,
   createState,
   rateOf,
   started,
@@ -7,6 +9,7 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
+import { makeEndless, randomSeed } from "./endless.js";
 const [first] = levels;
 const key = "griduza.intro",
   backup = key + ".backup";
@@ -16,7 +19,17 @@ function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
 // Validate one level's state and return a paused copy of it.
-function decodeState(level, s) {
+function decodeState(level, saved) {
+  // Saves made before endless mode lack its fields.
+  const s = {
+    earned: (saved.stage + Number(!!saved.notice)) * rules.reward,
+    gifts: { hub: 0, bridge: 0 },
+    stageTicks: 0,
+    choosing: false,
+    lost: null,
+    ...saved,
+    nodes: saved.nodes.map((n) => ({ wait: 0, ...n })),
+  };
   check(
     s?.schema === 1 &&
       s.levelId === level.id &&
@@ -33,6 +46,10 @@ function decodeState(level, s) {
       s.nextId,
       s.pressure,
       s.clearTicks,
+      s.earned,
+      s.stageTicks,
+      s.gifts.hub,
+      s.gifts.bridge,
     ].every(integer),
   );
   const stage = level.stages[s.stage];
@@ -45,7 +62,7 @@ function decodeState(level, s) {
   check(
     typeof s.completed === "boolean" &&
       typeof s.bottleneck === "boolean" &&
-      (!s.completed || s.stage === level.stages.length - 1),
+      (!s.completed || s.lost || s.stage === level.stages.length - 1),
   );
   check(
     [s.notice, s.elapsed, s.carry].every((x) => Number.isFinite(x) && x >= 0) &&
@@ -53,10 +70,17 @@ function decodeState(level, s) {
       (!s.notice || level.stages[s.stage + 1]) &&
       s.carry < rules.tickMs,
   );
+  check(typeof s.choosing === "boolean");
   check(
-    s.credits + s.spent ===
-      s.grant + (s.stage + Number(!!s.notice)) * rules.reward,
+    level.endless
+      ? s.stageTicks <= rules.weekTicks
+      : !s.choosing &&
+          !s.lost &&
+          !s.gifts.hub &&
+          !s.gifts.bridge &&
+          s.earned === (s.stage + Number(!!s.notice)) * rules.reward,
   );
+  check(s.credits + s.spent === s.grant + s.earned);
   check(
     Array.isArray(s.history) &&
       s.history.length <= 10 &&
@@ -76,14 +100,17 @@ function decodeState(level, s) {
   const board = createState(level),
     ready = board.edges;
   board.edges = [];
-  board.credits = s.grant + (s.stage + Number(!!s.notice)) * rules.reward;
+  board.credits = s.grant + s.earned;
+  board.gifts = s.gifts;
   check(Array.isArray(s.nodes) && s.nodes.length >= board.nodes.length);
   for (const n of s.nodes.slice(board.nodes.length)) {
     check(n.built === true && /^b[1-9]$/.test(n.id));
     check(board.nodes.every((other) => other.id !== n.id));
     check(validateCommand(board, { ...n, type: "PLACE_HUB" }).ok);
+    check(!n.paid || level.endless);
     addHub(board, n, n.id);
   }
+  check(hubsLeft(board) >= 0);
   let cost = 0;
   for (const [i, n] of board.nodes.entries()) {
     const saved = s.nodes[i],
@@ -96,7 +123,10 @@ function decodeState(level, s) {
     );
     check(!saved.upgraded || (n.type === "H" && saved.upgraded === true));
     if (saved.upgraded) cost += rules.upgrade;
-    n.active = n.type !== "C" || demand > 0;
+    if (saved.paid) cost += rules.hubPrice;
+    n.rate = rateOf(stage, n);
+    n.demand = demand;
+    n.active = isActive(n);
     check(
       saved.active === n.active &&
         saved.demand === demand &&
@@ -105,11 +135,12 @@ function decodeState(level, s) {
     check(
       saved.cap === n.cap + (saved.upgraded ? 8 : 0) &&
         integer(saved.stock) &&
+        integer(saved.wait) &&
         saved.stock <= saved.cap &&
         integer(saved.rr),
     );
   }
-  check(Array.isArray(s.edges) && s.edges.length <= 24);
+  check(Array.isArray(s.edges) && s.edges.length <= 60);
   let id = 0;
   for (const edge of s.edges) {
     const result = validateCommand(board, { ...edge, type: "BUILD_EDGE" });
@@ -118,7 +149,8 @@ function decodeState(level, s) {
     );
     check(
       result.ok &&
-        edge.cost === (free ? 0 : result.cost) &&
+        (!edge.wide || level.endless) &&
+        edge.cost === (free ? 0 : result.cost) * (edge.wide ? 2 : 1) &&
         integer(edge.id) &&
         edge.id > id &&
         edge.id < s.nextId,
@@ -127,7 +159,8 @@ function decodeState(level, s) {
       edge.cap ===
         (board.nodes.find((n) => n.id === edge.to).type === "H"
           ? rules.trunk
-          : rules.branch) &&
+          : rules.branch) *
+          (edge.wide ? 2 : 1) &&
         integer(edge.flow) &&
         edge.flow <= edge.cap,
     );
@@ -143,6 +176,11 @@ function decodeBest(best) {
   check(integer(best.spent) && integer(best.stars) && best.stars <= 3);
   return best;
 }
+// Endless maps are not stored. Their seed builds the same map again.
+const find = (id, seed) =>
+  id === "endless"
+    ? makeEndless(seed ?? randomSeed())
+    : levels.find((l) => l.id === id);
 // The first level stays at the root because older saves and the Android store expect it there.
 // Every other level lives in "levels", keyed by id.
 function decode(raw) {
@@ -159,8 +197,9 @@ function decode(raw) {
   const active = data.active ?? first.id;
   const records = {};
   for (const id of [...Object.keys(stored), active]) {
-    const level = levels.find((l) => l.id === id);
     const { state, best } = stored[id] ?? {};
+    if (state?.seed) check(integer(state.seed) && state.seed < 2147483647);
+    const level = find(id, state?.seed);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
     const usable = state && !(state.levelVersion < level.version);
@@ -219,8 +258,7 @@ export function openSave(_first, storage) {
   const record = (id) => (records[id] ??= { state: null, best: null });
   const save = {
     status,
-    state:
-      record(active).state ?? createState(levels.find((l) => l.id === active)),
+    state: record(active).state ?? createState(find(active)),
     settings: { ...defaults, ...current?.settings },
     get best() {
       return record(active).best;
@@ -234,6 +272,7 @@ export function openSave(_first, storage) {
       return !!s && !s.completed && started(s);
     },
     unlocked(id) {
+      if (id === "endless") return !!save.bestOf("double-demand");
       const i = levels.findIndex((l) => l.id === id);
       return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
     },
@@ -270,6 +309,20 @@ export function openSave(_first, storage) {
         return true;
       } catch {
         save.status = "unavailable";
+        return false;
+      }
+    },
+    // Back to the first launch: levels, records and settings. The page must reload
+    // afterwards. A fresh save is written because the Android store cannot delete.
+    eraseAll() {
+      try {
+        const raw = encode(defaults, first.id, {});
+        storage.setItem(backup, raw);
+        storage.setItem(key, raw);
+        check(storage.getItem(key) === raw);
+        closed = true;
+        return true;
+      } catch {
         return false;
       }
     },

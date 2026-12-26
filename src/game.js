@@ -9,7 +9,45 @@ export const rateOf = (stage, n) =>
       ? stage.rate
       : stage.rate?.[n.id];
 const builtHubs = (s) => s.nodes.filter((n) => n.built);
-export const hubsLeft = (s) => (s.level.hubs ?? 0) - builtHubs(s).length;
+export const hubsLeft = (s) =>
+  (s.level.hubs ?? 0) +
+  s.gifts.hub -
+  builtHubs(s).filter((n) => !n.paid).length;
+// Inner cells of a line. Its two ends are buildings.
+const inner = (e) => e.path.slice(1, -1).map(String);
+export const bridgesLeft = (s) => {
+  const cells = s.edges.flatMap(inner);
+  return (
+    (s.level.bridges ?? 0) +
+    s.gifts.bridge -
+    (cells.length - new Set(cells).size)
+  );
+};
+// Cells where a line runs straight and carries no bridge yet, with its axis.
+function crossings(s) {
+  const found = new Map();
+  if (bridgesLeft(s) <= 0) return found;
+  for (const { path } of s.edges)
+    for (let i = 1; i < path.length - 1; i++) {
+      const [a, p, b] = [path[i - 1], String(path[i]), path[i + 1]];
+      const axis = a[0] === b[0] ? "y" : a[1] === b[1] ? "x" : null;
+      found.set(p, found.has(p) ? null : axis);
+    }
+  return found;
+}
+// A producer and a city have a colour. A hub takes the colour of its first line.
+export function kindOf(s, n) {
+  if (n.type !== "H") return n.kind ?? 0;
+  const e = s.edges.find((e) => e.from === n.id || e.to === n.id);
+  return e && (node(s, e.from === n.id ? e.to : e.from).kind ?? 0);
+}
+export const isActive = (n) =>
+  n.type === "H" || (n.type === "C" ? n.demand : n.rate) > 0;
+// True for a building that opens at the start of the next stage.
+export function opensNext(s, n) {
+  const next = s.level.stages[s.stage + 1];
+  return !n.active && !!next && (next.demand[n.id] > 0 || rateOf(next, n) > 0);
+}
 const inside = (s, p) =>
   Array.isArray(p) &&
   p.length === 2 &&
@@ -43,6 +81,7 @@ export function createState(level, grant = r.grant) {
     level,
     levelId: level.id,
     levelVersion: level.version,
+    seed: level.seed,
     grant,
     credits: grant,
     spent: 0,
@@ -58,6 +97,11 @@ export function createState(level, grant = r.grant) {
     undo: null,
     completed: false,
     notice: 0,
+    gifts: { hub: 0, bridge: 0 },
+    earned: 0,
+    stageTicks: 0,
+    choosing: false,
+    lost: null,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -76,7 +120,7 @@ export function createState(level, grant = r.grant) {
           ...nodes.filter((n) => n.type === "P").map((n) => rateOf(a, n)),
           a.target,
           a.min,
-        ].every((v) => Number.isInteger(v) && v > 0) &&
+        ].every((v) => Number.isInteger(v) && v >= (level.endless ? 0 : 1)) &&
         a.min <= 100 &&
         nodes.every(
           (n) =>
@@ -110,11 +154,11 @@ function addEdge(s, { from, to, path }, cost) {
   ];
 }
 // Hubs the player places are free, but a level allows only a few.
-export function addHub(s, { x, y }, id) {
-  const hub = { id, type: "H", x, y, built: true, active: true };
+export function addHub(s, { x, y, paid }, id) {
+  const hub = { id, type: "H", x, y, built: true, paid: !!paid, active: true };
   s.nodes = [
     ...s.nodes,
-    { ...hub, stock: 0, cap: r.storage.H, rr: 0, rate: 0, demand: 0 },
+    { ...hub, stock: 0, cap: r.storage.H, rr: 0, rate: 0, demand: 0, wait: 0 },
   ];
 }
 // True once the player has changed or run the level.
@@ -132,38 +176,57 @@ function begin(s) {
   s.bottleneck = false;
   for (const e of s.edges) e.flow = 0;
   s.stageDelivered = 0;
+  s.stageTicks = 0;
   s.ratio = null;
   const a = s.level.stages[s.stage];
   for (const n of s.nodes) {
     n.rate = rateOf(a, n);
     n.demand = a.demand[n.id] ?? 0;
-    n.active = n.type !== "C" || n.demand > 0;
+    n.active = isActive(n);
+    n.wait ??= 0;
   }
 }
+// The shortest line, with bridges only where they save a real detour.
 export function route(s, from, to) {
+  const plain = search(s, from, to, new Map()),
+    cross = crossings(s);
+  if (!cross.size) return plain;
+  const over = search(s, from, to, cross);
+  return !plain.length || over.length + 6 <= plain.length ? over : plain;
+}
+function search(s, from, to, cross) {
   const a = node(s, from),
     b = node(s, to);
   if (!a || !b || a === b) return [];
   const wall = blocked(s),
-    q = [{ path: [cell(a)], dir: -1, turns: 0 }],
+    left = bridgesLeft(s),
+    q = [{ path: [cell(a)], dir: -1, turns: 0, bridges: 0 }],
     seen = new Map();
   for (let i = 0; i < q.length; i++) {
-    const { path, dir, turns } = q[i],
-      [x, y] = path.at(-1);
+    const { path, dir, turns, bridges } = q[i],
+      [x, y] = path.at(-1),
+      straight = path.length > 1 && cross.get(String(path.at(-1)));
     for (const [d, [dx, dy]] of dirs.entries()) {
       const p = [x + dx, y + dy],
         t = turns + Number(dir !== -1 && dir !== d),
         key = p + ":" + d;
-      if (t > r.maxTurns || !inside(s, p)) continue;
+      if (t > r.maxTurns || !inside(s, p) || (straight && d !== dir)) continue;
       if (same(p, cell(b))) return [...path, p];
+      const axis = cross.get(String(p)),
+        over = !!axis && axis !== (dx ? "x" : "y") && bridges < left;
       if (
-        wall.has(String(p)) ||
+        (wall.has(String(p)) && !over) ||
         seen.get(key) <= t ||
         path.some((v) => same(v, p))
       )
         continue;
       seen.set(key, t);
-      q.push({ path: [...path, p], dir: d, turns: t });
+      q.push({
+        path: [...path, p],
+        dir: d,
+        turns: t,
+        bridges: bridges + Number(over),
+      });
     }
   }
   return [];
@@ -173,6 +236,9 @@ const valid = (cost) => ({ ok: true, cost });
 export function validateCommand(s, c) {
   if (c.type === "RESET_LEVEL") return valid(0);
   if (s.completed) return invalid("finished");
+  if (c.type === "CHOOSE_GIFT")
+    return offers(s).includes(c.gift) ? valid(0) : invalid("command");
+  if (s.choosing) return invalid("command");
   if (c.type === "SET_SPEED")
     return [0, 1, 2].includes(c.speed) ? valid(0) : invalid("speed");
   if (c.type === "UNDO") return s.undo && !s.speed ? valid(0) : invalid("undo");
@@ -186,16 +252,25 @@ export function validateCommand(s, c) {
     return s.credits >= r.upgrade ? valid(r.upgrade) : invalid("funds");
   }
   if (c.type === "PLACE_HUB") {
-    if (hubsLeft(s) <= 0) return invalid("hubs");
-    const free = inside(s, [c.x, c.y]) && !blocked(s).has(c.x + "," + c.y);
-    return free ? valid(0) : invalid("cell");
+    // Endless mode sells more hubs once the free ones are used.
+    const price = hubsLeft(s) > 0 ? 0 : r.hubPrice;
+    if (price && !s.level.endless) return invalid("hubs");
+    if (!inside(s, [c.x, c.y]) || blocked(s).has(c.x + "," + c.y))
+      return invalid("cell");
+    return price <= s.credits ? valid(price) : invalid("funds");
   }
   if (c.type === "REMOVE_HUB") {
     const n = node(s, c.id);
     if (!n?.built) return invalid("hub");
     if (s.edges.some((e) => e.from === n.id || e.to === n.id))
       return invalid("linked");
-    return valid(n.upgraded ? -Math.floor(r.upgrade * r.refund) : 0);
+    const worth = (n.upgraded ? r.upgrade : 0) + (n.paid ? r.hubPrice : 0);
+    return valid(worth ? -Math.floor(worth * r.refund) : 0);
+  }
+  if (c.type === "WIDEN_LINE") {
+    const e = s.edges.find((e) => e.id === c.id);
+    if (!e || e.wide || !s.level.endless) return invalid("edge");
+    return e.cost <= s.credits ? valid(e.cost) : invalid("funds");
   }
   if (c.type !== "BUILD_EDGE") return invalid("command");
   const { from, to, path } = c,
@@ -203,6 +278,9 @@ export function validateCommand(s, c) {
     b = node(s, to);
   if (!a?.active || !b?.active || !["PH", "PC", "HC"].includes(a.type + b.type))
     return invalid("direction");
+  const kinds = [kindOf(s, a), kindOf(s, b)];
+  if (!kinds.includes(undefined) && kinds[0] !== kinds[1])
+    return invalid("kind");
   if (s.edges.some((e) => e.from === from && e.to === to))
     return invalid("duplicate");
   if (
@@ -217,13 +295,23 @@ export function validateCommand(s, c) {
     !same(path.at(-1), cell(b))
   )
     return invalid("path");
-  const wall = blocked(s);
+  const wall = blocked(s),
+    cross = crossings(s),
+    left = bridgesLeft(s);
   let last,
+    bridges = 0,
     turns = 0;
   for (const [i, p] of path.entries()) {
     if (!inside(s, p)) return invalid("path");
-    if (i && i < path.length - 1 && wall.has(String(p)))
-      return invalid("blocked");
+    if (i && i < path.length - 1 && wall.has(String(p))) {
+      // Only straight across another line, and only with a bridge to spare.
+      const [a, b] = [path[i - 1], path[i + 1]];
+      const axis = a[0] === b[0] ? "y" : a[1] === b[1] ? "x" : null;
+      const over = cross.get(String(p));
+      if (!axis || !over || over === axis) return invalid("blocked");
+      if (++bridges > left) return invalid("bridges");
+      cross.delete(String(p));
+    }
     wall.add(String(p));
     if (!i) continue;
     const dx = p[0] - path[i - 1][0],
@@ -234,7 +322,21 @@ export function validateCommand(s, c) {
     last = dir;
   }
   const cost = (path.length - 1) * r.step;
-  return cost <= s.credits ? valid(cost) : invalid("funds");
+  if (cost > s.credits) return invalid("funds");
+  return bridges ? { ...valid(cost), bridges } : valid(cost);
+}
+// Two of the three gifts are offered each week. The seed decides which.
+export function offers(s) {
+  if (!s.choosing) return [];
+  const all = ["credits", "hub", "bridge"];
+  all.splice((s.level.seed + s.stage * 7) % 3, 1);
+  return all;
+}
+export const weekIncome = (s) =>
+  r.weekIncome + Math.floor(s.stageDelivered / r.cubesPerCredit);
+function earn(s, credits) {
+  s.credits += credits;
+  s.earned += credits;
 }
 export function applyCommand(s, c) {
   const result = validateCommand(s, c);
@@ -242,7 +344,13 @@ export function applyCommand(s, c) {
   const { cost } = result;
   if (c.type === "RESET_LEVEL") Object.assign(s, createState(s.level));
   else if (c.type === "SET_SPEED") s.speed = c.speed;
-  else if (c.type === "UNDO") {
+  else if (c.type === "CHOOSE_GIFT") {
+    if (c.gift === "credits") earn(s, r.gifts.credits);
+    else s.gifts[c.gift] += r.gifts[c.gift];
+    s.choosing = false;
+    s.stage++;
+    begin(s);
+  } else if (c.type === "UNDO") {
     const u = s.undo;
     s.edges = u.edges;
     s.nodes = u.nodes;
@@ -258,6 +366,12 @@ export function applyCommand(s, c) {
     s.credits -= cost;
     s.spent += cost;
     if (c.type === "BUILD_EDGE") {
+      const hub = [node(s, c.from), node(s, c.to)].find((n) => n.type === "H");
+      if (hub && s.level.endless && kindOf(s, hub) === undefined) {
+        // An unconnected hub may hold cubes of its former colour.
+        u.hub = { ...hub };
+        hub.stock = 0;
+      }
       addEdge(s, c, cost);
       // Only the tutorial starts by itself after the first line.
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
@@ -266,8 +380,14 @@ export function applyCommand(s, c) {
     else if (c.type === "PLACE_HUB") {
       let i = 1;
       while (node(s, "b" + i)) i++;
-      addHub(s, c, "b" + i);
-    } else if (c.type === "REMOVE_HUB")
+      addHub(s, { ...c, paid: cost > 0 }, "b" + i);
+    } else if (c.type === "WIDEN_LINE")
+      s.edges = s.edges.map((e) =>
+        e.id === c.id
+          ? { ...e, wide: true, cap: e.cap * 2, cost: e.cost * 2 }
+          : e,
+      );
+    else if (c.type === "REMOVE_HUB")
       s.nodes = s.nodes.filter((n) => n.id !== c.id);
     else {
       const h = node(s, c.id);
@@ -323,7 +443,7 @@ export function shortage(s) {
   }
 }
 export function tick(s) {
-  if (s.completed || !s.speed || s.notice)
+  if (s.completed || !s.speed || s.notice || s.choosing)
     return { state: s, produced: 0, delivered: 0 };
   s.undo = null;
   s.tick++;
@@ -387,6 +507,10 @@ export function tick(s) {
     del = sum("delivered"),
     a = s.level.stages[s.stage];
   s.ratio = dem ? del / dem : null;
+  if (s.level.endless) {
+    endWeek(s, events);
+    return { state: s, events, produced, delivered };
+  }
   if (
     dem &&
     s.history.length === 10 &&
@@ -398,12 +522,33 @@ export function tick(s) {
       s.speed = 0;
       events.push("complete");
     } else {
-      s.credits += r.reward;
+      earn(s, r.reward);
       s.notice = r.noticeMs;
       events.push("reward");
     }
   }
   return { state: s, events, produced, delivered };
+}
+// Endless mode has no target. A city that waits too long ends the game.
+function endWeek(s, events) {
+  for (const n of s.nodes) {
+    if (!n.demand) continue;
+    const change = !n.unmet ? -4 : n.unmet < n.demand ? 1 : 2;
+    n.wait = Math.max(0, n.wait + change);
+    if (n.wait >= r.patience) s.lost ??= n.id;
+  }
+  s.stageTicks++;
+  const last = s.stage === s.level.stages.length - 1;
+  if (s.lost || (last && s.stageTicks >= r.weekTicks)) {
+    s.completed = true;
+    s.speed = 0;
+    events.push("complete");
+  } else if (s.stageTicks >= r.weekTicks) {
+    earn(s, weekIncome(s));
+    s.choosing = true;
+    s.speed = 0;
+    events.push("reward");
+  }
 }
 export function advance(s, ms) {
   if (!s.speed) return;

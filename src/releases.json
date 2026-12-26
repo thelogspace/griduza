@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.0.9",
+    "title": "Sonsuz Ağ",
+    "items": [
+      "Yeni mod: şehirler büyür, yenileri açılır, harita genişler. Çok bekleyen şehir oyunu bitirir. 3. seviyeden sonra Seviyeler bölümünde açılır.",
+      "Sarı ve mor küpler yalnızca kendi rengindeki şehre gider.",
+      "Her hafta gelir ve bir ödül seçersin: kredi, merkez veya köprü.",
+      "Köprüyle başka bir hattın üstünden geçebilir, hatları genişletip ek merkez alabilirsin.",
+      "Ayarlar bölümünde Verileri sıfırla düğmesi var. 1,3 saniye basılı tutunca her şey baştan başlar."
+    ]
+  },
+  {
     "version": "0.0.8",
     "title": "Merkezi sen kur",
     "items": [

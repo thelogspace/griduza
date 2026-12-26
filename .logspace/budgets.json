@@ -2,7 +2,8 @@
   "initialJsKB": 700,
   "gzipKB": 250,
   "drawCalls": 30,
-  "triangles": 50000,
+  "trianglesIdeal": 75000,
+  "trianglesMax": 150000,
   "heapGrowthMB": 3,
   "tickP95ms": 2,
   "normalDpr": 1.5

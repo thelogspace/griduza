@@ -225,6 +225,20 @@ canvas {
   border-bottom: 0;
   border-top-color: #122745;
 }
+.label.hidden {
+  display: none;
+}
+.levels .endless {
+  background: linear-gradient(#233f65, #132948);
+  border-color: #365578;
+  color: white;
+}
+.levels .endless small {
+  color: #c4d5ea;
+}
+dialog.gift #actions {
+  grid-template-columns: 1fr 1fr;
+}
 .label.soon {
   opacity: 0.6;
 }
@@ -782,6 +796,31 @@ dialog.inspect h2 {
   .inspect #content {
     font-size: 13px;
   }
+}
+.erase {
+  position: relative;
+  overflow: hidden;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 14px;
+  color: #ad412d;
+  touch-action: none;
+}
+.erase span,
+.erase small {
+  position: relative;
+}
+.erase::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ff896d;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.erase.holding::before {
+  transform: scaleX(1);
+  transition: transform 1.3s linear;
 }
 .settings label {
   display: flex;

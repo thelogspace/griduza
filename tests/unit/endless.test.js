@@ -1,0 +1,171 @@
+import { expect, it } from "vitest";
+import {
+  applyCommand,
+  bridgesLeft,
+  createState,
+  hubsLeft,
+  kindOf,
+  node,
+  offers,
+  route,
+  tick,
+  validateCommand,
+} from "../../src/game.js";
+import { makeEndless } from "../../src/endless.js";
+import { openSave } from "../../src/save.js";
+import { rules } from "../../src/config.js";
+const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
+const build = (s, from, to) =>
+  applyCommand(s, { type: "BUILD_EDGE", from, to, path: route(s, from, to) });
+function memory() {
+  const data = new Map();
+  return {
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => data.set(k, v),
+  };
+}
+function reload(s) {
+  const storage = memory();
+  for (const id of [
+    "short-path",
+    "double-demand",
+    "tight-network",
+    "endless",
+  ]) {
+    const step = openSave(null, storage);
+    step.best = { stars: 1, spent: 1 };
+    expect(step.select(id, step.state)).toBe(true);
+  }
+  const active = openSave(null, storage);
+  expect(active.state.levelId).toBe("endless");
+  expect(active.write(s)).toBe(true);
+  const saved = openSave(null, storage);
+  expect(saved.status).toBe("loaded");
+  return saved.state;
+}
+// A small fixed board: two colours whose straight lines cross.
+const board = () =>
+  createState({
+    ...makeEndless(5),
+    size: 12,
+    obstacles: [],
+    nodes: [
+      { id: "p1", type: "P", x: 1, y: 5, kind: 0 },
+      { id: "c1", type: "C", x: 10, y: 5, kind: 0, name: "A" },
+      { id: "p2", type: "P", x: 5, y: 1, kind: 1 },
+      { id: "c2", type: "C", x: 5, y: 10, kind: 1, name: "B" },
+    ],
+    stages: Array.from({ length: 3 }, () => ({
+      rate: { p1: 3, p2: 3 },
+      demand: { c1: 3, c2: 1 },
+      target: 1,
+      min: 1,
+    })),
+  });
+
+it("builds a valid map from every seed and repeats it exactly", () => {
+  for (const seed of seeds) {
+    const level = makeEndless(seed);
+    expect(makeEndless(seed)).toEqual(level);
+    const s = createState(level);
+    expect(s.nodes.filter((n) => n.active)).toHaveLength(2);
+    for (const stage of level.stages)
+      for (const kind of [0, 1]) {
+        const sum = (type, values) =>
+          level.nodes
+            .filter((n) => n.type === type && n.kind === kind)
+            .reduce((v, n) => v + values[n.id], 0);
+        expect(sum("P", stage.rate)).toBeGreaterThanOrEqual(
+          sum("C", stage.demand),
+        );
+      }
+  }
+});
+it("only joins matching colours, also through a hub", () => {
+  const s = board();
+  expect(build(s, "p1", "c2").reasonKey).toBe("kind");
+  applyCommand(s, { type: "PLACE_HUB", x: 3, y: 3 });
+  expect(kindOf(s, node(s, "b1"))).toBeUndefined();
+  expect(build(s, "p1", "b1").ok).toBe(true);
+  expect(kindOf(s, node(s, "b1"))).toBe(0);
+  expect(build(s, "b1", "c2").reasonKey).toBe("kind");
+});
+it("crosses a line with a bridge until none are left", () => {
+  const s = board();
+  expect(build(s, "p1", "c1").ok).toBe(true);
+  const path = Array.from({ length: 10 }, (_, i) => [5, i + 1]);
+  const cross = { type: "BUILD_EDGE", from: "p2", to: "c2", path };
+  expect(validateCommand(s, cross)).toMatchObject({ ok: true, bridges: 1 });
+  expect(route(s, "p2", "c2")).toEqual(path);
+  expect(applyCommand(s, cross).ok).toBe(true);
+  expect(bridgesLeft(s)).toBe(0);
+  applyCommand(s, { type: "UNDO" });
+  s.level = { ...s.level, bridges: 0 };
+  expect(validateCommand(s, cross).reasonKey).toBe("blocked");
+});
+it("ends when a city waits too long and pays weekly otherwise", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  s.speed = 1;
+  while (!s.choosing && !s.completed) tick(s);
+  expect(s.choosing).toBe(true);
+  expect(s.credits + s.spent).toBe(s.grant + s.earned);
+  expect(applyCommand(s, { type: "SET_SPEED", speed: 1 }).ok).toBe(false);
+  const [gift] = offers(s);
+  expect(offers(s)).toHaveLength(2);
+  expect(applyCommand(s, { type: "CHOOSE_GIFT", gift }).ok).toBe(true);
+  expect(s.stage).toBe(1);
+  while (!s.completed) {
+    if (s.choosing)
+      applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+    s.speed = 1;
+    tick(s);
+  }
+  expect(s.lost).toBe("c2");
+  expect(node(s, "c2").wait).toBe(rules.patience);
+});
+it("sells a wider line and extra hubs, and refunds part of them", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  const [{ id, cost }] = s.edges;
+  expect(applyCommand(s, { type: "WIDEN_LINE", id }).cost).toBe(cost);
+  expect(s.edges[0]).toMatchObject({ cap: 4, cost: 2 * cost });
+  expect(applyCommand(s, { type: "WIDEN_LINE", id }).ok).toBe(false);
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(node(s, "c1").unmet).toBe(0);
+  s.speed = 0;
+  expect(applyCommand(s, { type: "PLACE_HUB", x: 2, y: 2 }).cost).toBe(0);
+  expect(hubsLeft(s)).toBe(0);
+  expect(applyCommand(s, { type: "PLACE_HUB", x: 2, y: 8 }).cost).toBe(50);
+  expect(applyCommand(s, { type: "REMOVE_HUB", id: "b2" }).cost).toBe(-37);
+});
+it("saves and restores a run in the middle of a week", () => {
+  for (const seed of seeds.slice(0, 12)) {
+    const s = createState(makeEndless(seed));
+    build(s, "p1", "c1");
+    applyCommand(s, { type: "WIDEN_LINE", id: 1 });
+    const spot = [];
+    for (let x = 0; x < 20 && spot.length < 2; x++)
+      if (validateCommand(s, { type: "PLACE_HUB", x, y: 0 }).ok)
+        spot.push(x) && applyCommand(s, { type: "PLACE_HUB", x, y: 0 });
+    s.speed = 1;
+    for (let i = 0; i < 400; i++) {
+      if (s.choosing)
+        applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[1] });
+      s.speed = 1;
+      tick(s);
+    }
+    const { level, undo, speed, ...rest } = reload(s);
+    expect(level).toEqual(s.level);
+    expect([undo, speed]).toEqual([null, 0]);
+    expect(rest).toMatchObject({
+      stage: s.stage,
+      credits: s.credits,
+      total: s.total,
+      gifts: s.gifts,
+      edges: s.edges,
+      nodes: s.nodes,
+    });
+  }
+});

@@ -32,7 +32,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       .sort((a, b) => a[1] - b[1])[0];
     // Next to a building the wide finger tolerance would swallow a free hub cell.
     const reach =
-      !source && ui.canPlace(view.pick(...p)) ? 0.6 * view.scale() : 22;
+      !source && ui.canPlace(view.pick(...p))
+        ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
+        : 22;
     return closest[1] <= reach
       ? closest[0]
       : s.nodes.find((n) => String(cell(n)) === String(view.pick(...p)));
