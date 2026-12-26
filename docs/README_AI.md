@@ -22,23 +22,28 @@ Seviyeleri eklerken bilmen gereken üç şey:
 
 ## Yayın
 
-Hedef tek depo: `griduza`. Tek link: `https://thelogspace.github.io/griduza/`.
+Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/griduza/
 
-- `griduza` şu an gizli bir depo. GitHub Pages ücretsiz hesapta gizli depodan yayın yapmıyor. Depoyu açmak veya GitHub Pro almak ürün sahibinin kararı.
-- `.github/workflows/pages.yml` hazır ama henüz hiç çalışmadı. Pages kaynağı **GitHub Actions** seçilince `main` dalına her gönderimde oyunu yayınlar.
-- Geçişe kadar oyun `https://thelogspace.github.io/griduza-play/` adresinde. Yeni adres çalışınca README bağlantısı değişecek ve `griduza-play` kapatılacak.
-- İki adres aynı alan adında olduğu için tarayıcıdaki ilerleme geçişte korunur.
+- `main` dalına gönderim yapılınca `.github/workflows/pages.yml` testleri çalıştırır, oyunu derler ve `gh-pages` dalına koyar. GitHub Pages o dalı yayınlar.
+- `gh-pages` dalını silme veya elle düzenleme. Silinirse link kapanır.
+- `griduza-play` deposu silindi. Yeniden açma, ikinci bir yayın yeri oluşturma.
+- Depo herkese açık. Anahtar, şifre, imza dosyası veya kişisel bilgi commit etme.
 
 ## Açık işler
 
-| Kim         | İş                   | Durum                                                                                                                                                                                                                                  |
-| ----------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | 0.0.5 Android sürümü | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
-| Ürün sahibi | Tek depoya geçiş     | `griduza` deposunun görünürlüğüne karar verilecek.                                                                                                                                                                                     |
-| Claude      | Sürüm numarası       | Seviyeler hâlâ 0.0.4 olarak görünüyor. Numara ve sürüm notu Codex'in 0.0.5 işi bitince verilecek.                                                                                                                                      |
-| Herkes      | Seviye denemesi      | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Kim    | İş                   | Durum                                                                                                                                                                                                                                  |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex  | 0.0.5 Android sürümü | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
+| Claude | Sürüm numarası       | Seviyeler hâlâ 0.0.4 olarak görünüyor. Numara ve sürüm notu Codex'in 0.0.5 işi bitince verilecek.                                                                                                                                      |
+| Herkes | Seviye denemesi      | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · Tek depo ve tek link
+
+- Oyun artık yalnızca `griduza` deposundan yayınlanıyor. Yayın otomatik.
+- README bağlantısı değişti.
+- `Check` iş akışı GitHub'da Chromium kurulumunda duruyor, bu yüzden tarayıcı testleri orada çalışmıyor. Yerelde geçiyorlar. Nedeni henüz incelenmedi.
 
 ### 26 Aralık 2026 · Claude · Yayın ve ortak notlar
 

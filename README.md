@@ -1,6 +1,6 @@
 ﻿# Griduza · İlk Hat
 
-[Griduza’yı oyna](https://thelogspace.github.io/griduza-play/) · WebGL2 gerekir.
+[Griduza’yı oyna](https://thelogspace.github.io/griduza/) · WebGL2 gerekir.
 
 Oyunda altı seviye var ve her biri üç aşamadan oluşur. Bir seviyeyi bitirince sıradaki açılır. **Menü → Seviyeler** bölümünden aralarında geçiş yapabilirsin. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
 
@@ -32,4 +32,4 @@ Her oynanabilir sürüm bir adım ilerler. İlk Hat 0.0.1, rehber ve kayıt 0.0.
 
 Her 30 adımda son sayı sıfırlanır ve orta sayı artar. Orta sayı 10 olunca ilk sayı artar. Örneğin 0.0.29 → 0.1.0 ve 0.9.29 → 1.0.0. Bir sonraki yayını hazırlamak için `pnpm release:next "Başlık" "Birinci değişiklik" "İkinci değişiklik"` komutu sürüm numarasını ve oyun içi notları birlikte günceller. Ardından `pnpm format` ve `pnpm check` çalıştırılır.
 
-GitHub Pages için yalnızca `dist/Griduza.html` dosyasını açık oyun deposunda `index.html` olarak yayımla. Özel proje deposuyla oyun deposunda aynı sürüm etiketini kullan.
+`main` dalına gönderilen her sürüm otomatik derlenir ve `gh-pages` dalından yayımlanır. O dalı elle düzenleme.

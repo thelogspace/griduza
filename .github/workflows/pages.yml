@@ -1,22 +1,17 @@
 name: Publish game
-# Publishes the playable game from this repository.
-# Needs Settings > Pages > Source: GitHub Actions. See docs/README_AI.md.
+# Builds main and stores the single-file game on the gh-pages branch.
+# GitHub Pages serves that branch. See docs/README_AI.md.
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 concurrency:
   group: pages
 jobs:
   publish:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -27,9 +22,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build
-      - run: mkdir site && cp dist/Griduza.html site/index.html
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+      - name: Publish to gh-pages
+        run: |
+          mkdir site
+          cp dist/Griduza.html site/index.html
+          touch site/.nojekyll
+          cp -r .git site/.git
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan publish
+          git add -A
+          git commit -q -m "Publish ${GITHUB_SHA::7}"
+          git push --force origin publish:gh-pages
