@@ -19,7 +19,12 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  background: linear-gradient(165deg, #7adcea, #c4f6ed 55%, #fff1cd);
+  background: linear-gradient(
+    165deg,
+    var(--sky, #7adcea),
+    #c4f6ed 55%,
+    #fff1cd
+  );
   overflow: hidden;
   user-select: none;
   padding: max(12px, env(safe-area-inset-top)) 0

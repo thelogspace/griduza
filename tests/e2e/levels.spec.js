@@ -107,6 +107,15 @@ for (let i = 1; i < 8; i++)
     await page.getByText("Başla", { exact: true }).tap();
     const stats = await page.evaluate(() => window.__stats());
     expect(stats.calls).toBeLessThanOrEqual(budget.drawCalls);
+    if ([2, 4, 5, 6, 7].includes(i + 1)) {
+      const [x, y] = stats.spots.landmark;
+      await page.touchscreen.tap(x, y);
+      await expect
+        .poll(() => page.evaluate(() => window.__stats().lastEffect))
+        .toBe("landmark");
+      await expect(page.locator("#credits")).toHaveText("120");
+      await expect(page.locator("#play")).toHaveText("Başlat");
+    }
     // A target, not a limit. See the rules in docs/README_AI.md.
     if (stats.triangles > budget.trianglesIdeal)
       console.warn("Triangles above the ideal:", stats.triangles);

@@ -17,7 +17,8 @@ export function createFeedback(batch, add, project) {
     if (!groups.has(id)) {
       const g = { id, kind, x, z, height, parts: [], age: 0, span: 0 };
       groups.set(id, g);
-      if (kind === "tree" || kind === "rock") scenery.push(g);
+      if (kind === "tree" || kind === "rock" || kind === "landmark")
+        scenery.push(g);
     }
     owner = groups.get(id);
     owner.parts.length = 0;
@@ -41,7 +42,12 @@ export function createFeedback(batch, add, project) {
       );
       if (
         d < score &&
-        d < Math.max(11, unit * (g.kind === "tree" ? 0.53 : 0.37))
+        d <
+          Math.max(
+            11,
+            unit *
+              (g.kind === "landmark" ? 0.9 : g.kind === "tree" ? 0.53 : 0.37),
+          )
       ) {
         score = d;
         nearest = g;
@@ -62,6 +68,7 @@ export function createFeedback(batch, add, project) {
   }
   const spans = {
     tree: 720,
+    landmark: 440,
     rock: 280,
     city: 350,
     hub: 320,
@@ -162,7 +169,7 @@ export function createFeedback(batch, add, project) {
           : 0;
       const yScale = tree
         ? 1 + 0.08 * spring
-        : tile
+        : tile || kind === "landmark"
           ? 1
           : 1 +
             (kind === "upgrade" ? 0.3 : kind === "produce" ? 0.055 : 0.16) *
@@ -216,6 +223,7 @@ export function createFeedback(batch, add, project) {
             angle,
           );
       } else if (
+        kind === "landmark" ||
         kind === "factory" ||
         kind === "city" ||
         kind === "hub" ||

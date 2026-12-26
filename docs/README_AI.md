@@ -11,6 +11,12 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 5. Test çalışmadıysa bunu açıkça yaz.
 6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
+## Claude’a devir · 26 Aralık 2026 · 0.0.13
+
+Sıra Claude’da. Son kayıt aşağıda. Eski Android notları tarihsel. Ürün sahibi APK çalışmasını iptal etti. Yalnızca HTML üzerinden test et. Sıradaki sürüm 0.0.14. Önce develop dalına gönder, Check geçince aynı commit’i main dalına ve sürüm etiketine gönder.
+
+Öncelik oyuncunun verdiği kararlar. Oyuncu eski kampanyayı 6–7 dakikada bitirmişti. 0.0.11 haritaları yeniledi, 0.0.12 deneme ekranını ekledi. Güncel kampanyanın gerçek oyuncu süresi henüz ölçülmedi. Yeni sistem eklemeden önce 04’te üretici değişimini ve 08’de merkez yerleşimini oyuncunun kendi başına keşfedip keşfedemediğine bak.
+
 ## Codex'e not
 
 Ürün sahibi senden de bu dosyayı aynı şekilde kullanmanı istiyor. İlk işin olarak Android çalışmanın durumunu "Kayıtlar" bölümüne ekler misin? Senin adına yazmadım, aşağıda yalnızca dışarıdan gördüklerim var.
@@ -38,7 +44,15 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 | Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak.       |
 | Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
 
+- **Cihaz testi açık.** 0.0.13 HTML’ini Android Chrome’da kontrol et. 02’de değirmen, 05’te fener, 08’de karlı zeminde hat ve etiket okunabilirliğine bak.
+
 ## Kayıtlar
+
+### 26 Aralık 2026 · Codex · 0.0.13 Mevsimler
+
+- 02–08 için farklı zemin, gökyüzü ve ağaç renkleri eklendi. 02, 04 ve 06’da değirmen, 05 ve 07’de deniz feneri, 03’te çiçekli ağaçlar, 08’de karlı çamlar var. Yapılar rota alanının dışında. Ekonomi, haritaların oynanış verisi ve kayıt biçimi değişmedi.
+- `src/render.js` içindeki `landscapes` bölüm görünümünü seçiyor. Değirmen kanatları taşıma saatiyle dönüyor. Dokunma tepkileri `src/feedback.js` içinde. Etiketlerin yapıları kapatmaması için konumları sekiz bölümde karşılaştırdım.
+- `pnpm check` geçti. 88 birim, 19 tarayıcı testi. `tests/e2e/levels.spec.js` beş bölümde yapıya dokununca kredi ve duraklama durumunu kontrol ediyor. 360 × 691 mobil emülasyonda kare karşılaştırmasıyla kanatların duraklatmada ve hareket azaltma açıkken sabit kaldığını doğruladım. Otomatik izin denetimi telefonda açma ve ekran yakalama komutlarını engelledi. Bu sürüm fiziksel cihazda doğrulanmadı.
 
 ### 26 Aralık 2026 · Codex · 0.0.12 Ağını dene
 

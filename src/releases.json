@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.13",
+    "title": "Mevsimler",
+    "items": [
+      "Bahar çiçekleri, lavanta düzlükleri ve karlı çamlarla bölümlerin manzaraları yenilendi.",
+      "Haritanın kenarındaki değirmenlere ve deniz fenerlerine dokunabilirsin. Değirmenler akışla birlikte çalışır."
+    ]
+  },
+  {
     "version": "0.0.12",
     "title": "Ağını dene",
     "items": [

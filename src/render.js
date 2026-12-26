@@ -80,10 +80,10 @@ export function createView(canvas, s) {
     return mesh;
   }
   const fx = createFeedback(batch, add, project);
-  function add(mesh, x, y, z, w, h, d, tint, angle = 0) {
+  function add(mesh, x, y, z, w, h, d, tint, angle = 0, roll = 0) {
     dummy.position.set(x, y, z);
     dummy.scale.set(w, h, d);
-    dummy.rotation.y = angle;
+    dummy.rotation.set(0, angle, roll);
     dummy.updateMatrix();
     fx.capture(mesh, mesh.count, dummy.matrix);
     mesh.setMatrixAt(mesh.count, dummy.matrix);
@@ -103,8 +103,43 @@ export function createView(canvas, s) {
     { wall: amber, roof: 0xffc321, cube: 0xffde35 },
     { wall: 0x7a45e0, roof: 0xa678ff, cube: 0xc9a8ff },
   ];
-  add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, 0x276680);
-  add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, 0x25b798);
+  // The two tile tones keep free cells legible across all landscapes.
+  const landscapes = {
+    "short-path": [0x86da91, 0x74cd88, 0xb7ec9a, 0x398a75, "#7ecff6", "mill"],
+    "double-demand": [
+      0xb4df88,
+      0xa4d27c,
+      0xfad6be,
+      0x86ab5c,
+      "#f9adc6",
+      "blossom",
+    ],
+    "tight-network": [
+      0xeec46c,
+      0xe2b75f,
+      0xffe19a,
+      0xc5823e,
+      "#ffbc78",
+      "mill",
+    ],
+    "far-point": [0x74d8b7, 0x66cbaa, 0xb1e6bd, 0x267e77, "#69c5f3", "beacon"],
+    balanced: [0xbdb2e5, 0xafa2d8, 0xe5d1ff, 0x8055af, "#b8acfa", "mill"],
+    rewire: [0xe5a677, 0xd9976d, 0xffc687, 0xc25736, "#f69982", "beacon"],
+    master: [0xd6edf8, 0xc2dfef, 0xffffff, 0x55849f, "#88b4eb", "snow"],
+  };
+  const [light, dark, accent, shadowTint, sky, landmark] = landscapes[
+    s.level.id
+  ] ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
+  document.body.style.setProperty("--sky", sky);
+  const snow = landmark === "snow",
+    coast = landmark === "beacon";
+  const [rim, base] = snow
+    ? [0x95c6de, 0x467aa4]
+    : coast
+      ? [0x30c7df, 0x127cb8]
+      : [0x25b798, 0x276680];
+  add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, base);
+  add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, rim);
   // Every level gets its own ground pattern and scenery, the same on each visit.
   let seed = [...s.level.id].reduce(
     (h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647,
@@ -113,17 +148,8 @@ export function createView(canvas, s) {
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
-      const i = random();
-      const tint =
-        i < 0.11
-          ? 0x78e3bd
-          : i < 0.16
-            ? 0xffd361
-            : i < 0.32
-              ? 0xace973
-              : (x + z) % 2
-                ? 0xa2dc5a
-                : 0x94d34d;
+      const patch = Math.sin(x * 0.7) + Math.cos(z * 0.9) + random() * 0.35;
+      const tint = patch > 1.78 ? accent : (x + z) % 2 ? light : dark;
       fx.group("tile" + x + "," + z, "tile", x, z);
       add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
       if (random() < 0.32) {
@@ -136,26 +162,71 @@ export function createView(canvas, s) {
             0.065,
             0.01,
             0.065,
-            0xc9ee7b,
+            accent,
           );
       }
     }
   fx.end();
   const shade = batch(2, 40);
   function shadow(x, z, w) {
-    add(shade, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, 0x75ae45);
+    add(shade, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, shadowTint);
   }
   // Trees and rocks stand on the ledge, leaving the entire routing grid free.
   // On the near edges they keep away from buildings, which they would hide.
   const open = (x, z) =>
     (x < size - 1 && z < size - 1) ||
     s.nodes.every((n) => Math.hypot(n.x - x, n.y - z) >= 2.1);
+  const mill = landmark === "mill",
+    lx = Math.round(size * 0.53),
+    lz = -1.65;
+  if (mill || coast) {
+    fx.group("landmark", "landmark", lx, lz, 2.6);
+    const tier = (y, w, h, tint) => add(round, lx, y, lz, w, h, w, tint);
+    tier(-0.26, 2.42, 0.48, base);
+    tier(-0.04, 2.28, 0.19, rim);
+    tier(0.07, 2.12, 0.14, coast ? 0xf4d18c : light);
+    for (let i = 0; i < 3; i++)
+      add(detail, lx, 0.04, -0.58 - i * 0.16, 0.64, 0.1, 0.14, 0xb67443);
+    tier(0.84, 1.06, 1.5, white);
+    const red = 0xe44332;
+    if (coast) {
+      tier(0.78, 1.08, 0.37, red);
+      tier(1.56, 1.28, 0.16, navy);
+      tier(1.87, 0.76, 0.5, 0xffe950);
+      tier(2.14, 1.03, 0.12, navy);
+    } else {
+      tier(1.52, 1.18, 0.15, 0x994629);
+      add(
+        detail,
+        lx + 0.39,
+        0.48,
+        lz + 0.39,
+        0.35,
+        0.64,
+        0.08,
+        navy,
+        Math.PI / 4,
+      );
+    }
+    add(
+      pine,
+      lx,
+      coast ? 2.43 : 1.93,
+      lz,
+      coast ? 1.15 : 1.52,
+      coast ? 0.54 : 0.82,
+      coast ? 1.15 : 1.52,
+      red,
+    );
+    fx.end();
+  }
   const spots = [];
   for (let tries = 0; spots.length < 12 && tries < 300; tries++) {
     const side = Math.floor(random() * 4),
       along = 0.3 + random() * (size - 1.9),
       out = side < 2 ? -0.51 : size - 0.52;
     const [x, z] = side % 2 ? [along, out] : [out, along];
+    if ((mill || coast) && Math.hypot(x - lx, z - lz) < 2.35) continue;
     if (open(x, z) && spots.every(([u, v]) => Math.hypot(u - x, v - z) >= 1.9))
       spots.push([x, z, side % 2]);
   }
@@ -170,9 +241,11 @@ export function createView(canvas, s) {
   }
   const crown = batch(4, 240);
   for (const [i, [x, z, h]] of groves.entries()) {
-    const fir = random() < firs;
-    add(round, x, -0.13, z, 1.04, 0.34, 1.04, 0x68aa3c);
-    add(round, x, 0.044, z, 0.92, 0.035, 0.85, 0x488b3b);
+    const fir =
+      snow ||
+      (random() < firs && landmark !== "blossom" && s.level.id !== "rewire");
+    add(round, x, -0.13, z, 1.04, 0.34, 1.04, snow ? dark : 0x68aa3c);
+    add(round, x, 0.044, z, 0.92, 0.035, 0.85, snow ? light : 0x488b3b);
     for (let j = 0; j < 4; j++) {
       const a = j * 1.7 + i;
       add(
@@ -213,15 +286,21 @@ export function createView(canvas, s) {
           w,
           (0.82 - j * 0.04) * h,
           w,
-          colors[j],
+          snow && j % 2 ? 0xf6fdff : colors[j],
           i + j * 0.4,
         );
       }
     } else {
       const palette =
-        i % 2
-          ? [0x19793b, 0x369f32, 0x77c832, 0xabdf32]
-          : [0x08765d, 0x10a367, 0x56c950, 0x9be446];
+        landmark === "blossom"
+          ? [0xbb4672, 0xff8ab2, 0xffb6ce, 0xffdfec]
+          : s.level.id === "rewire" || s.level.id === "tight-network"
+            ? [0xb2361c, 0xe86419, 0xff9129, 0xffd03e]
+            : s.level.id === "balanced"
+              ? [0x5935a1, 0x8750cc, 0xaf72e7, 0xe9b7ff]
+              : i % 2
+                ? [0x19793b, 0x369f32, 0x77c832, 0xabdf32]
+                : [0x08765d, 0x10a367, 0x56c950, 0x9be446];
       add(crown, x, 0.83 * h, z, 1.11 * h, 0.99 * h, 1.02 * h, palette[0], i);
       for (let j = 0; j < 5; j++) {
         const a = j * 1.257 + i;
@@ -258,10 +337,32 @@ export function createView(canvas, s) {
     fx.end();
   }
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
-    add(land, x, 0.03, z, 0.98, 0.1, 0.98, 0x5f8f4a);
+    add(land, x, 0.03, z, 0.98, 0.1, 0.98, shadowTint);
     fx.group("block" + i, "rock", x, z, 0.8);
-    add(crown, x - 0.08, 0.32, z - 0.06, 0.92, 1.02, 0.86, 0x9b9c92, i * 1.3);
-    add(crown, x + 0.24, 0.2, z + 0.25, 0.5, 0.52, 0.48, 0xd9d2bb, i);
+    add(
+      crown,
+      x - 0.08,
+      0.32,
+      z - 0.06,
+      0.92,
+      1.02,
+      0.86,
+      snow ? 0x607e9b : 0x9b9c92,
+      i * 1.3,
+    );
+    add(
+      crown,
+      x + 0.24,
+      0.2,
+      z + 0.25,
+      0.5,
+      0.52,
+      0.48,
+      snow ? 0xf7fcff : 0xd9d2bb,
+      i,
+    );
+    if (snow)
+      add(crown, x - 0.08, 0.72, z - 0.06, 0.75, 0.31, 0.69, 0xffffff, i * 1.3);
     fx.end();
   }
   const blocks = batch(0, 420),
@@ -505,9 +606,33 @@ export function createView(canvas, s) {
     ray.ray.intersectPlane(plane, point);
     return [Math.round(point.x), Math.round(point.z)];
   }
+  // Face the camera. The shared cargo clock stops on pause and reduced motion.
+  const rotor = mill ? batch(1, 5) : null;
   function draw(time, dt, reduce) {
     if (!fx.frame(dt, reduce) && !needsFrame && !s.speed) return;
     needsFrame = false;
+    if (rotor) {
+      rotor.count = 0;
+      const x = lx + 0.5,
+        z = lz + 0.5;
+      add(rotor, x, 1.6, z, 0.28, 0.28, 0.28, navy);
+      for (let i = 0; i < 4; i++) {
+        const a = time * 0.0012 + Math.PI / 4 + (i * Math.PI) / 2;
+        const offset = 0.43 * Math.cos(a);
+        add(
+          rotor,
+          x + offset,
+          1.6 + 0.61 * Math.sin(a),
+          z - offset,
+          1.06,
+          0.24,
+          0.09,
+          white,
+          Math.PI / 4,
+          a,
+        );
+      }
+    }
     cargo.count = 0;
     for (const e of s.edges) {
       if (!e.flow) continue;
