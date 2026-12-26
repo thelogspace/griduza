@@ -75,6 +75,7 @@ export function createUI(s, view, send, signal, save) {
     plan.append(get("stage"));
   }
   set("version", versionLabel);
+  if (!s.level.hubs && !endless) set("build", "Hat çiz");
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   // A city's label goes below it when it would cover a building standing behind.
@@ -241,8 +242,13 @@ export function createUI(s, view, send, signal, save) {
       get("fill").style.width = (100 * s.stageTicks) / rules.weekTicks + "%";
     }
     get("undo").disabled = !s.undo || !!s.speed;
-    for (const m of ["build", "remove"])
-      get(m).classList.toggle("on", ui.mode === m);
+    for (const m of ["build", "remove"]) {
+      const button = get(m),
+        active = ui.mode === m;
+      button.classList.toggle("on", active);
+      if (button.ariaPressed !== String(active))
+        button.ariaPressed = String(active);
+    }
     get("speed").querySelector("span").textContent = rate + "×";
     if (displayed !== s.speed) {
       displayed = s.speed;
@@ -503,6 +509,7 @@ export function createUI(s, view, send, signal, save) {
         () => {
           ui.mode = "build";
           resume();
+          ui.startLine(n);
         },
       ]);
     actions.push(["Kapat", resume]);

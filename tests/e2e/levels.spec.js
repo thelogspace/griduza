@@ -130,6 +130,7 @@ test("the player chooses where a hub stands", async ({ page }) => {
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
     await page.touchscreen.tap(x, y);
   };
+  await expect(page.locator("#build")).toHaveText("İnşa et");
   // This cell touches a city, so it also proves that the tap is precise enough.
   await touch("tile10,2");
   await expect(page.locator("#confirm")).toHaveText("Merkez kur");
@@ -159,6 +160,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
     await page.touchscreen.tap(x, y);
   };
+  await expect(page.locator("#build")).toHaveText("İnşa et");
   await touch("p1");
   await touch("c1");
   await page.locator("#confirm").tap();
@@ -596,5 +598,26 @@ test("lines one cell apart are marked and need no second lesson", async ({
   await expect(page.locator("#credits")).toHaveText("94");
   const [line] = await savedLines(page, "far-point");
   expect(line.slice(0, 2)).toEqual(["p2c3", 26]);
+  expect(errors).toEqual([]);
+});
+
+test("drawing from inspection keeps the selected producer", async ({
+  page,
+}) => {
+  const errors = await load(page, 1);
+  await page.getByText("Başla", { exact: true }).tap();
+  const build = page.locator("#build");
+  await expect(build).toHaveText("Hat çiz");
+  await build.tap();
+  await expect(build).toHaveAttribute("aria-pressed", "false");
+  await tap(page, "p1");
+  await page.locator("dialog").getByText("Hat çiz", { exact: true }).tap();
+  await expect(page.locator("#label-p1")).toHaveClass(/active/);
+  await expect(build).toHaveAttribute("aria-pressed", "true");
+  await tap(page, "h1");
+  await expect(page.locator("#confirm")).toHaveText("Hat kur");
+  await expect(page.locator("#credits")).toHaveText("120");
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#credits")).toHaveText("106");
   expect(errors).toEqual([]);
 });

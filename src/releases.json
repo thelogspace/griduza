@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.19",
+    "title": "Buradan hat çiz",
+    "items": [
+      "Bina ayrıntılarında Hat çiz’e dokunduğunda başlangıç seçili kalır. Sırada hedefi seçmek var.",
+      "Alt araç 01–07’de Hat çiz, merkez kurabildiğin 08 ve Sonsuz Ağ’da İnşa et adını taşır."
+    ]
+  },
+  {
     "version": "0.0.18",
     "title": "Yolun farkı artık görünüyor",
     "items": [

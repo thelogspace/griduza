@@ -53,10 +53,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     proposal = c;
     const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
     // The two lines can be one cell apart, so mark the cells only this one uses.
-    const other = choice
-      ? offer.paths[2 - choice].map(String)
-      : path.map(String);
-    const own = path.filter((q) => !other.includes(String(q)));
+    let own = [];
+    if (choice) {
+      const other = new Set(offer.paths[2 - choice].map(String));
+      own = path.filter((q) => !other.has(String(q)));
+    }
     view.rebuild({ ok: !target || result.ok, path, own });
     ui.guide(source, target, result, c, null, choice);
   }
@@ -75,6 +76,11 @@ export function bindInput(canvas, s, view, ui, signal) {
       paths.find((path) => path !== proposal.path),
     );
   }
+  function startLine(n) {
+    source = n;
+    trail = [cell(n)];
+    ui.guide(source);
+  }
   function down(e) {
     if (e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
@@ -88,10 +94,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     const n = hit(p);
     start = { p, n, travel: 0 };
     if (ui.mode === "build" && !source && n?.active && n.type !== "C") {
-      source = n;
-      trail = [cell(n)];
       start.fresh = true;
-      ui.guide(source);
+      startLine(n);
     }
   }
   function move(e) {
@@ -239,5 +243,5 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return { cancel, swap };
+  return { cancel, swap, startLine };
 }
