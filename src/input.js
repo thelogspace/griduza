@@ -122,6 +122,25 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     preview(target, trail);
   }
+
+  // In delete mode, pick the nearest visible segment with a finger-sized tolerance.
+  function nearestEdge(p) {
+    let nearest,
+      limit = 22;
+    for (const edge of s.edges) {
+      for (let i = 1; i < edge.path.length; i++) {
+        const [x, z] = edge.path[i - 1],
+          [u, v] = edge.path[i];
+        const center = view.project((x + u) / 2, (z + v) / 2, 0.2);
+        const d = distance(p, center);
+        if (d < limit) {
+          limit = d;
+          nearest = edge;
+        }
+      }
+    }
+    return nearest;
+  }
   function up(e) {
     if (!fingers.has(e.pointerId)) return;
     move(e);
@@ -134,9 +153,12 @@ export function bindInput(canvas, s, view, ui, signal) {
     const p = pos(e),
       n = hit(p),
       loc = view.pick(...p);
-    const edge = s.edges.find((e) =>
-      e.path.slice(1, -1).some((q) => String(q) === String(loc)),
-    );
+    const edge =
+      ui.mode === "remove"
+        ? nearestEdge(p)
+        : s.edges.find((e) =>
+            e.path.slice(1, -1).some((q) => String(q) === String(loc)),
+          );
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
       if (start.fresh && n && proposal) {

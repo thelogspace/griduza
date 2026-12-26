@@ -126,7 +126,17 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await page.locator("#help").tap();
   await page.getByText("Rehberi aç", { exact: true }).tap();
   await page.locator("#menu").tap();
-  await page.getByText("Sesi kapat", { exact: true }).tap();
+
+  await expect(page.getByRole("switch")).toHaveCount(0);
+  await page.getByText("Ayarlar", { exact: true }).tap();
+  const sound = page.getByRole("switch", { name: "Ses efektleri" });
+  await expect(sound).toBeChecked();
+  await sound.tap();
+  await expect(sound).not.toBeChecked();
+  await page.screenshot({ path: "test-results/settings-small.png" });
+  await page.getByText("Menüye dön").tap();
+  await page.getByText("Devam et", { exact: true }).tap();
+
   const next = async (id) => {
     const el = page.locator("#label-" + id);
     await expect(el).toHaveClass(/next/);
@@ -153,7 +163,13 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await page.getByText("Devam et", { exact: true }).tap();
   await expect(page.locator("#progress")).not.toHaveText(before);
   await page.locator("#menu").tap();
-  await expect(page.locator("dialog")).toContainText("Sesi aç");
+
+  await page.getByText("Ayarlar", { exact: true }).tap();
+  await expect(sound).not.toBeChecked();
+  await expect(
+    page.getByRole("switch", { name: "Oyun rehberi" }),
+  ).toBeChecked();
+
   expect(errors).toEqual([]);
 });
 
@@ -192,11 +208,55 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   await expect(page.locator("dialog")).toContainText("0.0.1");
   await expect(page.locator("dialog")).toContainText(version);
   await page.getByText("Menüye dön").tap();
-  await page.getByText("Hareketi azalt").tap();
+
+  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByRole("switch", { name: "Hareketi azalt" }).tap();
+  await page.getByText("Menüye dön").tap();
+  await page.getByText("Devam et", { exact: true }).tap();
+
   await touch("tree0", "tree");
   await expect
     .poll(() => page.evaluate(() => window.__stats().moving))
     .toBe(false);
   await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
+
+test("settings pause the game and preserve speed; thin lines are selectable", async ({
+  page,
+}) => {
+  const errors = await load(page);
+  const canvas = await page.locator("canvas").boundingBox();
+  const tap = async (id) => {
+    const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
+    await page.touchscreen.tap(canvas.x + x, canvas.y + y);
+  };
+  await tap("p");
+  await tap("h");
+  await page.locator("#confirm").tap();
+  await page.locator("#speed").tap();
+  await page.locator("#menu").tap();
+  await page.screenshot({ path: "test-results/menu.png" });
+  await expect(page.locator("#play")).toHaveText("Başlat");
+  await page.getByText("Ayarlar", { exact: true }).tap();
+  await expect(page.getByRole("switch")).toHaveCount(3);
+  await page.getByRole("switch", { name: "Oyun rehberi" }).tap();
+  await page.getByRole("switch", { name: "Ses efektleri" }).tap();
+  await page.getByText("Menüye dön").tap();
+  await page.getByText("Devam et", { exact: true }).tap();
+  await expect(page.locator("#play")).toHaveText("Duraklat");
+  await expect(page.locator("#speed")).toContainText("2×");
+  await page.locator("#remove").tap();
+  const [a, b] = await page.evaluate(() => {
+    const { spots } = window.__stats();
+    return [spots["tile3,5"], spots["tile4,5"]];
+  });
+  await page.touchscreen.tap(
+    canvas.x + (a[0] + b[0]) / 2 - 10,
+    canvas.y + (a[1] + b[1]) / 2 + 12,
+  );
+  await expect(page.locator("dialog")).toContainText("Hat silinsin mi?");
+  await page.getByText("Vazgeç").tap();
+  await expect(page.locator("#credits")).toHaveText("114");
   expect(errors).toEqual([]);
 });

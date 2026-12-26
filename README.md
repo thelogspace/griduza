@@ -2,7 +2,7 @@
 
 [Griduza’yı oyna](https://thelogspace.github.io/griduza-play/) · WebGL2 gerekir.
 
-İlk Hat üç aşamadan oluşur. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, menüden rehberi, sesleri ve hareketleri ayarlayabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
+İlk Hat üç aşamadan oluşur. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
 
 ## Windows'ta oyna
 

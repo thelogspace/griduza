@@ -137,7 +137,14 @@ export function createUI(s, view, send, signal, save) {
         "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
     if (s.notice) purpose = "Hedefe ulaştın! Yeni aşamada stokların korunacak.";
     set("purpose", purpose);
-    set("step", feedback ? "Hat kurulamadı" : suggestion.title);
+    set(
+      "step",
+      feedback
+        ? ui.mode === "remove"
+          ? "Hat seçilmedi"
+          : "Hat kurulamadı"
+        : suggestion.title,
+    );
     set("instruction", feedback || suggestion.text);
     get("confirm").hidden =
       !!feedback || !(suggestion.confirm || suggestion.upgrade);
@@ -423,6 +430,33 @@ export function createUI(s, view, send, signal, save) {
       "info",
     );
   }
+
+  function preferences() {
+    const rows = document.createElement("div");
+    for (const [key, name] of [
+      ["sound", "Ses efektleri"],
+      ["guide", "Oyun rehberi"],
+      ["reduced", "Hareketi azalt"],
+    ]) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.setAttribute("role", "switch");
+      input.disabled =
+        key === "reduced" &&
+        matchMedia("(prefers-reduced-motion: reduce)").matches;
+      input.checked = settings[key] || input.disabled;
+      input.onchange = () => {
+        settings[key] = input.checked;
+        save.write(s);
+        update();
+      };
+      label.append(name, input);
+      rows.append(label);
+      if (input.disabled) rows.append("Cihazın hareket azaltma ayarı açık.");
+    }
+    modal("Ayarlar", rows, [["Menüye dön", handlers.menu]], "settings");
+  }
   const handlers = {
     help,
     skip: () => toggle("guide"),
@@ -441,21 +475,8 @@ export function createUI(s, view, send, signal, save) {
           : "İlerlemen bu tarayıcıda saklanır.",
         [
           ["Devam et", resume],
-          [
-            "Nasıl oynanır?",
-            () => {
-              help();
-            },
-          ],
-          [
-            settings.guide ? "Rehberi kapat" : "Rehberi aç",
-            () => toggle("guide"),
-          ],
-          [settings.sound ? "Sesi kapat" : "Sesi aç", () => toggle("sound")],
-          [
-            settings.reduced ? "Hareketi artır" : "Hareketi azalt",
-            () => toggle("reduced"),
-          ],
+          ["Nasıl oynanır?", help],
+          ["Ayarlar", preferences],
           ["Hakkında", about],
           ["Sürüm notları", notes],
           ["Yeniden başlat", confirmReset],

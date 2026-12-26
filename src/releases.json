@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.4",
+    "title": "Daha sade menü",
+    "items": [
+      "Ses efektleri, oyun rehberi ve hareket tercihi Ayarlar’da toplandı.",
+      "Sil aracında ince hatları seçmek kolaylaştı."
+    ]
+  },
+  {
     "version": "0.0.3",
     "title": "Canlanan harita",
     "items": [
