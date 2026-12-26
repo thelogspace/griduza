@@ -84,7 +84,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         ? "Fiyat aynı, bıraktığı geçit farklı."
         : choice
           ? ""
-          : intro || endless
+          : intro || endless || s.notice
             ? "Hattı kur veya başka hedef seç."
             : "Hattı kur veya önce Plan’da dene.",
       next: target.id,

@@ -197,9 +197,15 @@ test("only a long press erases everything", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 // Save the second stage of a level, reached with the given lines, and open it.
-async function openStage(page, lines, extra = [], ticks = 70) {
+async function openStage(
+  page,
+  lines,
+  extra = [],
+  ticks = 70,
+  duringNotice = false,
+) {
   const paths = await page.evaluate(
-    async ([lines, extra, ticks]) => {
+    async ([lines, extra, ticks, duringNotice]) => {
       const { openSave } = await import("/src/save.js");
       const { advance, applyCommand, route, tick } =
         await import("/src/game.js");
@@ -222,14 +228,14 @@ async function openStage(page, lines, extra = [], ticks = 70) {
             ", " +
             s.stageDelivered,
         );
-      while (s.notice) advance(s, 100);
+      while (!duringNotice && s.notice) advance(s, 100);
       extra.forEach(build);
       s.speed = 1;
       for (let i = 0; i < ticks; i++) tick(s);
       if (!save.write(s)) throw Error("write");
       return s.edges.map((e) => [e.from + e.to, e.path]);
     },
-    [lines, extra, ticks],
+    [lines, extra, ticks, duringNotice],
   );
   await page.reload();
   await ready(page);
@@ -692,6 +698,15 @@ test("a line that starves another city can be dropped after its trial", async ({
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
+  await expect(dialog.getByText("Bu hatla dene")).toHaveCount(0);
+  await expect(dialog.getByText("10 tur dene")).toBeVisible();
+  await dialog.getByText("Kapat").tap();
+  await offer();
+  await dialog.getByText("Bu hatla dene").tap();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(dialog.getByText("Hatta dön")).toHaveCount(0);
   await dialog.getByText("Kapat").tap();
   await expect(confirm).toBeHidden();
   await expect(credits).toHaveText(before);
@@ -773,5 +788,24 @@ test("one tap opens the delete question and never answers it", async ({
   await expect(credits).toHaveText("94");
   await dialog.getByText("Sil · +19").tap();
   await expect(credits).toHaveText("113");
+  expect(errors).toEqual([]);
+});
+
+test("a stage transition offers only the next network trial", async ({
+  page,
+}) => {
+  const errors = await load(page, 1);
+  await openStage(page, firstHalf, [], 0, true);
+  await page.locator("#play").tap();
+  await tap(page, "p1");
+  await tap(page, "c1");
+  await expect(page.locator("#confirm")).toBeVisible();
+  await page.locator("#plan").tap();
+  const dialog = page.locator("dialog");
+  await expect(dialog.getByText("Bu hatla dene")).toHaveCount(0);
+  await dialog.getByText("10 tur dene").tap();
+  await expect(dialog).toContainText("Deneme · 2. aşama");
+  await dialog.getByText("Ağa dön").tap();
+  await expect(page.locator("#confirm")).toBeHidden();
   expect(errors).toEqual([]);
 });

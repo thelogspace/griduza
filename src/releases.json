@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.21",
+    "title": "Plan güncel kalır",
+    "items": [
+      "Oyundan ayrıldığında iptal edilen hat artık Plan’da deneme seçeneği olarak kalmaz.",
+      "Aşama geçişinde Plan, mevcut ağını bir sonraki aşamada dener."
+    ]
+  },
+  {
     "version": "0.0.20",
     "title": "Kurmadan önce dene",
     "items": [

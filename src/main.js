@@ -127,7 +127,7 @@ document.addEventListener(
   "visibilitychange",
   () => {
     last = performance.now();
-    ui.cancel();
+    ui.leaveBoard();
     if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });
   },
   { signal },

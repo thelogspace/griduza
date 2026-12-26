@@ -234,7 +234,8 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   // Keep a line that could be built now, but show and select nothing.
   function hold() {
-    const keep = !drag &&
+    const keep = !s.notice &&
+      !drag &&
       proposal?.to &&
       validateCommand(s, proposal).ok && { source, offer, command: proposal };
     cancel();

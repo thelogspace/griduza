@@ -145,6 +145,12 @@ export function createUI(s, view, send, signal, save) {
     canPlace: (cell) => canPlace(cell),
     place,
     explainPlace,
+    leaveBoard() {
+      // The plan and its trial must not offer a line that was just discarded.
+      const refresh = dialog.open && ui.pending();
+      ui.cancel();
+      if (refresh) showPlan();
+    },
     remove,
     finish,
     welcome,
