@@ -5,7 +5,8 @@
     "items": [
       "Bir hat seçtikten sonra Plan’a dokun ve “Bu hatla dene” de. Hangi şehrin daha çok, hangisinin daha az küp alacağını kredi harcamadan görürsün. Hatta dönünce seçtiğin yol yerinde durur.",
       "Sonsuz Ağ’da ücretsiz merkezin bitince ek merkezin fiyatı görünür. Kredin yetmezse eksiği yazar.",
-      "Bir hattı genişletmeye kredin yetmiyorsa ne kadar eksik olduğu hattın bilgisinde yazar."
+      "Bir hattı genişletmeye kredin yetmiyorsa ne kadar eksik olduğu hattın bilgisinde yazar.",
+      "Haritaya tek dokunuş artık açılan penceredeki düğmeye de basmıyor. Hat, onay vermeden silinmiyor."
     ]
   },
   {

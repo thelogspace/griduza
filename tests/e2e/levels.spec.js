@@ -743,3 +743,34 @@ test("endless mode names the price of one more hub", async ({ page }) => {
   await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });
+test("one tap opens the delete question and never answers it", async ({
+  page,
+}) => {
+  const errors = await load(page, 4);
+  await page.getByText("Başla", { exact: true }).tap();
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await page.locator("#confirm").tap();
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits");
+  await expect(credits).toHaveText("94");
+  await page.locator("#remove").tap();
+  await page.touchscreen.tap(
+    ...(await page.evaluate(() => window.__stats().spots["tile7,10"])),
+  );
+  await expect(dialog).toContainText("Hat silinsin mi?");
+  // The finger was where the button appeared.
+  const [x, y] = await page.evaluate(() => window.__stats().spots["tile7,10"]);
+  const button = await dialog.getByText("Sil · +19").boundingBox();
+  expect(x).toBeGreaterThan(button.x);
+  expect(x).toBeLessThan(button.x + button.width);
+  expect(Math.abs(y - button.y - button.height / 2)).toBeLessThan(
+    button.height / 2,
+  );
+  await page.waitForTimeout(400);
+  await expect(dialog).toBeVisible();
+  await expect(credits).toHaveText("94");
+  await dialog.getByText("Sil · +19").tap();
+  await expect(credits).toHaveText("113");
+  expect(errors).toEqual([]);
+});
