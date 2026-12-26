@@ -49,6 +49,16 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   ).toHaveText(["—", "—", "1"]);
   await dialog.getByText("Kapat").tap();
   for (const id of ["p1", "h1", "h1"]) await tap(page, id);
+  await page.locator("#plan").tap();
+  await dialog.getByText("10 tur dene").tap();
+  await expect(dialog.locator(".result")).toHaveCount(1);
+  await dialog.getByText("Sonraki aşama").tap();
+  await expect(dialog.locator(".result")).toHaveCount(2);
+  await dialog.getByText("Sonraki aşama").tap();
+  await expect(dialog.locator(".result")).toHaveCount(3);
+  await dialog.getByText("Ağa dön").tap();
+  await expect(page.locator("#undo")).toBeEnabled();
+  await expect(page.locator("#progress")).toHaveText("0 / 40");
   await expect(page.locator("#credits")).toHaveText("106");
   await expect(page.locator("#play")).toHaveText("Başlat");
   await page.locator("#menu").tap();

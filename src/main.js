@@ -79,8 +79,7 @@ function frame(now) {
     delivered = s.total;
   if (s.speed) {
     if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
-    const tick = s.tick,
-      stock = s.nodes[0].stock;
+    const tick = s.tick;
     advance(s, dt);
     if (
       !(reduced.matches || save.settings.reduced) &&
@@ -88,12 +87,18 @@ function frame(now) {
       now - lastPulse >= 320
     ) {
       lastPulse = now;
-      if (stock < s.nodes[0].cap) view.play(s.nodes[0].id, "produce");
+      for (const n of s.nodes)
+        if (n.rate && n.stock < n.cap) view.play(n.id, "produce");
       if (s.total > delivered)
         for (const n of s.nodes)
           if (n.demand > n.unmet) view.play(n.id, "delivery");
     }
-    if (stage !== s.stage) ui.cancel();
+    if (stage !== s.stage) {
+      ui.cancel();
+      for (const n of s.nodes)
+        if (n.demand > s.level.stages[stage].demand[n.id])
+          view.play(n.id, "city");
+    }
     if (!delivered && s.total) effect(680);
     if ((!notice && s.notice) || s.completed) {
       effect(900);

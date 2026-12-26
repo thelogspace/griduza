@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.12",
+    "title": "Ağını dene",
+    "items": [
+      "2–8. bölümlerde Plan’a dokun, 10 tur dene. Hangi şehre kaç küp ulaşacağını oyunu ilerletmeden gör.",
+      "Sonraki aşamaları aynı stok ve hatlarla karşılaştırabilirsin.",
+      "Talep arttıkça şehirlerin silüeti değişiyor. Artık her üretici çalıştığında hareket ediyor."
+    ]
+  },
+  {
     "version": "0.0.11",
     "title": "Büyüyen şehirler",
     "items": [

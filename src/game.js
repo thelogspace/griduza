@@ -187,6 +187,28 @@ function begin(s) {
     n.wait ??= 0;
   }
 }
+// Try the player's layout with the selected stage rates and the stock on hand.
+// A fresh ten-tick window keeps old delivery counts out of the comparison.
+export function trial(s, stage) {
+  const run = structuredClone(s);
+  run.stage = stage;
+  run.speed = 1;
+  run.notice = 0;
+  begin(run);
+  const cities = run.nodes.filter((n) => n.demand > 0);
+  const results = cities.map((n) => ({
+    id: n.id,
+    delivered: 0,
+    need: n.demand * 10,
+  }));
+  for (let i = 0; i < 10; i++) {
+    tick(run);
+    cities.forEach((n, index) => {
+      results[index].delivered += n.demand - n.unmet;
+    });
+  }
+  return { cities: results, percent: Math.floor(100 * run.ratio) };
+}
 // The shortest line, with bridges only where they save a real detour.
 export function route(s, from, to) {
   const plain = search(s, from, to, new Map()),

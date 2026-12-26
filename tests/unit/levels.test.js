@@ -7,6 +7,7 @@ import {
   shortage,
   started,
   tick,
+  trial,
 } from "../../src/game.js";
 import { guidance } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
@@ -337,4 +338,34 @@ it("identifies stranded supply after a second producer joins Zeytin", () => {
   s.speed = 1;
   for (let i = 0; i < 100; i++) tick(s);
   expect(shortage(s)).toMatchObject({ shared: { id: "c2" } });
+});
+
+it("previews the next ten ticks without touching the network or undo", () => {
+  const s = createState(levels["short-path"]);
+  for (const line of solutions["short-path"].fork[0])
+    expect(applyCommand(s, command(s, line)).ok).toBe(true);
+  const before = structuredClone(s);
+  expect(trial(s, 0)).toEqual({
+    cities: [{ id: "c1", delivered: 9, need: 10 }],
+    percent: 90,
+  });
+  expect(trial(s, 1).cities).toEqual([
+    { id: "c1", delivered: 18, need: 20 },
+    { id: "c2", delivered: 0, need: 10 },
+  ]);
+  expect(s).toEqual(before);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect(s.edges).toHaveLength(1);
+});
+it("previews the actual stage change with retained stocks and routing order", () => {
+  const s = play(levels["balanced"], solutions.balanced.direct.slice(0, 2));
+  const before = structuredClone(s);
+  const result = trial(s, 2);
+  expect(s).toEqual(before);
+  while (s.notice) advance(s, Math.min(100, s.notice));
+  for (let i = 0; i < 10; i++) tick(s);
+  expect(result.percent).toBe(Math.floor(s.ratio * 100));
+  expect(result.cities.reduce((sum, c) => sum + c.delivered, 0)).toBe(
+    s.stageDelivered,
+  );
 });

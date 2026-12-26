@@ -265,7 +265,7 @@ export function createView(canvas, s) {
     fx.end();
   }
   const blocks = batch(0, 420),
-    parts = batch(6, 420),
+    parts = batch(6, 620),
     caps = batch(2, 60),
     belt = batch(6, 2400),
     cargo = batch(0, 240),
@@ -334,15 +334,25 @@ export function createView(canvas, s) {
         if (n.upgraded) box(1.56, 0.33, 0.2, 0.33, amber);
       } else {
         box(0.87, 1.15, 0.18, 1.15, tone?.roof ?? 0xabef21);
-        for (const [dx, dz, h] of [
-          [-0.23, -0.2, 0.9],
-          [0.21, -0.2, 0.55],
-          [-0.23, 0.21, 0.42],
-          [0.21, 0.21, 0.28],
-        ]) {
-          box(0.94 + h / 2, 0.37, h, 0.37, white, dx, dz);
-          box(0.96 + h, 0.38, 0.09, 0.38, tone?.cube ?? 0xc7fa4a, dx, dz);
+        // Each unit of demand adds a tower. Keep the highest roof behind the others.
+        const roof = tone?.cube ?? 0xc7fa4a;
+        const height = Math.min(3, n.demand);
+        for (let i = 0; i < height; i++) {
+          const dx = i === 1 ? 0.24 : -0.23,
+            dz = i === 2 ? 0.24 : -0.23;
+          const floors = height + 1 - i,
+            h = 0.26 * floors;
+          box(0.94 + h / 2, 0.4, h, 0.4, white, dx, dz);
+          box(0.97 + h, 0.44, 0.09, 0.44, roof, dx, dz);
+          for (let f = 0; f < floors; f++) {
+            const y = 1.07 + 0.26 * f,
+              tint = f % 2 ? 0x327495 : 0x205479;
+            add(parts, x + dx, y, z + dz + 0.201, 0.27, 0.11, 0.02, tint);
+            add(parts, x + dx + 0.201, y, z + dz, 0.02, 0.11, 0.27, tint);
+          }
         }
+        box(1.04, 0.32, 0.16, 0.32, white, 0.25, 0.25);
+        box(1.15, 0.34, 0.08, 0.34, roof, 0.25, 0.25);
       }
     }
     fx.end();

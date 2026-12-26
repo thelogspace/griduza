@@ -15,6 +15,7 @@ import {
   rateOf,
   shortage,
   started,
+  trial,
   validateCommand,
   weekIncome,
 } from "./game.js";
@@ -710,7 +711,38 @@ export function createUI(s, view, send, signal, save) {
       table,
       "Şehir hattı 2 küp taşır. Merkez çıkışı 2, yükseltince 4 küptür.",
     );
-    modal("Ağ planı · " + (s.stage + 1) + ". aşama", body, [["Kapat", resume]]);
+    modal(
+      "Ağ planı · " + (s.stage + 1) + ". aşama",
+      body,
+      [
+        ["10 tur dene", () => showTrial(s.stage + Number(!!s.notice))],
+        ["Kapat", resume],
+      ],
+      "planning",
+    );
+  }
+  function showTrial(stage) {
+    const { cities, percent } = trial(s, stage);
+    const minimum = s.level.stages[stage].min;
+    const body = document.createElement("div");
+    const score = document.createElement("strong");
+    score.className = percent >= minimum ? "enough" : "short";
+    score.textContent = "%" + percent + " karşılandı · hedef %" + minimum;
+    body.append(score);
+    for (const { id, delivered, need } of cities) {
+      const row = document.createElement("div");
+      row.className = "result" + (delivered < need ? " short" : "");
+      const meter = document.createElement("span");
+      meter.style.setProperty("--filled", (100 * delivered) / need + "%");
+      row.append(name(id), meter, delivered + " / " + need);
+      body.append(row);
+    }
+    body.append("Mevcut hatlar ve stokla 10 tur. Deneme oyunu ilerletmez.");
+    const actions = [["Ağa dön", resume]];
+    if (stage + 1 < s.level.stages.length)
+      actions.push(["Sonraki aşama", () => showTrial(stage + 1)]);
+    actions.push(["Plana dön", showPlan]);
+    modal("Deneme · " + (stage + 1) + ". aşama", body, actions, "trial");
   }
   function help() {
     modal("Şehre küp taşı", helpText, [

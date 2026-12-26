@@ -40,6 +40,13 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 26 Aralık 2026 · Codex · 0.0.12 Ağını dene
+
+- 02–08 için Plan ekranında 10 turluk deneme var. Seçilen aşama mevcut stok, hat ve dağıtım sırasıyla bağımsız olarak hesaplanır. Gerçek oyunun kredisi, süresi ve geri alma hakkı değişmez. Harita ve kayıt biçimi aynı.
+- Şehir silüetleri taleple büyüyor. Aşama geçişinde büyüyen şehirler hareket ediyor. Üretim animasyonu tüm üreticilerde çalışıyor.
+- 88 birim testi ve 19 tarayıcı testi geçti. Android Chrome'da HTML ile 08 son aşamasında eksik iki şehir ve %83 görüldü. İki bağlantı kurulduktan sonra 144 krediyle üç yıldız alındı.
+- Oyuncu denemeleri hâlâ gerekli. Denemeyi kullanan oyuncunun ilk hatasını kendi başına bulup bulmadığını gözle. Sıradaki sürüm 0.0.13.
+
 ### 26 Aralık 2026 · Codex · 0.0.11 Büyüyen şehirler
 
 - Ürün sahibi eski kampanyayı 6–7 dakikada bitirdi. 0.0.9 çözüm testlerinde 02–07 ilk ağla bitebiliyordu. 0.0.10 yalnız 05 ve 06'yı değiştirmişti. 01 öğretici kaldı, 02–08 yenilendi. Aşama sürelerini uzatmadım.

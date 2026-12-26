@@ -943,3 +943,49 @@ dialog.choose {
 .plan .short th {
   color: #ae361d;
 }
+
+.planning #actions,
+.trial #actions {
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.trial #actions button:first-child:nth-last-child(3) {
+  grid-column: 1/-1;
+}
+dialog.trial,
+dialog.planning {
+  font-size: 15px;
+  padding: 16px;
+}
+.trial strong {
+  display: block;
+  padding: 9px;
+  background: #d2f6e7;
+  color: #07564e;
+  border-radius: 12px;
+}
+.trial strong.short {
+  background: #ffe6cd;
+}
+.trial .short {
+  color: #a13416;
+}
+.result {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 12px 0;
+}
+.result span {
+  height: 10px;
+  border-radius: 6px;
+  background: linear-gradient(
+    to right,
+    var(--bar, #00ae91) var(--filled),
+    #e5d7c2 var(--filled)
+  );
+}
+.result.short {
+  --bar: #ea692d;
+}
