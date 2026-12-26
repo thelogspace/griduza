@@ -313,7 +313,7 @@ const errors = {
   funds: "Kredin yetmiyor. Daha kısa bir yol dene veya eski bir hattı sil.",
   ports: "Bağlantı sınırı dolu. Her binada en çok 2 giriş ve 2 çıkış olur.",
   blocked: "Yol bir engel, yapı veya başka bir hatla çakışıyor.",
-  direction: "Bu yönde hat kurulamaz.",
+  direction: "Hat üreticiden merkeze veya şehre, merkezden şehre gider.",
   turns: "En fazla 6 dönüş yapabilirsin.",
   path: "Bu yol kapalı. Yolu kesen bir hattı silebilirsin.",
 };

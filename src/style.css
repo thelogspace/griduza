@@ -247,6 +247,9 @@ dialog.gift #actions {
 .label.soon {
   opacity: 0.6;
 }
+.label.plain:before {
+  display: none;
+}
 .label.alert {
   background: #c8371f;
   border-color: #ff9d86;
@@ -736,7 +739,7 @@ dialog.inspect {
   margin: auto auto max(12px, env(safe-area-inset-bottom));
   width: min(94%, 410px);
   padding: 14px;
-  max-height: 39dvh;
+  max-height: 46dvh;
 }
 .inspect #content {
   font-size: 14px;
@@ -981,6 +984,8 @@ dialog.planning {
   gap: 6px;
   align-items: center;
   margin: 12px 0;
+  padding: 0 10px;
+  text-align: left;
 }
 .result span {
   height: 10px;
@@ -995,7 +1000,6 @@ button.result {
   position: relative;
   width: 100%;
   padding: 9px 10px;
-  text-align: left;
 }
 button.result::after {
   content: "›";
@@ -1004,4 +1008,17 @@ button.result::after {
 }
 .result.short {
   --bar: #ea692d;
+}
+/* The last board has ten labels. Keep them apart on the narrowest phones. */
+@media (max-width: 340px) {
+  .label {
+    font-size: 10.5px;
+    padding: 1px 4px;
+    gap: 2px;
+  }
+}
+@media (max-width: 380px) {
+  .label.plain {
+    padding-inline: 1px;
+  }
 }

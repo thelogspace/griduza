@@ -316,6 +316,8 @@ export function createUI(s, view, send, signal, save) {
           : !opensNext(s, n) && n.id !== suggestion.next,
       );
       el.classList.toggle("soon", !n.active);
+      // The colour only matters where cities have different ones.
+      el.classList.toggle("plain", !n.active && !endless);
       el.classList.toggle("active", selection.source === n);
       el.classList.toggle("next", n.id === suggestion.next);
     }

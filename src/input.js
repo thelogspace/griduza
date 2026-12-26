@@ -93,6 +93,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     start.travel += distance(old, p);
     if (!drag && distance(start.p, p) < 7) return;
     drag = true;
+    // A building that was already picked by a tap can be dragged from as well.
+    if (source && start.n === source && !start.fresh) {
+      start.fresh = true;
+      trail = [cell(source)];
+    }
     if (!start.fresh) {
       if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
       return;

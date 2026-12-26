@@ -195,9 +195,9 @@ test("only a long press erases everything", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 // Save the second stage of a level, reached with the given lines, and open it.
-async function openStage(page, lines, extra = []) {
-  const deleted = await page.evaluate(
-    async ([lines, extra]) => {
+async function openStage(page, lines, extra = [], ticks = 70) {
+  const paths = await page.evaluate(
+    async ([lines, extra, ticks]) => {
       const { openSave } = await import("/src/save.js");
       const { advance, applyCommand, route, tick } =
         await import("/src/game.js");
@@ -223,17 +223,17 @@ async function openStage(page, lines, extra = []) {
       while (s.notice) advance(s, 100);
       extra.forEach(build);
       s.speed = 1;
-      for (let i = 0; i < 70; i++) tick(s);
+      for (let i = 0; i < ticks; i++) tick(s);
       if (!save.write(s)) throw Error("write");
       return s.edges.map((e) => [e.from + e.to, e.path]);
     },
-    [lines, extra],
+    [lines, extra, ticks],
   );
   await page.reload();
   await ready(page);
   // Continue the saved game, which also starts the flow.
   await page.locator("#actions button").first().tap();
-  return Object.fromEntries(deleted);
+  return Object.fromEntries(paths);
 }
 const tight = [
   ["p1", "h1"],
@@ -354,5 +354,30 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   await close(page);
   await expect(credits).toHaveText(before);
   await expect(page.locator("#play")).toHaveText("Duraklat");
+  expect(errors).toEqual([]);
+});
+test("a solved shortage is confirmed, a refused line keeps the selection", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  const lines = [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ];
+  await openStage(page, lines, [["h1", "c2"]], 25);
+  const step = page.locator("#step");
+  await page.locator("#confirm").tap();
+  await page.getByRole("button", { name: "Merkezi yükselt" }).tap();
+  await expect(step).not.toHaveText("Akış düzeldi");
+  // The same line again is refused twice and the producer stays selected.
+  await tap(page, "p1");
+  for (let i = 0; i < 2; i++) {
+    await tap(page, "h1");
+    await expect(page.locator("#instruction")).toHaveText("Bu hat zaten var.");
+    await expect(page.locator("#label-p1")).toHaveClass(/active/);
+  }
+  await expect(page.locator("#undo")).toBeEnabled();
+  await page.locator("#play").tap();
+  await expect(step).toHaveText("Akış düzeldi");
   expect(errors).toEqual([]);
 });
