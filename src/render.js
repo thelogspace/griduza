@@ -545,7 +545,11 @@ export function createView(canvas, s) {
       deck(e);
     }
     if (preview?.hub) add(glow, ...preview.hub, 0.86, 0.5, 0.86, mint);
-    else if (preview) network(preview.path, true, preview.ok);
+    else if (preview) {
+      network(preview.path, true, preview.ok);
+      for (const [x, z] of preview.own)
+        add(glow, x, 0.05, z, 0.9, 0.08, 0.9, amber);
+    }
   }
   let width,
     height,

@@ -127,8 +127,9 @@ export function createUI(s, view, send, signal, save) {
     pulsed = false,
     trouble = 0,
     praise = 0,
-    // The note about two equal lines is shown for the first pair only.
-    tip = "new";
+    // The note about two equal lines is for the first pair in the level that
+    // teaches it. Every page load starts here, so later levels would repeat it.
+    tip = save.bestOf("short-path") ? "done" : "new";
   const ui = {
     mode: "build",
     message,

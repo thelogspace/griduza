@@ -51,8 +51,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     const c = { type: "BUILD_EDGE", from: source.id, to: target?.id, path };
     const result = validateCommand(s, c);
     proposal = c;
-    view.rebuild({ ok: !target || result.ok, path });
     const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
+    // The two lines can be one cell apart, so mark the cells only this one uses.
+    const other = choice
+      ? offer.paths[2 - choice].map(String)
+      : path.map(String);
+    const own = path.filter((q) => !other.includes(String(q)));
+    view.rebuild({ ok: !target || result.ok, path, own });
     ui.guide(source, target, result, c, null, choice);
   }
   function suggest(target) {

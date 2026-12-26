@@ -553,3 +553,48 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   expect(own[2]).toContain("4,10");
   expect(errors).toEqual([]);
 });
+test("lines one cell apart are marked and need no second lesson", async ({
+  page,
+}) => {
+  const errors = await load(page, 4);
+  await page.getByText("Başla", { exact: true }).tap();
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await expect(page.locator("#step")).toContainText("Yol 1/2");
+  await expect(page.locator("#instruction")).toHaveText("");
+  // The dashes do not reach this corner of a cell, only its mark does.
+  const corners = await page.evaluate(() => {
+    const { spots } = window.__stats();
+    return [
+      ["tile5,10", "tile5,9"],
+      ["tile5,11", "tile5,12"],
+    ].map(([cell, away]) =>
+      spots[cell].map((v, i) => v + 0.36 * (spots[away][i] - v)),
+    );
+  });
+  const marks = () =>
+    Promise.all(
+      corners.map(async ([x, y]) => {
+        const clip = { x, y, width: 1, height: 1 };
+        const shot = (await page.screenshot({ clip })).toString("base64");
+        return page.evaluate(async (shot) => {
+          const image = new Image();
+          image.src = "data:image/png;base64," + shot;
+          await image.decode();
+          const draw = document.createElement("canvas").getContext("2d");
+          draw.drawImage(image, 0, 0);
+          const [red, green] = draw.getImageData(0, 0, 1, 1).data;
+          return red > green;
+        }, shot);
+      }),
+    );
+  await expect.poll(marks).toEqual([true, false]);
+  await page.locator("#other").tap();
+  await expect(page.locator("#step")).toContainText("Yol 2/2");
+  await expect.poll(marks).toEqual([false, true]);
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#credits")).toHaveText("94");
+  const [line] = await savedLines(page, "far-point");
+  expect(line.slice(0, 2)).toEqual(["p2c3", 26]);
+  expect(errors).toEqual([]);
+});

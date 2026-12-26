@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.18",
+    "title": "Yolun farkı artık görünüyor",
+    "items": [
+      "İki yol arasında seçim yaparken yalnız o yolun geçtiği kareler işaretleniyor. Yan yana iki şerit artık karışmıyor.",
+      "Yol açıklaması yalnız öğretildiği bölümde çıkıyor, sonraki bölümlerde tekrarlanmıyor."
+    ]
+  },
+  {
     "version": "0.0.17",
     "title": "Akış kontrolü",
     "items": [
