@@ -986,11 +986,17 @@ dialog.choose {
   color: #ae361d;
 }
 
+.planning #actions button,
+.trial #actions button {
+  padding-inline: 6px;
+  font-size: 15px;
+}
 .planning #actions,
 .trial #actions {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+.planning #actions button:first-child:nth-last-child(3),
 .trial #actions button:first-child:nth-last-child(3) {
   grid-column: 1/-1;
 }
@@ -1014,7 +1020,8 @@ dialog.planning {
 }
 .result {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 0.8fr 6.6em;
+  white-space: nowrap;
   gap: 6px;
   align-items: center;
   margin: 12px 0;

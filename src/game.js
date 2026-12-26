@@ -223,6 +223,11 @@ export function trialUpgrade(s, id, stage) {
   upgrade(node(run, id));
   return trial(run, stage);
 }
+// The same try with one line built first. The real game gets no command.
+export function trialLine(s, command, stage) {
+  const run = structuredClone(s);
+  if (applyCommand(run, command).ok) return trial(run, stage);
+}
 function upgrade(hub) {
   hub.cap += 8;
   hub.upgraded = true;

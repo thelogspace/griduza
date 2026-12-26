@@ -621,3 +621,125 @@ test("drawing from inspection keeps the selected producer", async ({
   await expect(page.locator("#credits")).toHaveText("106");
   expect(errors).toEqual([]);
 });
+test("the chosen line survives its trial and is built once", async ({
+  page,
+}) => {
+  const errors = await load(page, 1);
+  await openStage(page, firstHalf, [], 0);
+  const dialog = page.locator("dialog"),
+    step = page.locator("#step"),
+    credits = page.locator("#credits");
+  await page.locator("#play").tap();
+  await tap(page, "p1");
+  await tap(page, "h2");
+  await page.locator("#other").tap();
+  await page.locator("#plan").tap();
+  await dialog.getByText("Bu hatla dene").tap();
+  await expect(dialog).toContainText("Üretici → Merkez 2 · kurulmadı");
+  await expect(dialog).toContainText("sonucu değiştirmiyor");
+  await dialog.getByText("Sonraki aşama").tap();
+  await expect(dialog).toContainText("Deneme · 3. aşama");
+  await page.screenshot({ path: "test-results/line-trial.png" });
+  await dialog.getByText("Hatta dön").tap();
+  await expect(step).toContainText("14 kredi · Yol 2/2");
+  await expect(page.locator("#label-h2")).toHaveClass(/next/);
+  await expect(credits).toHaveText("116");
+  expect(await savedLines(page, "short-path")).toHaveLength(2);
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText("102");
+  const lines = await savedLines(page, "short-path");
+  expect(lines).toHaveLength(3);
+  expect(lines[2]).toEqual(["p1h2", 14, "2,6,2,7,2,8,2,9,3,9,4,9,5,9,6,9"]);
+  // Nothing is offered once the line stands.
+  await page.locator("#plan").tap();
+  await expect(dialog.getByText("Bu hatla dene")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("a line that starves another city can be dropped after its trial", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await openStage(page, firstHalf, [], 20);
+  const dialog = page.locator("dialog"),
+    confirm = page.locator("#confirm"),
+    credits = page.locator("#credits"),
+    before = await credits.textContent();
+  await page.locator("#play").tap();
+  const offer = async () => {
+    await tap(page, "h1");
+    await tap(page, "c2");
+    await expect(confirm).toHaveText("Hat kur");
+    await page.locator("#plan").tap();
+  };
+  await offer();
+  await dialog.getByText("Bu hatla dene").tap();
+  await expect(dialog.locator(".result").nth(0)).toContainText("20 → 18 / 20");
+  await expect(dialog.locator(".result").nth(1)).toContainText("0 → 10 / 10");
+  await expect(dialog).toContainText("bu hatla daha az alıyor");
+  // The network without the line stays one tap away.
+  await dialog.getByText("Plana dön").tap();
+  await dialog.getByText("Hatsız dene").tap();
+  await expect(dialog.locator(".result").nth(0)).toContainText("20 / 20");
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveText("Hat kur");
+  // Following a hungry city, or leaving the app, drops the line.
+  await page.locator("#plan").tap();
+  await dialog.getByText("Hatsız dene").tap();
+  await dialog.locator("button.result").first().tap();
+  await expect(confirm).toBeHidden();
+  await offer();
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await dialog.getByText("Kapat").tap();
+  await expect(confirm).toBeHidden();
+  await expect(credits).toHaveText(before);
+  expect(await savedLines(page, "double-demand")).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+test("endless mode names the price of one more hub", async ({ page }) => {
+  const errors = await load(page, 3);
+  const free = await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { applyCommand } = await import("/src/game.js");
+    let save = openSave();
+    if (!save.select("endless", save.state)) throw Error("select");
+    save = openSave();
+    const s = save.state,
+      cells = [];
+    for (let x = 0; x < s.level.size; x++)
+      for (let y = 0; y < s.level.size; y++) cells.push([x, y]);
+    // Use every free hub, then buy until the credits run out.
+    const rest = cells.filter(
+      ([x, y]) => !applyCommand(s, { type: "PLACE_HUB", x, y }).ok,
+    );
+    s.tick = 1;
+    save.settings.guide = false;
+    if (!save.write(s)) throw Error("write");
+    const near = ([x, y]) =>
+      s.nodes.every((n) => Math.hypot(n.x - x, n.y - y) > 2);
+    const mid = (s.level.size - 1) / 2,
+      far = ([x, y]) => Math.hypot(x - mid, y - mid);
+    const wall = new Set(s.level.obstacles.map(String));
+    return rest
+      .filter((p) => near(p) && !wall.has(String(p)))
+      .sort((a, b) => far(a) - far(b))[0];
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await expect(page.locator("#purpose")).toContainText("Ek merkez 50 kredi.");
+  const spot = await page.evaluate(
+    (p) => window.__stats().spots["tile" + p],
+    free,
+  );
+  const credits = await page.locator("#credits").textContent();
+  await page.touchscreen.tap(...spot);
+  await expect(page.locator("#step")).toHaveText("Merkez kurulamadı");
+  await expect(page.locator("#instruction")).toHaveText(
+    "Ek merkez 50 kredi. " + (50 - credits) + " kredi eksik.",
+  );
+  await expect(page.locator("#confirm")).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText(credits);
+  expect(errors).toEqual([]);
+});

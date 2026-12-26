@@ -21,6 +21,7 @@ import {
   starsFor,
   started,
   trial,
+  trialLine,
   trialUpgrade,
   validateCommand,
   weekIncome,
@@ -46,6 +47,7 @@ const svg = (k) =>
 const get = (id) => document.getElementById(id);
 import {
   budget,
+  buildName,
   explain,
   forecast,
   guidance,
@@ -68,14 +70,14 @@ export function createUI(s, view, send, signal, save) {
     plan.id = "plan";
     plan.setAttribute("aria-label", "Ağ planını aç");
     plan.onclick = () => {
-      ui.cancel();
+      ui.hold();
       showPlan();
     };
     get("stage").before(plan);
     plan.append(get("stage"));
   }
   set("version", versionLabel);
-  if (!s.level.hubs && !endless) set("build", "Hat çiz");
+  set("build", buildName(s));
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   // A city's label goes below it when it would cover a building standing behind.
@@ -123,6 +125,7 @@ export function createUI(s, view, send, signal, save) {
     suggestion = {},
     displayed,
     feedback = "",
+    refused = "",
     lastInput = performance.now(),
     idle = false,
     pulsed = false,
@@ -141,6 +144,7 @@ export function createUI(s, view, send, signal, save) {
     inspect,
     canPlace: (cell) => canPlace(cell),
     place,
+    explainPlace,
     remove,
     finish,
     welcome,
@@ -172,8 +176,9 @@ export function createUI(s, view, send, signal, save) {
       update();
     }
   }
-  function message(text) {
+  function message(text, title = "Hat kurulamadı") {
     feedback = text;
+    refused = title;
     update();
   }
   function guide(source, target, result, command, focus, choice) {
@@ -281,7 +286,11 @@ export function createUI(s, view, send, signal, save) {
     if (endless)
       purpose = teaching
         ? "Aynı renkteki üretici ve şehri bağla. Hiçbir şehri uzun süre bekletme."
-        : hubsLeft(s) + " merkez, " + bridgesLeft(s) + " köprü hakkın var.";
+        : (hubsLeft(s) > 0
+            ? hubsLeft(s) + " merkez, "
+            : "Ek merkez " + rules.hubPrice + " kredi. ") +
+          bridgesLeft(s) +
+          " köprü hakkın var.";
     if (s.notice) purpose = "Hedefe ulaştın! Yeni aşamada stokların korunacak.";
     set("purpose", purpose);
     set(
@@ -289,7 +298,7 @@ export function createUI(s, view, send, signal, save) {
       feedback
         ? ui.mode === "remove"
           ? "Hat seçilmedi"
-          : "Hat kurulamadı"
+          : refused
         : suggestion.title,
     );
     set("instruction", feedback || suggestion.text);
@@ -383,7 +392,8 @@ export function createUI(s, view, send, signal, save) {
   }
   function resume() {
     if (previous) send({ type: "SET_SPEED", speed: previous });
-    guide();
+    // Back from the plan, the line that was being considered is still there.
+    if (!ui.restore()) guide();
   }
   function reset() {
     rate = 1;
@@ -462,8 +472,9 @@ export function createUI(s, view, send, signal, save) {
   function inspect(n, e) {
     if (!n) {
       const actions = [["Kapat", resume]],
-        widen = { type: "WIDEN_LINE", id: e.id };
-      if (endless && !e.wide)
+        widen = { type: "WIDEN_LINE", id: e.id },
+        lack = endless && !e.wide ? e.cost - s.credits : 0;
+      if (endless && !e.wide && lack <= 0)
         actions.unshift([
           "Hattı genişlet · " + e.cost + " kredi",
           () => {
@@ -483,7 +494,8 @@ export function createUI(s, view, send, signal, save) {
           e.cap +
           " küp/tur\nHat bedeli " +
           e.cost +
-          " kredi",
+          " kredi" +
+          (lack > 0 ? "\nGenişletmek için " + lack + " kredi eksik." : ""),
         actions,
         "inspect",
       );
@@ -578,6 +590,21 @@ export function createUI(s, view, send, signal, save) {
     if (!canPlace([x, y])) return false;
     guide(null, null, null, { type: "PLACE_HUB", x, y });
     return true;
+  }
+  // Only for a cell where a hub could stand if there were enough credits.
+  function explainPlace([x, y]) {
+    if (
+      ui.mode === "build" &&
+      validateCommand(s, { type: "PLACE_HUB", x, y }).reasonKey === "funds"
+    )
+      message(
+        "Ek merkez " +
+          rules.hubPrice +
+          " kredi. " +
+          (rules.hubPrice - s.credits) +
+          " kredi eksik.",
+        "Merkez kurulamadı",
+      );
   }
   function chooseGift() {
     const labels = {
@@ -786,11 +813,14 @@ export function createUI(s, view, send, signal, save) {
       table,
       "Şehir hattı 2 küp taşır. Merkez çıkışı 2, yükseltince 4 küptür.",
     );
+    const stage = s.stage + Number(!!s.notice),
+      line = !!ui.pending();
     modal(
       "Ağ planı · " + (s.stage + 1) + ". aşama",
       body,
       [
-        ["10 tur dene", () => showTrial(s.stage + Number(!!s.notice))],
+        ...(line ? [["Bu hatla dene", () => showTrial(stage, true)]] : []),
+        [line ? "Hatsız dene" : "10 tur dene", () => showTrial(stage)],
         ["Kapat", resume],
       ],
       "planning",
@@ -811,15 +841,30 @@ export function createUI(s, view, send, signal, save) {
     )
       view.fit();
   }
-  function showTrial(stage) {
-    const { cities, percent } = trial(s, stage);
+  // With a line, the same ten ticks run with and without it.
+  function showTrial(stage, withLine) {
+    const line = withLine && ui.pending();
+    if (withLine && !line) {
+      showPlan();
+      return;
+    }
+    const now = trial(s, stage),
+      { cities, percent } = line ? trialLine(s, line, stage) : now;
+    const before = (i) => now.cities[i].delivered;
     const minimum = s.level.stages[stage].min;
     const body = document.createElement("div");
     const score = document.createElement("strong");
     score.className = percent >= minimum ? "enough" : "short";
-    score.textContent = "%" + percent + " karşılandı · hedef %" + minimum;
+    score.textContent =
+      (line
+        ? "%" + now.percent + " → %" + percent
+        : "%" + percent + " karşılandı") +
+      " · hedef %" +
+      minimum;
+    if (line)
+      body.append(name(line.from) + " → " + name(line.to) + " · kurulmadı");
     body.append(score);
-    for (const { id, delivered, need } of cities) {
+    for (const [i, { id, delivered, need }] of cities.entries()) {
       const lacks = delivered < need;
       const row = document.createElement(lacks ? "button" : "div");
       row.className = "result" + (lacks ? " short" : "");
@@ -827,24 +872,43 @@ export function createUI(s, view, send, signal, save) {
         row.setAttribute("aria-label", name(id) + " · haritada göster");
         row.onclick = () => {
           dialog.close();
+          ui.cancel();
           resume();
           show({ id, stage, delivered, need });
         };
       }
       const meter = document.createElement("span");
       meter.style.setProperty("--filled", (100 * delivered) / need + "%");
-      row.append(name(id), meter, delivered + " / " + need);
+      row.append(
+        name(id),
+        meter,
+        (before(i) === delivered ? "" : before(i) + " → ") +
+          delivered +
+          " / " +
+          need,
+      );
       body.append(row);
     }
+    const worse = cities.filter((c, i) => c.delivered < before(i));
+    if (worse.length)
+      body.append(
+        worse.map((c) => name(c.id)).join(", ") + " bu hatla daha az alıyor. ",
+      );
+    else if (line && cities.every((c, i) => c.delivered === before(i)))
+      body.append(
+        "Bu hat 10 turda sonucu değiştirmiyor. Bıraktığı geçit burada görünmez. ",
+      );
     body.append(
-      (cities.some((c) => c.delivered < c.need)
+      (!line && cities.some((c) => c.delivered < c.need)
         ? "Eksik şehre dokun, haritada gör. "
         : "") +
-        "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir.",
+        (line
+          ? "10 tur, eldeki stokla. Kredi harcanmadı."
+          : "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir."),
     );
-    const actions = [["Ağa dön", resume]];
+    const actions = [[ui.pending() ? "Hatta dön" : "Ağa dön", resume]];
     if (stage + 1 < s.level.stages.length)
-      actions.push(["Sonraki aşama", () => showTrial(stage + 1)]);
+      actions.push(["Sonraki aşama", () => showTrial(stage + 1, withLine)]);
     actions.push(["Plana dön", showPlan]);
     modal("Deneme · " + (stage + 1) + ". aşama", body, actions, "trial");
   }

@@ -8,7 +8,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     trail,
     proposal,
     // The offered lines and the building they lead to. Empty while dragging.
-    offer;
+    offer,
+    // An offer set aside while the plan is open.
+    held;
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -223,11 +225,36 @@ export function bindInput(canvas, s, view, ui, signal) {
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (n || edge) ui.inspect(n, edge);
     else if (ui.place(loc)) view.rebuild({ hub: [loc[0], 0.27, loc[1]] });
-    else clear();
+    else {
+      clear();
+      ui.explainPlace(loc);
+    }
     start = null;
     drag = false;
   }
+  // Keep a line that could be built now, but show and select nothing.
+  function hold() {
+    const keep = !drag &&
+      proposal?.to &&
+      validateCommand(s, proposal).ok && { source, offer, command: proposal };
+    cancel();
+    held = keep;
+  }
+  const pending = () =>
+    held && validateCommand(s, held.command).ok ? held.command : null;
+  function restore() {
+    const command = pending();
+    if (!command) return false;
+    ({ source, offer } = held);
+    held = null;
+    preview(
+      s.nodes.find((n) => n.id === command.to),
+      command.path,
+    );
+    return true;
+  }
   function cancel() {
+    held = null;
     fingers.clear();
     pinching = false;
     clear();
@@ -243,5 +270,5 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return { cancel, swap, startLine };
+  return { cancel, swap, startLine, hold, pending, restore };
 }

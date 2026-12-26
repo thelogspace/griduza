@@ -12,6 +12,7 @@ import {
   started,
   tick,
   trial,
+  trialLine,
   trialUpgrade,
 } from "../../src/game.js";
 import { budget, explain, guidance } from "../../src/guide.js";
@@ -349,6 +350,50 @@ it("identifies stranded supply after a second producer joins Zeytin", () => {
   expect(shortage(s)).toMatchObject({ shared: { id: "c2" } });
 });
 
+it("tries one line for ten ticks without touching the game", () => {
+  const s = createState(levels["double-demand"]);
+  const line = (from, to) => ({
+    type: "BUILD_EDGE",
+    from,
+    to,
+    path: route(s, from, to),
+  });
+  for (const [from, to] of [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ])
+    applyCommand(s, line(from, to));
+  s.speed = 1;
+  while (!s.notice) tick(s);
+  while (s.notice) advance(s, 100);
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  const before = structuredClone(s),
+    helps = line("p1", "c2"),
+    shares = line("h1", "c2"),
+    delivered = (result) => result.cities.map((c) => c.delivered);
+  expect(delivered(trial(s, 1))).toEqual([20, 0]);
+  expect(delivered(trialLine(s, helps, 1))).toEqual([20, 10]);
+  // A line that feeds one city can take cubes from another.
+  expect(delivered(trialLine(s, shares, 1))).toEqual([18, 10]);
+  expect(trialLine(s, helps, 1)).toEqual(trialLine(s, helps, 1));
+  // Two lines of the same length deliver the same.
+  const path = alternative(s, "p1", "c2", helps.path);
+  expect(String(path)).not.toBe(String(helps.path));
+  expect(trialLine(s, { ...helps, path }, 1)).toEqual(trialLine(s, helps, 1));
+  expect(trialLine({ ...s, credits: 5 }, helps, 1)).toBeUndefined();
+  expect(s).toEqual(before);
+  // The same ten ticks in a real copy.
+  const real = structuredClone(s);
+  applyCommand(real, shares);
+  real.speed = 1;
+  const got = { c1: 0, c2: 0 };
+  for (let i = 0; i < 10; i++) {
+    tick(real);
+    for (const n of real.nodes) if (n.demand) got[n.id] += n.demand - n.unmet;
+  }
+  expect(Object.values(got)).toEqual([18, 10]);
+});
 it("previews the next ten ticks without touching the network or undo", () => {
   const s = createState(levels["short-path"]);
   for (const line of solutions["short-path"].fork[0])

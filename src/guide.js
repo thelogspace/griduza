@@ -12,6 +12,8 @@ const producer = (s, kind, skip = []) =>
   s.nodes.find(
     (n) => n.type === "P" && canSend(s, n, kind) && !skip.includes(n),
   );
+export const buildName = (s) =>
+  s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
 const canSend = (s, n, kind) =>
   n.active &&
   s.edges.filter((e) => e.from === n.id).length < 2 &&
@@ -82,7 +84,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         ? "Fiyat aynı, bıraktığı geçit farklı."
         : choice
           ? ""
-          : "Hattı kur veya başka hedef seç.",
+          : intro || endless
+            ? "Hattı kur veya başka hedef seç."
+            : "Hattı kur veya önce Plan’da dene.",
       next: target.id,
       confirm: command,
     };
@@ -120,7 +124,10 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (mode === "remove")
     return step("Hat sil", "Silmek istediğin hattın ortasına dokun.");
   if (mode === "inspect")
-    return step("İnceleme", "Ayrıntılar için bir binaya veya hatta dokun.");
+    return step(
+      "İnceleme",
+      "Bir binaya veya hatta dokun. Çizmek için " + buildName(s) + "’e dön.",
+    );
   if (s.notice)
     return step(
       "Aşama tamamlandı · +20 kredi",
