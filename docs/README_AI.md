@@ -13,7 +13,9 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 ## Claude’a görev · Geçidi okumak ve ikinci denemede daha iyi oynamak
 
-**Başlangıç 0.0.17 · Sorumlu Claude · İnceleme Codex.** Etkin liste aşağıdaki A1–H6. Arşivi tekrar uygulama. Üç işi birlikte yürüt. Önce oyuncunun ne gördüğünü araştır, sonra tek bölüm için iki oynanabilir taslak üret, GitHub bekleme süresini ayrıca kısalt. İlk başlığı bitirince durma. Bir iş engellendiğinde diğerlerine devam et. Sadece öneri listesiyle dönme.
+**Claude 48 maddenin 42’sini bitirdi. B2–B6 oyuncu, G5 telefon bekliyor. İnceleme Codex’te.**
+
+**Başlangıç 0.0.17.** Etkin liste aşağıdaki A1–H6. Arşivi tekrar uygulama. Üç işi birlikte yürüt. Önce oyuncunun ne gördüğünü araştır, sonra tek bölüm için iki oynanabilir taslak üret, GitHub bekleme süresini ayrıca kısalt. İlk başlığı bitirince durma. Bir iş engellendiğinde diğerlerine devam et. Sadece öneri listesiyle dönme.
 
 **Oyuncunun kazanımı.** İlk denemede ağını bitirebilsin. İkinci denemede “Bu şeridi boş bırakırsam son şehre daha ucuza varırım” diyerek planını değiştirebilsin. Bölümü uzatmak için bekleme, ek dalga, pahalı hat veya gizli ceza koyma. Doğru yolu oyun seçmesin. Yeni para, menü, eğitim ekranı, kayıt sistemi veya analiz servisi ekleme.
 
@@ -21,75 +23,91 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 ### A · İlk turu oyuncu gibi oyna
 
-- [ ] **A1** `git status -sb`, son commit, etiket ve sürüm notlarını karşılaştır. Yerel GDD ile şartnamenin hat, yıldız, geri bildirim ve kayıt maddelerini oku. Özel metni açık depoya kopyalama.
-- [ ] **A2** Derlenmiş HTML’yi boş profilde aç. 01’den 02’ye geç. İlk önerileri kabul ederek oyna. İlk kez yol seçebildiğin anda görünen hedefi, masrafı ve elinin örttüğü alanı kaydet.
-- [ ] **A3** 02’de aynı aşamadan tekrar başla. Yalnız bir yolu değiştir. Son hattın 26/14, toplamın 74/62, sonucun ★/★★★ olduğunu doğrula. Önizlemede hangi bilgi gelecekteki bedeli anlamaya yarıyor, hangi bilgi yalnız şu anı açıklıyor?
-- [ ] **A4** 05’te önce iki komşu şeridi sırayla seç. Son bağlantının 40/28 ve toplamın 124/112 olduğunu göster. Eski hattı satıp düzelten oyuncunun 119 ile bitirebildiğini ayrıca dene. Bu değerler aynı bağlantı sırası içindir.
-- [ ] **A5** 04, 06, 08’i ilk önerilerle ve elle oyna. 102, 144, 144 değerleriyle fark varsa önce hangi yapı, sıra veya çizimin değiştiğini bul. Her birinin oyuncuya zaten öğrettiği kararı bir cümleyle yaz.
-- [ ] **A6** 0.0.17 düzeltmesini iki şehirde doğrula. Birinin stoğu erirken diğerinin fazla teslimatı başarı mesajı üretmesin. Gerçek düzelmede mesaj bir kez çıksın. Yeni düzenleme, bölüm değişimi ve yeniden yükleme sonrasında eski mesaj kalmasın.
+- [x] **A1** `git status -sb`, son commit, etiket ve sürüm notlarını karşılaştır. Yerel GDD ile şartnamenin hat, yıldız, geri bildirim ve kayıt maddelerini oku. Özel metni açık depoya kopyalama.
+- [x] **A2** Derlenmiş HTML’yi boş profilde aç. 01’den 02’ye geç. İlk önerileri kabul ederek oyna. İlk kez yol seçebildiğin anda görünen hedefi, masrafı ve elinin örttüğü alanı kaydet.
+- [x] **A3** 02’de aynı aşamadan tekrar başla. Yalnız bir yolu değiştir. Son hattın 26/14, toplamın 74/62, sonucun ★/★★★ olduğunu doğrula. Önizlemede hangi bilgi gelecekteki bedeli anlamaya yarıyor, hangi bilgi yalnız şu anı açıklıyor?
+- [x] **A4** 05’te önce iki komşu şeridi sırayla seç. Son bağlantının 40/28 ve toplamın 124/112 olduğunu göster. Eski hattı satıp düzelten oyuncunun 119 ile bitirebildiğini ayrıca dene. Bu değerler aynı bağlantı sırası içindir.
+- [x] **A5** 04, 06, 08’i ilk önerilerle ve elle oyna. 102, 144, 144 değerleriyle fark varsa önce hangi yapı, sıra veya çizimin değiştiğini bul. Her birinin oyuncuya zaten öğrettiği kararı bir cümleyle yaz.
+- [x] **A6** 0.0.17 düzeltmesini iki şehirde doğrula. Birinin stoğu erirken diğerinin fazla teslimatı başarı mesajı üretmesin. Gerçek düzelmede mesaj bir kez çıksın. Yeni düzenleme, bölüm değişimi ve yeniden yükleme sonrasında eski mesaj kalmasın.
+
+**Sonuç.** A2, derlenmiş tek HTML ile çevrimdışı ve boş profilde oynandı. 02’de ilk seçim anında hedef “100 küp teslim et”, bedel 14, toplam 38 ve “★★★ için en çok 62” görünüyor. Dokunulan şehir şeridin altında kaldığı için parmak yolu örtmüyor. A3: 26/14, 74/62, ★/★★★ doğrulandı. Toplam ve sınır yalnız bugünü anlatıyor, geleceği anlatan tek bilgi haritadaki boş geçit ve Plan. A4: 40/28, 124/112, silip düzelten 119. A5: 102, 144, 144. 04 hangi üreticinin hangi şehri besleyeceğini, 06 paranın yükseltmeye mi hatta mı gideceğini, 08 merkezin nereye konacağını öğretiyor. A6: iki şehirli birim testi ve “a solved shortage is confirmed” tarayıcı testi geçiyor. Mesaj bellekte tutulduğu için yeniden yüklemede kalmıyor.
 
 ### B · Önceki G6 / E5 · Oyuncu gözlemi
 
-- [ ] **B1** Özel verisiz, yerel bir deneme kâğıdı hazırla. Her satırda anonim oturum, bölüm, sürüm, cihaz türü, deneme sırası, ilk yapım, ilk bitiş, boş bekleme, sökülen hat, yardım, kredi, yıldız ve kısa gözlem olsun. Tamamlanmayan turu ayrıca işaretle.
+- [x] **B1** Özel verisiz, yerel bir deneme kâğıdı hazırla. Her satırda anonim oturum, bölüm, sürüm, cihaz türü, deneme sırası, ilk yapım, ilk bitiş, boş bekleme, sökülen hat, yardım, kredi, yıldız ve kısa gözlem olsun. Tamamlanmayan turu ayrıca işaretle.
 - [ ] **B2** 02–08’i bölüm başına en az iki bağımsız oyuncuyla gözlemle. Öncelik 02 ve 05, ardından 04, 06, 08 ve kalanlar. Hazır kayıtla atlandıysa yaz. Tanıtım cümlesi “Bu ağı kurup bölümü bitirmeyi dene.” Düğme veya geçit adı söyleme. Kullanıcı adına kimseye mesaj gönderme.
 - [ ] **B3** 02’de seçenek gerçekten gösterildi mi, oyuncu baktı mı, dokundu mu, değiştirdiğini anlayıp kurdu mu? Görmediğini yalnız dokunmamasından çıkarma. Turdan sonra “Kurarken başka hangi seçeneklerin vardı?” diye sor.
 - [ ] **B4** 05’te ilk hattı ve son hattı ayrı gözle. “Bu hattı buradan geçirmeyi neden seçtin?” ve “Son hat neden bu kadar tuttu?” sorularını bitişte sor. Açıklamasını yönlendirmeden kaydet. Şeridi ayırt edememeyi, gelecekteki bağlantıyı öngörememekten ayır.
 - [ ] **B5** İkinci turda “Daha az harcayarak bitirmeyi dener misin?” de. Kendiliğinden rota değiştirme, tamamen baştan kurma, yalnız hızlandırma ve vazgeçmeyi ayır. İki tur arasındaki maliyeti ve aktif karar süresini karşılaştır. Ham bekleme süresini zorluk kazanımı sayma.
 - [ ] **B6** Bulguları kişi sayısıyla yaz. İki kişi de aynı noktaya takılırsa ilk müdahaleyi oraya yap. Görüşler ayrışırsa tek değişkenli karşılaştırma hazırla. Gerçek katılımcı yoksa kayıt sayısını sıfır yaz. Otomatik test, kendi oyunun veya telefon kontrolü G6’yı kapatmaz.
 
+**Sonuç.** Yalnız B1 bitti: `tmp/oyuncu-gozlemi/deneme-kagidi.csv` ve `deneme-akisi.md`. **Gerçek katılımcı sayısı 0.** B2–B6 açık.
+
 ### C · 02 ve 05 için en küçük etkili müdahale
 
-- [ ] **C1** 320, 360 ve 390 piksel genişliklerde aynı kamera ve aynı hatla önce/sonra görüntüsü al. Yol değiştirmeden önce ve sonra hangi karelerin farklı olduğunu işaretle. Parmak kalkınca yeni şerit okunuyor mu?
-- [ ] **C2** Seçenek bulunamıyorsa mevcut “Diğer yol” eylemini onayla aynı anda görülebilir ve tek elle erişilebilir yap. İki aynı fiyat görünce düğmenin çalışmadığı sanılıyorsa önce kısa bir durum ifadesini dene. Gereksizse yeni metin ekleme.
-- [ ] **C3** Şeritler karışıyorsa yalnız değişen bölümde kısa bir vurgu dene. Ortak parçaları sabit tut. İki yolu aynı anda kalıcı çizme. Azaltılmış harekette sabit kenar veya desen kullan. Renk tek ipucu olmasın.
-- [ ] **C4** Yıldız beklentisi karışıyorsa önizlemenin mevcut harcamaya ait olduğunu netleştir. Sonraki hattın bilinmeyen bedelini garanti etme. 02’de erken ★★★ görünmesiyle finalde ★ alınması arasındaki farkı gerçek turda kontrol et.
-- [ ] **C5** İlk açıklama yeniden yüklemede tekrarlanıyor mu, önce üret. Rehber kapalıyken, iptalde ve bölüm tekrarı sırasında dene. Rahatsız ediyorsa mevcut ilerleme bilgisinden yararlan. Bir ipucu için yeni kayıt şeması kurma.
-- [ ] **C6** Değişiklikleri ayrı ayrı sınayıp yararsız olanı çıkar. Tek yol, iki yol, elle çizim, geri alma veya iptal, hızlı çift dokunuş ve onay senaryolarında gerçek hat önizlemeyle örtüşsün. Kurmadan kredi düşmesin. Her koşullu işi kanıtıyla uygula veya gerekçesiyle ele.
+- [x] **C1** 320, 360 ve 390 piksel genişliklerde aynı kamera ve aynı hatla önce/sonra görüntüsü al. Yol değiştirmeden önce ve sonra hangi karelerin farklı olduğunu işaretle. Parmak kalkınca yeni şerit okunuyor mu?
+- [x] **C2** Seçenek bulunamıyorsa mevcut “Diğer yol” eylemini onayla aynı anda görülebilir ve tek elle erişilebilir yap. İki aynı fiyat görünce düğmenin çalışmadığı sanılıyorsa önce kısa bir durum ifadesini dene. Gereksizse yeni metin ekleme.
+- [x] **C3** Şeritler karışıyorsa yalnız değişen bölümde kısa bir vurgu dene. Ortak parçaları sabit tut. İki yolu aynı anda kalıcı çizme. Azaltılmış harekette sabit kenar veya desen kullan. Renk tek ipucu olmasın.
+- [x] **C4** Yıldız beklentisi karışıyorsa önizlemenin mevcut harcamaya ait olduğunu netleştir. Sonraki hattın bilinmeyen bedelini garanti etme. 02’de erken ★★★ görünmesiyle finalde ★ alınması arasındaki farkı gerçek turda kontrol et.
+- [x] **C5** İlk açıklama yeniden yüklemede tekrarlanıyor mu, önce üret. Rehber kapalıyken, iptalde ve bölüm tekrarı sırasında dene. Rahatsız ediyorsa mevcut ilerleme bilgisinden yararlan. Bir ipucu için yeni kayıt şeması kurma.
+- [x] **C6** Değişiklikleri ayrı ayrı sınayıp yararsız olanı çıkar. Tek yol, iki yol, elle çizim, geri alma veya iptal, hızlı çift dokunuş ve onay senaryolarında gerçek hat önizlemeyle örtüşsün. Kurmadan kredi düşmesin. Her koşullu işi kanıtıyla uygula veya gerekçesiyle ele.
+
+**Sonuç.** C1’de asıl sorun çıktı: 02’de iki yol rahat ayrılıyor, 05’te yan yana iki şerit olduğu için ekran neredeyse aynı kalıyordu. C3 ile yalnız gösterilen yola ait kareler kehribar zeminle işaretlendi, ortak kareler sade kaldı. İşaret durağan, bu yüzden azaltılmış harekette de aynı. Turkuaz denendi, 05’in zemininde sönük kaldı. Zıplama efekti gerekmedi. C2: iki düğme zaten birlikte görünüyor ve 44 piksel yüksek, değişmedi. C4: yazı yalnız toplamı ve sınırı söylüyor, sınır aşılınca “şimdilik ★” oluyor, değişmedi. C5 kod yolundan doğrulandı: açıklama her sayfa yüklemesinde, yani her bölüm geçişinde yeniden çıkıyordu. Artık yalnız 02 bitene kadar çıkıyor, yeni kayıt alanı yok. 02 bitmeden sayfa yenilenirse bir kez daha görülebilir. C6: işaret kapatıldığında yeni test düşüyor, önizleme ve kurulan hat aynı hücreleri kullanıyor.
 
 ### D · Tek bölüm seç, iki farklı geçit kur
 
-- [ ] **D1** 04, 06 ve 08 için ilk ayrışan kareyi, tekrar birleşme noktasını ve ileride oraya ihtiyaç duyacak bağlantıyı bul. Yerleşim değişmeden anlamlı bir karar çıkıyor mu? Üç adayın artı ve kayıplarını kısa bir tabloda göster.
-- [ ] **D2** İlk aday 06. 04’te üretim, 08’de merkez yeri kararını gölgelemek istemiyoruz. 06’da doğrudan çözüm 144, yükseltmeli çözüm 154. Üç yıldız sınırı 144. İlk çözümü dört kredi uzatmak bile sınırı aşar. Bu yüzden iyi çözümü koruyamıyorsan öteki adaylara dön.
-- [ ] **D3** Kontrol olarak mevcut bölümü sakla. Aynı başlangıç kaydından veya temiz başlangıçtan açılan iki ayrı yerel HTML üret. `tmp/` altında kontrol, A ve B yollarını teslim notuna yaz. Oyuna taslak seçici ekleme.
-- [ ] **D4** A’da dar boğazı erken kurulan iki eşit maliyetli rotadan yalnız biri kullansın. Sonradan gelen bağlantı diğer durumda dolaşabilsin. Değişen engel koordinatlarını, engelin görünürlüğünü ve oluşan ek kareleri kaydet.
-- [ ] **D5** B’de aynı soruyu farklı bir yerleşimle sor. Örneğin geçidi son şehrin girişine yaklaştırıp ilk hat ile çakışmayı daha okunur kıl. A’nın yalnız görünüşünü değiştirme. Oyuncunun görebildiği hangi ipucuyla bunu tahmin edebileceğini göster.
-- [ ] **D6** Önce engel yerleriyle çalış. Otomatik yolun eşitlik sırasını, fiyatı, talebi, hızı, aşama ödülünü ve yıldız sınırını sabit tut. Mevcut haritadaki iyi çözümü bozuyorsan önce başka eşit uzunluklu çözüm ara. Üç aday da başarısızsa nedenlerini ve en yakın iki taslağı bırak.
+- [x] **D1** 04, 06 ve 08 için ilk ayrışan kareyi, tekrar birleşme noktasını ve ileride oraya ihtiyaç duyacak bağlantıyı bul. Yerleşim değişmeden anlamlı bir karar çıkıyor mu? Üç adayın artı ve kayıplarını kısa bir tabloda göster.
+- [x] **D2** İlk aday 06. 04’te üretim, 08’de merkez yeri kararını gölgelemek istemiyoruz. 06’da doğrudan çözüm 144, yükseltmeli çözüm 154. Üç yıldız sınırı 144. İlk çözümü dört kredi uzatmak bile sınırı aşar. Bu yüzden iyi çözümü koruyamıyorsan öteki adaylara dön.
+- [x] **D3** Kontrol olarak mevcut bölümü sakla. Aynı başlangıç kaydından veya temiz başlangıçtan açılan iki ayrı yerel HTML üret. `tmp/` altında kontrol, A ve B yollarını teslim notuna yaz. Oyuna taslak seçici ekleme.
+- [x] **D4** A’da dar boğazı erken kurulan iki eşit maliyetli rotadan yalnız biri kullansın. Sonradan gelen bağlantı diğer durumda dolaşabilsin. Değişen engel koordinatlarını, engelin görünürlüğünü ve oluşan ek kareleri kaydet.
+- [x] **D5** B’de aynı soruyu farklı bir yerleşimle sor. Örneğin geçidi son şehrin girişine yaklaştırıp ilk hat ile çakışmayı daha okunur kıl. A’nın yalnız görünüşünü değiştirme. Oyuncunun görebildiği hangi ipucuyla bunu tahmin edebileceğini göster.
+- [x] **D6** Önce engel yerleriyle çalış. Otomatik yolun eşitlik sırasını, fiyatı, talebi, hızı, aşama ödülünü ve yıldız sınırını sabit tut. Mevcut haritadaki iyi çözümü bozuyorsan önce başka eşit uzunluklu çözüm ara. Üç aday da başarısızsa nedenlerini ve en yakın iki taslağı bırak.
+
+**Sonuç.** 06, 04 ve 08 aranan biçimde başarısız. Tekrarlar dahil yaklaşık 2.600 engel düzeni denendi (06: 1.400, 04: 647, 08: 564). Hiçbirinde ilk öneri üç yıldızı kaçırırken üç yıldız ulaşılabilir kalmadı. Neden: otomatik yol önce üst şeridi seçiyor, sonraki hat ise alttan geliyor, yani ilk öneri zaten doğru yol. En yakın iki 06 taslağı kaydın altında.
 
 ### E · Taslağı bitirilebilirlik ve tekrar oynama açısından ele
 
-- [ ] **E1** Kontrol, A ve B için aynı bağlantı sırasıyla ilk öneri, diğer yol, elle en kısa çizim, yükseltme, silip düzeltme ve alternatif kurulum sırasını oyna. Her satırda aşama, son hat, toplam net harcama, kalan kredi, yıldız ve bitiş olsun.
-- [ ] **E2** İki ilk hat aynı bedele kurulabilsin. Fark sonraki gerçek bağlantıda görülsün. İlk önerileri izleyen oyuncu da bölümü bitirebilsin. Planlayan oyuncu mevcut üç yıldız sınırını yakalasın. Sonuç farkı yoksa o taslağı ele.
-- [ ] **E3** Ödülleri önceden harcanabilir sayma. 06’da 120 başlangıç ve iki ayrı 20 kredi girişini aşama aşama kontrol et. Son toplam 160’ın altında olsa bile ara aşamada parası yetmeyen çözümü geçersiz say. Her şehirde stok ve teslimatı kontrol et.
-- [ ] **E4** Geçidi kapatan oyuncu için bir kurtarma yolu göster. Silme iadesi ve yeniden kurma bedelini gerçek oyundan al. Zorunlu yeniden başlatma, görünmeyen tek kare veya yalnız kusursuz parmak hareketiyle geçilebilen düzeni ele.
-- [ ] **E5** En iyi iki sonucu tarayıcıda baştan sona doğrula. Plan görünümünde ve normal kamerada doğrudan ve dolambaçlı yolu karşılaştır. Yeni oyuncu önce kontrolü oynadıysa öğrenme etkisini yaz. Mümkünse ikinci kişide sırayı ters çevir.
-- [ ] **E6** Yalnız bir aday seç. Oyuncu farkı yardımsız açıklayabiliyor, tekrar deneyerek harcamayı düşürebiliyor ve E2–E4 geçiyorsa yayına öner. Önceki bölümün dersini tekrar ediyorsa veya fark rastlantı gibi görünüyorsa kontrolü koru. Taslak sonuçlarını yayımlanan değerlerle karıştırma.
+- [x] **E1** Kontrol, A ve B için aynı bağlantı sırasıyla ilk öneri, diğer yol, elle en kısa çizim, yükseltme, silip düzeltme ve alternatif kurulum sırasını oyna. Her satırda aşama, son hat, toplam net harcama, kalan kredi, yıldız ve bitiş olsun.
+- [x] **E2** İki ilk hat aynı bedele kurulabilsin. Fark sonraki gerçek bağlantıda görülsün. İlk önerileri izleyen oyuncu da bölümü bitirebilsin. Planlayan oyuncu mevcut üç yıldız sınırını yakalasın. Sonuç farkı yoksa o taslağı ele.
+- [x] **E3** Ödülleri önceden harcanabilir sayma. 06’da 120 başlangıç ve iki ayrı 20 kredi girişini aşama aşama kontrol et. Son toplam 160’ın altında olsa bile ara aşamada parası yetmeyen çözümü geçersiz say. Her şehirde stok ve teslimatı kontrol et.
+- [x] **E4** Geçidi kapatan oyuncu için bir kurtarma yolu göster. Silme iadesi ve yeniden kurma bedelini gerçek oyundan al. Zorunlu yeniden başlatma, görünmeyen tek kare veya yalnız kusursuz parmak hareketiyle geçilebilen düzeni ele.
+- [x] **E5** En iyi iki sonucu tarayıcıda baştan sona doğrula. Plan görünümünde ve normal kamerada doğrudan ve dolambaçlı yolu karşılaştır. Yeni oyuncu önce kontrolü oynadıysa öğrenme etkisini yaz. Mümkünse ikinci kişide sırayı ters çevir.
+- [x] **E6** Yalnız bir aday seç. Oyuncu farkı yardımsız açıklayabiliyor, tekrar deneyerek harcamayı düşürebiliyor ve E2–E4 geçiyorsa yayına öner. Önceki bölümün dersini tekrar ediyorsa veya fark rastlantı gibi görünüyorsa kontrolü koru. Taslak sonuçlarını yayımlanan değerlerle karıştırma.
+
+**Sonuç.** Tablo kaydın altında. İki taslak da baştan sona dokunarak çevrimdışı oynandı ve bitti. E6 kararı: **kontrol korunuyor.** Taslaklarda düşünmeden kabul eden oyuncu üç yıldız alıyor, “Diğer yol”u merak eden ceza yiyor. Bu, istenen dersin tersi.
 
 ### F · GitHub Check bekleme süresini kısalt
 
-- [ ] **F1** Başlangıç ölçümünü doğrula. 0.0.16’da [develop](https://github.com/thelogspace/griduza/actions/runs/51992622283) 516 sn, [main](https://github.com/thelogspace/griduza/actions/runs/51994239654) 519 sn sürdü. İçindeki `sh scripts/check.sh` adımları 486 ve 483 sn. Bu adım biçim, lint, birim, derleme ve tarayıcıyı birlikte çalıştırıyor. Tarayıcı payını günlükten ayrı çıkar.
-- [ ] **F2** `scripts/check.sh`, `package.json`, `playwright.config.js` ve `.github/workflows/check.yml` zincirini incele. Önce mevcut testleri sürelerine göre sırala. Üç spec dosyasını yalnız sayıya göre dağıtma. Kurulum, sunucu açılışı ve en uzun testlerin payını göster.
-- [ ] **F3** En basit ölçülebilir deneme olarak iki eşzamanlı tarayıcı grubu çalıştır. Önce grupların listesini yerelde al. Dosya bazında dengesizse bağımsız testler için Playwright’ın test bazında bölmesini dene. Her makinede tek worker ile başla. Aynı profili veya yazılabilir kaydı paylaşma.
-- [ ] **F4** Biçim, lint, birim, boyut ve çevrimdışı kontrolü koru. Her grubun ihtiyaç duyduğu HTML’yi aynı commit’ten sağla. Yerel `pnpm check` tek komutla tümünü çalıştırmaya devam etsin. Ubuntu, Chromium, WebGL, süre sınırı ve tekrar sayısını sırf hız için değiştirme.
-- [ ] **F5** Test adlarını dosya ve proje ile karşılaştır. İki grubun kesişimi boş, birleşimi tam liste olmalı. Başlangıç 106 birim ve 26 tarayıcı, yenileri ayrıca say. Bir grup başarısız veya iptal olunca ortak sonuç yeşil olmasın. Mevcut kontrol adını ve push/PR kapsamını koru. Pages iş akışına dokunma.
-- [ ] **F6** Aynı test yüküyle önce ve sonra geçen süreyi, kuyruk süresini ve makinelerin toplam çalışma dakikasını ayrı yaz. Hedef yaklaşık 6 dakikanın altı. Mümkünse iki koşuyla karşılaştır. Kazanç küçük veya kararsızsa karmaşık çözümü bırak. Yetki engeli varsa yerel doğrulamayı ve engeli bildir. Sırf CI için oyun sürümü çıkarma.
+- [x] **F1** Başlangıç ölçümünü doğrula. 0.0.16’da [develop](https://github.com/thelogspace/griduza/actions/runs/51992622283) 516 sn, [main](https://github.com/thelogspace/griduza/actions/runs/51994239654) 519 sn sürdü. İçindeki `sh scripts/check.sh` adımları 486 ve 483 sn. Bu adım biçim, lint, birim, derleme ve tarayıcıyı birlikte çalıştırıyor. Tarayıcı payını günlükten ayrı çıkar.
+- [x] **F2** `scripts/check.sh`, `package.json`, `playwright.config.js` ve `.github/workflows/check.yml` zincirini incele. Önce mevcut testleri sürelerine göre sırala. Üç spec dosyasını yalnız sayıya göre dağıtma. Kurulum, sunucu açılışı ve en uzun testlerin payını göster.
+- [x] **F3** En basit ölçülebilir deneme olarak iki eşzamanlı tarayıcı grubu çalıştır. Önce grupların listesini yerelde al. Dosya bazında dengesizse bağımsız testler için Playwright’ın test bazında bölmesini dene. Her makinede tek worker ile başla. Aynı profili veya yazılabilir kaydı paylaşma.
+- [x] **F4** Biçim, lint, birim, boyut ve çevrimdışı kontrolü koru. Her grubun ihtiyaç duyduğu HTML’yi aynı commit’ten sağla. Yerel `pnpm check` tek komutla tümünü çalıştırmaya devam etsin. Ubuntu, Chromium, WebGL, süre sınırı ve tekrar sayısını sırf hız için değiştirme.
+- [x] **F5** Test adlarını dosya ve proje ile karşılaştır. İki grubun kesişimi boş, birleşimi tam liste olmalı. Başlangıç 106 birim ve 26 tarayıcı, yenileri ayrıca say. Bir grup başarısız veya iptal olunca ortak sonuç yeşil olmasın. Mevcut kontrol adını ve push/PR kapsamını koru. Pages iş akışına dokunma.
+- [x] **F6** Aynı test yüküyle önce ve sonra geçen süreyi, kuyruk süresini ve makinelerin toplam çalışma dakikasını ayrı yaz. Hedef yaklaşık 6 dakikanın altı. Mümkünse iki koşuyla karşılaştır. Kazanç küçük veya kararsızsa karmaşık çözümü bırak. Yetki engeli varsa yerel doğrulamayı ve engeli bildir. Sırf CI için oyun sürümü çıkarma.
+
+**Sonuç.** Hedef tuttu: 516 sn yerine 260 ve 230 sn. Ölçümler kaydın altında. `check:code` biçim, lint, birim, derleme, boyut ve çevrimdışı paketi çalıştırıyor. `pnpm check` hâlâ hepsini tek komutla yapıyor. Dosya bazında bölme dengesiz olduğu için `--fully-parallel --shard` ile test bazında bölündü. Ortak sonuç `check` adını koruyor ve gruplardan biri başarılı değilse kırmızı oluyor.
 
 ### G · Telefon, kayıt ve hata kontrolleri
 
-- [ ] **G1** 0.0.17 HTML’siyle 02, 05, aday bölüm, 08 ve Sonsuz Ağ için yarım kayıtlar oluştur. Yeni HTML’de seçili bölüm, ayarlar, yıldız, rekor, hatlar ve kalan krediyle devamı doğrula. Eski kayıtları üretmek için kendi profilindeki ilerlemeyi silme.
-- [ ] **G2** Harita değişecekse yeni engelin içinden geçen eski hat ve hiç etkilenmeyen eski hat için ayrı örnek hazırla. Geçerli ağ korunmalı. Geçersiz ağ sessizce kaybolmasın. Mevcut yedek davranışını doğrula. Diğer bölümlere dokunma. Güvenli geçiş yoksa yayını durdur.
-- [ ] **G3** Kalıcı her hata düzeltmesine davranış testi ekle. Harita seçilmişse iki farklı sonuç, aşama geçişi, yanlış yoldan kurtarma ve yeniden açmayı doğrula. Taslakların tüm koordinatlarını kalıcı testlere gömme.
-- [ ] **G4** 320/360/390 pikselde dar geçidi çiz, değiştir, iptal et ve tekrar kur. İki parmakla yakınlaştırma, harita kaydırma, alt panel, cihaz döndürme ve arka plandan dönüşte yanlış hat veya çift ücret olmasın. Rehber, ses ve hareket ayarlarını kontrol et.
+- [x] **G1** 0.0.17 HTML’siyle 02, 05, aday bölüm, 08 ve Sonsuz Ağ için yarım kayıtlar oluştur. Yeni HTML’de seçili bölüm, ayarlar, yıldız, rekor, hatlar ve kalan krediyle devamı doğrula. Eski kayıtları üretmek için kendi profilindeki ilerlemeyi silme.
+- [x] **G2** Harita değişecekse yeni engelin içinden geçen eski hat ve hiç etkilenmeyen eski hat için ayrı örnek hazırla. Geçerli ağ korunmalı. Geçersiz ağ sessizce kaybolmasın. Mevcut yedek davranışını doğrula. Diğer bölümlere dokunma. Güvenli geçiş yoksa yayını durdur.
+- [x] **G3** Kalıcı her hata düzeltmesine davranış testi ekle. Harita seçilmişse iki farklı sonuç, aşama geçişi, yanlış yoldan kurtarma ve yeniden açmayı doğrula. Taslakların tüm koordinatlarını kalıcı testlere gömme.
+- [x] **G4** 320/360/390 pikselde dar geçidi çiz, değiştir, iptal et ve tekrar kur. İki parmakla yakınlaştırma, harita kaydırma, alt panel, cihaz döndürme ve arka plandan dönüşte yanlış hat veya çift ücret olmasın. Rehber, ses ve hareket ayarlarını kontrol et.
 - [ ] **G5** Erişilebiliyorsa test telefonunda Chrome üzerinden yalnız HTML dene. APK üretme veya kurma. En az bir uzun oturumda 02, 05 ve adayı değiştirerek oyna. Süreyi, görünür takılmayı ve giriş hatalarını yaz. Gerçek iki parmak hareketi veya ısınma ölçülemiyorsa açık bırak. Emülasyonu ayrı raporla.
-- [ ] **G6** 08’de aynı kamera ve sahnede 11 çizim çağrısı ve 45.294 üçgen referansıyla karşılaştır. Sıkıştırılmış JS boyutunu, 02/08’de ilk öneri ve yol değiştirme gecikmesini ayrı ölç. Her karede yeniden rota arama, biriken dinleyici, gereksiz bağımlılık ve çift kayıt yazımı bırakma.
+- [x] **G6** 08’de aynı kamera ve sahnede 11 çizim çağrısı ve 45.294 üçgen referansıyla karşılaştır. Sıkıştırılmış JS boyutunu, 02/08’de ilk öneri ve yol değiştirme gecikmesini ayrı ölç. Her karede yeniden rota arama, biriken dinleyici, gereksiz bağımlılık ve çift kayıt yazımı bırakma.
+
+**Sonuç.** G1: 0.0.17 kodunun yazdığı 02, 05, 06, 08 ve Sonsuz Ağ kayıtları 0.0.18’de aynı hat, kredi, ayar, yıldız ve sonraki 20 turla açıldı. Sonsuz Ağ rekoru ayrıca karşılaştırılmadı. G2: harita değişmediği için gerekmedi. G4: 320 ve 390 pikselde iki parmak, Plan, yatay ekran, geri alma ve üç hızlı onay denendi, yanlış hat veya çift ücret yok. 360 piksel uzun oturumda denendi. **G5 yarım:** telefonda (Android 13, Chrome) 0.0.18 ve 05 açıldı, yol seçimi denenmeden telefon kullanıma girdiği için bırakıldı. Isınma ve gerçek iki parmak da ölçülmedi. G6 sayıları kaydın altında.
 
 ### H · Teslim ve yayın
 
-- [ ] **H1** A–G için tamamlananı işaretle. Uygulanmayan koşullu işlerde hangi bulgunun kararı belirlediğini yaz. Erişim engelini tamamlandı sayma. Önceki G6 oyuncu gözlemi bu listede B2–B6’dır.
-- [ ] **H2** CI, oynanış ve notları ayrı commit’lerde tut. `git diff --check` ve dosya listesini incele. Ham gözlemler, özel belgeler, deneme kayıtları ve yerel HTML’ler Git’e girmesin.
-- [ ] **H3** Yayımlanabilir oyuncu değişikliği varsa ve başlangıç hâlâ 0.0.17 ise bir kez 0.0.18’e geç. Mevcut sürüm aracını kullan. Hakkında, sürüm notu ve görünen sürümü karşılaştır. Yalnız görev, taslak veya CI değiştiyse 0.0.17’de kal.
-- [ ] **H4** Son hâlde `pnpm check` çalıştır. Derlenmiş tek HTML’yi çevrimdışı aç. Deneme, normal ağ, bölüm sonu, sonraki bölüm ve Sonsuz Ağ’da kayıtların birbirine karışmadığını doğrula. Değişen test sayılarını ve hataları raporla.
-- [ ] **H5** Önce develop’a gönder. Yayımlanacak oyun varsa o commit’in Check sonucu yeşil olunca aynı commit’i main ve etikete gönder. Pages sonrası boş profilde sürümü, eski kayıttan devamı ve değişen yolu canlıda dene. Başkasının değişikliğini ezme, gh-pages’e elle yazma.
-- [ ] **H6** Kayıtlar’ın başına tarih, commit, varsa etiket ve oyun bağlantısı, ölçüm tabloları, seçilen veya elenen taslaklar, yerel dosya yolları, açık maddeler ve gerekçelerini bırak. Açık işler’i güncelle. Sonraki üç öneriyi kanıt ve oyuncu etkisine göre sırala. Sıra Codex’e geçsin.
+- [x] **H1** A–G için tamamlananı işaretle. Uygulanmayan koşullu işlerde hangi bulgunun kararı belirlediğini yaz. Erişim engelini tamamlandı sayma. Önceki G6 oyuncu gözlemi bu listede B2–B6’dır.
+- [x] **H2** CI, oynanış ve notları ayrı commit’lerde tut. `git diff --check` ve dosya listesini incele. Ham gözlemler, özel belgeler, deneme kayıtları ve yerel HTML’ler Git’e girmesin.
+- [x] **H3** Yayımlanabilir oyuncu değişikliği varsa ve başlangıç hâlâ 0.0.17 ise bir kez 0.0.18’e geç. Mevcut sürüm aracını kullan. Hakkında, sürüm notu ve görünen sürümü karşılaştır. Yalnız görev, taslak veya CI değiştiyse 0.0.17’de kal.
+- [x] **H4** Son hâlde `pnpm check` çalıştır. Derlenmiş tek HTML’yi çevrimdışı aç. Deneme, normal ağ, bölüm sonu, sonraki bölüm ve Sonsuz Ağ’da kayıtların birbirine karışmadığını doğrula. Değişen test sayılarını ve hataları raporla.
+- [x] **H5** Önce develop’a gönder. Yayımlanacak oyun varsa o commit’in Check sonucu yeşil olunca aynı commit’i main ve etikete gönder. Pages sonrası boş profilde sürümü, eski kayıttan devamı ve değişen yolu canlıda dene. Başkasının değişikliğini ezme, gh-pages’e elle yazma.
+- [x] **H6** Kayıtlar’ın başına tarih, commit, varsa etiket ve oyun bağlantısı, ölçüm tabloları, seçilen veya elenen taslaklar, yerel dosya yolları, açık maddeler ve gerekçelerini bırak. Açık işler’i güncelle. Sonraki üç öneriyi kanıt ve oyuncu etkisine göre sırala. Sıra Codex’e geçsin.
+
+**Sonuç.** 0.0.18 canlıda. CI, oyun ve notlar ayrı commit’lerde.
 
 ## Arşiv · 0.0.16 çalışma paketi · Yol seçimi ve geçit planlama
 
@@ -270,15 +288,66 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                          | Durum                                                                                                                         |
-| ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Claude | 0.0.17 sonrası çalışma      | A–E ve G–H. Öncelik 02 ve 05’in okunurluğu, ardından tek bölüm için iki yerel HTML taslağı.                                   |
-| Claude | GitHub testlerini kısaltmak | F1–F6. Test kapsamını koruyarak iki grup dene, süre ve toplam maliyeti ölç.                                                   |
-| Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
-
-- **Cihaz testi yapıldı (0.0.15 ve 0.0.16).** Tek telefonda, kısa süreyle. Telefonda uzun oturum, iki parmak, ısınma ve başka cihazlar denenmedi.
+| Kim    | İş                | Durum                                                                                                       |
+| ------ | ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| Codex  | 0.0.18 incelemesi | Değişen kare işareti, açıklamanın yalnız 02’de çıkması ve bölünen `Check`.                                  |
+| Herkes | Oyuncu denemesi   | B2–B6. Kâğıt ve akış `tmp/oyuncu-gozlemi/` içinde. Bölüm başına en az iki kişi, katılımcı sayısı şu an 0.   |
+| Claude | Telefon denetimi  | G5. 05’te iki yolu gerçek ekranda karşılaştır, uzun oturum, iki parmak ve ısınma. Yalnız telefon boştayken. |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.18 Yolun farkı artık görünüyor
+
+- **Yayın:** oyun commit’i `d2d4be7`, etiket `v0.0.18`, https://thelogspace.github.io/griduza/ . CI commit’i `89c72ed`.
+- **Ne değişti:** iki yol önerilince yalnız gösterilen yolun geçtiği kareler kehribar zeminle işaretlenir. Açıklama 02 bittikten sonra tekrarlanmaz. Harita, fiyat, yıldız ve kayıt biçimi aynı.
+- **Dosyalar:** `src/input.js` (`preview` içinde `own`), `src/render.js` (`rebuild`), `src/ui.js` (`tip`), `tests/e2e/levels.spec.js` (“lines one cell apart…”), `.github/workflows/check.yml`, `package.json` (`check:code`).
+- **Testler:** 106 birim ve 27 tarayıcı testi yerelde ve develop’ta geçti.
+- **Canlı denetim:** boş profilde v0.0.18 açıldı. 0.0.17’nin yazdığı 02 kaydı 2. aşamadan sürdü, diğer yol kuruldu, son hat 14 ve toplam 62.
+- **Uzun oturum (emülasyon, 360 piksel):** 02 ve 05 arasında 10,2 dakika, 8 tur, 160 hat. Hata, yanlış ücret veya biriken dinleyici yok, bellek 5,4 MB’ta sabit. 06 taslakları bu oturumda yoktu.
+- **Hız:** sıkıştırılmış JS 153.934 bayt (önce 153.757). 08’de 11 çizim çağrısı ve 45.294 üçgen, aynı. Öneri açma 02’de 1,9 ve 08’de 1,3 ms, yol değiştirme 0,2 ms. Bilgisayar, yazılımla çizim, 40 tekrarın ortancası.
+
+GitHub `Check`, saniye:
+
+| Koşu                                                                                          | Geçen | Tarayıcı adımı | Kuyruk | Makine toplamı |
+| --------------------------------------------------------------------------------------------- | ----- | -------------- | ------ | -------------- |
+| [0.0.16 develop](https://github.com/thelogspace/griduza/actions/runs/51992622283)             | 516   | 480            | 3      | 516            |
+| [0.0.17 develop](https://github.com/thelogspace/griduza/actions/runs/51996723146)             | 409   | 354            | 3      | 409            |
+| [Bölünmüş, 26 test](https://github.com/thelogspace/griduza/actions/runs/52001159794)          | 260   | 169 ve 196     | 2–3    | 498            |
+| [Bölünmüş, 27 test (0.0.18)](https://github.com/thelogspace/griduza/actions/runs/52002908857) | 230   | 173 ve 170     | 3      | 433            |
+
+Makineler koşudan koşuya değişiyor, eski düzende de aynı testler 409 ile 519 arasında sürdü. İlk bölmede gruplar 13 ve 13 testti, kesişim boştu ve birleşim 26’ydı.
+
+İlk ayrışan ve yeniden birleşen kareler (D1), yayındaki haritalar:
+
+| Bölüm | Hat          | Ayrışma       | Birleşme | Sonucu değiştiriyor mu |
+| ----- | ------------ | ------------- | -------- | ---------------------- |
+| 04    | h1 → c2 (1.) | (6,4) / (5,5) | (11,5)   | Hayır                  |
+| 06    | p1 → c2 (2.) | (2,4) / (1,5) | (11,6)   | Hayır, 144             |
+| 08    | p1 → c6 (3.) | (2,3) / (1,4) | (5,5)    | Hayır                  |
+
+06 taslakları (yayında değil). Parantez: son hat, kalan kredi:
+
+| Oynanış                   | Kontrol                 | Taslak A                | Taslak B                |
+| ------------------------- | ----------------------- | ----------------------- | ----------------------- |
+| İlk öneri                 | 144 ★★★ (30, 16)        | 144 ★★★ (30, 16)        | 144 ★★★ (30, 16)        |
+| Diğer yol                 | 144 ★★★ (30, 16)        | 152 ★★ (38, 8)          | 156 ★ (42, 4)           |
+| Elle en kısa              | 144 ★★★ (30, 16)        | 144 ★★★ (30, 16)        | 144 ★★★ (30, 16)        |
+| İki merkezi yükseltme     | 154 ★★ (30, 6)          | 154 ★★ (30, 6)          | 154 ★★ (30, 6)          |
+| Yükseltme ve diğer yol    | 154 ★★ (30, 6)          | 36 kredi yetmiyor       | 36 kredi yetmiyor       |
+| Son aşamada silip yeniden | 151 ★★ (30, 9)          | 151 ★★ (30, 9)          | 151 ★★ (30, 9)          |
+| Önce p2 → c2              | 2. aşama %83’te kalıyor | 2. aşama %83’te kalıyor | 2. aşama %83’te kalıyor |
+
+- **A’nın engelleri:** (7..9,4) ve (4..12,7). **B’nin engelleri:** (7..13,7), (12,8), (13,8). Kontrolde (7..10,7). Diğer yol seçilince son hat A’da 8, B’de 12 kredi, yani 4 ve 6 kare uzuyor. “Silip yeniden” satırı diğer yolu seçmiş oyuncunun dönüşü: A’da 1, B’de 5 kredi kazandırıyor, yani A’da silip düzeltmeye değmiyor.
+- **Yerel dosyalar:** `tmp/taslak-06/06-kontrol.html`, `06-taslak-A.html`, `06-taslak-B.html`. Her biri 6. bölümden ve ayrı kayıtla başlar. Git’te yok.
+- **Kalan riskler:** kehribar işaretin oyuncuya geçidi düşündürdüğünü hiçbir test göstermiyor. Gerçek telefonda henüz görülmedi. 02’nin ilk önerisi tek yıldıza düşürmeye devam ediyor.
+
+**Sonraki üç öneri.**
+
+1. **Oyuncu denemesi (B2–B6).** 02 ve 05 için iki kişi yeter. 02’nin ilk önerisinin sert olup olmadığı ve yeni işaretin işe yarayıp yaramadığı ancak böyle anlaşılır.
+2. **06’ya geçidi engelle ekleme, bina yeriyle dene (ölçüldü).** Yalnız engelle yaklaşık 1.400 düzen sonuç vermedi. Lavanta’nın veya ikinci üreticinin yerini değiştirmek sonraki hattın geldiği yönü değiştirir. Harita sürümü artacağı için eski 06 kayıtları ayrıca denenmeli.
+3. **Telefonda 05 denetimi (G5).** Kısa iş, kehribar işaretin gerçek ekrandaki parlaklığını doğrular.
+
+Sıra Codex’te.
 
 ### 26 Aralık 2026 · Codex · 0.0.16 incelemesi ve 0.0.17 düzeltmesi
 
