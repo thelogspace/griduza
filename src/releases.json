@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.14",
+    "title": "Sorun merkezde mi, üretimde mi?",
+    "items": [
+      "Oyun artık işe yaramayacak merkez yükseltmesini önermiyor. Üretim yetmiyorsa hangi üreticinin yetmediğini söylüyor.",
+      "Üreticinin ve merkezin İncele ekranı aynı nedeni açıklıyor."
+    ]
+  },
+  {
     "version": "0.0.13",
     "title": "Mevsimler",
     "items": [

@@ -194,3 +194,59 @@ test("only a long press erases everything", async ({ page }) => {
   await expect(page.locator(".levels button").nth(1)).toBeDisabled();
   expect(errors).toEqual([]);
 });
+test("a shortage names its producer until the lines change", async ({
+  page,
+}) => {
+  const errors = await load(page, 3);
+  // Level 4, second stage, with the lines of the first stage still in place.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { advance, applyCommand, route, tick } = await import("/src/game.js");
+    const save = openSave(),
+      s = save.state;
+    for (const [from, to] of [
+      ["p1", "h1"],
+      ["h1", "c1"],
+      ["h1", "c2"],
+      ["p2", "h2"],
+      ["h2", "c3"],
+    ]) {
+      const path = route(s, from, to);
+      if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
+        throw Error(from + to);
+    }
+    s.speed = 1;
+    while (!s.notice) tick(s);
+    while (s.notice) advance(s, 100);
+    for (let i = 0; i < 70; i++) tick(s);
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  const step = page.locator("#step"),
+    label = page.locator("#label-p1"),
+    dialog = page.locator("dialog");
+  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp");
+  await expect(label).toHaveClass(/alert/);
+  await expect(page.locator("#confirm")).toBeHidden();
+  await page.screenshot({ path: "test-results/shortage.png" });
+  // Leaving build mode turns a tap into an inspection.
+  await page.locator("#build").tap();
+  await tap(page, "p1");
+  await expect(dialog).toContainText("Üretim bağlı şehirlere yetmiyor · 2/3");
+  await page.getByText("Kapat", { exact: true }).tap();
+  await tap(page, "h1");
+  await expect(dialog).toContainText("Sorun üretimde");
+  await expect(dialog).toContainText("Merkezi yükselt");
+  await page.screenshot({ path: "test-results/shortage-hub.png" });
+  await page.getByText("Kapat", { exact: true }).tap();
+  await page.locator("#build").tap();
+  await tap(page, "p2");
+  await tap(page, "c2");
+  await page.locator("#confirm").tap();
+  await page.locator("#play").tap();
+  await expect(label).not.toHaveClass(/alert/);
+  await expect(step).not.toContainText("yetmiyor");
+  expect(errors).toEqual([]);
+});

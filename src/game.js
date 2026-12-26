@@ -423,7 +423,18 @@ export function applyCommand(s, c) {
 }
 export const output = (n) =>
   n.type === "H" ? r.hubOut * (n.upgraded ? 2 : 1) : n.rate;
-// The hub whose output limit leaves a connected city short.
+// What the producers could send this hub each tick after their other lines.
+const supplyOf = (s, hub) =>
+  s.edges
+    .filter((e) => e.to === hub.id)
+    .reduce((sum, e) => {
+      const others = s.edges
+        .filter((o) => o.from === e.from && o !== e)
+        .reduce((flow, o) => flow + o.flow, 0);
+      return sum + Math.min(e.cap, node(s, e.from).rate - others);
+    }, 0);
+// The hub whose output limit leaves a connected city short. A hub that sends on
+// everything it can get is not the limit, so upgrading it would waste credits.
 export const overloadedHub = (s) =>
   s.nodes.find(
     (n) =>
@@ -431,7 +442,8 @@ export const overloadedHub = (s) =>
       s.edges.some((e) => e.from === n.id && node(s, e.to).unmet > 0) &&
       s.edges
         .filter((e) => e.from === n.id)
-        .reduce((sum, e) => sum + e.flow, 0) >= output(n),
+        .reduce((sum, e) => sum + e.flow, 0) >= output(n) &&
+      supplyOf(s, n) > output(n),
   );
 // Every building joined to this one by lines, in either direction.
 function network(s, start) {

@@ -172,8 +172,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       );
     if (cause.type === "P")
       return step(
-        "Üretim yetmiyor" + amount,
-        "Bir şehri başka bir üreticiye bağla. Gerekirse eski hattı sil.",
+        (joined.filter((n) => n.type === "P").length > 1
+          ? "Üretim"
+          : name(cause.id)) +
+          " yetmiyor" +
+          amount,
+        "Şehirleri üreticiler arasında yeniden dağıt. Gerekirse eski hattı sil.",
         s.nodes.find((n) => n.type === "P" && free(n) && !joined.includes(n))
           ?.id,
       );

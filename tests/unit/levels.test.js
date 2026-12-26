@@ -219,7 +219,7 @@ it("explains a city that is short of production", () => {
   });
   const hint = guidance(s, "build", {}, true);
   expect(hint).toMatchObject({
-    title: "Üretim yetmiyor · 1/2 küp",
+    title: "Üretici 2 yetmiyor · 1/2 küp",
     next: "p1",
   });
   expect(applyCommand(s, command(s, "h1 c2 5,4 11,4")).ok).toBe(true);
@@ -368,4 +368,49 @@ it("previews the actual stage change with retained stocks and routing order", ()
   expect(result.cities.reduce((sum, c) => sum + c.delivered, 0)).toBe(
     s.stageDelivered,
   );
+});
+
+// The second stage with the network of the first one, left running for a while.
+function stuck(id, stages, extra = []) {
+  const s = play(levels[id], stages);
+  while (s.notice) advance(s, Math.min(100, s.notice));
+  for (const line of extra)
+    expect(applyCommand(s, command(s, line)).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 70; i++) tick(s);
+  expect(s.bottleneck).toBe(true);
+  return s;
+}
+function upgraded(s) {
+  const copy = structuredClone(s);
+  expect(applyCommand(copy, command(copy, "+h1")).cost).toBe(20);
+  return copy;
+}
+it("does not suggest upgrading a hub that already sends all it gets", () => {
+  const s = stuck("tight-network", [solutions["tight-network"].shared[0]]);
+  expect(trial(s, 1).percent).toBe(80);
+  expect(trial(upgraded(s), 1).percent).toBe(80);
+  expect(shortage(s)).toMatchObject({
+    cause: { id: "p1" },
+    gives: 2,
+    needs: 3,
+  });
+  const hint = guidance(s, "build", {}, true);
+  expect(hint.title).toBe("Üretici 1 yetmiyor · 2/3 küp");
+  expect(hint.upgrade).toBeUndefined();
+  // The player may still upgrade. The guide only stops recommending it.
+  expect(s.credits).toBeGreaterThanOrEqual(20);
+});
+it("still suggests upgrading a hub that receives more than it can send", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  const before = trial(s, 1).percent;
+  expect(before).toBeLessThan(90);
+  expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
+  expect(shortage(s).cause.id).toBe("h1");
+  expect(guidance(s, "build", {}, true)).toMatchObject({
+    title: "Merkez dolu · 2/3 küp",
+    next: "h1",
+    upgrade: true,
+  });
 });

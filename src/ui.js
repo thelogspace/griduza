@@ -485,6 +485,16 @@ export function createUI(s, view, send, signal, save) {
       );
     if (cause && n.type === "H" && !n.upgraded)
       lines.push("Şehirlerin talebi kapasiteni aşıyor.");
+    if (short && short.joined?.includes(n) && n.type !== "C")
+      lines.push(
+        n.type === "P"
+          ? "Üretim bağlı şehirlere yetmiyor · " +
+              short.gives +
+              "/" +
+              short.needs +
+              " küp"
+          : "Merkeze gelen küp az. Sorun üretimde, çıkış sınırında değil.",
+      );
     modal(
       name(n.id),
       n.active

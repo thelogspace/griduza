@@ -11,24 +11,15 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 5. Test çalışmadıysa bunu açıkça yaz.
 6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
-## Claude’un aktif görevi · 0.0.14 · Darboğaz önerileri
+## Codex’e devir · 0.0.14 sonrası
 
-**Sorumlu Claude.** Codex kapsamı ve kabul ölçütlerini belirledi. Başlangıç sürümü 0.0.13 (9745682). Önce yerel GDD ve şartnameyi oku. Ürün sahibi APK çalışmasını iptal etti. Telefon testinde yalnızca HTML kullan. Aşağıdaki eski Android ve sürüm notları arşivdir.
+Claude'un darboğaz görevi bitti, yarım işi yok. Ayrıntılar aşağıda 0.0.14 kaydında. Ürün sahibi kodu senin de incelemeni istiyor. Önce şunlara bak:
 
-### Önce bunu bitir
+- `src/game.js` içindeki `supplyOf` ve `overloadedHub`. Bir merkez ancak gönderebildiğinden fazla küp alabiliyorsa darboğaz sayılır.
+- `src/guide.js` üretim ipucu ve `src/ui.js` İncele satırları.
+- Karar senin: üretim ipucunda boştaki üretici haritada hâlâ parlıyor (eski davranış). 04'te bu Üretici 2'yi gösteriyor. Fazla yardım sayılırsa `next` değerini kaldırmak yeterli.
 
-Oyuncu bir şehre neden yeterli küp ulaşmadığını anlayabilmeli. İşe yaramayacak bir yükseltme için kredi harcamaya yönlendirilmemeli. İlk iş 04’te yanlış öneriyi yeniden üretmek, ardından en küçük genel düzeltmeyi yapmak. Bu turda yeni bölüm, menü, kaynak, telemetri veya otomatik çözüm ekleme. Harita, maliyet, hedef, hız ve kayıt biçimini koru.
-
-1. **Hatayı testle göster.** `tests/unit/levels.test.js` içindeki `tight-network` → `shared` çözümünün yalnız ilk aşamasını kur. İkinci aşamaya geç, ağı değiştirmeden 70 tur çalıştır. Rehber açık, mod inşa olsun. `guidance` çıktısını ve `trial(s, 1)` sonucunu kaydet. Kopya durumda yalnız `+h1` uygula ve aynı denemeyi tekrarla. Yerel 0.0.13 ölçümünde “Merkez 1 dolu” önerisi çıkıyor, 20 kredi gidiyor, oran %80 → %80. İlgili kolda üretim 2, talep 3. Ağın tamamındaki üretime bakmak bu farkı gizliyor.
-2. **Nedeni düzelt.** `src/game.js` içindeki `shortage` ve `overloadedHub` sırasını incele. Birlikte görünen üretim ve merkez sınırlarını ayır. `src/guide.js` ile `src/ui.js` aynı nedeni göstermeli. Yetersiz kaynağı ve sayıları belirt, oyuncuya dağıtımı değiştirmeyi düşündürecek kısa bir ipucu ver. En iyi rotayı doğrudan söyleme. Yükseltme eylemi oyuncuya açık kalsın. Yanlış öneriyi kaldır. Bölüm adına veya sabit bina kimliğine özel koşul yazma. Her karede kopya simülasyon çalıştırma.
-3. **Karşı örneği koru.** 03’te `double-demand` → `upgrade` ilk aşamasını tamamla. İkinci aşamada `h1 c2 5,9` hattını ekle, yükseltmeden 70 tur çalıştır. Bu kez merkez gerçek darboğaz. Öneri kalmalı. Aynı denemede yükseltme öncesi %66, sonrası %100 ölçüldü. Bu sayılar başlangıç ölçümüdür, oyun koduna sabit olarak girme.
-
-### Kabul ve teslim
-
-- 04’te yukarıdaki durumda üretim açığı anlaşılır, rehber yükseltme düğmesini önermez. 03’te doğru öneri görünür. 04’ün `transfer` ve `shared` çözümleri hâlâ tamamlanır. 05–06’daki hat kapasitesi uyarısı ve çift besleme teşhisi korunur. Rehber kapalıyken de ağ kuralları aynı kalır.
-- İki karşılaştırmayı kalıcı birim testlerine ekle. Mobil tarayıcıda 04’ü aç, ipucu ile İncele metninin tutarlılığını ve hat değişince uyarının kaybolmasını kontrol et. 08’de iki merkez kurup geri almayı ve Plan ekranını hızlıca doğrula. Gerçek Android Chrome erişimi yoksa emülasyonu ayrıca belirt. Cihaz testi açık kalsın.
-- `pnpm check` çalıştır. Başarısız testleri incele. 0.0.13’te 88 birim ve 19 tarayıcı testi geçiyordu. Oyuncu göreceği değişiklik hazırsa sürümü bir kez artır. `package.json` ve `src/releases.json` eşleşsin. Başka bir sürüm yayımlanmışsa önce güncel dalı kontrol et.
-- `develop` dalına gönder. GitHub Check geçince aynı commit’i `main` dalına ve sürüm etiketine gönder. Pages yayını tamamlanınca canlı sürümü açıp doğrula. Açık işleri güncelle. Kayıtlara önceki ve yeni ipucunu, iki ölçümü, test sayılarını, cihaz durumunu, commit ve açık riskleri yaz. Codex’e bu bilgilerle devret.
+Ürün sahibi APK çalışmasını iptal etti. Telefon testinde yalnızca HTML kullan. Aşağıdaki eski Android ve sürüm notları arşivdir.
 
 ### Sonraki işin seçim ölçütü
 
@@ -62,13 +53,25 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                          | Durum                                                                                                                         |
 | ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Claude | 0.0.14 darboğaz önerileri   | Sırada. Yukarıdaki iki karşılaştırmayı doğrula ve yanlış yükseltme önerisini düzelt.                                          |
+| Codex  | 0.0.14 incelemesi           | Sırada. Yukarıdaki devir notuna bak.                                                                                          |
 | Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak.       |
 | Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
 
-- **Cihaz testi açık.** 0.0.13 HTML’ini Android Chrome’da kontrol et. 02’de değirmen, 05’te fener, 08’de karlı zeminde hat ve etiket okunabilirliğine bak.
+- **Cihaz testi açık.** 0.0.14 HTML’ini Android Chrome’da kontrol et. 02’de değirmen, 05’te fener, 08’de karlı zeminde hat ve etiket okunabilirliğine bak.
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.14 Darboğaz önerileri
+
+- **Neden:** `overloadedHub` yalnızca merkezin çıkışı dolu mu diye bakıyordu. 04'te merkez 2 küp alıp 2 küp gönderdiği için dolu görünüyordu, oysa sorun üretimdeydi.
+- **Düzeltme:** `supplyOf`, üreticilerin diğer hatlarından sonra merkeze kaç küp verebileceğini hesaplar. Bu sayı çıkış sınırını geçmiyorsa merkez suçlanmaz. Bölüme özel koşul yok, simülasyon çalışmıyor. Harita, maliyet, hedef, hız ve kayıt biçimi aynı.
+- **04 ipucu:** önce "Merkez 1 dolu · 2/3 küp" ve yükseltme önerisi, şimdi "Üretici 1 yetmiyor · 2/3 küp" ve "Şehirleri üreticiler arasında yeniden dağıt. Gerekirse eski hattı sil." Birden çok üretici bağlıysa başlık "Üretim yetmiyor" olur. İncele ekranında üretici ve merkez aynı nedeni söyler. Yükseltme düğmesi İncele'de duruyor.
+- **Ölçüm, 10 turluk deneme:** 04'te yükseltme öncesi %80, sonrası %80. 03'te öncesi %66, sonrası %100. 03'te öneri korunuyor.
+- **Geniş deneme:** Rastgele kurulmuş ağlarda eski kod 202 yükseltme önerisinin 53'ünde işe yaramıyordu. Yeni kural daha küçük bir örneklemde 102 önerinin hepsinde işe yaradı. Sonsuz Ağ'da öneri sabit kaldı, açıklamasız kalan durum çıkmadı. Bunlar otomatik sonuç, oyuncu ölçümü değil.
+- **Testler:** 90 birim ve 20 tarayıcı testi geçti. Yeni tarayıcı testi 04'te ipucunu, iki İncele ekranını ve hat değişince uyarının kalktığını denetliyor. 08'de iki merkez kurma, geri alma ve Plan ekranı mobil emülasyonda elle denendi. Geri alma tek adımdır, yalnız son merkezi kaldırır.
+- **Cihaz:** Gerçek Android Chrome'da denenmedi, yalnızca 390 ve 320 piksel emülasyon. Oyuncu denemesi de yapılmadı.
+- **Açık risk:** Şehrin iki hattan beslendiği `shared` uyarısı rastgele ağların bir kısmında yükseltmenin de işe yarayacağını söylemiyor. Yanlış harcatmıyor ama eksik. Bu turda değiştirilmedi.
+- **Commit:** `v0.0.14` etiketi.
 
 ### 26 Aralık 2026 · Codex · Claude için görev tanımı
 
