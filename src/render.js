@@ -1,4 +1,7 @@
+import { createFeedback } from "./feedback.js";
 import {
+  DodecahedronGeometry,
+  RingGeometry,
   Scene,
   OrthographicCamera,
   WebGLRenderer,
@@ -33,7 +36,9 @@ export function createView(canvas, s) {
     new RoundedBoxGeometry(1, 1, 1, 1, 0.105),
     new BoxGeometry(),
     new CylinderGeometry(0.5, 0.5, 1, 12),
-    new CylinderGeometry(0.07, 0.5, 1, 8),
+    new CylinderGeometry(0.055, 0.5, 1, 9),
+    new DodecahedronGeometry(0.5),
+    new RingGeometry(0.423, 0.5, 32).rotateX(-Math.PI / 2),
   ];
   const dummy = new Object3D(),
     color = new Color(),
@@ -46,11 +51,13 @@ export function createView(canvas, s) {
     batches.push(mesh);
     return mesh;
   }
+  const fx = createFeedback(batch, add, project);
   function add(mesh, x, y, z, w, h, d, tint, angle = 0) {
     dummy.position.set(x, y, z);
     dummy.scale.set(w, h, d);
     dummy.rotation.y = angle;
     dummy.updateMatrix();
+    fx.capture(mesh, mesh.count, dummy.matrix);
     mesh.setMatrixAt(mesh.count, dummy.matrix);
     mesh.setColorAt(mesh.count++, color.set(tint));
     mesh.instanceMatrix.needsUpdate = true;
@@ -81,6 +88,7 @@ export function createView(canvas, s) {
               : (x + z) % 2
                 ? 0xa2dc5a
                 : 0x94d34d;
+      fx.group("tile" + x + "," + z, "tile", x, z);
       add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
       if (random() < 0.32) {
         for (let j = 0; j < 3; j++)
@@ -96,35 +104,116 @@ export function createView(canvas, s) {
           );
       }
     }
+  fx.end();
   function shadow(x, z, w) {
     add(round, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, 0x75ae45);
   }
-  // Scenery lives on the outer ledge, outside all playable cells.
-  for (const [x, z, h] of [
-    [-0.54, 2, 1.1],
-    [-0.53, 2.65, 0.7],
-    [1, -0.51, 0.8],
-    [7, -0.5, 1.4],
-    [7.7, -0.51, 0.9],
-    [9.7, 11.49, 1],
-    [10.3, 11.49, 0.64],
-    [3.4, 11.48, 0.95],
-    [11.47, 3.4, 1.1],
-    [11.47, 4, 0.72],
-  ]) {
-    add(round, x, -0.13, z, 0.78, 0.32, 0.78, 0x73b535);
-    add(round, x, 0.15, z, 0.17, 0.45, 0.17, 0x875124);
-    add(pine, x, 0.45 * h + 0.13, z, 0.74 * h, 0.75 * h, 0.74 * h, 0x138044);
-    add(pine, x, 0.78 * h + 0.12, z, 0.6 * h, 0.78 * h, 0.6 * h, 0x39b449);
+  // Small groves grow on the ledge, leaving the entire routing grid free.
+  const groves = [
+    [-0.54, 1.48, 1.16],
+    [-0.53, 0.64, 0.76],
+    [1, -0.51, 0.95],
+    [7, -0.5, 1.28],
+    [7.95, -0.51, 0.78],
+    [9.55, 11.49, 1.15],
+    [10.45, 11.49, 0.76],
+    [3.4, 11.48, 1.08],
+    [11.47, 3.25, 1.28],
+    [11.47, 4.15, 0.82],
+  ];
+  const crown = batch(4, 140);
+  for (const [i, [x, z, h]] of groves.entries()) {
+    const fir = i % 3 === 0 || i === 7;
+    add(round, x, -0.13, z, 1.04, 0.34, 1.04, 0x68aa3c);
+    add(round, x, 0.044, z, 0.92, 0.035, 0.85, 0x488b3b);
+    for (let j = 0; j < 4; j++) {
+      const a = j * 1.7 + i;
+      add(
+        crown,
+        x + 0.39 * Math.cos(a),
+        0.11,
+        z + 0.39 * Math.sin(a),
+        0.24,
+        0.19,
+        0.23,
+        j % 2 ? 0x9bdd33 : 0x58bc45,
+        a,
+      );
+      if (j % 2)
+        add(
+          crown,
+          x + 0.38 * Math.cos(a),
+          0.21,
+          z + 0.4 * Math.sin(a),
+          0.12,
+          0.1,
+          0.12,
+          i % 2 ? 0xffb234 : 0xfffad0,
+        );
+    }
+    fx.group("tree" + i, "tree", x, z, h * 1.82);
+    add(round, x, 0.38 * h, z, 0.22 * h, 0.78 * h, 0.22 * h, 0x975026);
+    add(round, x, 0.15, z, 0.29 * h, 0.21, 0.29 * h, 0x764327);
+    if (fir) {
+      const colors = [0x086e46, 0x119545, 0x43bd42, 0x9bdb3c];
+      for (let j = 0; j < 4; j++) {
+        const w = (1.07 - 0.17 * j) * h;
+        add(
+          pine,
+          x,
+          (0.67 + j * 0.305) * h,
+          z,
+          w,
+          (0.82 - j * 0.04) * h,
+          w,
+          colors[j],
+          i + j * 0.4,
+        );
+      }
+    } else {
+      const palette =
+        i % 2
+          ? [0x19793b, 0x369f32, 0x77c832, 0xabdf32]
+          : [0x08765d, 0x10a367, 0x56c950, 0x9be446];
+      add(crown, x, 0.83 * h, z, 1.11 * h, 0.99 * h, 1.02 * h, palette[0], i);
+      for (let j = 0; j < 5; j++) {
+        const a = j * 1.257 + i;
+        add(
+          crown,
+          x + 0.3 * h * Math.cos(a),
+          (1.04 + 0.1 * (j % 2)) * h,
+          z + 0.28 * h * Math.sin(a),
+          0.73 * h,
+          0.8 * h,
+          0.73 * h,
+          palette[1 + (j % 2)],
+          a,
+        );
+      }
+      add(
+        crown,
+        x - 0.07 * h,
+        1.42 * h,
+        z + 0.025 * h,
+        0.95 * h,
+        0.86 * h,
+        0.93 * h,
+        palette[3],
+        i,
+      );
+    }
+    fx.end();
   }
-  for (const [x, z] of [
+  for (const [i, [x, z]] of [
     [-0.49, 7],
     [5, -0.49],
     [11.47, 8],
     [6, 11.46],
-  ]) {
-    add(land, x, 0.02, z, 0.48, 0.42, 0.47, 0xb8b5a2, 0.35);
-    add(land, x + 0.19, 0.02, z + 0.22, 0.27, 0.23, 0.26, 0xefe1bf);
+  ].entries()) {
+    fx.group("rock" + i, "rock", x, z, 0.43);
+    add(crown, x, 0.1, z, 0.67, 0.62, 0.61, 0xa6a694, 0.35);
+    add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
+    fx.end();
   }
   const blocks = batch(0, 160),
     parts = batch(1, 240),
@@ -136,6 +225,13 @@ export function createView(canvas, s) {
     blocks.count = parts.count = caps.count = 0;
     for (const n of s.nodes) {
       const { x, y: z, type: t } = n;
+      fx.group(
+        n.id,
+        n.active ? { P: "factory", H: "hub", C: "city" }[t] : "locked",
+        x,
+        z,
+        n.active ? 1.6 : 0.2,
+      );
       if (!n.active) {
         add(blocks, x, 0.055, z, 0.96, 0.11, 0.96, 0x809990);
         add(parts, x, 0.12, z, 0.58, 0.02, 0.58, 0xbad0b5);
@@ -193,6 +289,7 @@ export function createView(canvas, s) {
         }
       }
     }
+    fx.end();
   }
   for (const n of s.nodes) shadow(n.x, n.y, 1.65);
   function network(path, preview = false, ok = true) {
@@ -287,14 +384,14 @@ export function createView(canvas, s) {
     ray.ray.intersectPlane(plane, point);
     return [Math.round(point.x), Math.round(point.z)];
   }
-  function draw(time) {
-    if (!needsFrame && !s.speed) return;
+  function draw(time, dt, reduce) {
+    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed) return;
     needsFrame = false;
     cargo.count = 0;
     for (const e of s.edges) {
       if (!e.flow) continue;
       const length = e.path.length - 1,
-        count = Math.ceil(length / 1.4);
+        count = Math.min(4, Math.ceil(length / 1.4));
       for (let j = 0; j < count; j++) {
         const t = (time * 0.003 + (j * length) / count) % length,
           i = Math.floor(t),
@@ -321,7 +418,10 @@ export function createView(canvas, s) {
     draw,
     rebuild,
     loop: (f) => renderer.setAnimationLoop(f),
-    stats: () => ({ ...renderer.info.render }),
+    stats: () => ({ ...renderer.info.render, ...fx.stats() }),
+    tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
+    play: fx.play,
+    reset: fx.reset,
     move(dx, dy, scale = 1) {
       panX += dx;
       panY += dy;

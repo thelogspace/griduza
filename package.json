@@ -1,10 +1,11 @@
 {
   "name": "griduza",
-  "version": "0.2.0",
+  "version": "0.0.3",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.2",
   "scripts": {
+    "release:next": "node scripts/version.js",
     "dev": "vite",
     "build": "vite build && node scripts/budget.js && node scripts/offline.js",
     "test": "vitest run tests/unit",

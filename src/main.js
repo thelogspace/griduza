@@ -44,12 +44,19 @@ function send(c) {
   if (!result.ok) {
     if (!s.completed) {
       ui.message(errorText(result.reasonKey));
+      if (c.to) view.play(c.to, "invalid");
       effect(145);
     }
     return;
   }
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   view.rebuild();
+  if (c.type === "RESET_LEVEL") view.reset();
+  if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
+  if (c.type === "BUILD_EDGE") {
+    view.play(c.to, "connect");
+    for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
+  }
   ui.guide();
   save.write(s);
 }
@@ -60,6 +67,7 @@ let last = 0,
   time = 0,
   dirty = 0,
   checkpoint = 0;
+let lastPulse = -Infinity;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 function frame(now) {
   const dt = Math.min(100, now - last);
@@ -71,7 +79,20 @@ function frame(now) {
     delivered = s.total;
   if (s.speed) {
     if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
+    const tick = s.tick,
+      stock = s.nodes[0].stock;
     advance(s, dt);
+    if (
+      !(reduced.matches || save.settings.reduced) &&
+      tick !== s.tick &&
+      now - lastPulse >= 320
+    ) {
+      lastPulse = now;
+      if (stock < s.nodes[0].cap) view.play(s.nodes[0].id, "produce");
+      if (s.total > delivered)
+        for (const n of s.nodes)
+          if (n.demand > n.unmet) view.play(n.id, "delivery");
+    }
     if (stage !== s.stage) ui.cancel();
     if (!delivered && s.total) effect(680);
     if ((!notice && s.notice) || s.completed) {
@@ -95,7 +116,7 @@ function frame(now) {
     if (!done && s.completed) ui.finish();
   }
   ui.position();
-  view.draw(time);
+  view.draw(time, dt, reduced.matches || save.settings.reduced);
 }
 document.addEventListener(
   "visibilitychange",

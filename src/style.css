@@ -522,3 +522,170 @@ p {
     overflow: auto;
   }
 }
+dialog {
+  max-height: 92dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#content {
+  margin: 12px 0 18px;
+  white-space: pre-line;
+  line-height: 1.45;
+}
+dialog.menu {
+  width: min(94%, 410px);
+  padding: 18px;
+}
+.menu #actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px 9px;
+}
+.menu #actions button {
+  font-size: 14px;
+}
+.menu #actions button:first-child,
+.menu #actions button:last-child {
+  grid-column: 1/-1;
+}
+.menu #actions button:last-child {
+  color: #ad412d;
+}
+dialog.info {
+  width: min(94%, 420px);
+}
+.info #actions {
+  position: sticky;
+  bottom: -22px;
+  background: #fff6e9;
+  padding: 12px 0 20px;
+  margin-bottom: -20px;
+}
+.about img {
+  display: block;
+  margin: auto;
+  object-fit: contain;
+}
+.info h3 {
+  margin: 6px 0;
+}
+.about p {
+  font-size: 14px;
+  margin: 6px auto;
+}
+.about a {
+  color: #006d64;
+  display: inline-flex;
+  padding: 10px 6px;
+  min-height: 44px;
+  align-items: center;
+  font-size: 14px;
+}
+.about small {
+  display: block;
+  margin-bottom: 12px;
+}
+.about details {
+  text-align: left;
+  border-top: 1px solid #decfb7;
+  color: #47617b;
+  font-size: 14px;
+}
+.about summary {
+  padding: 11px 0;
+  cursor: pointer;
+}
+.releases {
+  text-align: left;
+  font-size: 15px;
+}
+.releases span {
+  display: inline-block;
+  margin-right: 8px;
+  background: var(--ink);
+  color: white;
+  border-radius: 12px;
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.releases article:first-child span {
+  background: #32e2c8;
+  color: #123153;
+}
+.releases ul {
+  padding-left: 19px;
+  color: #435773;
+  margin: 8px 0 18px;
+}
+.releases li {
+  margin: 6px 0;
+}
+dialog.inspect {
+  margin: auto auto max(12px, env(safe-area-inset-bottom));
+  width: min(94%, 410px);
+  padding: 14px;
+  max-height: 39dvh;
+}
+.inspect #content {
+  font-size: 14px;
+  line-height: 1.25;
+  margin: 6px auto 12px;
+}
+.inspect #actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.inspect button {
+  flex: auto;
+  font-size: 14px;
+}
+dialog.inspect::backdrop {
+  background: #132c5020;
+  backdrop-filter: none;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) dialog[open] {
+    animation: arrive 0.15s ease-out;
+  }
+}
+@media (max-height: 600px) {
+  dialog.inspect {
+    max-height: 52dvh;
+  }
+  .menu #actions button {
+    font-size: 13px;
+  }
+}
+.about > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 12px 0;
+}
+.about a {
+  background: #e2f6ef;
+  border-radius: 12px;
+  justify-content: center;
+  text-decoration: none;
+}
+.about a:hover {
+  background: #b4f0e2;
+}
+dialog.inspect h2 {
+  font-size: 20px;
+}
+@media (max-height: 690px) {
+  dialog.inspect {
+    max-height: 45dvh;
+    padding: 10px;
+  }
+  .inspect #content {
+    font-size: 13px;
+  }
+}

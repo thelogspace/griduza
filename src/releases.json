@@ -1,0 +1,26 @@
+[
+  {
+    "version": "0.0.3",
+    "title": "Canlanan harita",
+    "items": [
+      "Ağaçlara dokununca dalları sallanır, yapraklar dökülür.",
+      "Üretici, merkez, şehir, hatlar ve boş kareler dokunuşlara tepki verir.",
+      "Menüye Hakkında ve Sürüm notları eklendi."
+    ]
+  },
+  {
+    "version": "0.0.2",
+    "title": "İlk teslimat rehberi",
+    "items": [
+      "Adım adım rehber, kapasite uyarıları ve ses ayarları eklendi.",
+      "İlerlemen bu tarayıcıya kaydedilir."
+    ]
+  },
+  {
+    "version": "0.0.1",
+    "title": "İlk Hat",
+    "items": [
+      "İlk üç aşama açıldı. Hat kur, darboğazları çöz ve şehirlere küp ulaştır."
+    ]
+  }
+]

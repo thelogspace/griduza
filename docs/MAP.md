@@ -22,3 +22,6 @@ flowchart LR
 - LogSpace Skills sürümü ve kaynak dizinleri `.logspace` altındadır. Ana şartname gereği kökte Vanilla JS kullanıldı. Flutter kabuğu W3 kapsamındadır.
 
 İlk açılış → İlk Hat → Bağla → Darboğaz → Genişlet → Sonuç → Tekrar oyna. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
+
+- `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
+- `src/about.js` şirket verisini `.logspace/brand.json` üzerinden, sürümü `package.json` üzerinden alır. `src/releases.json` sürüm notlarını içerir. `scripts/version.js` sürüm geçişini hesaplar.

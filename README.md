@@ -25,3 +25,11 @@ npx pnpm@10.28.2 dev
 Windows tarayıcı testleri kurulu Chrome'u kullanır. Linux üzerinde önce `pnpm exec playwright install --with-deps chromium` çalıştır. `pnpm check` biçim, lint, Vitest, üretim derlemesi, boyut kontrolü ve Playwright testlerini çalıştırır. pnpm PATH üzerinde yoksa `npx pnpm@10.28.2 check` kullanılabilir. Derleme çıktısı `dist/` dizinindedir.
 
 [Proje haritası](docs/MAP.md) · [Oyun tasarımı](docs/game/GDD.md) · [Test planı](docs/TEST.md)
+
+## Sürüm düzeni
+
+Her oynanabilir sürüm bir adım ilerler. İlk Hat 0.0.1, rehber ve kayıt 0.0.2, dokunma efektleri 0.0.3 olarak etiketlendi. İlk iki sürümün eski Git kayıtlarında sırasıyla 0.1.0 ve 0.2.0 yazabilir. Önceki commitler değiştirilmedi.
+
+Her 30 adımda son sayı sıfırlanır ve orta sayı artar. Orta sayı 10 olunca ilk sayı artar. Örneğin 0.0.29 → 0.1.0 ve 0.9.29 → 1.0.0. Bir sonraki yayını hazırlamak için `pnpm release:next "Başlık" "Birinci değişiklik" "İkinci değişiklik"` komutu sürüm numarasını ve oyun içi notları birlikte günceller. Ardından `pnpm format` ve `pnpm check` çalıştırılır.
+
+GitHub Pages için yalnızca `dist/Griduza.html` dosyasını açık oyun deposunda `index.html` olarak yayımla. Özel proje deposuyla oyun deposunda aynı sürüm etiketini kullan.

@@ -1,0 +1,251 @@
+import { Matrix4 } from "three";
+
+// Capture original instance transforms once. Every pose is relative to the rest pose.
+export function createFeedback(batch, add, project) {
+  const groups = new Map(),
+    active = new Map(),
+    scenery = [];
+  const sparks = batch(1, 128),
+    rings = batch(5, 16);
+  const transform = new Matrix4(),
+    move = new Matrix4(),
+    posed = new Matrix4();
+  let owner = null,
+    lastEffect = null,
+    moving = false;
+  function group(id, kind, x, z, height = 0) {
+    if (!groups.has(id)) {
+      const g = { id, kind, x, z, height, parts: [], age: 0, span: 0 };
+      groups.set(id, g);
+      if (kind === "tree" || kind === "rock") scenery.push(g);
+    }
+    owner = groups.get(id);
+    owner.parts.length = 0;
+    owner.kind = kind;
+    owner.height = height;
+  }
+  function capture(mesh, index, matrix) {
+    if (owner) owner.parts.push({ mesh, index, base: matrix.clone() });
+  }
+  function end() {
+    owner = null;
+  }
+  function sceneryAt(p, unit) {
+    let nearest,
+      score = Infinity;
+    for (const g of scenery) {
+      const [x, y] = project(g.x, g.z, g.height * 0.54);
+      const d = Math.hypot(
+        p[0] - x,
+        (p[1] - y) / (g.kind === "tree" ? 1.25 : 1),
+      );
+      if (
+        d < score &&
+        d < Math.max(11, unit * (g.kind === "tree" ? 0.53 : 0.37))
+      ) {
+        score = d;
+        nearest = g;
+      }
+    }
+    return nearest;
+  }
+  function restore(g) {
+    for (const part of g.parts) {
+      part.mesh.setMatrixAt(part.index, part.base);
+      part.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  const spans = {
+    tree: 720,
+    rock: 280,
+    city: 350,
+    hub: 320,
+    factory: 320,
+    tile: 235,
+    locked: 220,
+    invalid: 120,
+    upgrade: 300,
+    delivery: 180,
+    produce: 100,
+    connect: 150,
+    edge: 245,
+  };
+  function play(id, kind) {
+    const g = groups.get(id);
+    if (!g) return;
+    kind ??= g.kind;
+    if ((kind === "produce" || kind === "delivery") && active.has(id)) return;
+    if (!active.has(id) && active.size >= 12) {
+      const first = active.values().next().value;
+      restore(first);
+      active.delete(first.id);
+    }
+    g.effect = kind;
+    g.age = 0;
+    g.span = spans[kind];
+    active.set(id, g);
+    lastEffect = kind;
+  }
+  function tap(p, n, loc, edge, unit) {
+    const g = n
+      ? groups.get(n.id)
+      : (sceneryAt(p, unit) ?? groups.get("tile" + loc));
+    if (g) play(g.id, edge && !n && g.kind === "tile" ? "edge" : g.kind);
+  }
+  function particles(g, t, count, tint, leaf = false) {
+    for (let i = 0; i < count && sparks.count < 128; i++) {
+      const a = i * 2.4,
+        r = (0.25 + t) * (0.8 + (i % 3) * 0.23),
+        k = (leaf ? 0.22 : 0.15) * (1 - t * t);
+      const y =
+        g.height * 0.74 +
+        0.28 +
+        (leaf ? 1.6 : 2.4) * t -
+        (leaf ? 2.8 : 1.85) * t * t;
+      add(
+        sparks,
+        g.x + Math.cos(a) * r,
+        Math.max(0.04, y),
+        g.z + Math.sin(a) * r,
+        k,
+        leaf ? k * 0.26 : k,
+        k * 0.64,
+        i % 3 ? tint : 0xfff39f,
+        a + 6 * t,
+      );
+    }
+  }
+  function frame(dt, reduce) {
+    if (!active.size && !rings.count && !sparks.count) return false;
+    rings.count = sparks.count = 0;
+    moving = false;
+    for (const g of active.values()) {
+      const kind = g.effect;
+      const t = g.age / (reduce ? 135 : g.span);
+      g.age += dt;
+      if (t >= 1) {
+        restore(g);
+        active.delete(g.id);
+        continue;
+      }
+      const wave = Math.sin(Math.PI * t),
+        spring = Math.sin(t * 2 * Math.PI) * (1 - t);
+      const tree = kind === "tree",
+        tile = kind === "tile",
+        blocked = kind === "locked" || kind === "invalid";
+      const tint = blocked
+        ? 0xff664e
+        : tree
+          ? 0xb9ff64
+          : tile
+            ? 0xfff6ce
+            : kind === "city" || kind === "delivery"
+              ? 0xc2ff49
+              : kind === "factory" || kind === "upgrade"
+                ? 0xffc321
+                : 0x25fff0;
+      if (reduce) {
+        restore(g);
+        add(rings, g.x, 0.34, g.z, 1.5, 1, 1.5, tint);
+        continue;
+      }
+      moving = true;
+      const angle = tree
+        ? 0.27 * Math.sin(5 * Math.PI * t) * (1 - t) ** 2
+        : kind === "rock"
+          ? 0.22 * spring
+          : 0;
+      const yScale = tree
+        ? 1 + 0.08 * spring
+        : tile
+          ? 1
+          : 1 +
+            (kind === "upgrade" ? 0.3 : kind === "produce" ? 0.055 : 0.16) *
+              spring;
+      const wide = 1 - (yScale - 1) * 0.4;
+      const lift = tile
+        ? -0.09 * wave
+        : kind === "rock"
+          ? 0.23 * wave
+          : kind === "city"
+            ? 0.22 * wave
+            : kind === "hub"
+              ? 0.12 * wave
+              : 0;
+      const shake = blocked ? 0.1 * Math.sin(4 * Math.PI * t) : 0;
+      transform.makeTranslation(g.x + shake, lift, g.z);
+      transform.multiply(move.makeRotationZ(angle));
+      transform.multiply(move.makeScale(wide, yScale, wide));
+      transform.multiply(move.makeTranslation(-g.x, 0, -g.z));
+      for (const part of g.parts) {
+        posed.multiplyMatrices(transform, part.base);
+        part.mesh.setMatrixAt(part.index, posed);
+        part.mesh.instanceMatrix.needsUpdate = true;
+      }
+      if (kind !== "produce" && kind !== "delivery") {
+        const radius = (tile ? 0.24 : 1) + t * (tile ? 0.96 : 1.1);
+        add(
+          rings,
+          g.x,
+          kind === "edge" ? 0.28 : 0.055,
+          g.z,
+          radius,
+          1,
+          radius,
+          tint,
+        );
+      }
+      if (tree) particles(g, t, 6, 0x8bdd40, true);
+      else if (tile || blocked) {
+        const k = 0.54 * Math.max(0.1, wave);
+        for (const angle of [-0.785, 0.785])
+          add(
+            sparks,
+            g.x,
+            0.11 + 0.15 * wave,
+            g.z,
+            k,
+            0.065,
+            0.09,
+            blocked ? 0xff704c : 0x49647a,
+            angle,
+          );
+      } else if (
+        kind === "factory" ||
+        kind === "city" ||
+        kind === "hub" ||
+        kind === "upgrade" ||
+        kind === "connect" ||
+        kind === "edge"
+      ) {
+        particles(g, t, kind === "upgrade" ? 10 : 5, tint);
+      } else if (kind === "delivery") {
+        add(
+          sparks,
+          g.x,
+          1.95 + 0.35 * t,
+          g.z,
+          0.2 * wave,
+          0.2 * wave,
+          0.2 * wave,
+          0xffe344,
+          t * 3,
+        );
+      }
+    }
+    return true;
+  }
+  function reset() {
+    for (const g of active.values()) restore(g);
+    active.clear();
+    sparks.count = rings.count = 0;
+    moving = false;
+  }
+  function stats() {
+    const spots = {};
+    for (const g of groups.values())
+      spots[g.id] = project(g.x, g.z, g.height * 0.54);
+    return { spots, lastEffect, moving, active: active.size };
+  }
+  return { group, capture, end, frame, tap, play, reset, stats };
+}

@@ -1,4 +1,5 @@
-﻿import { validateCommand, output } from "./game.js";
+import { aboutContent, releaseContent, version } from "./about.js";
+import { validateCommand, output } from "./game.js";
 import { rules } from "./config.js";
 const icons = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -151,13 +152,16 @@ export function createUI(s, view, send, signal, save) {
     });
   }
   let nested = false;
-  function modal(title, body, actions) {
+  function modal(title, body, actions, layout = "") {
     if (!dialog.open) {
       if (!nested) previous = s.speed;
       if (s.speed) send({ type: "SET_SPEED", speed: 0 });
     }
     set("title", title);
-    dialog.querySelector("p").textContent = body;
+
+    dialog.className = layout;
+    dialog.querySelector("#content").replaceChildren(body);
+
     get("actions").replaceChildren();
     for (const [text, action] of actions) {
       const btn = document.createElement("button");
@@ -175,6 +179,7 @@ export function createUI(s, view, send, signal, save) {
       get("actions").append(btn);
     }
     dialog.showModal();
+    dialog.scrollTop = 0;
   }
   function resume() {
     if (previous) send({ type: "SET_SPEED", speed: previous });
@@ -222,6 +227,7 @@ export function createUI(s, view, send, signal, save) {
           e.cost +
           " kredi",
         [["Kapat", resume]],
+        "inspect",
       );
       return;
     }
@@ -277,6 +283,7 @@ export function createUI(s, view, send, signal, save) {
       names[n.id],
       n.active ? lines.join("\n") : "İkinci aşamada açılır.",
       actions,
+      "inspect",
     );
   }
   function finish() {
@@ -396,6 +403,26 @@ export function createUI(s, view, send, signal, save) {
     },
     { signal },
   );
+
+  function notes() {
+    modal(
+      "Sürüm notları",
+      releaseContent(),
+      [["Menüye dön", handlers.menu]],
+      "info",
+    );
+  }
+  function about() {
+    modal(
+      "Hakkında",
+      aboutContent(),
+      [
+        ["Sürüm notları", notes],
+        ["Menüye dön", handlers.menu],
+      ],
+      "info",
+    );
+  }
   const handlers = {
     help,
     skip: () => toggle("guide"),
@@ -408,7 +435,7 @@ export function createUI(s, view, send, signal, save) {
     undo: () => send({ type: "UNDO" }),
     menu: () =>
       modal(
-        "İlk Hat",
+        "İlk Hat · " + version,
         ["unavailable", "broken", "future"].includes(save.status)
           ? "Kayıt kapalı"
           : "İlerlemen bu tarayıcıda saklanır.",
@@ -429,8 +456,11 @@ export function createUI(s, view, send, signal, save) {
             settings.reduced ? "Hareketi artır" : "Hareketi azalt",
             () => toggle("reduced"),
           ],
+          ["Hakkında", about],
+          ["Sürüm notları", notes],
           ["Yeniden başlat", confirmReset],
         ],
+        "menu",
       ),
   };
   get("confirm").addEventListener(

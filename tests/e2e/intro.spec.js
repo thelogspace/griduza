@@ -1,4 +1,6 @@
-﻿import { test, expect } from "@playwright/test";
+﻿import pkg from "../../package.json" with { type: "json" };
+const { version } = pkg;
+import { test, expect } from "@playwright/test";
 import budget from "../../.logspace/budgets.json" with { type: "json" };
 test.use({
   viewport: { width: 390, height: 844 },
@@ -45,7 +47,7 @@ test("touch preview, pause, undo, two connections and first delivery", async ({
   await expect(page.locator("#progress")).not.toHaveText("0 / 40");
   await page.screenshot({ path: "test-results/flow.png" });
   const stats = await page.evaluate(() => window.__stats());
-  console.log(stats);
+  console.log(stats.calls, stats.triangles);
   expect(stats.calls).toBeLessThanOrEqual(budget.drawCalls);
   expect(stats.triangles).toBeLessThanOrEqual(budget.triangles);
   expect(errors).toEqual([]);
@@ -152,5 +154,49 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await expect(page.locator("#progress")).not.toHaveText(before);
   await page.locator("#menu").tap();
   await expect(page.locator("dialog")).toContainText("Sesi aç");
+  expect(errors).toEqual([]);
+});
+
+test("touch effects stay cosmetic and pause-safe; menu shows current release", async ({
+  page,
+}) => {
+  const errors = await load(page);
+  const canvas = page.locator("canvas");
+  const box = await canvas.boundingBox();
+  async function touch(id, type) {
+    const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
+    await page.touchscreen.tap(box.x + x, box.y + y);
+    await expect
+      .poll(() => page.evaluate(() => window.__stats().lastEffect))
+      .toBe(type);
+  }
+  await touch("tree0", "tree");
+  await touch("tile3,8", "tile");
+  await touch("rock0", "rock");
+  await touch("c1", "city");
+  await page.getByText("Kapat", { exact: true }).tap();
+  await touch("h", "hub");
+  await touch("tile3,8", "tile");
+  await touch("p", "factory");
+  await expect(page.locator("#credits")).toHaveText("120");
+  await page.locator("#menu").tap();
+  await page.getByText("Hakkında", { exact: true }).tap();
+  await expect(page.locator("dialog")).toContainText("LogSpace");
+  await expect
+    .poll(() =>
+      page.locator("dialog img").evaluate((icon) => icon.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(page.locator("dialog")).toContainText(version);
+  await page.getByText("Sürüm notları", { exact: true }).tap();
+  await expect(page.locator("dialog")).toContainText("0.0.1");
+  await expect(page.locator("dialog")).toContainText(version);
+  await page.getByText("Menüye dön").tap();
+  await page.getByText("Hareketi azalt").tap();
+  await touch("tree0", "tree");
+  await expect
+    .poll(() => page.evaluate(() => window.__stats().moving))
+    .toBe(false);
+  await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });

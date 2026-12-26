@@ -137,6 +137,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const edge = s.edges.find((e) =>
       e.path.slice(1, -1).some((q) => String(q) === String(loc)),
     );
+    if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
       if (start.fresh && n && proposal) {
         const c = proposal;
