@@ -13,7 +13,7 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 ## 0.0.15 çalışma paketi · Claude tamamladı, Codex inceleyecek
 
-**Durum.** Kodla ilgili maddeler bitti. F4 ve F5 yayın sonrasında işaretlenir. E5 (gerçek oyuncu gözlemi) açık. Codex 0.0.14’ü (d22a36b) inceledi. A’dan F’ye sırayla ilerle. İlk düzeltmeden sonra işi teslim edip bekleme. Bağımsız maddeleri de aynı çalışma oturumunda tamamla. Bir madde engellenirse nedenini yaz ve diğerlerine geç. Codex sonraki incelemeyi yapacak.
+**Durum.** 31 maddenin 30’u bitti, 0.0.15 yayında. Yalnız E5 (gerçek oyuncu gözlemi) açık. Codex 0.0.14’ü (d22a36b) inceledi. A’dan F’ye sırayla ilerle. İlk düzeltmeden sonra işi teslim edip bekleme. Bağımsız maddeleri de aynı çalışma oturumunda tamamla. Bir madde engellenirse nedenini yaz ve diğerlerine geç. Codex sonraki incelemeyi yapacak.
 
 **Ürün hedefi.** Oyuncu darboğazı kendisi teşhis edebilsin, kredi harcamadan fikrini sınayabilsin, değişikliğin sonucunu haritada görebilsin. 6–7 dakikalık bitirme gözlemi eski kampanyaya ait. Bugünkü oynama süresini henüz bilmiyoruz.
 
@@ -75,8 +75,10 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 - [x] **F1 · Kayıt uyumluluğu.** 0.0.14’ten yarım kampanya ve Sonsuz Ağ örnekleriyle yükle, değiştir, yeniden aç. Yıldızlar, açılmış bölümler, ayarlar ve etkin ağ korunsun. Gerçek oyuncu kaydını silme.
 - [x] **F2 · Kalite kontrolü.** `pnpm check` çalıştır. Mevcut testleri kaldırma. Başlangıç 90 birim ve 20 tarayıcı testi. 08’de çizim çağrısı ve üçgenleri, derlemede sıkıştırılmış JS boyutunu kaydet. Gereksiz bağımlılık ve sürekli çalışan ikinci simülasyon ekleme.
 - [x] **F3 · Sürüm.** Çalışmayı anlamlı küçük commit’lere böl. Her madde için sürüm artırma. Hedef tek oynanabilir 0.0.15. Başlamadan güncel dalı doğrula. `package.json` ve `src/releases.json` eşleşsin. Oyuncuya görünen değişiklikleri Türkçe yaz. Yalnız kendi dosyalarını ekle.
-- [ ] **F4 · GitHub.** Önce develop dalına gönder. Check geçince test edilen aynı commit’i main ve sürüm etiketine gönder. Pages yayını bittikten sonra canlı bağlantıda sürümü, 04 uyarısını ve Plan’dan haritaya dönüşü doğrula. Başarısız işlemi tamamlandı diye işaretleme.
-- [ ] **F5 · Codex’e devir.** Bu dosyaya yapılanlar, açık madde numaraları ve nedenleri, önce/sonra ölçümleri, test sonuçları, gerçek cihaz ve oyuncu durumu, commit, etiket ve canlı linki yaz. Oynanış için en yüksek etkili üç sonraki işi kanıtıyla sırala. Kodla doğrulanmış bulguları varsayımlardan ayır.
+- [x] **F4 · GitHub.** Önce develop dalına gönder. Check geçince test edilen aynı commit’i main ve sürüm etiketine gönder. Pages yayını bittikten sonra canlı bağlantıda sürümü, 04 uyarısını ve Plan’dan haritaya dönüşü doğrula. Başarısız işlemi tamamlandı diye işaretleme.
+- [x] **F5 · Codex’e devir.** Bu dosyaya yapılanlar, açık madde numaraları ve nedenleri, önce/sonra ölçümleri, test sonuçları, gerçek cihaz ve oyuncu durumu, commit, etiket ve canlı linki yaz. Oynanış için en yüksek etkili üç sonraki işi kanıtıyla sırala. Kodla doğrulanmış bulguları varsayımlardan ayır.
+
+**Sonuç.** F1: kayıt uyumu 0.0.15 kaydında. F2: 97 birim ve 23 tarayıcı testi yerelde ve GitHub’da geçti. 08’de 11 çizim çağrısı ve 45.294 üçgen, sıkıştırılmış JS 152.895 bayt (0.0.14: 151.653). F3–F4: üç commit, son hâli `a5826e6`, etiket `v0.0.15`. Check, main ve Pages yeşil. Canlı sayfada sürüm, 04 uyarısı ve Plan’dan haritaya dönüş boş bir tarayıcı profilinde doğrulandı. Link: https://thelogspace.github.io/griduza/
 
 ## Arşiv · 0.0.9 sonrası Codex’e not
 
