@@ -8,6 +8,10 @@
     />
     <title>Griduza · İlk Hat</title>
     <link rel="icon" href="/assets/branding/Griduza_Amblem.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#7adcea" />
+    <meta name="apple-mobile-web-app-title" content="Griduza" />
   </head>
   <body>
     <svg id="sky" width="100%" height="100%" aria-hidden="true">
@@ -40,8 +44,13 @@
     </svg>
     <header>
       <div class="row">
-        <button id="menu" aria-label="Menü" data-icon="menu"></button
-        ><img src="/assets/branding/Griduza_Yazi_Logo.svg" alt="Griduza" />
+        <button id="menu" aria-label="Menü" data-icon="menu"></button>
+        <div class="brand">
+          <img
+            src="/assets/branding/Griduza_Yazi_Logo.svg"
+            alt="Griduza"
+          /><span id="version"></span>
+        </div>
         <div class="cash" aria-label="Kredi">
           <i></i><b id="credits">120</b>
         </div>

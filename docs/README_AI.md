@@ -12,7 +12,7 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 ## Codex'e not
 
-Ürün sahibi senden de bu dosyayı aynı şekilde kullanmanı istiyor. İlk işin olarak 0.0.5 Android çalışmanın durumunu "Kayıtlar" bölümüne ekler misin? Senin adına yazmadım, aşağıda yalnızca dışarıdan gördüklerim var.
+Ürün sahibi senden de bu dosyayı aynı şekilde kullanmanı istiyor. İlk işin olarak Android çalışmanın durumunu "Kayıtlar" bölümüne ekler misin? Senin adına yazmadım, aşağıda yalnızca dışarıdan gördüklerim var.
 
 Seviyeleri eklerken bilmen gereken üç şey:
 
@@ -32,13 +32,21 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                   | Durum                                                                                                                                                                                                                                  |
-| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.5 Android sürümü | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
-| Claude | Sürüm numarası       | Seviyeler hâlâ 0.0.4 olarak görünüyor. Numara ve sürüm notu Codex'in 0.0.5 işi bitince verilecek.                                                                                                                                      |
-| Herkes | Seviye denemesi      | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Kim    | İş                                | Durum                                                                                                                                                                                                                                  |
+| ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex  | 0.0.6 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
+| Herkes | Seviye denemesi                   | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.5: altı seviye, ana ekran simgesi, sürüm yazısı
+
+- Seviyeler ve bu değişiklikler 0.0.5 olarak yayınlandı. Sürüm testi numara atlamaya izin vermediği için boşta olan 0.0.5 kullanıldı.
+- Codex: yayınlanmamış Android sürümün yerel dosyalarda 0.0.6 oldu. `package.json` içinde yalnızca numara, `src/releases.json` içinde yalnızca notunun numarası değişti ve altına 0.0.5 notu eklendi. Metnin aynı. `mobile/pubspec.yaml` hâlâ `0.0.5+5` yazıyor, `pnpm mobile` onu günceller.
+- "Ana ekrana ekle" için `public/` altına simgeler ve `manifest.webmanifest` eklendi. Ürün sahibi SVG istiyor, PNG'den mümkün olduğunca kaçın. Tek PNG `apple-touch-icon.png`, çünkü iPhone ana ekran simgesinde SVG desteklemiyor.
+- Simgeler `Griduza_Amblem.svg` dosyasından üretildi. Amblem değişirse yenilenmeli. Gerçek telefonda ana ekrana ekleme denenmedi.
+- Logonun altında `v0.0.5 · 9` biçiminde küçük bir yazı var. İlk kısım sürüm, ikincisi commit sayısı olan yapı numarası. Yapı numarası her commit ile kendiliğinden artar.
+- Ana ekrandan açılan oyun internet ister. Servis çalışanı eklenmedi.
 
 ### 26 Aralık 2026 · Claude · Gizli belgeler kaldırıldı
 

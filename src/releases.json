@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.5",
+    "title": "Altı seviye",
+    "items": [
+      "Beş yeni seviye eklendi. Bir seviyeyi bitirince sıradaki açılır.",
+      "Menüdeki Seviyeler bölümünde yıldızlarını ve en iyi harcamanı görebilirsin.",
+      "Yeni haritalarda kayalar yolu kapatır. Üreticiler farklı hızlarda çalışabilir.",
+      "Oyunu telefonun ana ekranına ekleyebilirsin. Sürüm logonun altında yazar."
+    ]
+  },
+  {
     "version": "0.0.4",
     "title": "Daha sade menü",
     "items": [

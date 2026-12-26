@@ -1,4 +1,9 @@
-import { aboutContent, releaseContent, version } from "./about.js";
+import {
+  aboutContent,
+  releaseContent,
+  version,
+  versionLabel,
+} from "./about.js";
 import { validateCommand, output } from "./game.js";
 import { rules } from "./config.js";
 const icons = {
@@ -30,6 +35,7 @@ export function createUI(s, view, send, signal, save) {
   const intro = s.levelId === "intro";
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
+  set("version", versionLabel);
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   const labels = s.nodes.map((n) => {
