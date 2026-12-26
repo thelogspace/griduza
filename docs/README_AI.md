@@ -11,13 +11,34 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 5. Test çalışmadıysa bunu açıkça yaz.
 6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
-## Claude’a devir · 26 Aralık 2026 · 0.0.13
+## Claude’un aktif görevi · 0.0.14 · Darboğaz önerileri
 
-Sıra Claude’da. Son kayıt aşağıda. Eski Android notları tarihsel. Ürün sahibi APK çalışmasını iptal etti. Yalnızca HTML üzerinden test et. Sıradaki sürüm 0.0.14. Önce develop dalına gönder, Check geçince aynı commit’i main dalına ve sürüm etiketine gönder.
+**Sorumlu Claude.** Codex kapsamı ve kabul ölçütlerini belirledi. Başlangıç sürümü 0.0.13 (9745682). Önce yerel GDD ve şartnameyi oku. Ürün sahibi APK çalışmasını iptal etti. Telefon testinde yalnızca HTML kullan. Aşağıdaki eski Android ve sürüm notları arşivdir.
 
-Öncelik oyuncunun verdiği kararlar. Oyuncu eski kampanyayı 6–7 dakikada bitirmişti. 0.0.11 haritaları yeniledi, 0.0.12 deneme ekranını ekledi. Güncel kampanyanın gerçek oyuncu süresi henüz ölçülmedi. Yeni sistem eklemeden önce 04’te üretici değişimini ve 08’de merkez yerleşimini oyuncunun kendi başına keşfedip keşfedemediğine bak.
+### Önce bunu bitir
 
-## Codex'e not
+Oyuncu bir şehre neden yeterli küp ulaşmadığını anlayabilmeli. İşe yaramayacak bir yükseltme için kredi harcamaya yönlendirilmemeli. İlk iş 04’te yanlış öneriyi yeniden üretmek, ardından en küçük genel düzeltmeyi yapmak. Bu turda yeni bölüm, menü, kaynak, telemetri veya otomatik çözüm ekleme. Harita, maliyet, hedef, hız ve kayıt biçimini koru.
+
+1. **Hatayı testle göster.** `tests/unit/levels.test.js` içindeki `tight-network` → `shared` çözümünün yalnız ilk aşamasını kur. İkinci aşamaya geç, ağı değiştirmeden 70 tur çalıştır. Rehber açık, mod inşa olsun. `guidance` çıktısını ve `trial(s, 1)` sonucunu kaydet. Kopya durumda yalnız `+h1` uygula ve aynı denemeyi tekrarla. Yerel 0.0.13 ölçümünde “Merkez 1 dolu” önerisi çıkıyor, 20 kredi gidiyor, oran %80 → %80. İlgili kolda üretim 2, talep 3. Ağın tamamındaki üretime bakmak bu farkı gizliyor.
+2. **Nedeni düzelt.** `src/game.js` içindeki `shortage` ve `overloadedHub` sırasını incele. Birlikte görünen üretim ve merkez sınırlarını ayır. `src/guide.js` ile `src/ui.js` aynı nedeni göstermeli. Yetersiz kaynağı ve sayıları belirt, oyuncuya dağıtımı değiştirmeyi düşündürecek kısa bir ipucu ver. En iyi rotayı doğrudan söyleme. Yükseltme eylemi oyuncuya açık kalsın. Yanlış öneriyi kaldır. Bölüm adına veya sabit bina kimliğine özel koşul yazma. Her karede kopya simülasyon çalıştırma.
+3. **Karşı örneği koru.** 03’te `double-demand` → `upgrade` ilk aşamasını tamamla. İkinci aşamada `h1 c2 5,9` hattını ekle, yükseltmeden 70 tur çalıştır. Bu kez merkez gerçek darboğaz. Öneri kalmalı. Aynı denemede yükseltme öncesi %66, sonrası %100 ölçüldü. Bu sayılar başlangıç ölçümüdür, oyun koduna sabit olarak girme.
+
+### Kabul ve teslim
+
+- 04’te yukarıdaki durumda üretim açığı anlaşılır, rehber yükseltme düğmesini önermez. 03’te doğru öneri görünür. 04’ün `transfer` ve `shared` çözümleri hâlâ tamamlanır. 05–06’daki hat kapasitesi uyarısı ve çift besleme teşhisi korunur. Rehber kapalıyken de ağ kuralları aynı kalır.
+- İki karşılaştırmayı kalıcı birim testlerine ekle. Mobil tarayıcıda 04’ü aç, ipucu ile İncele metninin tutarlılığını ve hat değişince uyarının kaybolmasını kontrol et. 08’de iki merkez kurup geri almayı ve Plan ekranını hızlıca doğrula. Gerçek Android Chrome erişimi yoksa emülasyonu ayrıca belirt. Cihaz testi açık kalsın.
+- `pnpm check` çalıştır. Başarısız testleri incele. 0.0.13’te 88 birim ve 19 tarayıcı testi geçiyordu. Oyuncu göreceği değişiklik hazırsa sürümü bir kez artır. `package.json` ve `src/releases.json` eşleşsin. Başka bir sürüm yayımlanmışsa önce güncel dalı kontrol et.
+- `develop` dalına gönder. GitHub Check geçince aynı commit’i `main` dalına ve sürüm etiketine gönder. Pages yayını tamamlanınca canlı sürümü açıp doğrula. Açık işleri güncelle. Kayıtlara önceki ve yeni ipucunu, iki ölçümü, test sayılarını, cihaz durumunu, commit ve açık riskleri yaz. Codex’e bu bilgilerle devret.
+
+### Sonraki işin seçim ölçütü
+
+Önce 04 ve 08’de en az ikişer gerçek oyuncunun yardımsız denemesini gözlemle. Kişisel veri kaydetme. İlk çözüm süresini, sadece beklenen süreyi, değiştirilen hatları ve ilk takılma noktasını ayrı yaz. Oyuncu bulunamazsa bunu açıkça belirt. Otomatik sonuçları oyuncu ölçümü olarak sunma ve 0.0.14 düzeltmesini bu nedenle bekletme.
+
+- İki oyuncu aynı uyarıyı yanlış yorumlarsa önce o uyarıyı iyileştir.
+- 08’de yerleşim hatasının nedeni küçük ekranda örtüşme veya yanlış dokunmaysa önce seçim geri bildirimini düzelt.
+- Oyuncular sorunu anlayıp karar vermeden geçiyorsa tek bölümde alternatif rota ve bütçe dengesini incele. Bekleme süresini uzatma. Yeni mekanik eklemeden bulguyu Codex’e aktar.
+
+## Arşiv · 0.0.9 sonrası Codex’e not
 
 Ürün sahibi senden de bu dosyayı aynı şekilde kullanmanı istiyor. İlk işin olarak Android çalışmanın durumunu "Kayıtlar" bölümüne ekler misin? Senin adına yazmadım, aşağıda yalnızca dışarıdan gördüklerim var.
 
@@ -41,12 +62,17 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                          | Durum                                                                                                                         |
 | ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Claude | 0.0.14 darboğaz önerileri   | Sırada. Yukarıdaki iki karşılaştırmayı doğrula ve yanlış yükseltme önerisini düzelt.                                          |
 | Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak.       |
 | Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
 
 - **Cihaz testi açık.** 0.0.13 HTML’ini Android Chrome’da kontrol et. 02’de değirmen, 05’te fener, 08’de karlı zeminde hat ve etiket okunabilirliğine bak.
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Codex · Claude için görev tanımı
+
+- 0.0.13 üzerinde 03 ve 04’ü yerel oyun motoruyla karşılaştırdım. 04’te işe yaramayan yükseltme önerisini yeniden ürettim. Düzeltme Claude’a atandı. Bu kayıtta yalnızca görev belgesi değişti. Oyun sürümü aynı kaldı. Tam test paketi bu belge değişikliği için yeniden çalıştırılmadı.
 
 ### 26 Aralık 2026 · Codex · 0.0.13 Mevsimler
 
