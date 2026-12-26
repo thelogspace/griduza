@@ -1,0 +1,165 @@
+﻿import { cell, route, validateCommand } from "./game.js";
+export function bindInput(canvas, s, view, ui, signal) {
+  const fingers = new Map();
+  let start,
+    drag,
+    pinching = false,
+    source,
+    trail,
+    proposal;
+  const pos = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return [e.clientX - r.left, e.clientY - r.top];
+  };
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  function hit(p) {
+    for (const n of s.nodes) {
+      const r = document
+          .getElementById("label-" + n.id)
+          .getBoundingClientRect(),
+        a = canvas.getBoundingClientRect();
+      if (
+        n.active &&
+        p[0] + a.left >= r.left &&
+        p[0] + a.left <= r.right &&
+        p[1] + a.top >= r.top &&
+        p[1] + a.top <= r.bottom
+      )
+        return n;
+    }
+    const closest = s.nodes
+      .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
+      .sort((a, b) => a[1] - b[1])[0];
+    return closest[1] <= 22
+      ? closest[0]
+      : s.nodes.find((n) => String(cell(n)) === String(view.pick(...p)));
+  }
+  function clear() {
+    start = source = trail = proposal = null;
+    drag = false;
+    view.rebuild();
+    ui.guide();
+  }
+  function preview(target, path) {
+    const c = { type: "BUILD_EDGE", from: source.id, to: target?.id, path };
+    const result = validateCommand(s, c);
+    proposal = c;
+    view.rebuild({ ok: !target || result.ok, path });
+    ui.guide(source, target, result, c);
+  }
+  function down(e) {
+    if (e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    const p = pos(e);
+    fingers.set(e.pointerId, p);
+    if (fingers.size > 1) {
+      pinching = true;
+      clear();
+      return;
+    }
+    const n = hit(p);
+    start = { p, n };
+    if (ui.mode === "build" && !source && n?.active && n.type !== "C") {
+      source = n;
+      trail = [cell(n)];
+      start.fresh = true;
+      ui.guide(source);
+    }
+  }
+  function move(e) {
+    if (!fingers.has(e.pointerId)) return;
+    const old = fingers.get(e.pointerId),
+      p = pos(e);
+    fingers.set(e.pointerId, p);
+    if (pinching) {
+      if (fingers.size === 2) {
+        const other = [...fingers.entries()].find(
+          ([id]) => id !== e.pointerId,
+        )[1];
+        view.move(
+          (p[0] - old[0]) / 2,
+          (p[1] - old[1]) / 2,
+          distance(p, other) / Math.max(1, distance(old, other)),
+        );
+      }
+      return;
+    }
+    if (!start || (!drag && distance(start.p, p) < 7)) return;
+    drag = true;
+    if (!start.fresh) {
+      if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
+      return;
+    }
+    const target = hit(p);
+    const dest = target ? cell(target) : view.pick(...p);
+    if (dest.some((x) => x < 0 || x >= s.level.size)) return;
+    let [x, y] = trail.at(-1);
+    while (x !== dest[0] || y !== dest[1]) {
+      if (Math.abs(x - dest[0]) >= Math.abs(y - dest[1]))
+        x += Math.sign(dest[0] - x);
+      else y += Math.sign(dest[1] - y);
+      if (String(trail.at(-2)) === String([x, y])) trail.pop();
+      else trail.push([x, y]);
+    }
+    preview(target, trail);
+  }
+  function up(e) {
+    if (!fingers.has(e.pointerId)) return;
+    move(e);
+    fingers.delete(e.pointerId);
+    if (pinching) {
+      pinching = fingers.size > 0;
+      return;
+    }
+    if (!start) return;
+    const p = pos(e),
+      n = hit(p),
+      loc = view.pick(...p);
+    const edge = s.edges.find((e) =>
+      e.path.slice(1, -1).some((q) => String(q) === String(loc)),
+    );
+    if (drag) {
+      if (start.fresh && n && proposal) {
+        const c = proposal;
+        clear();
+        ui.command(c);
+      } else clear();
+    } else if (ui.mode === "build" && source) {
+      if (!start.fresh) {
+        if (n && source !== n) {
+          if (proposal?.to === n.id) {
+            const c = proposal;
+            clear();
+            ui.command(c);
+          } else preview(n, route(s, source.id, n.id));
+        } else if (n === source) {
+          clear();
+          ui.inspect(n);
+        } else clear();
+      }
+    } else if (ui.mode === "remove") {
+      if (edge) ui.remove(edge);
+      else ui.message("Silmek için hattın ortasına dokun.");
+    } else if (n || edge) ui.inspect(n, edge);
+    else clear();
+    start = null;
+    drag = false;
+  }
+  function cancel() {
+    fingers.clear();
+    pinching = false;
+    clear();
+  }
+  for (const [event, fn] of Object.entries({
+    pointerdown: down,
+    pointermove: move,
+    pointerup: up,
+    pointercancel: cancel,
+    wheel: (e) => {
+      e.preventDefault();
+      view.move(0, 0, Math.exp(-e.deltaY * 0.001));
+    },
+  }))
+    canvas.addEventListener(event, fn, { signal });
+  return cancel;
+}

@@ -1,0 +1,17 @@
+# İlk Hat test planı
+
+## Otomatik kontrol
+
+`pnpm check` sonrasında `test-results/` içindeki ekran görüntüleri incelenir. Chromium ve SwiftShader ile 390 × 844 CSS pikselde dokunma, iki parmakla yakınlaştırma, önizleme, ilk teslimat, merkez yükseltme ve tekrar oynama sınanır. Masaüstü görünümü 1440 × 900 boyutunda kontrol edilir. Bu ölçümden gerçek cihaz FPS sonucu çıkarılmaz.
+
+## Oyuncu testi
+
+W2 için 10–20 yeni oyuncuyla ilk deneme yapılacak. Oyuncuya çözüm anlatılmadan başlangıçtan ilk akışa kadar geçen süre, yardım ihtiyacı, tıkanma nedenini kendi sözleriyle açıklayıp açıklamadığı ve gönüllü tekrar kaydedilecek. İlk bağlantı için 30 saniye, yardımsız başarı için en az %80, doğru teşhis için çoğunluk, gönüllü tekrar için en az %50 hedefleniyor. Bunlar henüz ölçülmedi.
+
+## Android hazırlığı
+
+[Google Play kapalı test koşulları](https://support.google.com/googleplay/android-developer/answer/14151465?hl=tr) 13 Kasım 2023 sonrasında açılmış kişisel hesaplarda en az 12 kişinin aralıksız 14 gün kayıtlı olmasını gerektiriyor. Hesap türü ve konsol uygunluğu doğrulanmadı. Gerekiyorsa katılım kaybına karşı 15 gönüllü planlanmalı. Davet gönderilmedi. İlk imzalı Android sürümünde fiziksel cihaz, çevrimdışı açılış, arka plan ve kapanma sonrası kayıt kontrol edilecek.
+
+## Açık işler
+
+W2'de sürümlü yerel kayıt ve bozuk kayıt kurtarma, sayısal teşhis, öğretim zamanlaması, ses ve hareket ayarları ele alınacak. W3'te Flutter kabuğu, cihaz profili ve 30 dakikalık performans kaydı yapılacak. Diğer seviyeler ilk oyuncu testi sonrasında değerlendirilecek.

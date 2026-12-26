@@ -1,0 +1,37 @@
+{
+  "id": "intro",
+  "version": 1,
+  "name": "İlk Hat",
+  "size": 12,
+  "goldBudget": 65,
+  "obstacles": [],
+  "nodes": [
+    { "id": "p", "type": "P", "x": 2, "y": 5 },
+    { "id": "h", "type": "H", "x": 5, "y": 5 },
+    { "id": "c1", "type": "C", "x": 9, "y": 5 },
+    { "id": "c2", "type": "C", "x": 9, "y": 8 }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": 2,
+      "demand": { "c1": 1, "c2": 0 },
+      "target": 40,
+      "min": 90
+    },
+    {
+      "name": "Darboğaz",
+      "rate": 4,
+      "demand": { "c1": 2, "c2": 1 },
+      "target": 120,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": 4,
+      "demand": { "c1": 2, "c2": 2 },
+      "target": 160,
+      "min": 95
+    }
+  ]
+}

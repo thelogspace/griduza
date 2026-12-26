@@ -1,0 +1,6 @@
+tmp
+dist
+docs/game/GDD.md
+pnpm-lock.yaml
+test-results
+backup

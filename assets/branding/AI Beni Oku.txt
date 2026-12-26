@@ -1,0 +1,1 @@
+Logoları svg ye çevirmelisin, oyun içinde mümkün mertebe düşük boyutlu şeyler kullanmalısın.  Kullanmamaman gereken dosyaları da başka bir klasör oluşturup yedeklemelisin. Örneğin svg ler hazırlandıktan sonra png ler bir yerde saklanmalı. Dosya disiplini açısından oldukça iyi ilerlemelisin.

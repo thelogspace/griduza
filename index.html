@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Griduza · İlk Hat</title>
+    <link rel="icon" href="/assets/branding/Griduza_Amblem.svg" />
+  </head>
+  <body>
+    <svg id="sky" width="100%" height="100%" aria-hidden="true">
+      <defs>
+        <g id="cloud">
+          <path
+            fill="#fff"
+            d="M0 55 Q-7 32 28 32 C36 -7 91 -13 108 26 Q136 14 151 41 Q179 36 178 55Z"
+          />
+        </g>
+        <g id="hill">
+          <path
+            d="M-400 260V180L-180 180 0 95Q30 42 62 98L109 168 179 43Q221 -24 256 39L363 190 425 99Q450 70 475 111L550 210H950V460H-400Z"
+          />
+        </g>
+      </defs>
+      <g opacity=".54">
+        <use href="#cloud" x="-5%" y="17%" />
+        <use href="#cloud" x="85%" y="31%" />
+        <use href="#cloud" x="9%" y="57%" />
+      </g>
+      <g fill="#99dacc" opacity=".5">
+        <use href="#hill" x="-8%" y="74%" />
+        <use href="#hill" x="72%" y="70%" />
+      </g>
+      <g fill="#7acbbb" opacity=".55">
+        <use href="#hill" x="-14%" y="81%" />
+        <use href="#hill" x="80%" y="80%" />
+      </g>
+    </svg>
+    <header>
+      <div class="row">
+        <button id="menu" aria-label="Menü" data-icon="menu"></button
+        ><img src="/assets/branding/Griduza_Yazi_Logo.svg" alt="Griduza" />
+        <div class="cash" aria-label="Kredi">
+          <i></i><b id="credits">120</b>
+        </div>
+      </div>
+      <section>
+        <svg viewBox="0 0 48 52" width="43" aria-hidden="true">
+          <path fill="#ff9c00" d="M3 13 24 2 45 13V38L24 50 3 38Z" />
+          <path fill="#ffcb00" d="M3 13 24 25V50L3 38Z" />
+          <path fill="#ffe75b" d="M3 13 24 2 45 13 24 25Z" />
+          <path
+            stroke="#fff6b0"
+            stroke-width="2"
+            fill="none"
+            d="M4 13 24 25 44 13M24 25V48"
+          />
+        </svg>
+        <div class="task">
+          <div class="row"><b id="goal"></b><small id="stage"></small></div>
+          <div class="meter">
+            <div id="fill"></div>
+            <span id="progress"></span>
+          </div>
+        </div>
+      </section>
+    </header>
+    <main>
+      <canvas aria-label="İlk Hat oyun alanı"></canvas>
+      <div id="markers"></div>
+      <button id="fit" data-icon="fit" aria-label="Haritayı ortala"></button>
+    </main>
+    <footer>
+      <div id="hint" role="status"></div>
+      <nav>
+        <button id="build" data-icon="build">Hat çiz</button
+        ><button id="remove" data-icon="remove">Sil</button
+        ><button id="undo" data-icon="undo">Geri al</button
+        ><button id="speed" data-icon="speed"><span></span></button
+        ><button id="play" aria-label="Başlat"></button>
+      </nav>
+    </footer>
+    <dialog>
+      <h2></h2>
+      <p></p>
+      <div id="actions"></div>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

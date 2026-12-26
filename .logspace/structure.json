@@ -1,0 +1,4 @@
+{
+  "sourceRoots": ["src/", "tests/"],
+  "mapMustMention": ["src/*.js", "src/levels/*.json"]
+}
