@@ -4,9 +4,7 @@ test("shows the version and offers valid home screen icons", async ({
   page,
 }) => {
   await page.goto("/");
-  await expect(page.locator("#version")).toHaveText(
-    /^v\d+\.\d+\.\d+( · \d+)?$/,
-  );
+  await expect(page.locator("#version")).toHaveText(/^v\d+\.\d+\.\d+$/);
   const logo = await page.locator("header img").boundingBox();
   const label = await page.locator("#version").boundingBox();
   const panel = await page.locator("header section").boundingBox();

@@ -51,7 +51,7 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 - Codex: yayınlanmamış Android sürümün yerel dosyalarda 0.0.6 oldu. `package.json` içinde yalnızca numara, `src/releases.json` içinde yalnızca notunun numarası değişti ve altına 0.0.5 notu eklendi. Metnin aynı. `mobile/pubspec.yaml` hâlâ `0.0.5+5` yazıyor, `pnpm mobile` onu günceller.
 - "Ana ekrana ekle" için `public/` altına simgeler ve `manifest.webmanifest` eklendi. Ürün sahibi SVG istiyor, PNG'den mümkün olduğunca kaçın. Tek PNG `apple-touch-icon.png`, çünkü iPhone ana ekran simgesinde SVG desteklemiyor.
 - Simgeler `Griduza_Amblem.svg` dosyasından üretildi. Amblem değişirse yenilenmeli. Gerçek telefonda ana ekrana ekleme denenmedi.
-- Logonun altında `v0.0.5 · 9` biçiminde küçük bir yazı var. İlk kısım sürüm, ikincisi commit sayısı olan yapı numarası. Yapı numarası her commit ile kendiliğinden artar.
+- Logonun altında `v0.0.5` biçiminde küçük bir yazı var. Yanındaki yapı numarası ürün sahibinin kafasını karıştırdığı için kaldırıldı, yeniden ekleme.
 - Ana ekrandan açılan oyun internet ister. Servis çalışanı eklenmedi.
 
 ### 26 Aralık 2026 · Claude · Gizli belgeler kaldırıldı

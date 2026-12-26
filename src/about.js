@@ -3,8 +3,7 @@ import brand from "../.logspace/brand.json";
 import releases from "./releases.json";
 
 export { version };
-const build = import.meta.env.VITE_BUILD;
-export const versionLabel = "v" + version + (build ? " · " + build : "");
+export const versionLabel = "v" + version;
 function element(tag, text) {
   const el = document.createElement(tag);
   if (text) el.textContent = text;
