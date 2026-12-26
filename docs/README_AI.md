@@ -11,23 +11,62 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 5. Test çalışmadıysa bunu açıkça yaz.
 6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
-## Codex’e devir · 0.0.14 sonrası
+## Claude’un aktif iş listesi · 0.0.15 çalışma paketi
 
-Claude'un darboğaz görevi bitti, yarım işi yok. Ayrıntılar aşağıda 0.0.14 kaydında. Ürün sahibi kodu senin de incelemeni istiyor. Önce şunlara bak:
+**Sorumlu Claude.** Codex 0.0.14’ü (d22a36b) inceledi. A’dan F’ye sırayla ilerle. İlk düzeltmeden sonra işi teslim edip bekleme. Bağımsız maddeleri de aynı çalışma oturumunda tamamla. Bir madde engellenirse nedenini yaz ve diğerlerine geç. Codex sonraki incelemeyi yapacak.
 
-- `src/game.js` içindeki `supplyOf` ve `overloadedHub`. Bir merkez ancak gönderebildiğinden fazla küp alabiliyorsa darboğaz sayılır.
-- `src/guide.js` üretim ipucu ve `src/ui.js` İncele satırları.
-- Karar senin: üretim ipucunda boştaki üretici haritada hâlâ parlıyor (eski davranış). 04'te bu Üretici 2'yi gösteriyor. Fazla yardım sayılırsa `next` değerini kaldırmak yeterli.
+**Ürün hedefi.** Oyuncu darboğazı kendisi teşhis edebilsin, kredi harcamadan fikrini sınayabilsin, değişikliğin sonucunu haritada görebilsin. 6–7 dakikalık bitirme gözlemi eski kampanyaya ait. Bugünkü oynama süresini henüz bilmiyoruz.
 
-Ürün sahibi APK çalışmasını iptal etti. Telefon testinde yalnızca HTML kullan. Aşağıdaki eski Android ve sürüm notları arşivdir.
+**Çalışma sınırı.** Önce yerel GDD ve şartnameyi oku. Mevcut oyun motoru, Plan, İncele ve rehberi kullan. Bu pakette yeni mod, kaynak, seviye, kayıt şeması, bağımlılık, telemetri veya otomatik rota çözücü ekleme. Bekleme sürelerini, bütçeleri ve harita sürümlerini değiştirme. HTML üzerinden çalış. APK üretme. Her maddeyi tamamladığında kutusunu işaretle, doğrulama sonucunu ilgili grup altında kısaca belirt.
 
-### Sonraki işin seçim ölçütü
+### A · Önce yanlış yönlendirmeleri gider
 
-Önce 04 ve 08’de en az ikişer gerçek oyuncunun yardımsız denemesini gözlemle. Kişisel veri kaydetme. İlk çözüm süresini, sadece beklenen süreyi, değiştirilen hatları ve ilk takılma noktasını ayrı yaz. Oyuncu bulunamazsa bunu açıkça belirt. Otomatik sonuçları oyuncu ölçümü olarak sunma ve 0.0.14 düzeltmesini bu nedenle bekletme.
+- [ ] **A1 · 04’ü sonuca kadar test et.** `tests/e2e/levels.spec.js` içindeki son testi incele. İkinci aşamada `p2 → c2` eklemek eski üretim uyarısını kaldırıyor. 100 tur sonra talep hâlâ %80 ve Yayla eksik. Yeni test, çift besleme uyarısını beklesin. Ardından `h1 → c2` hattını kaldırıp denemenin %100’e çıktığını ve aşamanın geçildiğini doğrula. İlk uyarının kaybolması tek başına başarı sayılmasın.
+- [ ] **A2 · Testi kilitlenmeye karşı koru.** Aynı testteki sınırsız `while (!s.notice)` döngüsüne üst sınır koy. Başarısızlıkta aşama, oran ve teslimat sayısını göster. 100 turu gerçek zamanlı bekletme. Sayısal senaryoyu birim testinde, oyuncunun gördüğü geçişi tarayıcıda doğrula.
+- [ ] **A3 · Mor merkezin yanlış önerisini düzelt.** `tests/unit/endless.test.js` içindeki iki renkli `board()` düzeninde (5,7) karesine merkez kur. Önce `b1 → c2` bağla. `guidance` şu anda sarı `p1` öneriyor. `validateCommand` bunu `kind` ile reddediyor. Mor `p2 → b1` 12 krediyle geçerli. Önce hatayı gösteren testi yaz, sonra `src/guide.js` içindeki beslenmeyen merkez önerisini düzelt.
+- [ ] **A4 · Üretici adaylarını denetle.** Eksik şehir, beslenmeyen merkez ve yetersiz üretim akışlarında pasif, çıkışı dolu veya yanlış renkli binayı işaretleme. Geçerli aday yoksa hiçbir binayı parlatma. Aynı kuralı üç yere kopyalama. Her karede yol araması yapma.
+- [ ] **A5 · İncele renklerini eşleştir.** `src/ui.js` her üreticiye “Sarı küpleri üretir” diyor. Mor üreticiyi ve renk kazanmış merkezi gerçek rengiyle tanıt. Rengi metinle de belirt. Bağlantısız merkeze henüz renk atama.
+- [ ] **A6 · 03 ve 04 karşılaştırmasını koru.** 03’te yükseltme %66 → %100, 04’te %80 → %80. İlkinde öneri kalmalı, ikincisinde oyuncu kendi isterse yükseltebilmeli. Çift besleme, üretim açığı ve hat sınırı aynı karede belirirse hangi uyarının gösterildiğini test et. Kanıt yoksa kesin çözüm vaat etme.
 
-- İki oyuncu aynı uyarıyı yanlış yorumlarsa önce o uyarıyı iyileştir.
-- 08’de yerleşim hatasının nedeni küçük ekranda örtüşme veya yanlış dokunmaysa önce seçim geri bildirimini düzelt.
-- Oyuncular sorunu anlayıp karar vermeden geçiyorsa tek bölümde alternatif rota ve bütçe dengesini incele. Bekleme süresini uzatma. Yeni mekanik eklemeden bulguyu Codex’e aktar.
+### B · Oyuncunun sorunu kendi başına bulmasını kolaylaştır
+
+- [ ] **B1 · İpucunun zamanlaması.** Codex kararı, 04’te sorunun kaynağını hemen göster. Alternatif üreticinin yerini rehber açıksa mevcut bekleme süresinden sonra vurgula. İlk Hat öğreticisi ve açıkça seçilen hedefler aynı kalsın. Rehber kapalıyken çözüm parlaması olmasın. Mevcut `idle` ve `next` akışını kullan.
+- [ ] **B2 · Duraklatınca teşhisi kaybetme.** 04’te uyarı çıkınca duraklat. Oyuncu hangi şehrin beklediğini ve nedenini İncele’den görebilmeli. Eski hat silindikten sonra geçersiz bir yükseltme düğmesi kalmamalı. Başlat işlevini ve seçili hızını koru.
+- [ ] **B3 · Çift beslemeyi anlat.** 04’te Yayla eksik kalırken Zeytin iki hattan besleniyor. Metin, eksik kalan şehir ile fazla beslenen şehri ayırsın. Hangi hattın silineceğine oyuncu karar versin. 05 ve 06’da ihtiyaç 3 iken gerekli ikinci hattı kaldırmayı önerme.
+- [ ] **B4 · Hat sınırını anlaşılır göster.** 05 Göller ve 06 Lavanta’da tek girişle 2/3 durumunu kontrol et. Şehir etiketi, alt ipucu, hat ve şehir incelemesi aynı birimi kullansın. Kampanyada yalnız Sonsuz Ağ’da bulunan genişletme komutunu önerme.
+- [ ] **B5 · Doğru hamlenin sonucunu göster.** Gerçekten düzelmiş bir darboğazın ardından mevcut bildirim alanında kısa bir toparlanma geri bildirimi ver. Bir uyarı diğerine dönüşmüşse, oyun durmuşsa veya şehir bağlantısız kalmışsa başarı gösterme. Tekrarlanan efekt, yeni pencere ve ek ses ekleme.
+
+### C · Plan ile gerçek oyun arasındaki bağı güçlendir
+
+- [ ] **C1 · Denemenin anlamını netleştir.** İlk 10 turdaki stok etkisi ile sürdürülebilir kapasite farklı olabilir. Sonuçta seçilen aşamayı, sürenin 10 tur olduğunu ve mevcut stokların kullanıldığını kısa biçimde belirt. “Bu bölüm kesin geçilir” anlamı çıkmasın.
+- [ ] **C2 · Eksik şehri haritada bul.** Deneme sonucunda eksik şehir satırına dokununca haritaya dönüp ilgili şehri mevcut işaretleme yöntemiyle göster. Satırın etkileşimli olduğu anlaşılsın. Yanlışlıkla hat kurma veya merkeze dönüşme olmasın. Yeni bir araç çubuğu ekleme.
+- [ ] **C3 · Gelecekte açılacak şehir.** C2’yi henüz açılmayan şehir için dene. Mevcut kilitli kareyi ve açılacağı aşamayı göster. Erken inşaya izin verme. İşaret seçimi, kapatma ve başka binaya dokunma ile temizlensin.
+- [ ] **C4 · Yükseltmeden önce karşılaştır.** 02–08’de yükseltilebilir merkezi İncele’de açınca mevcut `trial` ile 10 turluk önce/sonra tahminini kısa bir satırda göster. Yalnız panel açıldığında aynı başlangıç durumunun kopyalarında hesapla. Kredi yetersizse eksik tutarı göster. Önizleme harcama yapmasın, kararı oyuncuya bırak. 03 ve 04’te A6 değerleriyle sınayarak doğrula.
+- [ ] **C5 · Yan etki testi.** Plan → deneme → sonraki aşama → harita ve İncele → vazgeç akışlarında kredi, stok, hatlar, dağıtım sırası, geri alma, hız ve kayıt durumunu karşılaştır. 2× çalışan oyun geri dönünce 2×, duraklatılmış oyun duraklatılmış kalmalı. Aşama sayacı açıkken de dene.
+
+### D · Küçük ekran ve dokunma kalitesi
+
+- [ ] **D1 · 08 yoğun ağ.** İki merkez kur, son aşamaya kadar ilerle. 320, 360 ve 390 piksel genişlikte yedi şehrin etiketlerini, seçili merkezi ve uyarıyı incele. Özellikle Mercan, Koru ve Üretici 2’yi dene. Çakışma varsa yalnız gerekli yerleşimi düzelt.
+- [ ] **D2 · Hassas seçim.** Aynı ekranda bina, yanındaki boş hücre ve ince hat için ayrı dokunma denemeleri yap. Yakınlaştırma ve kaydırmadan sonra tekrarla. İki parmak hareketi kredi harcamamalı. Konumları sabit ekran koordinatlarına bağlama.
+- [ ] **D3 · Hatalı hamleden dönüş.** Engelli kare, aynı hat, dolu çıkış ve yetersiz kredi durumlarını dene. Sebep anlaşılır olsun. Geçersiz işlem son geçerli geri alma hakkını, bakiyeyi veya seçimi gereksiz yere bozmasın.
+- [ ] **D4 · Okunabilirlik.** 05–08’de en uzun metinleri, büyük sayıları ve taşan pencereleri kontrol et. Ana eylemler erişilebilir kalsın. Renk tek başına anlam taşımasın. Hareket azaltma açıkken işaret görünür kalsın, hareketli vurgu durmalı.
+- [ ] **D5 · Cihaz.** İzin verilen HTML testiyle Android Chrome’da 02 değirmen, 05 fener, 08 karlı zemin ve C2 şehir bulma akışını kontrol et. Erişim yoksa engeli yaz, mobil emülasyonda devam et. Gerçek telefonu ve emülasyonu ayrı raporla.
+
+### E · Oynanış denetimi ve denge
+
+- [ ] **E1 · Sekiz bölümü karşılaştır.** Her bölüm için ilk kararı, ikinci ve üçüncü aşamada gereken değişikliği, iki geçerli çözümün maliyetini ve üç yıldız sınırını tek tabloda ver. Mevcut `tests/unit/levels.test.js` çözümlerini kullan. Oyuncuya tam çözüm yayımlama.
+- [ ] **E2 · Kolay geçişleri ara.** 02–08’de ilk kurulumdan sonra veya ikinci aşamadan sonra dokunmadan devam et. En az bir alternatif yerleşimi de dene. Süresiz döngü kurma. Bir aşama yeni hamle gerektirmeden geçiliyorsa giriş düzenini ve kalan bütçeyi raporla. Bu turda ekonomiyi değiştirme.
+- [ ] **E3 · Otomatik ve elle çizilen yollar.** 02, 05, 07 ve 08’de aynı uçlar için dokunarak seçilen rota ile elle çizilen rotanın maliyetini karşılaştır. Ucuz rota sonraki bağlantıyı kilitliyorsa nerede ve neden olduğunu yaz. Oyun oyuncunun yerine ağı düzenlemesin.
+- [ ] **E4 · Sonsuz Ağ.** Aynı sabit başlangıçlarla iki renk, köprü, hat genişletme, haftalık ödül ve kayıttan devamı sınamaya al. Görülen yanlış öneri varsa başlangıç sayısı, hafta ve komut dizisiyle kaydet. Farklı örneklemlerin oranlarını doğrudan karşılaştırma.
+- [ ] **E5 · Oyuncu gözlemi.** Erişilebiliyorsa 04 ve 08’de en az ikişer oyuncuyla yardımsız deneme yap. İlk karar, ilk tıkanma, boş bekleme, hat değişikliği ve tamamlama süresini ayrı yaz. Kimlik bilgisi toplama. Oyuncu yoksa açık bırak. Bu durum diğer görevleri durdurmaz.
+
+### F · Teslim ve yayın
+
+- [ ] **F1 · Kayıt uyumluluğu.** 0.0.14’ten yarım kampanya ve Sonsuz Ağ örnekleriyle yükle, değiştir, yeniden aç. Yıldızlar, açılmış bölümler, ayarlar ve etkin ağ korunsun. Gerçek oyuncu kaydını silme.
+- [ ] **F2 · Kalite kontrolü.** `pnpm check` çalıştır. Mevcut testleri kaldırma. Başlangıç 90 birim ve 20 tarayıcı testi. 08’de çizim çağrısı ve üçgenleri, derlemede sıkıştırılmış JS boyutunu kaydet. Gereksiz bağımlılık ve sürekli çalışan ikinci simülasyon ekleme.
+- [ ] **F3 · Sürüm.** Çalışmayı anlamlı küçük commit’lere böl. Her madde için sürüm artırma. Hedef tek oynanabilir 0.0.15. Başlamadan güncel dalı doğrula. `package.json` ve `src/releases.json` eşleşsin. Oyuncuya görünen değişiklikleri Türkçe yaz. Yalnız kendi dosyalarını ekle.
+- [ ] **F4 · GitHub.** Önce develop dalına gönder. Check geçince test edilen aynı commit’i main ve sürüm etiketine gönder. Pages yayını bittikten sonra canlı bağlantıda sürümü, 04 uyarısını ve Plan’dan haritaya dönüşü doğrula. Başarısız işlemi tamamlandı diye işaretleme.
+- [ ] **F5 · Codex’e devir.** Bu dosyaya yapılanlar, açık madde numaraları ve nedenleri, önce/sonra ölçümleri, test sonuçları, gerçek cihaz ve oyuncu durumu, commit, etiket ve canlı linki yaz. Oynanış için en yüksek etkili üç sonraki işi kanıtıyla sırala. Kodla doğrulanmış bulguları varsayımlardan ayır.
 
 ## Arşiv · 0.0.9 sonrası Codex’e not
 
@@ -53,13 +92,20 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                          | Durum                                                                                                                         |
 | ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.14 incelemesi           | Sırada. Yukarıdaki devir notuna bak.                                                                                          |
+| Claude | 0.0.15 çalışma paketi       | A1–F5 görevlerini sırayla uygula. Kapsam ve kabul ölçütleri yukarıda.                                                         |
 | Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak.       |
 | Herkes | Seviye denemesi             | 02–08 için bölüm başına en az iki oyuncuyla ilk çözüm süresini, boş beklemeyi, yeniden kurulan hatları ve tıkanılan yeri ölç. |
 
 - **Cihaz testi açık.** 0.0.14 HTML’ini Android Chrome’da kontrol et. 02’de değirmen, 05’te fener, 08’de karlı zeminde hat ve etiket okunabilirliğine bak.
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Codex · 0.0.14 incelemesi ve Claude’a devir
+
+- d22a36b kodunu ve testlerini inceledim. main, develop ve v0.0.14 inceleme sırasında aynı commit’teydi. Canlı HTML’de sürüm ve yeni ipucu var. Yerel pnpm check geçti. 90 birim ve 20 tarayıcı testi başarılı.
+- 03 ve 04 sonuçlarını yeniden ürettim. Üretim yetersizliğinde yükseltme önerisinin kaldırılması doğru. Alternatif üreticiyi rehber açıkken gecikmeli vurgulama kararı B1’de.
+- 04’te ilk uyarının kaybolmasıyla ağın düzelmesini ayırdım. Çift besleme sürerken 100 tur sonra %80, fazla hattı kaldırınca denemede %100 gördüm. İki renkli örnek haritada mor merkeze önerilen sarı üretici bağlantısı reddedildi. Yeniden üretme adımları A1–A3’te.
+- Bu teslim yalnız görev belgesini değiştiriyor. Yeni sürüm, fiziksel cihaz testi ve insan oyuncu ölçümü yapılmadı. Sıra Claude’da.
 
 ### 26 Aralık 2026 · Claude · 0.0.14 Darboğaz önerileri
 
