@@ -548,20 +548,20 @@ export function shortage(s) {
 // so there is nothing to show until the flow runs again. Undo brings it back.
 export const diagnosis = (s) =>
   s.bottleneck && !s.edited ? shortage(s) : undefined;
-// True when the lines, not the stock in the cities, covered all demand for five ticks.
+// Every city must cover its own demand over the window. Surplus elsewhere
+// cannot replace stock drawn from this city's depot.
 export function recovered(s) {
-  const last = s.history.slice(-5),
-    sum = (list) => list.reduce((a, v) => a + v, 0),
-    into = (n) => s.edges.filter((e) => e.to === n.id),
-    cities = s.nodes.filter((n) => n.demand > 0),
-    lines = cities.flatMap(into);
-  return (
-    last.length === 5 &&
-    last.every((h) => h.delivered === h.demand) &&
-    cities.every((n) => sum(into(n).map((e) => e.cap)) >= n.demand) &&
-    sum(last.flatMap((h) => lines.map((e) => h.flows[e.id] ?? 0))) >=
-      sum(last.map((h) => h.demand))
-  );
+  const last = s.history.slice(-5);
+  if (s.edited || last.length < 5 || last.some((h) => h.delivered < h.demand))
+    return false;
+  return s.nodes.every((n) => {
+    if (!n.demand) return true;
+    const incoming = s.edges.filter((e) => e.to === n.id);
+    let supplied = 0;
+    for (const h of last)
+      for (const e of incoming) supplied += h.flows[e.id] ?? 0;
+    return supplied >= last.length * n.demand;
+  });
 }
 export function tick(s) {
   if (s.completed || !s.speed || s.notice || s.choosing)

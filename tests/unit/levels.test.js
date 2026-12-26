@@ -678,3 +678,19 @@ it("does not take deliveries from stock for a recovery", () => {
   for (let i = 0; i < 5; i++) tick(fixed);
   expect(recovered(fixed)).toBe(true);
 });
+
+it("does not count one city's surplus as another city's recovery", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  expect(applyCommand(s, command(s, "p1 c2 1,12 10,12")).ok).toBe(true);
+  const first = s.nodes.find((n) => n.id === "c1");
+  const second = s.nodes.find((n) => n.id === "c2");
+  first.stock = 6;
+  second.stock = 0;
+  s.speed = 1;
+  for (let i = 0; i < 5; i++) tick(s);
+  expect(s.history.slice(-5).every((h) => h.delivered === h.demand)).toBe(true);
+  expect(first.stock).toBeLessThan(6);
+  expect(first.stock + second.stock).toBeGreaterThanOrEqual(6);
+  expect(recovered(s)).toBe(false);
+});

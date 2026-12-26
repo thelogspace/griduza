@@ -198,7 +198,8 @@ export function createUI(s, view, send, signal, save) {
       trouble = 0;
       praise = s.tick + 15;
     }
-    return !!s.speed && s.tick < praise && !s.nodes.some((n) => n.unmet > 0);
+    if (s.tick < praise && !recovered(s)) praise = 0;
+    return !!s.speed && s.tick < praise;
   }
   function update() {
     const a = s.level.stages[s.stage];

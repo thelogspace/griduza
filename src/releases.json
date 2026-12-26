@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.17",
+    "title": "Akış kontrolü",
+    "items": [
+      "Akış düzeldi mesajı için artık her şehrin son 5 turda kendi ihtiyacını hatlardan karşılaması gerekiyor. Bir şehrin fazla aldığı küpler diğerindeki açığı gizlemiyor."
+    ]
+  },
+  {
     "version": "0.0.16",
     "title": "Yolunu seç",
     "items": [
