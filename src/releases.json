@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.16",
+    "title": "Yolunu seç",
+    "items": [
+      "Aynı fiyata ikinci bir yol varsa “Diğer yol” düğmesi çıkar. İki yolu haritada karşılaştır, beğendiğini kur. Bıraktığı geçit sonraki hattın bedelini değiştirebilir.",
+      "Hattı kurmadan önce toplam harcamanı ve kalan yıldızını görürsün.",
+      "5. bölüm Uzak Nokta’nın kayaları değişti. Yarım kalan 5. bölüm ağın sıfırlandı, yıldızların ve diğer bölümlerin duruyor.",
+      "“Akış düzeldi” yazısı yalnızca sorun gerçekten bitince çıkar. Bölüm 8’de Poyraz’a dokununca artık Kardelen açılmıyor."
+    ]
+  },
+  {
     "version": "0.0.15",
     "title": "Sorunu bul, çözümü dene",
     "items": [
