@@ -1,10 +1,10 @@
 {
   "id": "balanced",
-  "version": 1,
+  "version": 2,
   "name": "Dengeli Dağıtım",
-  "brief": "Dört şehrin talebi farklı zamanlarda artacak. Kredinin hepsini ilk aşamada harcama.",
+  "brief": "Lavanta büyüdüğünde tek hat yetmeyecek. Dört şehir için çıkışları ve yükseltme bütçeni planla.",
   "size": 16,
-  "goldBudget": 120,
+  "goldBudget": 154,
   "obstacles": [
     [7, 7],
     [8, 7],
@@ -46,7 +46,7 @@
     {
       "id": "c2",
       "type": "C",
-      "x": 13,
+      "x": 11,
       "y": 6,
       "name": "Lavanta"
     },
@@ -104,9 +104,9 @@
       },
       "demand": {
         "c1": 2,
-        "c2": 2,
+        "c2": 3,
         "c3": 2,
-        "c4": 2
+        "c4": 1
       },
       "target": 240,
       "min": 95

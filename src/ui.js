@@ -425,7 +425,13 @@ export function createUI(s, view, send, signal, save) {
           ? "Ortalama çıkış " + mean(outgoing) + " küp/tur"
           : "Çıkış hattı yok.",
       );
-    if (n.type === "H" && s.bottleneck && !n.upgraded)
+    const cause = s.bottleneck && shortage(s)?.cause === n;
+    if (cause && n.type === "C")
+      lines.push(
+        "Hat kapasitesi yetersiz. " +
+          (endless ? "Hattı genişlet veya ikinci hat çek." : "İkinci hat çek."),
+      );
+    if (cause && n.type === "H" && !n.upgraded)
       lines.push("Şehirlerin talebi kapasiteni aşıyor.");
     modal(
       name(n.id),
@@ -498,7 +504,10 @@ export function createUI(s, view, send, signal, save) {
     }
     const stars = starsFor(s.spent);
     const best = save.best;
-    const record = !best || s.spent < best.spent;
+    const record =
+      !best ||
+      stars > best.stars ||
+      (stars === best.stars && s.spent < best.spent);
     if (record) {
       save.best = { stars, spent: s.spent };
       save.write(s);

@@ -33,12 +33,24 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                                 | Durum                                                                                                                                                                                                                                  |
-| ------ | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.10 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–08 seviyelerini içermiyor. |
-| Herkes | Seviye denemesi                    | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Kim    | İş                          | Durum                                                                                                                   |
+| ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Boşta  | 4, 7 ve 8. bölüm dengesi    | 5 ve 6 güncellendi. Önce oyuncu denemelerini değerlendir.                                                               |
+| Boşta  | GitHub testlerini kısaltmak | Başlanmadı. `Check` yaklaşık 4 dakika sürüyor. Öneri: tarayıcı testlerini birkaç makineye bölmek, hiçbir testi atmamak. |
+| Herkes | Seviye denemesi             | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                    |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Codex · 0.0.10 İkinci hat
+
+- 5 ve 6. bölümlerde son aşamada bir şehir 3 küp istiyor. Tek hattın sınırı şehirde ve İncele ekranında görünüyor. Artık ilgisiz merkezlerde kapasite uyarısı çıkmıyor.
+- İki haritanın sürümü 2 oldu. Eski ağlar sıfırlanır, yıldızlar korunur. Yeni rekor önce yıldıza, eşitlikte harcamaya bakar.
+- 78 birim ve 19 tarayıcı testi geçti. Telefonda Chrome ile HTML üzerinden son aşama kayıtlarından ikinci hat kuruldu. Göller 112, Lavanta 144 krediyle üç yıldız aldı. İnsanlarla oynanış ve zorluk testi bekliyor.
+- Sonraki sürüm 0.0.11. Önce develop, Check geçince aynı commit main ve etikete gönderilir.
+
+### 26 Aralık 2026 · Codex · Android çalışması durdu
+
+- Ürün sahibi yalnızca HTML ile devam ediyor. Eski hata ayıklama APK’sı derlendi, kurulmadı. Android dosyaları yerel tmp klasörüne ayrıldı. APK testi yapılmadı.
 
 ### 26 Aralık 2026 · Claude · 0.0.9: Sonsuz Ağ
 

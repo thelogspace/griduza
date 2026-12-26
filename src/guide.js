@@ -155,6 +155,14 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (short) {
     const { cause, gives, needs, joined } = short;
     const amount = " · " + gives + "/" + needs + " küp";
+    if (cause.type === "C")
+      return step(
+        name(cause.id) + " · Hat sınırı" + amount,
+        endless
+          ? "Hattı genişlet veya ikinci bir hat çek."
+          : "Başka bir üreticiden veya merkezden ikinci hat çek.",
+        cause.id,
+      );
     if (cause.type === "P")
       return step(
         "Üretim yetmiyor" + amount,

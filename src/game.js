@@ -419,9 +419,16 @@ function network(s, start) {
         found.add(node(s, e.from)).add(node(s, e.to));
   return [...found];
 }
-// Why a connected city gets less than it asks for: a full hub or too little production.
+// Why a connected city gets less than it asks for: a full line, a full hub or too little production.
 export function shortage(s) {
   const sum = (list, k) => list.reduce((v, n) => v + n[k], 0);
+  // A hub upgrade cannot increase the capacity of a single city line.
+  for (const city of s.nodes.filter((n) => n.unmet > 0)) {
+    const incoming = s.edges.filter((e) => e.to === city.id);
+    const gives = sum(incoming, "cap");
+    if (gives && gives < city.demand && sum(incoming, "flow") === gives)
+      return { cause: city, gives, needs: city.demand };
+  }
   const hub = overloadedHub(s);
   if (hub) {
     const fed = s.edges.filter((e) => e.from === hub.id);

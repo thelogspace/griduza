@@ -1,10 +1,10 @@
 {
   "id": "far-point",
-  "version": 1,
+  "version": 2,
   "name": "Uzak Nokta",
-  "brief": "Şehirler uzakta, hatlar pahalı. Kayaların çevresinden kısa bir yol bul.",
+  "brief": "Göller son aşamada tur başına 3 küp isteyecek. Kayaların iki yanından da şehre ulaşacak yer bırak.",
   "size": 16,
-  "goldBudget": 100,
+  "goldBudget": 125,
   "obstacles": [
     [7, 5],
     [7, 6],
@@ -87,11 +87,11 @@
       "name": "Genişlet",
       "rate": {
         "p1": 4,
-        "p2": 2
+        "p2": 3
       },
       "demand": {
         "c1": 2,
-        "c2": 2,
+        "c2": 3,
         "c3": 2
       },
       "target": 220,

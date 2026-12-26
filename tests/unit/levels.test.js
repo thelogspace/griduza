@@ -45,19 +45,27 @@ const solutions = {
     ],
   },
   "far-point": {
-    direct: [["p1 h1", "h1 c1", "p1 c2 1,4 13,4", "p2 c3 1,11"], [], []],
-    upgrade: [["p1 h1", "h1 c1", "h1 c2 7,4 13,4", "p2 c3 1,11"], ["+h1"], []],
+    direct: [
+      ["p1 h1", "h1 c1", "p1 c2 1,4 13,4", "p2 c3 1,11"],
+      [],
+      ["p2 c2 1,8"],
+    ],
+    upgrade: [
+      ["p1 h1", "h1 c1", "h1 c2 7,4 13,4", "p2 c3 1,11"],
+      ["+h1"],
+      ["p2 c2 1,8"],
+    ],
   },
   balanced: {
     direct: [
-      ["p1 h1", "h1 c1", "p1 c2 1,6", "p2 h2", "h2 c3", "p2 c4 1,14"],
-      [],
-      [],
+      ["p1 h1", "h1 c1", "p1 c2 1,6", "p2 h2", "h2 c3", "h2 c4 6,14"],
+      ["+h2"],
+      ["p2 c2 1,8 11,8"],
     ],
     upgrade: [
       ["p1 h1", "h1 c1", "h1 c2 6,6", "p2 h2", "h2 c3", "h2 c4 6,14"],
       ["+h1", "+h2"],
-      [],
+      ["p2 c2 1,8 11,8"],
     ],
   },
   rewire: {
@@ -96,8 +104,8 @@ const best = {
   "short-path": 48,
   "double-demand": 60,
   "tight-network": 66,
-  "far-point": 84,
-  balanced: 108,
+  "far-point": 112,
+  balanced: 144,
   rewire: 92,
   master: 134,
 };
@@ -284,3 +292,26 @@ it("runs producers at their own rate and rejects a missing one", () => {
   delete level.stages[1].rate.p2;
   expect(() => createState(level)).toThrow();
 });
+
+it.each(["far-point", "balanced"])(
+  "%s needs a second city line in the final stage",
+  (id) => {
+    const [first, second, last] = solutions[id].direct;
+    const s = play(levels[id], [first, second]);
+    while (s.notice) advance(s, Math.min(100, s.notice));
+    for (let i = 0; i < 100; i++) tick(s);
+    expect(s.completed).toBe(false);
+    expect(s.bottleneck).toBe(true);
+    expect(shortage(s)).toMatchObject({
+      cause: { id: "c2" },
+      gives: 2,
+      needs: 3,
+    });
+    expect(guidance(s, "build", {}, true).text).toContain("ikinci hat");
+    expect(applyCommand(s, command(s, last[0])).ok).toBe(true);
+    s.speed = 1;
+    for (let i = 0; i < 100; i++) tick(s);
+    expect(s.bottleneck).toBe(false);
+    expect(s.completed).toBe(true);
+  },
+);
