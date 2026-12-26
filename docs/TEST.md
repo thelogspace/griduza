@@ -10,6 +10,8 @@
 
 03 ve 05 numaralı taslaklar dikdörtgendir. Motor kare tahta kullandığı için bunlar 14 × 14 ve 16 × 16 oldu, koordinatlar değişmedi. 02 numaralı harita ürün sahibinin isteğiyle 12 × 12 yerine 14 × 14 oldu. Yapılar arası uzaklık aynı kaldı, bu yüzden bütçe ve eski rekorlar geçerli.
 
+0.0.16 ile 02 ve 05 için aynı fiyatlı iki yolun sonucu da sınanır. İlk yol 02’de 74, 05’te 124 kredi tutar. Diğer yol 62 ve 112 krediyle üç yıldız alır. İki yolla da bölüm biter.
+
 ## Oyuncu testi
 
 W2 için 10–20 yeni oyuncuyla ilk deneme yapılacak. Oyuncuya çözüm anlatılmadan başlangıçtan ilk akışa kadar geçen süre, yardım ihtiyacı, tıkanma nedenini kendi sözleriyle açıklayıp açıklamadığı ve gönüllü tekrar kaydedilecek. İlk bağlantı için 30 saniye, yardımsız başarı için en az %80, doğru teşhis için çoğunluk, gönüllü tekrar için en az %50 hedefleniyor. Bunlar henüz ölçülmedi.
