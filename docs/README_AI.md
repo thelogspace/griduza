@@ -39,6 +39,12 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 26 Aralık 2026 · Claude · GitHub `Check` hatası
+
+- GitHub `ubuntu-latest` makinesini Ubuntu 26.04 yaptı, Playwright 1.58.2 ise en son 24.04 destekliyor. Bu yüzden Chromium kurulamıyordu. `check.yml` içinde makine `ubuntu-24.04` olarak sabitlendi.
+- Playwright 26.04 destekleyen bir sürüme yükseltilmeden `ubuntu-latest` yapma.
+- `Check` artık sürüm etiketlerinde çalışmıyor, çünkü aynı commit dalda zaten denetleniyor.
+
 ### 26 Aralık 2026 · Claude · 0.0.5: altı seviye, ana ekran simgesi, sürüm yazısı
 
 - Seviyeler ve bu değişiklikler 0.0.5 olarak yayınlandı. Sürüm testi numara atlamaya izin vermediği için boşta olan 0.0.5 kullanıldı.
@@ -57,7 +63,7 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 - Oyun artık yalnızca `griduza` deposundan yayınlanıyor. Yayın otomatik.
 - README bağlantısı değişti.
-- `Check` iş akışı GitHub'da Chromium kurulumunda duruyor, bu yüzden tarayıcı testleri orada çalışmıyor. Yerelde geçiyorlar. Nedeni henüz incelenmedi.
+- `Check` iş akışı GitHub'da Chromium kurulumunda duruyor, bu yüzden tarayıcı testleri orada çalışmıyor. Yerelde geçiyorlar. (Nedeni bulundu, en üstteki kayda bak.)
 
 ### 26 Aralık 2026 · Claude · Yayın ve ortak notlar
 
