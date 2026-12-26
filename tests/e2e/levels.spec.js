@@ -381,3 +381,175 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   await expect(step).toHaveText("Akış düzeldi");
   expect(errors).toEqual([]);
 });
+// The lines of the open level as they were saved after the last command.
+const savedLines = (page, id) =>
+  page.evaluate(
+    (id) =>
+      JSON.parse(localStorage.getItem("griduza.intro")).levels[
+        id
+      ].state.edges.map((e) => [e.from + e.to, e.cost, String(e.path)]),
+    id,
+  );
+const firstHalf = [
+  ["p1", "h1"],
+  ["h1", "c1"],
+];
+for (const [name, swap, total, stars, spent] of [
+  ["the other line", true, 14, "★★★", 62],
+  ["the first line", false, 26, "★", 74],
+])
+  test("level 2 can be finished with " + name, async ({ page }) => {
+    test.setTimeout(120000);
+    const errors = await load(page, 1);
+    await openStage(page, firstHalf, [], 0);
+    const other = page.locator("#other"),
+      confirm = page.locator("#confirm"),
+      credits = page.locator("#credits"),
+      dialog = page.locator("dialog");
+    await page.locator("#speed").tap();
+    await page.locator("#play").tap();
+    await tap(page, "p1");
+    await tap(page, "h2");
+    await expect(page.locator("#step")).toContainText("14 kredi · Yol 1/2");
+    if (swap) await other.tap();
+    await expect(page.locator("#step")).toContainText(
+      swap ? "Yol 2/2" : "Yol 1/2",
+    );
+    await expect(credits).toHaveText("116");
+    await confirm.tap();
+    await expect(other).toBeHidden();
+    await expect(credits).toHaveText("102");
+    for (const id of ["h2", "c2", "c2"]) await tap(page, id);
+    await expect(credits).toHaveText("92");
+    await page.locator("#play").tap();
+    await expect(page.locator("#stage")).toHaveText("Plan 3/3", {
+      timeout: 45000,
+    });
+    await tap(page, "h2");
+    await tap(page, "c3");
+    await expect(page.locator("#step")).toContainText(total + " kredi");
+    await expect(page.locator("#purpose")).toContainText(
+      "Kurarsan toplam " + spent + " kredi",
+    );
+    await confirm.tap();
+    await page.locator("#play").tap();
+    await expect(dialog).toContainText("Kısa Yol tamamlandı", {
+      timeout: 45000,
+    });
+    await expect(dialog.locator("#content")).toHaveText(
+      new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
+    );
+    await page.getByText("Tekrar oyna").tap();
+    await expect(credits).toHaveText("120");
+    await expect(other).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+test("comparing two lines spends nothing and never builds by surprise", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const errors = await load(page, 1);
+  await openStage(page, firstHalf, [], 0);
+  const other = page.locator("#other"),
+    step = page.locator("#step"),
+    credits = page.locator("#credits");
+  await page.locator("#play").tap();
+  const board = await page.locator("main").boundingBox();
+  const compare = async () => {
+    await tap(page, "p1");
+    await tap(page, "h2");
+    await other.tap();
+    await expect(step).toContainText("Yol 2/2");
+  };
+  await compare();
+  await expect(page.locator("#instruction")).toContainText("Fiyat aynı");
+  // The board must not move under the finger.
+  expect(await page.locator("main").boundingBox()).toEqual(board);
+  await page.screenshot({ path: "test-results/other-line.png" });
+  // The same button goes back, also from the keyboard.
+  await other.focus();
+  await page.keyboard.press("Enter");
+  await expect(step).toContainText("Yol 1/2");
+  await expect(other).toBeFocused();
+  await tap(page, "p1");
+  await page.getByText("Kapat", { exact: true }).tap();
+  // Every way out drops the offer.
+  const spot = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+  const free = await spot("tile3,12");
+  const home = () => page.locator("#label-p1").boundingBox();
+  const place = await home();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, ...touchPoints) =>
+    cdp.send("Input.dispatchTouchEvent", { type, touchPoints });
+  for (const leave of [
+    () => page.touchscreen.tap(...free),
+    async () => {
+      await touch("touchStart", { x: 150, y: 420, id: 1 });
+      await touch(
+        "touchStart",
+        { x: 150, y: 420, id: 1 },
+        { x: 220, y: 460, id: 2 },
+      );
+      await touch("touchEnd");
+    },
+    async () => {
+      await touch("touchStart", { x: free[0], y: free[1], id: 1 });
+      await touch("touchMove", { x: free[0] + 40, y: free[1] - 10, id: 1 });
+      await touch("touchEnd");
+      await page.locator("#fit").tap();
+      await expect.poll(home).toEqual(place);
+    },
+    async () => {
+      await page.locator("#menu").tap();
+      await page.getByText("Devam et", { exact: true }).tap();
+    },
+    () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new Event("visibilitychange")),
+      ),
+  ]) {
+    await compare();
+    // The explanation belongs to the first pair only.
+    await expect(page.locator("#instruction")).toHaveText("");
+    await leave();
+    await expect(other).toBeHidden();
+    await expect(page.locator("#confirm")).toBeHidden();
+    await expect(credits).toHaveText("116");
+  }
+  // Another target starts with its own first line.
+  await compare();
+  await tap(page, "c2");
+  await expect(step).toContainText("Pınar");
+  await expect(step).not.toContainText("Yol 2/2");
+  await page.touchscreen.tap(...free);
+  // The second tap on the target builds the line on screen, once.
+  await compare();
+  await tap(page, "h2");
+  await expect(credits).toHaveText("102");
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText("116");
+  await compare();
+  const b = await page.locator("#confirm").boundingBox();
+  for (let i = 0; i < 2; i++)
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(credits).toHaveText("102");
+  const lines = await savedLines(page, "short-path");
+  expect(lines).toHaveLength(3);
+  expect(lines[2]).toEqual(["p1h2", 14, "2,6,2,7,2,8,2,9,3,9,4,9,5,9,6,9"]);
+  // A drawn line keeps its bends and gets no second offer.
+  await page.locator("#undo").tap();
+  const drawn = ["p1", "tile2,8", "tile4,8", "tile4,10", "tile6,10", "h2"];
+  const points = [];
+  for (const id of drawn) points.push(await spot(id));
+  await page.mouse.move(...points[0]);
+  await page.mouse.down();
+  for (const [x, y] of points.slice(1)) {
+    await page.mouse.move(x, y, { steps: 8 });
+    await expect(other).toBeHidden();
+  }
+  await page.mouse.up();
+  const own = (await savedLines(page, "short-path"))[2];
+  expect(own[0]).toBe("p1h2");
+  expect(own[2]).toContain("4,10");
+  expect(errors).toEqual([]);
+});

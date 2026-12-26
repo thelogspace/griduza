@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
   advance,
+  alternative,
   applyCommand,
   createState,
   diagnosis,
+  recovered,
   route,
   shortage,
+  starsFor,
   started,
   tick,
   trial,
   trialUpgrade,
 } from "../../src/game.js";
-import { explain, guidance } from "../../src/guide.js";
+import { budget, explain, guidance } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 
@@ -55,12 +58,12 @@ const solutions = {
     direct: [
       ["p1 h1", "h1 c1", "p2 c3 1,11"],
       ["p1 c2 1,4 13,4"],
-      ["p2 c2 1,8"],
+      ["p2 c2 13,10"],
     ],
     upgrade: [
       ["p1 h1", "h1 c1", "p2 c3 1,11"],
       ["h1 c2 7,4 13,4", "+h1"],
-      ["p2 c2 1,8"],
+      ["p2 c2 13,10"],
     ],
   },
   balanced: {
@@ -520,4 +523,158 @@ it("keeps the last undo when a command is refused", () => {
   s.credits = before.credits;
   expect(s).toEqual(before);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+});
+
+// Finish a level by tapping only. "?" takes the other offered line where there is one.
+function tapThrough(id, stages) {
+  const s = createState(levels[id]);
+  for (const lines of stages) {
+    for (const line of lines) {
+      const [from, to] = line.replace(/^[?]/, "").split(" ");
+      const first = to && route(s, from, to);
+      const path = line[0] === "?" ? alternative(s, from, to, first) : first;
+      expect(path?.length !== 0, line).toBe(true);
+      const c = to ? { type: "BUILD_EDGE", from, to, path } : command(s, line);
+      expect(applyCommand(s, c), line).toMatchObject({ ok: true });
+    }
+    s.speed = 1;
+    for (let n = 0; n < 500 && !s.notice && !s.completed; n++) tick(s);
+    while (s.notice) advance(s, Math.min(100, s.notice));
+  }
+  expect(s.completed).toBe(true);
+  return [s.spent, starsFor(s.level, s.spent)];
+}
+it("makes the choice between two equal lines matter later", () => {
+  const second = ["p1 h1", "h1 c1"];
+  expect(
+    tapThrough("short-path", [second, ["p1 h2", "h2 c2"], ["h2 c3"]]),
+  ).toEqual([74, 1]);
+  expect(
+    tapThrough("short-path", [second, ["?p1 h2", "h2 c2"], ["h2 c3"]]),
+  ).toEqual([62, 3]);
+  expect(
+    tapThrough("far-point", [[...second, "p2 c3"], ["p1 c2"], ["p2 c2"]]),
+  ).toEqual([124, 2]);
+  expect(
+    tapThrough("far-point", [[...second, "?p2 c3"], ["p1 c2"], ["p2 c2"]]),
+  ).toEqual([112, 3]);
+});
+it("lets a player of level 5 repair the line that closed the pass", () => {
+  const s = play(levels["far-point"], [
+    ["p1 h1", "h1 c1", "p2 c3 13,10"],
+    ["p1 c2 1,4 13,4"],
+  ]);
+  while (s.notice) advance(s, Math.min(100, s.notice));
+  for (const line of ["-p2 c3", "p2 c3 1,11", "p2 c2 13,10"])
+    expect(applyCommand(s, command(s, line)), line).toMatchObject({ ok: true });
+  s.speed = 1;
+  for (let i = 0; i < 200 && !s.completed; i++) tick(s);
+  expect([s.completed, s.spent]).toEqual([true, 119]);
+});
+it("offers a second line only when it is valid, different and equally priced", () => {
+  const s = createState(levels["short-path"]);
+  const other = (from, to) => alternative(s, from, to, route(s, from, to));
+  // Both searches find the same straight line.
+  expect(other("h1", "c1")).toBeUndefined();
+  for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
+  // A city that is still closed, and a line in the wrong direction.
+  expect(other("h2", "c2")).toBeUndefined();
+  expect(other("h2", "p1")).toBeUndefined();
+  s.stage = 1;
+  for (const n of s.nodes) if (n.id === "c2") n.active = true;
+  s.undo = null;
+  const before = structuredClone(s);
+  const first = route(s, "p1", "h2"),
+    second = other("p1", "h2");
+  expect(second).toHaveLength(first.length);
+  expect(second).not.toEqual(first);
+  expect([second[0], second.at(-1)]).toEqual([first[0], first.at(-1)]);
+  expect(other("p1", "h2")).toEqual(second);
+  // Looking changes nothing, and building keeps the other line's own cells.
+  expect(s).toEqual(before);
+  const build = { type: "BUILD_EDGE", from: "p1", to: "h2", path: second };
+  expect(applyCommand(s, build).cost).toBe(14);
+  expect(s.edges.at(-1).path).toEqual(second);
+  applyCommand(s, { type: "UNDO" });
+  expect(s).toEqual(before);
+  s.credits = 13;
+  expect(other("p1", "h2")).toBeUndefined();
+});
+it("finds no second line in a closed or single passage", () => {
+  const level = structuredClone(levels["short-path"]);
+  // One corridor from the producer to the second hub.
+  for (let y = 0; y < 14; y++)
+    for (let x = 0; x < 14; x++)
+      if (
+        !level.nodes.some((n) => n.x === x && n.y === y) &&
+        !level.obstacles.some((o) => o[0] === x && o[1] === y) &&
+        !(x === 2 && y > 6 && y < 10) &&
+        !(y === 9 && x > 2 && x < 6)
+      )
+        level.obstacles.push([x, y]);
+  const s = createState(level);
+  const only = route(s, "p1", "h2");
+  expect(only).toHaveLength(8);
+  expect(alternative(s, "p1", "h2", only)).toBeUndefined();
+  expect(route(s, "p1", "h1")).toEqual([]);
+  expect(alternative(s, "p1", "h1", [])).toBeUndefined();
+});
+it("shows the stars a line would leave, without calling it final", () => {
+  const s = createState(levels["short-path"]);
+  s.spent = 48;
+  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için en çok 62");
+  expect(budget(s, 14)).toBe("Kurarsan toplam 62 kredi · ★★★ için en çok 62");
+  expect(budget(s, 16)).toBe("Kurarsan toplam 64 kredi · şimdilik ★★");
+  expect(budget(s, 26)).toBe("Kurarsan toplam 74 kredi · şimdilik ★");
+  // A refund brings the third star back within reach.
+  Object.assign(s, createState(levels["short-path"]));
+  for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
+  s.spent += 40;
+  s.credits += 40;
+  expect(starsFor(s.level, s.spent)).toBe(2);
+  applyCommand(s, command(s, "-h1 c1"));
+  expect([s.spent, starsFor(s.level, s.spent)]).toEqual([57, 3]);
+});
+it("keeps an outdated diagnosis hidden after a reload or a partial undo", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  expect(diagnosis(reload(s)).cause.id).toBe("h1");
+  const build = command(s, "p1 c2 1,12 10,12");
+  expect(applyCommand(s, build).ok).toBe(true);
+  expect(diagnosis(s)).toBeUndefined();
+  expect(diagnosis(reload(s))).toBeUndefined();
+  expect(applyCommand(s, command(s, "-h1 c2")).ok).toBe(true);
+  applyCommand(s, { type: "UNDO" });
+  expect(diagnosis(s)).toBeUndefined();
+  s.speed = 1;
+  tick(s);
+  expect(s.edited).toBe(false);
+});
+it("compares an upgrade even while a doubled line is blamed", () => {
+  // Removing a line and upgrading the hub both help here, so neither is certain.
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck(
+    "double-demand",
+    [upgrade[0]],
+    [upgrade[1][0], "p1 c2 1,12 10,12"],
+  );
+  expect(diagnosis(s).shared.id).toBe("c2");
+  expect(explain(s, diagnosis(s)).text).toContain("olabilir");
+  expect([trial(s, 1).percent, trialUpgrade(s, "h1", 1).percent]).toEqual([
+    66, 100,
+  ]);
+});
+it("does not take deliveries from stock for a recovery", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  for (const n of s.nodes) if (n.type === "C") n.stock = n.cap;
+  s.speed = 1;
+  for (let i = 0; i < 5; i++) tick(s);
+  expect(s.history.slice(-5).every((h) => h.delivered === h.demand)).toBe(true);
+  expect(recovered(s)).toBe(false);
+  const fixed = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  applyCommand(fixed, command(fixed, "+h1"));
+  fixed.speed = 1;
+  for (let i = 0; i < 5; i++) tick(fixed);
+  expect(recovered(fixed)).toBe(true);
 });

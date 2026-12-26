@@ -1,8 +1,8 @@
 {
   "id": "far-point",
-  "version": 3,
+  "version": 4,
   "name": "Uzak Nokta",
-  "brief": "Göller açılınca kayalardaki geçitler değer kazanacak. Tek bir hat tur başına en fazla 2 küp taşır.",
+  "brief": "Göller sonunda iki hat isteyecek ama kayaların altındaki geçit dar. Tek bir hat tur başına en fazla 2 küp taşır.",
   "size": 16,
   "goldBudget": 125,
   "obstacles": [
@@ -12,13 +12,20 @@
     [8, 5],
     [8, 6],
     [8, 7],
+    [7, 8],
+    [8, 8],
+    [9, 8],
     [6, 5],
     [6, 6],
     [9, 6],
     [9, 7],
     [7, 9],
     [8, 9],
-    [9, 9]
+    [9, 9],
+    [7, 12],
+    [8, 12],
+    [9, 12],
+    [8, 13]
   ],
   "nodes": [
     {
