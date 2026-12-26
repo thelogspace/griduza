@@ -480,6 +480,32 @@ p {
   white-space: nowrap;
   border-radius: 14px;
 }
+#other {
+  color: var(--ink);
+  padding: 6px 13px;
+  white-space: nowrap;
+  border-radius: 14px;
+  min-height: 44px;
+}
+/* Two actions get their own row. The box grows over the board, so nothing moves. */
+#hint.choice {
+  display: flex;
+  --row: 26px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-height: calc(75px + var(--row));
+  margin-top: calc(-1 * var(--row));
+}
+#hint.choice:has(#instruction:not(:empty)) {
+  --row: 46px;
+}
+#hint.choice > div {
+  flex: 1 0 100%;
+}
+#hint.choice > button {
+  flex: 1;
+  min-height: 44px;
+}
 #skip {
   background: #ffffff10;
   color: white;
@@ -559,6 +585,9 @@ p {
     min-height: 59px;
     padding: 6px 10px;
   }
+  #hint.choice {
+    min-height: calc(59px + var(--row));
+  }
   #purpose {
     margin-top: 9px;
   }
@@ -574,6 +603,11 @@ p {
     bottom: 111px;
     max-width: 24%;
     padding: 7px;
+  }
+  #hint.choice {
+    margin-top: 0;
+    min-height: 0;
+    flex-wrap: nowrap;
   }
   #skip {
     display: none;
@@ -1015,6 +1049,9 @@ button.result::after {
     font-size: 10.5px;
     padding: 1px 4px;
     gap: 2px;
+  }
+  .label.plain {
+    letter-spacing: -0.5px;
   }
 }
 @media (max-width: 380px) {

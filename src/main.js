@@ -61,7 +61,7 @@ function send(c) {
   save.write(s);
 }
 const ui = createUI(s, view, send, signal, save);
-ui.cancel = bindInput(canvas, s, view, ui, signal);
+Object.assign(ui, bindInput(canvas, s, view, ui, signal));
 ui.welcome();
 let last = 0,
   time = 0,

@@ -1,4 +1,4 @@
-﻿import { cell, route, validateCommand } from "./game.js";
+﻿import { alternative, cell, route, validateCommand } from "./game.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -6,7 +6,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     pinching = false,
     source,
     trail,
-    proposal;
+    proposal,
+    // The offered lines and the building they lead to. Empty while dragging.
+    offer;
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -40,7 +42,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       : s.nodes.find((n) => String(cell(n)) === String(view.pick(...p)));
   }
   function clear() {
-    start = source = trail = proposal = null;
+    start = source = trail = proposal = offer = null;
     drag = false;
     view.rebuild();
     ui.guide();
@@ -50,7 +52,23 @@ export function bindInput(canvas, s, view, ui, signal) {
     const result = validateCommand(s, c);
     proposal = c;
     view.rebuild({ ok: !target || result.ok, path });
-    ui.guide(source, target, result, c);
+    const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
+    ui.guide(source, target, result, c, null, choice);
+  }
+  function suggest(target) {
+    const first = route(s, source.id, target.id),
+      second = alternative(s, source.id, target.id, first);
+    offer = { target, paths: second ? [first, second] : [first] };
+    preview(target, first);
+  }
+  // Show the other offered line. Only the preview changes.
+  function swap() {
+    if (!offer?.paths[1]) return;
+    const { target, paths } = offer;
+    preview(
+      target,
+      paths.find((path) => path !== proposal.path),
+    );
   }
   function down(e) {
     if (e.button !== 0) return;
@@ -105,6 +123,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const target = hit(p);
     const dest = target ? cell(target) : view.pick(...p);
     if (dest.some((x) => x < 0 || x >= s.level.size)) return;
+    offer = null;
     let [x, y] = trail.at(-1);
     while (x !== dest[0] || y !== dest[1]) {
       if (Math.abs(x - dest[0]) >= Math.abs(y - dest[1]))
@@ -184,7 +203,7 @@ export function bindInput(canvas, s, view, ui, signal) {
             const c = proposal;
             clear();
             ui.command(c);
-          } else preview(n, route(s, source.id, n.id));
+          } else suggest(n);
         } else if (n === source) {
           clear();
           ui.inspect(n);
@@ -215,5 +234,5 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return cancel;
+  return { cancel, swap };
 }

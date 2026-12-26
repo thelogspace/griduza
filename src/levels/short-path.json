@@ -2,7 +2,7 @@
   "id": "short-path",
   "version": 3,
   "name": "Kısa Yol",
-  "brief": "İki çıkışın, üç şehrin var. Pınar ve Ada için geçit bırak. Hattı sürükleyerek yolu kendin çizebilirsin.",
+  "brief": "Aynı fiyatlı iki hat, sonraki şehirlere farklı geçitler bırakabilir. Diğer yola bak veya hattı sürükleyerek kendin çiz.",
   "size": 14,
   "goldBudget": 72,
   "obstacles": [
@@ -27,6 +27,7 @@
     {
       "id": "h2",
       "type": "H",
+      "labelBelow": true,
       "x": 6,
       "y": 9
     },

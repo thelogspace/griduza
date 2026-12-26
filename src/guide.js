@@ -1,5 +1,12 @@
 import { rules } from "./config.js";
-import { diagnosis, hubsLeft, kindOf, opensAt, opensNext } from "./game.js";
+import {
+  diagnosis,
+  hubsLeft,
+  kindOf,
+  opensAt,
+  opensNext,
+  starsFor,
+} from "./game.js";
 // A producer of this colour that can start another line now.
 const producer = (s, kind, skip = []) =>
   s.nodes.find(
@@ -10,7 +17,7 @@ const canSend = (s, n, kind) =>
   s.edges.filter((e) => e.from === n.id).length < 2 &&
   kindOf(s, n) === kind;
 export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command, focus } = selection;
+  const { source, target, result, command, focus, choice, tip } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -68,8 +75,14 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         " · " +
         result.cost +
         " kredi" +
-        (result.bridges ? " · " + result.bridges + " köprü" : ""),
-      text: "Hattı kur veya başka hedef seç.",
+        (result.bridges ? " · " + result.bridges + " köprü" : "") +
+        (choice ? " · Yol " + choice + "/2" : ""),
+      // Two actions need the room, so only the first pair is explained.
+      text: tip
+        ? "Fiyat aynı, bıraktığı geçit farklı."
+        : choice
+          ? ""
+          : "Hattı kur veya başka hedef seç.",
       next: target.id,
       confirm: command,
     };
@@ -211,6 +224,21 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     ),
     steady: true,
   };
+}
+// What was spent and which stars it still allows. With a cost, the total after
+// that line is built. Deleting a line can lower it again, so nothing is final.
+export function budget(s, cost = 0) {
+  const spent = s.spent + cost,
+    stars = starsFor(s.level, spent),
+    text = (cost ? "Kurarsan toplam " : "Harcanan ") + spent + " kredi · ";
+  if (stars < starsFor(s.level, s.spent))
+    return text + "şimdilik " + "★".repeat(stars);
+  return stars === 1
+    ? text + "★"
+    : text +
+        "★".repeat(stars) +
+        " için en çok " +
+        (s.level.goldBudget - (stars === 3 ? 10 : 0));
 }
 export const kindNames = ["Sarı", "Mor"];
 // Another producer that could take over a city from the short ones.

@@ -101,6 +101,8 @@ export function createState(level, grant = r.grant) {
     edges: [],
     nextId: 1,
     undo: null,
+    // The network changed after the last tick.
+    edited: false,
     completed: false,
     notice: 0,
     gifts: { hub: 0, bridge: 0 },
@@ -233,6 +235,18 @@ export function route(s, from, to) {
   const over = search(s, from, to, cross);
   return !plain.length || over.length + 6 <= plain.length ? over : plain;
 }
+// A second line for the campaign: same price, other cells. The same search from
+// the other end finds it. Nothing when there is no such line.
+export function alternative(s, from, to, first) {
+  if (s.level.endless || s.levelId === "intro") return;
+  const path = search(s, to, from, new Map()).reverse();
+  if (
+    path.length === first.length &&
+    String(path) !== String(first) &&
+    validateCommand(s, { type: "BUILD_EDGE", from, to, path }).ok
+  )
+    return path;
+}
 function search(s, from, to, cross) {
   const a = node(s, from),
     b = node(s, to);
@@ -269,6 +283,10 @@ function search(s, from, to, cross) {
     }
   }
   return [];
+}
+export function starsFor(level, spent) {
+  const gold = level.goldBudget;
+  return spent <= gold - 10 ? 3 : spent <= gold ? 2 : 1;
 }
 const invalid = (reasonKey) => ({ ok: false, reasonKey, cost: 0 });
 const valid = (cost) => ({ ok: true, cost });
@@ -397,10 +415,13 @@ export function applyCommand(s, c) {
     s.credits += u.cost;
     s.spent -= u.cost;
     if (u.hub) Object.assign(node(s, u.hub.id), u.hub);
+    s.edited = u.edited;
     s.undo = null;
   } else {
-    const u = { edges: s.edges, nodes: s.nodes, nextId: s.nextId, cost };
+    const { edges, nodes, nextId, edited } = s,
+      u = { edges, nodes, nextId, edited, cost };
     s.undo = u;
+    s.edited = true;
     s.speed = 0;
     s.credits -= cost;
     s.spent += cost;
@@ -526,11 +547,27 @@ export function shortage(s) {
 // The shortage to show now. After an edit the last tick describes an old network,
 // so there is nothing to show until the flow runs again. Undo brings it back.
 export const diagnosis = (s) =>
-  s.bottleneck && !s.undo ? shortage(s) : undefined;
+  s.bottleneck && !s.edited ? shortage(s) : undefined;
+// True when the lines, not the stock in the cities, covered all demand for five ticks.
+export function recovered(s) {
+  const last = s.history.slice(-5),
+    sum = (list) => list.reduce((a, v) => a + v, 0),
+    into = (n) => s.edges.filter((e) => e.to === n.id),
+    cities = s.nodes.filter((n) => n.demand > 0),
+    lines = cities.flatMap(into);
+  return (
+    last.length === 5 &&
+    last.every((h) => h.delivered === h.demand) &&
+    cities.every((n) => sum(into(n).map((e) => e.cap)) >= n.demand) &&
+    sum(last.flatMap((h) => lines.map((e) => h.flows[e.id] ?? 0))) >=
+      sum(last.map((h) => h.demand))
+  );
+}
 export function tick(s) {
   if (s.completed || !s.speed || s.notice || s.choosing)
     return { state: s, produced: 0, delivered: 0 };
   s.undo = null;
+  s.edited = false;
   s.tick++;
   let produced = 0,
     delivered = 0,

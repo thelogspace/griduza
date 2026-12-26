@@ -498,9 +498,9 @@ export function createView(canvas, s) {
             x + (j * dx) / 4,
             0.24,
             z + (j * dz) / 4,
-            0.16,
-            0.06,
-            0.16,
+            dx ? 0.17 : 0.3,
+            0.08,
+            dz ? 0.17 : 0.3,
             ok ? 0xffffff : 0xeb492e,
           );
       } else {

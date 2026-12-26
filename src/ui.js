@@ -17,6 +17,8 @@ import {
   opensNext,
   output,
   rateOf,
+  recovered,
+  starsFor,
   started,
   trial,
   trialUpgrade,
@@ -42,7 +44,14 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
-import { explain, forecast, kindNames, nodeName, guidance } from "./guide.js";
+import {
+  budget,
+  explain,
+  forecast,
+  guidance,
+  kindNames,
+  nodeName,
+} from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
@@ -70,7 +79,7 @@ export function createUI(s, view, send, signal, save) {
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   // A city's label goes below it when it would cover a building standing behind.
   const covers = (n) =>
-    n.labelBelow ??
+    s.level.nodes.find((o) => o.id === n.id)?.labelBelow ??
     (n.type === "C" &&
       s.nodes.some((o) => {
         const dx = n.x - o.x,
@@ -116,8 +125,10 @@ export function createUI(s, view, send, signal, save) {
     lastInput = performance.now(),
     idle = false,
     pulsed = false,
-    trouble = false,
-    praise = 0;
+    trouble = 0,
+    praise = 0,
+    // The note about two equal lines is shown for the first pair only.
+    tip = "new";
   const ui = {
     mode: "build",
     message,
@@ -163,31 +174,31 @@ export function createUI(s, view, send, signal, save) {
     feedback = text;
     update();
   }
-  function guide(source, target, result, command, focus) {
+  function guide(source, target, result, command, focus, choice) {
     lastInput = performance.now();
     document.querySelector(".pulse")?.classList.remove("pulse");
     idle = pulsed = false;
     feedback = "";
-    selection = { source, target, result, command, focus };
+    if (!choice && tip === "shown") tip = "done";
+    else if (choice && settings.guide && tip === "new") tip = "shown";
+    selection = { source, target, result, command, focus, choice };
+    selection.tip = tip === "shown";
     update();
   }
   let firstDelivery = false;
-  // Say once that a real shortage is over: every city was served for five ticks.
+  // Say once that a real shortage is over. An edit, a new shortage or the next
+  // stage makes the message out of date.
   function recovery() {
-    const cities = s.nodes.filter((n) => n.type === "C" && n.active);
-    if (s.notice || s.completed || !s.tick) trouble = false;
-    else if (diagnosis(s)) trouble = true;
-    else if (
-      trouble &&
-      s.speed &&
-      s.history.length >= 5 &&
-      s.history.slice(-5).every((h) => h.delivered === h.demand) &&
-      cities.every((n) => s.edges.some((e) => e.to === n.id))
-    ) {
-      trouble = false;
+    if (s.notice || s.completed || !s.tick) trouble = praise = 0;
+    else if (s.edited) praise = 0;
+    else if (diagnosis(s)) {
+      trouble = 1;
+      praise = 0;
+    } else if (trouble && s.speed && recovered(s)) {
+      trouble = 0;
       praise = s.tick + 15;
     }
-    return !!s.speed && s.tick < praise && praise - s.tick <= 15;
+    return !!s.speed && s.tick < praise && !s.nodes.some((n) => n.unmet > 0);
   }
   function update() {
     const a = s.level.stages[s.stage];
@@ -252,7 +263,10 @@ export function createUI(s, view, send, signal, save) {
       ? "Üreticiden şehre hat kur. Az kredi harca, daha çok yıldız kazan."
       : needsRatio
         ? "Teslimat tamam. Son 10 tur için gereken oran %" + a.min + "."
-        : budget();
+        : budget(s);
+    // Before paying, show what this line does to the stars.
+    if (selection.target && selection.result.ok && !endless && !intro)
+      purpose = budget(s, selection.result.cost);
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
         "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
@@ -281,6 +295,8 @@ export function createUI(s, view, send, signal, save) {
           ? "Merkez kur"
           : "Hat kur",
     );
+    get("other").hidden = !!feedback || !selection.choice;
+    get("hint").classList.toggle("choice", !get("other").hidden);
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = diagnosis(s);
@@ -326,21 +342,6 @@ export function createUI(s, view, send, signal, save) {
   function patienceOf(n) {
     const pace = n.unmet < n.demand ? 1 : 2;
     return Math.ceil(((rules.patience - n.wait) / pace / 1000) * rules.tickMs);
-  }
-  function starsFor(spent) {
-    const gold = s.level.goldBudget;
-    return spent <= gold - 10 ? 3 : spent <= gold ? 2 : 1;
-  }
-  function budget() {
-    const stars = starsFor(s.spent),
-      spent = "Harcanan " + s.spent + " kredi";
-    return stars === 1
-      ? spent + " · ★"
-      : spent +
-          " · " +
-          "★".repeat(stars) +
-          " için en çok " +
-          (s.level.goldBudget - (stars === 3 ? 10 : 0));
   }
   let nested = false;
   function modal(title, body, actions, layout = "") {
@@ -619,7 +620,7 @@ export function createUI(s, view, send, signal, save) {
       finishEndless();
       return;
     }
-    const stars = starsFor(s.spent);
+    const stars = starsFor(s.level, s.spent);
     const best = save.best;
     const record =
       !best ||
@@ -1057,6 +1058,7 @@ export function createUI(s, view, send, signal, save) {
     },
     { signal },
   );
+  get("other").addEventListener("click", () => ui.swap(), { signal });
   for (const mode of ["build", "remove"])
     handlers[mode] = () => {
       ui.mode = ui.mode === mode ? "inspect" : mode;

@@ -27,6 +27,7 @@ function decodeState(level, saved) {
     stageTicks: 0,
     choosing: false,
     lost: null,
+    edited: false,
     ...saved,
     nodes: saved.nodes.map((n) => ({ wait: 0, ...n })),
   };
@@ -60,7 +61,8 @@ function decodeState(level, saved) {
       s.grant === rules.grant,
   );
   check(
-    typeof s.completed === "boolean" &&
+    typeof s.edited === "boolean" &&
+      typeof s.completed === "boolean" &&
       typeof s.bottleneck === "boolean" &&
       (!s.completed || s.lost || s.stage === level.stages.length - 1),
   );
