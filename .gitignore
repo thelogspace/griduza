@@ -1,5 +1,8 @@
 node_modules/
 tmp/
+# Private documents. Keep them on disk, never commit them.
+docs/*.pdf
+docs/game/
 dist/
 test-results/
 playwright-report/

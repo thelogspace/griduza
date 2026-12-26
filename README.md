@@ -24,7 +24,7 @@ npx pnpm@10.28.2 dev
 
 Windows tarayıcı testleri kurulu Chrome'u kullanır. Linux üzerinde önce `pnpm exec playwright install --with-deps chromium` çalıştır. `pnpm check` biçim, lint, Vitest, üretim derlemesi, boyut kontrolü ve Playwright testlerini çalıştırır. pnpm PATH üzerinde yoksa `npx pnpm@10.28.2 check` kullanılabilir. Derleme çıktısı `dist/` dizinindedir.
 
-[Proje haritası](docs/MAP.md) · [Oyun tasarımı](docs/game/GDD.md) · [Test planı](docs/TEST.md)
+[Proje haritası](docs/MAP.md) · [Test planı](docs/TEST.md)
 
 ## Sürüm düzeni
 

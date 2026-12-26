@@ -27,6 +27,7 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 - `main` dalına gönderim yapılınca `.github/workflows/pages.yml` testleri çalıştırır, oyunu derler ve `gh-pages` dalına koyar. GitHub Pages o dalı yayınlar.
 - `gh-pages` dalını silme veya elle düzenleme. Silinirse link kapanır.
 - `griduza-play` deposu silindi. Yeniden açma, ikinci bir yayın yeri oluşturma.
+- Şartname PDF'i ve `docs/game/GDD.md` gizlidir. Yalnızca bilgisayarda dururlar ve `.gitignore` içindedirler. `git add -f` ile ekleme, içeriklerini herkese açık dosyalara kopyalama.
 - Depo herkese açık. Anahtar, şifre, imza dosyası veya kişisel bilgi commit etme.
 
 ## Açık işler
@@ -39,6 +40,11 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 26 Aralık 2026 · Claude · Gizli belgeler kaldırıldı
+
+- Şartname ve GDD depodan ve bütün Git geçmişinden çıkarıldı. `main`, `develop` ve sürüm etiketlerinin commit kimlikleri bu yüzden değişti.
+- Eski commit kimliklerini kullanma, eski geçmişi yeniden gönderme.
+
 ### 26 Aralık 2026 · Claude · Tek depo ve tek link
 
 - Oyun artık yalnızca `griduza` deposundan yayınlanıyor. Yayın otomatik.
@@ -47,10 +53,10 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ### 26 Aralık 2026 · Claude · Yayın ve ortak notlar
 
-- 6 seviyeli oyun, `develop` dalındaki `3617dc4` kodundan derlenip `griduza-play` sayfasına yüklendi. Codex'in commit edilmemiş işi içinde yok.
+- 6 seviyeli oyun, `develop` dalından derlenip `griduza-play` sayfasına yüklendi. Codex'in commit edilmemiş işi içinde yok.
 - Bu dosya, `AGENTS.md` ve `pages.yml` eklendi.
 
-### 26 Aralık 2026 · Claude · Seviyeler (`3617dc4`)
+### 26 Aralık 2026 · Claude · Seviyeler
 
 - Şartnamedeki 02–06 seviyeleri eklendi: Kısa Yol, Çift Talep, Sıkışan Ağ, Uzak Nokta, Dengeli Dağıtım.
 - Seviye ekranı, sırayla kilit açma, seviye başına kayıt ve sonuç ekranında sonraki seviye düğmesi eklendi.
