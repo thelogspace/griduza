@@ -20,14 +20,27 @@ import {
   BoxGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-// The camera never sees the bottom of a box, so its triangles are left out.
-function bottomless(box) {
-  const { start, count } = box.groups[3];
-  for (const [name, { array, itemSize }] of Object.entries(box.attributes)) {
-    const values = [...array];
-    values.splice(start * itemSize, count * itemSize);
-    box.setAttribute(name, new Float32BufferAttribute(values, itemSize));
+// Leave out the sides of a box that the fixed camera never sees: the bottom, and
+// everything that faces away on all three axes. Boxes are scaled but never turned.
+function visibleSides(box) {
+  const { position } = box.attributes,
+    [a, b, c] = [new Vector3(), new Vector3(), new Vector3()],
+    keep = [];
+  for (let i = 0; i < position.count; i += 3) {
+    a.fromBufferAttribute(position, i);
+    b.fromBufferAttribute(position, i + 1).sub(a);
+    c.fromBufferAttribute(position, i + 2).sub(a);
+    const { x, y, z } = b.cross(c).normalize();
+    if (y > -0.5 && Math.max(x, y, z) > 1e-4) keep.push(i, i + 1, i + 2);
   }
+  for (const [name, { array, itemSize }] of Object.entries(box.attributes))
+    box.setAttribute(
+      name,
+      new Float32BufferAttribute(
+        keep.flatMap((i) => [...array.slice(i * itemSize, (i + 1) * itemSize)]),
+        itemSize,
+      ),
+    );
   box.clearGroups();
   return box;
 }
@@ -45,7 +58,7 @@ export function createView(canvas, s) {
   const solid = new MeshStandardMaterial({ roughness: 0.78 }),
     flat = new MeshBasicMaterial();
   const shapes = [
-    bottomless(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
+    visibleSides(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
     new BoxGeometry(),
     new CylinderGeometry(0.5, 0.5, 1, 12),
     new CylinderGeometry(0.055, 0.5, 1, 9),

@@ -1,4 +1,4 @@
-import { createState, rateOf, validateCommand } from "./game.js";
+import { createState, rateOf, started, validateCommand } from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
 const [first] = levels;
@@ -67,7 +67,9 @@ function decodeState(level, s) {
     s.ratio === null ||
       (Number.isFinite(s.ratio) && s.ratio >= 0 && s.ratio <= 1),
   );
-  const board = createState(level);
+  const board = createState(level),
+    ready = board.edges;
+  board.edges = [];
   board.credits = s.grant + (s.stage + Number(!!s.notice)) * rules.reward;
   check(Array.isArray(s.nodes) && s.nodes.length === board.nodes.length);
   let cost = 0;
@@ -99,9 +101,12 @@ function decodeState(level, s) {
   let id = 0;
   for (const edge of s.edges) {
     const result = validateCommand(board, { ...edge, type: "BUILD_EDGE" });
+    const free = ready.some(
+      (e) => e.id === edge.id && String(e.path) === String(edge.path),
+    );
     check(
       result.ok &&
-        result.cost === edge.cost &&
+        edge.cost === (free ? 0 : result.cost) &&
         integer(edge.id) &&
         edge.id > id &&
         edge.id < s.nextId,
@@ -214,7 +219,7 @@ export function openSave(_first, storage) {
     bestOf: (id) => records[id]?.best ?? null,
     started: (id) => {
       const s = records[id]?.state;
-      return !!s && !s.completed && !!(s.tick || s.spent || s.edges.length);
+      return !!s && !s.completed && started(s);
     },
     unlocked(id) {
       const i = levels.findIndex((l) => l.id === id);

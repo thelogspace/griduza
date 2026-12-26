@@ -402,7 +402,7 @@ p {
   }
 }
 
-#label-c2:after {
+.label.below:after {
   top: -8px;
   bottom: auto;
   transform: rotate(180deg);

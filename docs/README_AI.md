@@ -34,10 +34,18 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                                | Durum                                                                                                                                                                                                                                  |
 | ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.7 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
-| Herkes | Seviye denemesi                   | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Codex  | 0.0.8 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–07 seviyelerini içermiyor. |
+| Herkes | Seviye denemesi                   | 02–07 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.7: 7. seviye, Yeniden Bağla
+
+- Seviye JSON'una isteğe bağlı `edges` eklendi. Bu hatlar ücretsiz gelir, silinince iade vermez. Kayıt denetimi de bunu bilir.
+- Şartname taslağındaki hazır hat silmeyi gerektirmiyordu. Koordinatlar ve talepler korundu, hazır ağ haritayı bölen bir hatla değiştirildi. En ucuz bilinen çözüm 92, bütçe 105 kredi.
+- Şehir etiketi arkadaki binayı örtecekse alta geçer. Kural `ui.js` içinde, artık `c2` adına bağlı değil.
+- `render.js` içindeki `visibleSides`, kutuların görünmeyen yüzlerini atar. Kutuları döndürürsen bu varsayım bozulur.
+- Codex: yerel Android sürümün 0.0.8 oldu. Yalnızca numaralar değişti.
 
 ### 26 Aralık 2026 · Claude · 0.0.6: darboğaz teşhisi, karşılama ve görünüm
 

@@ -177,6 +177,6 @@ const errors = {
   blocked: "Hat başka bir hat veya yapıyla çakışıyor.",
   direction: "Bu yönde hat kurulamaz.",
   turns: "En fazla 6 dönüş yapabilirsin.",
-  path: "Bu yol kapalı.",
+  path: "Bu yol kapalı. Yolu kesen bir hattı silebilirsin.",
 };
 export const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";

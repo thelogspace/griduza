@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.7",
+    "title": "Yeniden Bağla",
+    "items": [
+      "7. seviye eklendi. Hazır gelen ağı düzelt, yolu kesen hattı sil ve daha ucuzunu kur.",
+      "Kalabalık haritalarda şehir etiketleri artık arkadaki binaları örtmüyor.",
+      "Yol kapalıysa oyun, yolu kesen hattı silebileceğini söylüyor."
+    ]
+  },
+  {
     "version": "0.0.6",
     "title": "Sorun nerede, artık belli",
     "items": [

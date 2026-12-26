@@ -85,8 +85,31 @@ export function createState(level, grant = r.grant) {
   )
     throw Error("Geçersiz seviye");
   begin(s);
+  // A level can start with lines. They cost nothing, so deleting them refunds nothing.
+  for (const line of level.edges ?? []) {
+    if (!validateCommand(s, { ...line, type: "BUILD_EDGE" }).ok)
+      throw Error("Geçersiz seviye");
+    addEdge(s, line, 0);
+  }
   return s;
 }
+function addEdge(s, { from, to, path }, cost) {
+  s.edges = [
+    ...s.edges,
+    {
+      id: s.nextId++,
+      from,
+      to,
+      path: structuredClone(path),
+      cost,
+      flow: 0,
+      cap: node(s, to).type === "H" ? r.trunk : r.branch,
+    },
+  ];
+}
+// True once the player has changed or run the level.
+export const started = (s) =>
+  !!(s.tick || s.spent || s.edges.length !== (s.level.edges?.length ?? 0));
 function begin(s) {
   s.history = [];
   s.pressure = 0;
@@ -207,19 +230,7 @@ export function applyCommand(s, c) {
     s.credits -= cost;
     s.spent += cost;
     if (c.type === "BUILD_EDGE") {
-      const { from, to, path } = c;
-      s.edges = [
-        ...s.edges,
-        {
-          id: s.nextId++,
-          from,
-          to,
-          path: structuredClone(path),
-          cost,
-          flow: 0,
-          cap: node(s, to).type === "H" ? r.trunk : r.branch,
-        },
-      ];
+      addEdge(s, c, cost);
       // Only the tutorial starts by itself after the first line.
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
     } else if (c.type === "DELETE_EDGE")

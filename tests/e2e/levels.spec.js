@@ -48,7 +48,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await page.locator("#menu").tap();
   await page.getByText("Seviyeler", { exact: true }).tap();
   const rows = page.locator(".levels button");
-  await expect(rows).toHaveCount(6);
+  await expect(rows).toHaveCount(7);
   await expect(rows.nth(0)).toContainText("★★☆ · 60 kredi");
   await expect(rows.nth(1)).toContainText("Oynanıyor");
   await expect(rows.nth(2)).toBeDisabled();
@@ -82,7 +82,7 @@ test("finishing a level offers the next one", async ({ page }) => {
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
-for (let i = 1; i < 6; i++)
+for (let i = 1; i < 7; i++)
   test("level " + (i + 1) + " renders within budget", async ({ page }) => {
     const errors = await load(page, i);
     await page.getByText("Başla", { exact: true }).tap();

@@ -3,7 +3,9 @@ import {
   advance,
   applyCommand,
   createState,
+  route,
   shortage,
+  started,
   tick,
 } from "../../src/game.js";
 import { guidance } from "../../src/guide.js";
@@ -19,7 +21,7 @@ const levels = Object.fromEntries(
 );
 
 // Each solution lists the commands issued at the start of every stage.
-// Lines: "from to x,y ..." with corner points only. "+h1" upgrades a hub.
+// Lines: "from to x,y ..." with corner points only. "+h1" upgrades a hub, "-h1 c4" deletes a line.
 const solutions = {
   intro: {
     upgrade: [["p h", "h c1"], ["h c2 5,8", "+h"], []],
@@ -57,6 +59,14 @@ const solutions = {
       [],
     ],
   },
+  rewire: {
+    direct: [["-h1 c4", "p1 c2 1,7", "p2 h2", "h2 c3", "p2 c4 1,15"], [], []],
+    upgrade: [
+      ["-h1 c4", "h1 c2 6,7", "p2 h2", "h2 c3", "h2 c4 6,15"],
+      ["+h1", "+h2"],
+      [],
+    ],
+  },
 };
 // The cheaper route of each level must be worth three stars.
 const best = {
@@ -66,10 +76,16 @@ const best = {
   "tight-network": 66,
   "far-point": 84,
   balanced: 108,
+  rewire: 92,
 };
 
 function command(s, line) {
   if (line[0] === "+") return { type: "UPGRADE_HUB", id: line.slice(1) };
+  if (line[0] === "-") {
+    const [from, to] = line.slice(1).split(" ");
+    const { id } = s.edges.find((e) => e.from === from && e.to === to);
+    return { type: "DELETE_EDGE", id };
+  }
   const [from, to, ...corners] = line.split(" ");
   const at = (id) => {
     const n = s.nodes.find((n) => n.id === id);
@@ -176,6 +192,28 @@ it("explains a city that is short of production", () => {
   for (let i = 0; i < 30; i++) tick(s);
   expect(s.bottleneck).toBe(false);
   expect(shortage(s)).toBeUndefined();
+});
+it("starts with free lines that refund nothing and block the way", () => {
+  const s = createState(levels.rewire);
+  expect(s.edges).toHaveLength(3);
+  expect([s.credits, s.spent, started(s)]).toEqual([120, 0, false]);
+  expect(applyCommand(s, command(s, "p2 h2")).ok).toBe(true);
+  const straight = command(s, "h2 c3");
+  expect(applyCommand(s, straight).reasonKey).toBe("blocked");
+  // The way around the old line works, but costs more than deleting it.
+  expect(route(s, "h2", "c3").length).toBeGreaterThan(straight.path.length + 8);
+  expect(applyCommand(s, command(s, "-h1 c4")).cost).toBeCloseTo(0);
+  expect(s.credits).toBe(110);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect(s.edges).toHaveLength(4);
+  applyCommand(s, command(s, "-h1 c4"));
+  expect(reload(s).edges).toHaveLength(3);
+  expect(applyCommand(s, straight).ok).toBe(true);
+  // Building the same line again is not free.
+  const old = levels.rewire.edges[0];
+  applyCommand(s, command(s, "-p1 h1"));
+  expect(applyCommand(s, { ...old, type: "BUILD_EDGE" }).cost).toBe(10);
+  expect(reload(s).spent).toBe(36);
 });
 it("runs producers at their own rate and rejects a missing one", () => {
   const level = structuredClone(levels["tight-network"]);

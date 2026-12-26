@@ -6,7 +6,7 @@ import {
   version,
   versionLabel,
 } from "./about.js";
-import { validateCommand, output, shortage } from "./game.js";
+import { validateCommand, output, shortage, started } from "./game.js";
 import { rules } from "./config.js";
 const icons = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -40,9 +40,20 @@ export function createUI(s, view, send, signal, save) {
   set("version", versionLabel);
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
-  const labels = s.nodes.map((n) => {
+  // A city's label goes below it when it would cover a building standing behind.
+  const below = s.nodes.map(
+    (n) =>
+      n.type === "C" &&
+      s.nodes.some((o) => {
+        const dx = n.x - o.x,
+          dy = n.y - o.y;
+        return dx + dy > 0 && dx + dy <= 4 && Math.abs(dx - dy) <= 3;
+      }),
+  );
+  const labels = s.nodes.map((n, i) => {
     const el = document.createElement("span");
     el.className = "label";
+    el.classList.toggle("below", below[i]);
     el.id = "label-" + n.id;
     el.textContent = name(n.id);
     el.style.setProperty(
@@ -82,8 +93,8 @@ export function createUI(s, view, send, signal, save) {
         "translate(" +
         Math.round(x + offset) +
         "px," +
-        Math.round(n.id === "c2" ? view.project(n.x, n.y)[1] + 22 : y - 11) +
-        (n.id === "c2" ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
+        Math.round(below[i] ? view.project(n.x, n.y)[1] + 22 : y - 11) +
+        (below[i] ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
       if (el.style.transform !== transform) el.style.transform = transform;
     });
     if (!settings.guide || dialog.open || !suggestion.next) return;
@@ -239,9 +250,14 @@ export function createUI(s, view, send, signal, save) {
   }
   function remove(e) {
     const c = { type: "DELETE_EDGE", id: e.id };
-    modal("Hat silinsin mi?", name(e.from) + " → " + name(e.to), [
+    const text =
+      name(e.from) +
+      " → " +
+      name(e.to) +
+      (e.cost ? "" : "\nHazır hattın iadesi yok.");
+    modal("Hat silinsin mi?", text, [
       [
-        "Sil · +" + -validateCommand(s, c).cost + " kredi",
+        e.cost ? "Sil · +" + -validateCommand(s, c).cost + " kredi" : "Sil",
         () => {
           ui.mode = "build";
           send(c);
@@ -463,7 +479,7 @@ export function createUI(s, view, send, signal, save) {
       );
       return;
     }
-    if (save.status === "backup" || s.tick || s.edges.length || s.spent)
+    if (save.status === "backup" || started(s))
       modal(
         save.status === "backup"
           ? "Yedekten kurtarıldı"
