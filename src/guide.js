@@ -1,26 +1,53 @@
 import { rules } from "./config.js";
-import { hubsLeft, kindOf, opensNext, shortage } from "./game.js";
+import { diagnosis, hubsLeft, kindOf, opensAt, opensNext } from "./game.js";
+// A producer of this colour that can start another line now.
+const producer = (s, kind, skip = []) =>
+  s.nodes.find(
+    (n) => n.type === "P" && canSend(s, n, kind) && !skip.includes(n),
+  );
+const canSend = (s, n, kind) =>
+  n.active &&
+  s.edges.filter((e) => e.from === n.id).length < 2 &&
+  kindOf(s, n) === kind;
 export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command } = selection;
+  const { source, target, result, command, focus } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
-  const free = (n) => s.edges.filter((e) => e.from === n.id).length < 2;
   const missing = s.nodes.find(
     (n) => n.active && n.type === "C" && !linked(n.id),
   );
   // Prefer a supplied hub with a spare port, then a producer.
-  const fits = (n) =>
-    n.active && free(n) && (!missing || kindOf(s, n) === kindOf(s, missing));
   const supplier =
-    s.nodes.find((n) => n.type === "H" && linked(n.id) && fits(n)) ??
-    s.nodes.find((n) => n.type === "P" && fits(n));
+    missing &&
+    (s.nodes.find(
+      (n) =>
+        n.type === "H" && linked(n.id) && canSend(s, n, kindOf(s, missing)),
+    ) ??
+      producer(s, kindOf(s, missing)));
   const { endless } = s.level;
   const step = (title, text, next, tip) => ({
     title,
     text: enabled && idle && tip ? tip : text,
     next: enabled ? next : null,
   });
+  // A city picked from the results of a trial. The player asked for this mark.
+  if (focus) {
+    const city = s.nodes.find((n) => n.id === focus.id);
+    return {
+      title: name(focus.id),
+      text:
+        focus.stage +
+        1 +
+        ". aşama denemesinde " +
+        focus.delivered +
+        "/" +
+        focus.need +
+        " küp aldı." +
+        (city.active ? "" : " " + opensAt(s, city) + ". aşamada açılacak."),
+      next: focus.id,
+    };
+  }
   const left = hubsLeft(s);
   if (command?.type === "PLACE_HUB")
     return {
@@ -112,12 +139,18 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     (n) =>
       n.type === "H" && !linked(n.id) && s.edges.some((e) => e.from === n.id),
   );
-  if (starved)
+  if (starved) {
+    const kind = kindOf(s, starved),
+      from = producer(s, kind);
     return step(
       name(starved.id) + " küp almıyor",
-      "Üretici’den bu merkeze hat kur.",
-      s.nodes.find((n) => n.type === "P" && free(n))?.id,
+      from
+        ? (endless ? kindNames[kind] + " bir üreticiden" : "Üretici’den") +
+            " bu merkeze hat kur."
+        : "Boşta uygun üretici yok. Bir üreticinin eski hattını silebilirsin.",
+      from?.id,
     );
+  }
   if (intro && missing?.id === "c1" && linked("h"))
     return step(
       "2 / 3 · Küpler merkezde",
@@ -143,6 +176,20 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         (left > 0 ? " Boş kareye merkez de kurabilirsin." : ""),
       supplier?.id,
     );
+  // Shown while paused too, so the player can stop and think about it.
+  const short = diagnosis(s);
+  if (short) {
+    const { cause } = short,
+      { title, text } = explain(s, short);
+    if (cause.type === "H" && !cause.upgraded)
+      return { ...step(title, text, cause.id), upgrade: cause.id };
+    // The cause is marked at once. Another producer only after a long wait.
+    if (cause.type === "P") {
+      const after = spare(s, short)?.id;
+      return { ...step(title, text, idle ? after : null), after };
+    }
+    return step(title, text, cause.type === "C" ? cause.id : null);
+  }
   if (!s.speed)
     return step(
       s.stage === 0 && !s.stageDelivered
@@ -151,57 +198,67 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       "Küpleri göndermek için Başlat’a dokun.",
       "play",
     );
-  const short = s.bottleneck && shortage(s);
-  if (short) {
-    const { cause, gives, needs, joined } = short;
-    const amount = " · " + gives + "/" + needs + " küp";
-    if (short.shared)
-      return step(
-        name(cause.id) + " · Akış eksik" + amount,
-        name(short.shared.id) +
-          " iki hattan besleniyor. Birini başka şehre yönlendir.",
-        cause.id,
-      );
-    if (cause.type === "C")
-      return step(
-        name(cause.id) + " · Hat sınırı" + amount,
-        endless
-          ? "Hattı genişlet veya ikinci bir hat çek."
-          : "Başka bir üreticiden veya merkezden ikinci hat çek.",
-        cause.id,
-      );
-    if (cause.type === "P")
-      return step(
-        (joined.filter((n) => n.type === "P").length > 1
-          ? "Üretim"
-          : name(cause.id)) +
-          " yetmiyor" +
-          amount,
-        "Şehirleri üreticiler arasında yeniden dağıt. Gerekirse eski hattı sil.",
-        s.nodes.find((n) => n.type === "P" && free(n) && !joined.includes(n))
-          ?.id,
-      );
-    if (cause.upgraded)
-      return step(
-        name(cause.id) + " dolu" + amount,
-        "Bir şehri başka merkezden veya üreticiden besle.",
-      );
+  if (endless)
     return {
-      title: name(cause.id) + " dolu" + amount,
-      text: "Merkezi yükselt veya üreticiden hat çek.",
-      next: cause.id,
-      upgrade: true,
+      ...step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır."),
+      steady: true,
+    };
+  const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio);
+  return {
+    ...step(
+      s.stageDelivered ? "Teslimat sürüyor" : "Küpler yolda",
+      "Son 10 turda karşılanan talep " + actual,
+    ),
+    steady: true,
+  };
+}
+export const kindNames = ["Sarı", "Mor"];
+// Another producer that could take over a city from the short ones.
+const spare = (s, { cause, joined }) => producer(s, kindOf(s, cause), joined);
+// The same words for the hint and the inspection. Names the problem and leaves
+// the solution to the player.
+export function explain(s, short) {
+  const { cause, gives, needs, joined, shared } = short,
+    name = nodeName(s, cause.id),
+    amount = " · " + gives + "/" + needs + " küp/tur";
+  if (shared)
+    return {
+      title: name + " bekliyor" + amount,
+      text:
+        nodeName(s, shared.id) +
+        " iki hattan besleniyor ve deposu dolu. Bir hattı yeterli olabilir.",
+    };
+  if (cause.type === "C") {
+    const lines = s.edges.filter((e) => e.to === cause.id),
+      ways = [
+        s.level.endless && lines.some((e) => !e.wide) && "Hattı genişlet",
+        lines.length < 2 &&
+          "Başka bir üreticiden veya merkezden ikinci hat çek",
+      ].filter(Boolean);
+    return {
+      title: name + " · Hat sınırı" + amount,
+      text: ways.length
+        ? ways.join(" veya ").replace("veya Başka", "veya başka") + "."
+        : "Bu şehre daha fazla hat bağlanamaz.",
     };
   }
-  if (endless)
-    return step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır.");
-  const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio);
-  return step(
-    s.stageDelivered ? "Teslimat sürüyor" : "Küpler yolda",
-    "Son 10 turda karşılanan talep " + actual,
-  );
+  if (cause.type === "P")
+    return {
+      title:
+        (joined.filter((n) => n.type === "P").length > 1 ? "Üretim" : name) +
+        " yetmiyor" +
+        amount,
+      text: spare(s, short)
+        ? "Şehirleri üreticiler arasında yeniden dağıt. Gerekirse eski hattı sil."
+        : "Bağlı şehirler üretimden fazla küp istiyor. Boşta uygun üretici yok.",
+    };
+  return {
+    title: name + " dolu" + amount,
+    text: cause.upgraded
+      ? "Bir şehri başka merkezden veya üreticiden besle."
+      : "Merkezi yükselt veya üreticiden hat çek.",
+  };
 }
-const kindNames = ["Sarı", "Mor"];
 // What the next week brings, one line for each change.
 export function forecast(s) {
   const next = s.level.stages[s.stage + 1],
@@ -253,9 +310,9 @@ const errors = {
   bridges: "Bu yol için köprün yetmiyor.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var.",
-  funds: "Kredin yetmiyor. Daha kısa bir hat dene.",
-  ports: "Bağlantı sınırı dolu.",
-  blocked: "Hat başka bir hat veya yapıyla çakışıyor.",
+  funds: "Kredin yetmiyor. Daha kısa bir yol dene veya eski bir hattı sil.",
+  ports: "Bağlantı sınırı dolu. Her binada en çok 2 giriş ve 2 çıkış olur.",
+  blocked: "Yol bir engel, yapı veya başka bir hatla çakışıyor.",
   direction: "Bu yönde hat kurulamaz.",
   turns: "En fazla 6 dönüş yapabilirsin.",
   path: "Bu yol kapalı. Yolu kesen bir hattı silebilirsin.",

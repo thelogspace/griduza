@@ -12,6 +12,7 @@ import {
   validateCommand,
 } from "../../src/game.js";
 import { makeEndless } from "../../src/endless.js";
+import { guidance } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
@@ -168,4 +169,32 @@ it("saves and restores a run in the middle of a week", () => {
       nodes: s.nodes,
     });
   }
+});
+it("points a hub without input to a producer of its own colour", () => {
+  const s = board();
+  applyCommand(s, { type: "PLACE_HUB", x: 5, y: 7 });
+  expect(build(s, "b1", "c2").ok).toBe(true);
+  const hint = () => guidance(s, "build", {}, true);
+  expect(hint()).toMatchObject({ next: "p2" });
+  expect(hint().text).toContain("Mor");
+  expect(guidance(s, "build", {}, false).next).toBe(null);
+  // Closed and fully used producers are not offered, and nothing takes their place.
+  const purple = node(s, "p2");
+  purple.active = false;
+  expect(hint().next).toBeUndefined();
+  purple.active = true;
+  s.edges.push({ from: "p2", to: "x" }, { from: "p2", to: "y" });
+  expect(hint().next).toBeUndefined();
+  s.edges.splice(-2);
+  expect(build(s, "p2", "b1")).toMatchObject({ ok: true, cost: 12 });
+});
+it("offers a missing city only a source of its colour", () => {
+  const s = board();
+  expect(build(s, "p1", "c1").ok).toBe(true);
+  expect(guidance(s, "build", {}, true)).toMatchObject({
+    title: "B küp bekliyor",
+    next: "p2",
+  });
+  node(s, "p2").active = false;
+  expect(guidance(s, "build", {}, true).next).toBeUndefined();
 });

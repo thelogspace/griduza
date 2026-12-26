@@ -194,59 +194,165 @@ test("only a long press erases everything", async ({ page }) => {
   await expect(page.locator(".levels button").nth(1)).toBeDisabled();
   expect(errors).toEqual([]);
 });
-test("a shortage names its producer until the lines change", async ({
-  page,
-}) => {
-  const errors = await load(page, 3);
-  // Level 4, second stage, with the lines of the first stage still in place.
-  await page.evaluate(async () => {
-    const { openSave } = await import("/src/save.js");
-    const { advance, applyCommand, route, tick } = await import("/src/game.js");
-    const save = openSave(),
-      s = save.state;
-    for (const [from, to] of [
-      ["p1", "h1"],
-      ["h1", "c1"],
-      ["h1", "c2"],
-      ["p2", "h2"],
-      ["h2", "c3"],
-    ]) {
-      const path = route(s, from, to);
-      if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
-        throw Error(from + to);
-    }
-    s.speed = 1;
-    while (!s.notice) tick(s);
-    while (s.notice) advance(s, 100);
-    for (let i = 0; i < 70; i++) tick(s);
-    if (!save.write(s)) throw Error("write");
-  });
+// Save the second stage of a level, reached with the given lines, and open it.
+async function openStage(page, lines, extra = []) {
+  const deleted = await page.evaluate(
+    async ([lines, extra]) => {
+      const { openSave } = await import("/src/save.js");
+      const { advance, applyCommand, route, tick } =
+        await import("/src/game.js");
+      const save = openSave(),
+        s = save.state;
+      const build = ([from, to]) => {
+        const path = route(s, from, to);
+        if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
+          throw Error("Cannot build " + from + to);
+      };
+      lines.forEach(build);
+      s.speed = 1;
+      for (let i = 0; i < 500 && !s.notice; i++) tick(s);
+      if (!s.notice)
+        throw Error(
+          "Stuck in stage " +
+            s.stage +
+            ", " +
+            s.ratio +
+            ", " +
+            s.stageDelivered,
+        );
+      while (s.notice) advance(s, 100);
+      extra.forEach(build);
+      s.speed = 1;
+      for (let i = 0; i < 70; i++) tick(s);
+      if (!save.write(s)) throw Error("write");
+      return s.edges.map((e) => [e.from + e.to, e.path]);
+    },
+    [lines, extra],
+  );
   await page.reload();
   await ready(page);
+  // Continue the saved game, which also starts the flow.
   await page.locator("#actions button").first().tap();
+  return Object.fromEntries(deleted);
+}
+const tight = [
+  ["p1", "h1"],
+  ["h1", "c1"],
+  ["h1", "c2"],
+  ["p2", "h2"],
+  ["h2", "c3"],
+];
+const close = (page) => page.getByText("Kapat", { exact: true }).tap();
+test("level 4 leads from the first warning to the next stage", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const errors = await load(page, 3);
+  const paths = await openStage(page, tight);
   const step = page.locator("#step"),
     label = page.locator("#label-p1"),
     dialog = page.locator("dialog");
-  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp");
+  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp/tur");
   await expect(label).toHaveClass(/alert/);
+  await expect(page.locator("#label-p2")).not.toHaveClass(/next/);
   await expect(page.locator("#confirm")).toBeHidden();
-  await page.screenshot({ path: "test-results/shortage.png" });
-  // Leaving build mode turns a tap into an inspection.
+  // Pausing keeps the diagnosis on the board and in the inspection.
+  await page.locator("#play").tap();
+  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp/tur");
   await page.locator("#build").tap();
-  await tap(page, "p1");
-  await expect(dialog).toContainText("Üretim bağlı şehirlere yetmiyor · 2/3");
-  await page.getByText("Kapat", { exact: true }).tap();
+  await tap(page, "c1");
+  await expect(dialog).toContainText("! Üretici 1 yetmiyor · 2/3");
+  await close(page);
   await tap(page, "h1");
   await expect(dialog).toContainText("Sorun üretimde");
+  await expect(dialog).toContainText("%80 → %80, değişmez");
   await expect(dialog).toContainText("Merkezi yükselt");
-  await page.screenshot({ path: "test-results/shortage-hub.png" });
-  await page.getByText("Kapat", { exact: true }).tap();
+  await close(page);
   await page.locator("#build").tap();
   await tap(page, "p2");
   await tap(page, "c2");
   await page.locator("#confirm").tap();
   await page.locator("#play").tap();
-  await expect(label).not.toHaveClass(/alert/);
-  await expect(step).not.toContainText("yetmiyor");
+  // The first warning is gone, but Yayla still waits.
+  await expect(step).toHaveText("Yayla bekliyor · 1/2 küp/tur", {
+    timeout: 20000,
+  });
+  await expect(page.locator("#instruction")).toContainText("Zeytin iki hattan");
+  await page.locator("#remove").tap();
+  const path = paths.h1c2,
+    [x, y] = path[Math.floor(path.length / 2)];
+  await page.touchscreen.tap(
+    ...(await page.evaluate((k) => window.__stats().spots[k], "tile" + [x, y])),
+  );
+  await expect(dialog).toContainText("Merkez 1 → Zeytin");
+  await dialog.getByText("Sil · ").tap();
+  await page.locator("#plan").tap();
+  await page.getByText("10 tur dene").tap();
+  await expect(dialog).toContainText("%100 karşılandı");
+  await page.getByText("Ağa dön").tap();
+  await page.locator("#play").tap();
+  await expect(page.locator("#stage")).toHaveText("Plan 3/3", {
+    timeout: 20000,
+  });
+  expect(errors).toEqual([]);
+});
+test("a trial leads to the short city and changes nothing", async ({
+  page,
+}) => {
+  const errors = await load(page, 3);
+  await openStage(page, tight);
+  const dialog = page.locator("dialog"),
+    step = page.locator("#step"),
+    speed = page.locator("#play"),
+    credits = await page.locator("#credits").textContent();
+  await page.locator("#speed").tap();
+  await expect(page.locator("#speed")).toHaveText("2×");
+  await page.locator("#plan").tap();
+  await page.getByText("10 tur dene").tap();
+  await page.locator(".result.short").filter({ hasText: "Yayla" }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#label-c1")).toHaveClass(/next/);
+  await expect(step).toHaveText("Yayla");
+  await expect(speed).toHaveText("Duraklat");
+  await expect(page.locator("#speed")).toHaveText("2×");
+  // A city that opens later shows its stage and cannot be built to.
+  await speed.tap();
+  await page.locator("#plan").tap();
+  await page.getByText("10 tur dene").tap();
+  await page.getByText("Sonraki aşama").tap();
+  await page.locator(".result.short").filter({ hasText: "Kıyı" }).tap();
+  await expect(speed).toHaveText("Başlat");
+  await expect(page.locator("#instruction")).toContainText(
+    "3. aşamada açılacak",
+  );
+  const closed = page.locator("#label-c4");
+  await expect(closed).toHaveClass(/next/);
+  await expect(page.locator("#confirm")).toBeHidden();
+  await tap(page, "p2");
+  await expect(closed).not.toHaveClass(/next/);
+  await expect(page.locator("#credits")).toHaveText(credits);
+  expect(errors).toEqual([]);
+});
+test("level 3 shows what an upgrade changes before it is paid", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await openStage(
+    page,
+    [
+      ["p1", "h1"],
+      ["h1", "c1"],
+    ],
+    [["h1", "c2"]],
+  );
+  const credits = page.locator("#credits"),
+    before = await credits.textContent();
+  await expect(page.locator("#step")).toHaveText("Merkez dolu · 2/3 küp/tur");
+  await page.locator("#confirm").tap();
+  await expect(page.locator("dialog")).toContainText("%66 → %100");
+  await page.screenshot({ path: "test-results/upgrade.png" });
+  await close(page);
+  await expect(credits).toHaveText(before);
+  await expect(page.locator("#play")).toHaveText("Duraklat");
   expect(errors).toEqual([]);
 });

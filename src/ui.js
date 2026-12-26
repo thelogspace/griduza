@@ -8,14 +8,18 @@ import {
 } from "./about.js";
 import {
   bridgesLeft,
+  diagnosis,
   hubsLeft,
+  kindOf,
+  network,
   offers,
+  opensAt,
   opensNext,
   output,
   rateOf,
-  shortage,
   started,
   trial,
+  trialUpgrade,
   validateCommand,
   weekIncome,
 } from "./game.js";
@@ -38,7 +42,7 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
-import { forecast, nodeName, guidance } from "./guide.js";
+import { explain, forecast, kindNames, nodeName, guidance } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
@@ -111,7 +115,9 @@ export function createUI(s, view, send, signal, save) {
     feedback = "",
     lastInput = performance.now(),
     idle = false,
-    pulsed = false;
+    pulsed = false,
+    trouble = false,
+    praise = 0;
   const ui = {
     mode: "build",
     message,
@@ -141,7 +147,8 @@ export function createUI(s, view, send, signal, save) {
       if (el.style.transform !== transform) el.style.transform = transform;
     }
     if (s.choosing && !dialog.open) chooseGift();
-    if (!settings.guide || dialog.open || !suggestion.next) return;
+    if (!settings.guide || dialog.open) return;
+    if (!suggestion.next && !suggestion.after) return;
     const elapsed = performance.now() - lastInput;
     if (!pulsed && elapsed >= 8000) {
       pulsed = true;
@@ -156,15 +163,32 @@ export function createUI(s, view, send, signal, save) {
     feedback = text;
     update();
   }
-  function guide(source, target, result, command) {
+  function guide(source, target, result, command, focus) {
     lastInput = performance.now();
     document.querySelector(".pulse")?.classList.remove("pulse");
     idle = pulsed = false;
     feedback = "";
-    selection = { source, target, result, command };
+    selection = { source, target, result, command, focus };
     update();
   }
   let firstDelivery = false;
+  // Say once that a real shortage is over: every city was served for five ticks.
+  function recovery() {
+    const cities = s.nodes.filter((n) => n.type === "C" && n.active);
+    if (s.notice || s.completed || !s.tick) trouble = false;
+    else if (diagnosis(s)) trouble = true;
+    else if (
+      trouble &&
+      s.speed &&
+      s.history.length >= 5 &&
+      s.history.slice(-5).every((h) => h.delivered === h.demand) &&
+      cities.every((n) => s.edges.some((e) => e.to === n.id))
+    ) {
+      trouble = false;
+      praise = s.tick + 15;
+    }
+    return !!s.speed && s.tick < praise && praise - s.tick <= 15;
+  }
   function update() {
     const a = s.level.stages[s.stage];
     document.body.classList.toggle("reduced", settings.reduced);
@@ -218,6 +242,10 @@ export function createUI(s, view, send, signal, save) {
       get("progress").classList.toggle("pop", firstDelivery);
     }
     suggestion = guidance(s, ui.mode, selection, settings.guide, idle);
+    if (recovery() && suggestion.steady) {
+      suggestion.title = "Akış düzeldi";
+      suggestion.text = "Bütün şehirler istediği küpü alıyor.";
+    }
     const teaching =
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
@@ -255,7 +283,7 @@ export function createUI(s, view, send, signal, save) {
     );
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
-    const short = s.bottleneck && shortage(s);
+    const short = diagnosis(s);
     syncLabels();
     const manyHubs = s.nodes.filter((n) => n.built).length > 1;
     for (const n of s.nodes) {
@@ -270,7 +298,7 @@ export function createUI(s, view, send, signal, save) {
           ? ""
           : endless || intro
             ? " · yakında"
-            : " · " + (s.stage + 2) + ".");
+            : " · " + opensAt(s, n) + ".");
       if (el.textContent !== text) el.textContent = text;
       el.classList.toggle(
         "alert",
@@ -285,7 +313,7 @@ export function createUI(s, view, send, signal, save) {
               !cause &&
               selection.source !== n &&
               n.id !== suggestion.next
-          : !opensNext(s, n),
+          : !opensNext(s, n) && n.id !== suggestion.next,
       );
       el.classList.toggle("soon", !n.active);
       el.classList.toggle("active", selection.source === n);
@@ -381,6 +409,45 @@ export function createUI(s, view, send, signal, save) {
         ).toLocaleString("tr-TR", { maximumFractionDigits: 1 })
       : "—";
   }
+  // Why this building, or a line to it, is part of the current shortage.
+  function reason(n, line) {
+    const short = diagnosis(s);
+    if (!short) return "";
+    const { cause, joined, shared } = short,
+      { title, text } = explain(s, short);
+    const involved = line
+      ? n.type === "C" && n === (shared ?? cause)
+      : n === cause ||
+        n === shared ||
+        (n.type === "C"
+          ? n.unmet > 0 && network(s, cause).includes(n)
+          : joined?.includes(n));
+    if (!involved) return "";
+    const why =
+      n.type === "H" && joined
+        ? "Merkeze gelen küp az. Sorun üretimde, çıkış sınırında değil."
+        : text;
+    return "! " + title + "\n" + why + "\n";
+  }
+  // What upgrading this hub would change over the next ten ticks.
+  function forecastUpgrade(n) {
+    const lack = rules.upgrade - s.credits,
+      lines = [];
+    if (!intro && !endless && s.edges.some((e) => e.from === n.id)) {
+      const stage = s.stage + Number(!!s.notice),
+        now = trial(s, stage).percent,
+        then = trialUpgrade(s, n.id, stage).percent;
+      lines.push(
+        "Yükseltirsen 10 turda %" +
+          now +
+          " → %" +
+          then +
+          (now === then ? ", değişmez" : ""),
+      );
+    }
+    if (lack > 0) lines.push("Yükseltmek için " + lack + " kredi eksik.");
+    return lines;
+  }
   function inspect(n, e) {
     if (!n) {
       const actions = [["Kapat", resume]],
@@ -395,7 +462,11 @@ export function createUI(s, view, send, signal, save) {
         ]);
       modal(
         name(e.from) + " → " + name(e.to),
-        "Akış " +
+        reason(
+          s.nodes.find((n) => n.id === e.to),
+          true,
+        ) +
+          "Akış " +
           mean([e]) +
           " / " +
           e.cap +
@@ -408,7 +479,7 @@ export function createUI(s, view, send, signal, save) {
       return;
     }
     const actions = [];
-    if (n.type === "H" && !n.upgraded)
+    if (n.type === "H" && !n.upgraded && s.credits >= rules.upgrade)
       actions.push([
         "Merkezi yükselt · " + rules.upgrade + " kredi",
         () => {
@@ -432,15 +503,21 @@ export function createUI(s, view, send, signal, save) {
     actions.push(["Kapat", resume]);
     const incoming = s.edges.filter((edge) => edge.to === n.id),
       outgoing = s.edges.filter((edge) => edge.from === n.id);
+    const kind = kindNames[kindOf(s, n)];
     const role = {
-      P: "Sarı küpleri üretir.",
+      P: kind + " küpleri üretir.",
       H: n.upgraded
         ? "Küpleri şehirlere dağıtır."
         : "Yükseltince tur başına 2 yerine 4 küp dağıtır.",
       C: "Burada tüketilen küpler hedefe sayılır.",
     }[n.type];
     const lines = [
-      role,
+      reason(n) + role,
+      ...(n.type === "H" && !n.upgraded ? forecastUpgrade(n) : []),
+      ...(endless && n.type === "H"
+        ? [kind ? kind + " küp taşır." : "Rengini ilk hattı belirler."]
+        : []),
+      ...(endless && n.type === "C" ? [kind + " küp bekler."] : []),
       "Stok " + n.stock + " / " + n.cap,
       { C: "Talep ", H: "Çıkış sınırı ", P: "Üretim " }[n.type] +
         (n.demand || output(n)) +
@@ -471,37 +548,13 @@ export function createUI(s, view, send, signal, save) {
           ? "Ortalama çıkış " + mean(outgoing) + " küp/tur"
           : "Çıkış hattı yok.",
       );
-    const short = s.bottleneck && shortage(s);
-    const cause = short && short.cause === n;
-    if (cause && short.shared)
-      lines.push(
-        name(short.shared.id) +
-          " iki hattan küp alıyor. Bir hattı başka şehre yönlendir.",
-      );
-    else if (cause && n.type === "C")
-      lines.push(
-        "Hat kapasitesi yetersiz. " +
-          (endless ? "Hattı genişlet veya ikinci hat çek." : "İkinci hat çek."),
-      );
-    if (cause && n.type === "H" && !n.upgraded)
-      lines.push("Şehirlerin talebi kapasiteni aşıyor.");
-    if (short && short.joined?.includes(n) && n.type !== "C")
-      lines.push(
-        n.type === "P"
-          ? "Üretim bağlı şehirlere yetmiyor · " +
-              short.gives +
-              "/" +
-              short.needs +
-              " küp"
-          : "Merkeze gelen küp az. Sorun üretimde, çıkış sınırında değil.",
-      );
     modal(
       name(n.id),
       n.active
         ? lines.join("\n")
         : endless
           ? "Buraya ileride bir üretici veya şehir gelecek."
-          : "Bu şehir sonraki aşamada açılır.",
+          : "Bu şehir " + opensAt(s, n) + ". aşamada açılır.",
       actions,
       "inspect",
     );
@@ -731,6 +784,21 @@ export function createUI(s, view, send, signal, save) {
       "planning",
     );
   }
+  // Mark a city on the board without selecting it for building.
+  function show(focus) {
+    ui.mode = "build";
+    guide(null, null, null, null, focus);
+    const { x, y } = s.nodes.find((n) => n.id === focus.id),
+      [left, top] = view.project(x, y),
+      board = document.querySelector("main").getBoundingClientRect();
+    if (
+      left < board.left + 30 ||
+      left > board.right - 30 ||
+      top < board.top + 40 ||
+      top > board.bottom - 20
+    )
+      view.fit();
+  }
   function showTrial(stage) {
     const { cities, percent } = trial(s, stage);
     const minimum = s.level.stages[stage].min;
@@ -740,14 +808,28 @@ export function createUI(s, view, send, signal, save) {
     score.textContent = "%" + percent + " karşılandı · hedef %" + minimum;
     body.append(score);
     for (const { id, delivered, need } of cities) {
-      const row = document.createElement("div");
-      row.className = "result" + (delivered < need ? " short" : "");
+      const lacks = delivered < need;
+      const row = document.createElement(lacks ? "button" : "div");
+      row.className = "result" + (lacks ? " short" : "");
+      if (lacks) {
+        row.setAttribute("aria-label", name(id) + " · haritada göster");
+        row.onclick = () => {
+          dialog.close();
+          resume();
+          show({ id, stage, delivered, need });
+        };
+      }
       const meter = document.createElement("span");
       meter.style.setProperty("--filled", (100 * delivered) / need + "%");
       row.append(name(id), meter, delivered + " / " + need);
       body.append(row);
     }
-    body.append("Mevcut hatlar ve stokla 10 tur. Deneme oyunu ilerletmez.");
+    body.append(
+      (cities.some((c) => c.delivered < c.need)
+        ? "Eksik şehre dokun, haritada gör. "
+        : "") +
+        "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir.",
+    );
     const actions = [["Ağa dön", resume]];
     if (stage + 1 < s.level.stages.length)
       actions.push(["Sonraki aşama", () => showTrial(stage + 1)]);
@@ -969,7 +1051,7 @@ export function createUI(s, view, send, signal, save) {
       const { confirm, upgrade } = suggestion;
       ui.cancel();
       if (confirm) send(confirm);
-      else if (upgrade) inspect(s.nodes.find((n) => n.id === suggestion.next));
+      else if (upgrade) inspect(s.nodes.find((n) => n.id === upgrade));
     },
     { signal },
   );

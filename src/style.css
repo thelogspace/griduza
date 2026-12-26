@@ -991,6 +991,17 @@ dialog.planning {
     #e5d7c2 var(--filled)
   );
 }
+button.result {
+  position: relative;
+  width: 100%;
+  padding: 9px 10px;
+  text-align: left;
+}
+button.result::after {
+  content: "›";
+  position: absolute;
+  right: 10px;
+}
 .result.short {
   --bar: #ea692d;
 }

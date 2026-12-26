@@ -48,6 +48,12 @@ export function opensNext(s, n) {
   const next = s.level.stages[s.stage + 1];
   return !n.active && !!next && (next.demand[n.id] > 0 || rateOf(next, n) > 0);
 }
+// The stage, counted from one, in which a closed building first opens.
+export const opensAt = (s, n) =>
+  1 +
+  s.level.stages.findIndex(
+    (a, i) => i > s.stage && (a.demand[n.id] > 0 || rateOf(a, n) > 0),
+  );
 const inside = (s, p) =>
   Array.isArray(p) &&
   p.length === 2 &&
@@ -208,6 +214,16 @@ export function trial(s, stage) {
     });
   }
   return { cities: results, percent: Math.floor(100 * run.ratio) };
+}
+// The same try with one hub upgraded first. Spends nothing.
+export function trialUpgrade(s, id, stage) {
+  const run = structuredClone(s);
+  upgrade(node(run, id));
+  return trial(run, stage);
+}
+function upgrade(hub) {
+  hub.cap += 8;
+  hub.upgraded = true;
 }
 // The shortest line, with bridges only where they save a real detour.
 export function route(s, from, to) {
@@ -415,8 +431,7 @@ export function applyCommand(s, c) {
     else {
       const h = node(s, c.id);
       u.hub = { ...h };
-      h.cap += 8;
-      h.upgraded = true;
+      upgrade(h);
     }
   }
   return result;
@@ -446,7 +461,7 @@ export const overloadedHub = (s) =>
       supplyOf(s, n) > output(n),
   );
 // Every building joined to this one by lines, in either direction.
-function network(s, start) {
+export function network(s, start) {
   const found = new Set([start]);
   for (const n of found)
     for (const e of s.edges)
@@ -454,6 +469,8 @@ function network(s, start) {
         found.add(node(s, e.from)).add(node(s, e.to));
   return [...found];
 }
+const fed = (s, id) =>
+  node(s, id).type === "P" || s.edges.some((e) => e.to === id);
 // Why a connected city gets less than it asks for: a full line, a full hub or too little production.
 export function shortage(s) {
   const sum = (list, k) => list.reduce((v, n) => v + n[k], 0);
@@ -468,13 +485,15 @@ export function shortage(s) {
   // A full shared destination can divert both suppliers from their other cities.
   for (const city of waiting) {
     if (s.level.endless) break;
+    if (!s.edges.some((e) => e.to === city.id && fed(s, e.from))) continue;
     const joined = network(s, city);
     const shared = joined.find(
       (n) =>
         n.type === "C" &&
         n.demand <= r.branch &&
         n.stock >= n.cap - n.demand &&
-        s.edges.filter((e) => e.to === n.id).length === 2,
+        // A line from a hub without any input brings nothing.
+        s.edges.filter((e) => e.to === n.id && fed(s, e.from)).length === 2,
     );
     if (shared && sum(joined, "rate") >= sum(joined, "demand"))
       return {
@@ -504,6 +523,10 @@ export function shortage(s) {
     if (cause && gives < needs) return { cause, gives, needs, joined };
   }
 }
+// The shortage to show now. After an edit the last tick describes an old network,
+// so there is nothing to show until the flow runs again. Undo brings it back.
+export const diagnosis = (s) =>
+  s.bottleneck && !s.undo ? shortage(s) : undefined;
 export function tick(s) {
   if (s.completed || !s.speed || s.notice || s.choosing)
     return { state: s, produced: 0, delivered: 0 };

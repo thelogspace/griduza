@@ -3,13 +3,15 @@ import {
   advance,
   applyCommand,
   createState,
+  diagnosis,
   route,
   shortage,
   started,
   tick,
   trial,
+  trialUpgrade,
 } from "../../src/game.js";
-import { guidance } from "../../src/guide.js";
+import { explain, guidance } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 
@@ -217,11 +219,12 @@ it("explains a city that is short of production", () => {
     gives: 1,
     needs: 2,
   });
-  const hint = guidance(s, "build", {}, true);
-  expect(hint).toMatchObject({
-    title: "Üretici 2 yetmiyor · 1/2 küp",
-    next: "p1",
-  });
+  // The other producer is only marked after a long wait, and never without the guide.
+  const title = "Üretici 2 yetmiyor · 1/2 küp/tur";
+  const hint = (enabled, idle) => guidance(s, "build", {}, enabled, idle);
+  expect(hint(true)).toMatchObject({ title, next: null, after: "p1" });
+  expect(hint(true, true)).toMatchObject({ title, next: "p1" });
+  expect(hint(false, true)).toMatchObject({ title, next: null });
   expect(applyCommand(s, command(s, "h1 c2 5,4 11,4")).ok).toBe(true);
   s.speed = 1;
   for (let i = 0; i < 30; i++) tick(s);
@@ -307,7 +310,10 @@ it.each(["far-point", "balanced"])(
       gives: 2,
       needs: 3,
     });
-    expect(guidance(s, "build", {}, true).text).toContain("ikinci hat");
+    const { text } = explain(s, diagnosis(s));
+    expect(text).toContain("ikinci hat");
+    // Widening exists only in the endless mode.
+    expect(text).not.toContain("genişlet");
     expect(applyCommand(s, command(s, last[0])).ok).toBe(true);
     s.speed = 1;
     for (let i = 0; i < 100; i++) tick(s);
@@ -396,7 +402,7 @@ it("does not suggest upgrading a hub that already sends all it gets", () => {
     needs: 3,
   });
   const hint = guidance(s, "build", {}, true);
-  expect(hint.title).toBe("Üretici 1 yetmiyor · 2/3 küp");
+  expect(hint.title).toBe("Üretici 1 yetmiyor · 2/3 küp/tur");
   expect(hint.upgrade).toBeUndefined();
   // The player may still upgrade. The guide only stops recommending it.
   expect(s.credits).toBeGreaterThanOrEqual(20);
@@ -409,8 +415,109 @@ it("still suggests upgrading a hub that receives more than it can send", () => {
   expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
   expect(shortage(s).cause.id).toBe("h1");
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "Merkez dolu · 2/3 küp",
+    title: "Merkez dolu · 2/3 küp/tur",
     next: "h1",
-    upgrade: true,
+    upgrade: "h1",
   });
+});
+it("solves level 4 only after the doubled line is gone", () => {
+  const s = stuck("tight-network", [solutions["tight-network"].shared[0]]);
+  const second = { type: "BUILD_EDGE", from: "p2", to: "c2" };
+  second.path = route(s, "p2", "c2");
+  expect(applyCommand(s, second).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 100; i++) tick(s);
+  expect([s.stage, s.ratio, s.notice]).toEqual([1, 0.8, 0]);
+  expect(diagnosis(s)).toMatchObject({
+    cause: { id: "c1" },
+    shared: { id: "c2" },
+  });
+  const { title, text } = explain(s, diagnosis(s));
+  expect(title).toBe("Yayla bekliyor · 1/2 küp/tur");
+  expect(text).toContain("Zeytin iki hattan");
+  applyCommand(s, command(s, "-h1 c2"));
+  // The edit makes the old diagnosis out of date. Undo brings it back.
+  expect(diagnosis(s)).toBeUndefined();
+  const undone = structuredClone(s);
+  applyCommand(undone, { type: "UNDO" });
+  expect(diagnosis(undone).shared.id).toBe("c2");
+  s.speed = 1;
+  for (let i = 0; i < 100 && !s.notice; i++) tick(s);
+  expect(
+    s.notice,
+    "stage " + s.stage + ", ratio " + s.ratio + ", sent " + s.stageDelivered,
+  ).toBeGreaterThan(0);
+  expect(trial(s, 1).percent).toBe(100);
+});
+it("shows the line limit first when a shortage of production exists too", () => {
+  const [first, second] = solutions["far-point"].direct;
+  const s = stuck("far-point", [first, second]);
+  const unmet = () => s.nodes.filter((n) => n.unmet > 0).map((n) => n.id);
+  expect(unmet()).toEqual(["c2"]);
+  expect(shortage(s).cause.id).toBe("c2");
+  s.nodes.find((n) => n.id === "p2").rate = 1;
+  for (let i = 0; i < 40; i++) tick(s);
+  expect(unmet()).toEqual(["c2", "c3"]);
+  expect(shortage(s).cause.id).toBe("c2");
+  // Without cubes to fill the line, production is the honest answer.
+  for (const n of s.nodes) if (n.type === "P") n.rate = 1;
+  for (let i = 0; i < 40; i++) tick(s);
+  expect(shortage(s).cause.type).toBe("P");
+});
+it("keeps the diagnosis while paused and compares an upgrade for free", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  const running = guidance(s, "build", {}, true);
+  s.speed = 0;
+  expect(guidance(s, "build", {}, true)).toEqual(running);
+  s.speed = 2;
+  const before = structuredClone(s);
+  expect(trial(s, 1).percent).toBe(66);
+  expect(trialUpgrade(s, "h1", 1).percent).toBe(100);
+  expect(s).toEqual(before);
+  const tight = stuck("tight-network", [solutions["tight-network"].shared[0]]);
+  expect(trialUpgrade(tight, "h1", 1).percent).toBe(80);
+  // The guide marks nothing when it is off, but the reason stays readable.
+  expect(guidance(s, "build", {}, false)).toMatchObject({
+    title: running.title,
+    next: null,
+  });
+});
+it("does not blame a doubled line when a hub gets no cubes", () => {
+  const s = play(levels["short-path"], [solutions["short-path"].fork[0]]);
+  while (s.notice) advance(s, Math.min(100, s.notice));
+  for (const line of ["-h1 c1", "h1 c2", "p1 c2 1,9", "h2 c1"]) {
+    const [from, to] = line.split(" ");
+    const result = applyCommand(
+      s,
+      line[0] === "-"
+        ? command(s, line)
+        : { type: "BUILD_EDGE", from, to, path: route(s, from, to) },
+    );
+    expect(result.ok, line + " " + result.reasonKey).toBe(true);
+  }
+  s.speed = 1;
+  for (let i = 0; i < 70; i++) tick(s);
+  expect(shortage(s)?.shared).toBeUndefined();
+  expect(guidance(s, "build", {}, true).title).toBe("Merkez 2 küp almıyor");
+});
+it("keeps the last undo when a command is refused", () => {
+  const s = createState(levels["short-path"]);
+  applyCommand(s, command(s, "p1 h1 2,3"));
+  const before = structuredClone(s);
+  const { path } = command(s, "p1 h2 2,9");
+  const bad = [
+    [{ ...command(s, "p1 h1 2,3") }, "duplicate"],
+    [{ type: "BUILD_EDGE", from: "p1", to: "h2", path: path.slice(1) }, "path"],
+    [{ type: "BUILD_EDGE", from: "c1", to: "h2", path }, "direction"],
+  ];
+  for (const [c, reasonKey] of bad)
+    expect(applyCommand(s, c)).toMatchObject({ ok: false, reasonKey });
+  s.credits = 1;
+  expect(applyCommand(s, { type: "UPGRADE_HUB", id: "h1" }).reasonKey).toBe(
+    "funds",
+  );
+  s.credits = before.credits;
+  expect(s).toEqual(before);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
 });

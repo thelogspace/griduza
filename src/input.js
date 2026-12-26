@@ -174,7 +174,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     } else if (ui.mode === "build" && source) {
       if (!start.fresh) {
         if (n && source !== n) {
-          if (proposal?.to === n.id) {
+          // A refused line stays on screen, so the reason can be read.
+          if (proposal?.to === n.id && validateCommand(s, proposal).ok) {
             const c = proposal;
             clear();
             ui.command(c);
