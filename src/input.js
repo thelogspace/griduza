@@ -17,20 +17,29 @@ export function bindInput(canvas, s, view, ui, signal) {
   };
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   function hit(p) {
+    // Labels can overlap on small screens. Take the one centred nearest.
+    const a = canvas.getBoundingClientRect(),
+      q = [p[0] + a.left, p[1] + a.top];
+    let label,
+      near = Infinity;
     for (const n of s.nodes) {
       const r = document
           .getElementById("label-" + n.id)
           .getBoundingClientRect(),
-        a = canvas.getBoundingClientRect();
+        d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
         n.active &&
-        p[0] + a.left >= r.left &&
-        p[0] + a.left <= r.right &&
-        p[1] + a.top >= r.top &&
-        p[1] + a.top <= r.bottom
-      )
-        return n;
+        q[0] >= r.left &&
+        q[0] <= r.right &&
+        q[1] >= r.top &&
+        q[1] <= r.bottom &&
+        d < near
+      ) {
+        label = n;
+        near = d;
+      }
     }
+    if (label) return label;
     const closest = s.nodes
       .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
       .sort((a, b) => a[1] - b[1])[0];
@@ -232,12 +241,16 @@ export function bindInput(canvas, s, view, ui, signal) {
     start = null;
     drag = false;
   }
-  // Keep a line that could be built now, but show and select nothing.
+  // A finished offer that could be built now, so the plan can try it.
+  const ready = () =>
+    !s.notice &&
+    !s.completed &&
+    !drag &&
+    !!proposal?.to &&
+    validateCommand(s, proposal).ok;
+  // Keep that offer, but show and select nothing.
   function hold() {
-    const keep = !s.notice &&
-      !drag &&
-      proposal?.to &&
-      validateCommand(s, proposal).ok && { source, offer, command: proposal };
+    const keep = ready() && { source, offer, command: proposal };
     cancel();
     held = keep;
   }
@@ -274,5 +287,5 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return { cancel, swap, startLine, hold, pending, restore };
+  return { cancel, swap, startLine, ready, hold, pending, restore };
 }

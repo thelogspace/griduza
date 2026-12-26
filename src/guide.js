@@ -86,7 +86,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           ? ""
           : intro || endless || s.notice
             ? "Hattı kur veya başka hedef seç."
-            : "Hattı kur veya önce Plan’da dene.",
+            : "Hattı kur veya önce yukarıda dene.",
       next: target.id,
       confirm: command,
     };

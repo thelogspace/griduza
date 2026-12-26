@@ -68,7 +68,6 @@ export function createUI(s, view, send, signal, save) {
   if (!intro && !endless) {
     const plan = document.createElement("button");
     plan.id = "plan";
-    plan.setAttribute("aria-label", "Ağ planını aç");
     plan.onclick = () => {
       ui.hold();
       showPlan();
@@ -217,9 +216,19 @@ export function createUI(s, view, send, signal, save) {
   function update() {
     const a = s.level.stages[s.stage];
     document.body.classList.toggle("reduced", settings.reduced);
+    // The plan button says when it can try the offered line.
+    const tryLine = !intro && !endless && !!ui.ready?.(),
+      plan = get("plan");
+    if (plan) {
+      plan.classList.toggle("ready", tryLine);
+      const label = tryLine
+        ? "Planı aç ve bu hattı kurmadan dene"
+        : "Ağ planını aç";
+      if (plan.ariaLabel !== label) plan.ariaLabel = label;
+    }
     set(
       "stage",
-      (intro ? "Aşama " : "Plan ") +
+      (intro ? "Aşama " : tryLine ? "Hattı dene · " : "Plan ") +
         (s.stage + 1) +
         "/" +
         s.level.stages.length,
@@ -857,15 +866,16 @@ export function createUI(s, view, send, signal, save) {
     const now = trial(s, stage),
       { cities, percent } = line ? trialLine(s, line, stage) : now;
     const before = (i) => now.cities[i].delivered;
+    const changed = cities.some((c, i) => c.delivered !== before(i));
     const minimum = s.level.stages[stage].min;
     const body = document.createElement("div");
     const score = document.createElement("strong");
     score.className = percent >= minimum ? "enough" : "short";
     score.textContent =
-      (line
-        ? "%" + now.percent + " → %" + percent
+      (changed
+        ? "Hatsız %" + now.percent + " → Hatla %" + percent
         : "%" + percent + " karşılandı") +
-      " · hedef %" +
+      " · hedef\u00a0%" +
       minimum;
     if (line)
       body.append(name(line.from) + " → " + name(line.to) + " · kurulmadı");
@@ -898,9 +908,16 @@ export function createUI(s, view, send, signal, save) {
     const worse = cities.filter((c, i) => c.delivered < before(i));
     if (worse.length)
       body.append(
-        worse.map((c) => name(c.id)).join(", ") + " bu hatla daha az alıyor. ",
+        "Bu hatla " +
+          worse
+            .map(
+              (c) =>
+                name(c.id) + " " + (before(cities.indexOf(c)) - c.delivered),
+            )
+            .join(", ") +
+          " küp daha az alıyor. ",
       );
-    else if (line && cities.every((c, i) => c.delivered === before(i)))
+    else if (line && !changed)
       body.append(
         "Bu hat 10 turda sonucu değiştirmiyor. Bıraktığı geçit burada görünmez. ",
       );
@@ -909,7 +926,7 @@ export function createUI(s, view, send, signal, save) {
         ? "Eksik şehre dokun, haritada gör. "
         : "") +
         (line
-          ? "10 tur, eldeki stokla. Kredi harcanmadı."
+          ? "Eldeki stokla 10 tur. Harcama yok."
           : "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir."),
     );
     const actions = [[ui.pending() ? "Hatta dön" : "Ağa dön", resume]];

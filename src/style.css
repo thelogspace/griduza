@@ -953,6 +953,12 @@ dialog.choose {
 #plan #stage::after {
   content: " ▾";
 }
+#plan.ready {
+  background: #07564e;
+}
+#plan.ready #stage {
+  color: white;
+}
 .plan {
   border-collapse: collapse;
   width: 100%;
@@ -991,10 +997,17 @@ dialog.choose {
   padding-inline: 6px;
   font-size: 15px;
 }
+/* Long tables scroll under the buttons on short phones. */
 .planning #actions,
 .trial #actions {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
+  position: sticky;
+  z-index: 1;
+  bottom: -16px;
+  margin: 0 -16px -16px;
+  padding: 8px 16px 20px;
+  background: #fff8ec;
 }
 .planning #actions button:first-child:nth-last-child(3),
 .trial #actions button:first-child:nth-last-child(3) {

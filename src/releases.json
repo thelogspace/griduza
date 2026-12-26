@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.22",
+    "title": "Hattı önce dene",
+    "items": [
+      "Bir hat önerilirken üstteki Plan düğmesi “Hattı dene” olur.",
+      "Deneme, hatsız ve hatlı sonucu yan yana gösterir. Hangi şehrin kaç küp az alacağını yazar.",
+      "Kısa ekranlarda deneme düğmeleri hep görünür.",
+      "Üst üste binen isimlerde parmağına en yakın olan seçilir."
+    ]
+  },
+  {
     "version": "0.0.21",
     "title": "Plan güncel kalır",
     "items": [
