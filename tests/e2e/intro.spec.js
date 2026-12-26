@@ -110,3 +110,47 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#stage")).toHaveText("Aşama 1/3");
   expect(errors).toEqual([]);
 });
+test("onboarding leads to delivery, remembers settings and resumes", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page);
+  await expect(page.locator("#goal")).toContainText("Şehre 40");
+  await expect(page.locator("#label-p")).toHaveClass(/next/);
+  await page.screenshot({ path: "test-results/small.png" });
+  await page.locator("#skip").tap();
+  await expect(page.locator("#label-p")).not.toHaveClass(/next/);
+  await page.locator("#help").tap();
+  await page.getByText("Rehberi aç", { exact: true }).tap();
+  await page.locator("#menu").tap();
+  await page.getByText("Sesi kapat", { exact: true }).tap();
+  const next = async (id) => {
+    const el = page.locator("#label-" + id);
+    await expect(el).toHaveClass(/next/);
+    const b = await el.boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  await next("p");
+  await next("h");
+  await expect(page.locator("#step")).toContainText("6 kredi");
+  await page.screenshot({ path: "test-results/preview.png" });
+  await page.locator("#confirm").tap();
+  await next("h");
+  await next("c1");
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#play")).toHaveClass(/next/);
+  await page.locator("#play").tap();
+  await expect(page.locator("#progress")).not.toHaveText("0 / 40");
+  await page.locator("#play").tap();
+  const before = await page.locator("#progress").textContent();
+  await page.reload();
+  await expect(page.locator("dialog")).toContainText("Kaldığın yerden");
+  await expect(page.locator("#credits")).toHaveText("106");
+  await expect(page.locator("#progress")).toHaveText(before);
+  await page.getByText("Devam et", { exact: true }).tap();
+  await expect(page.locator("#progress")).not.toHaveText(before);
+  await page.locator("#menu").tap();
+  await expect(page.locator("dialog")).toContainText("Sesi aç");
+  expect(errors).toEqual([]);
+});

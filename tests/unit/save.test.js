@@ -1,0 +1,104 @@
+import { it, expect } from "vitest";
+import level from "../../src/levels/intro.json";
+import { createState, applyCommand, route, tick } from "../../src/game.js";
+import { openSave } from "../../src/save.js";
+function memory() {
+  const data = new Map();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+}
+function sample() {
+  const s = createState(level);
+  applyCommand(s, {
+    type: "BUILD_EDGE",
+    from: "p",
+    to: "h",
+    path: route(s, "p", "h"),
+  });
+  tick(s);
+  return s;
+}
+it("restores stock, cursor and settings paused without offline progress", () => {
+  const storage = memory(),
+    save = openSave(level, storage),
+    s = sample();
+  save.settings.guide = false;
+  expect(save.write(s)).toBe(true);
+  const loaded = openSave(level, storage);
+  expect(loaded.settings.guide).toBe(false);
+  expect(loaded.state).toEqual({ ...s, speed: 0 });
+});
+it("keeps a valid backup and rejects damaged data", () => {
+  const storage = memory(),
+    save = openSave(level, storage),
+    s = sample();
+  save.write(s);
+  tick(s);
+  save.write(s);
+  const bad = JSON.parse(storage.getItem("griduza.intro"));
+  bad.state.nodes[0].stock = -1;
+  storage.setItem("griduza.intro", JSON.stringify(bad));
+  const loaded = openSave(level, storage);
+  expect(loaded.status).toBe("backup");
+  expect(loaded.state.tick).toBe(1);
+  expect(loaded.write(loaded.state)).toBe(true);
+  storage.setItem("griduza.intro", "{");
+  expect(openSave(level, storage).state.tick).toBe(1);
+});
+it("does not overwrite future or unreadable saves", () => {
+  for (const raw of ['{"schemaVersion":2}', "{"]) {
+    const storage = memory();
+    storage.setItem("griduza.intro", raw);
+    const save = openSave(level, storage);
+    expect(save.write(sample())).toBe(false);
+    expect(storage.getItem("griduza.intro")).toBe(raw);
+  }
+});
+it("continues without storage access", () => {
+  const save = openSave(level, {
+    getItem() {
+      throw Error();
+    },
+  });
+  expect(save.status).toBe("unavailable");
+  expect(save.write(sample())).toBe(false);
+});
+it("restores the intro at reward, upgrade and completion without duplicate grants", async () => {
+  const { advance } = await import("../../src/game.js");
+  const storage = memory(),
+    save = openSave(level, storage);
+  let s = sample();
+  function connect(to) {
+    expect(
+      applyCommand(s, {
+        type: "BUILD_EDGE",
+        from: "h",
+        to,
+        path: route(s, "h", to),
+      }).ok,
+    ).toBe(true);
+  }
+  function restore() {
+    expect(save.write(s)).toBe(true);
+    s = openSave(level, storage).state;
+  }
+  connect("c1");
+  s.speed = 2;
+  for (let i = 0; i < 50; i++) advance(s, 100);
+  expect(s.notice).toBeGreaterThan(0);
+  restore();
+  expect(s.credits).toBe(126);
+  s.speed = 2;
+  for (let i = 0; i < 51; i++) advance(s, 100);
+  connect("c2");
+  applyCommand(s, { type: "UPGRADE_HUB", id: "h" });
+  restore();
+  expect(s.nodes[1].cap).toBe(20);
+  s.speed = 2;
+  for (let i = 0; i < 200; i++) advance(s, 100);
+  restore();
+  expect(s.completed).toBe(true);
+  expect(s.credits).toBe(112);
+});

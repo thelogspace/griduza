@@ -18,17 +18,12 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
-const names = { p: "Üretici", h: "Merkez", c1: "Şehir", c2: "Şehir 2" };
-const errors = {
-  duplicate: "Bu hat zaten var.",
-  funds: "Yetersiz kredi",
-  ports: "Bağlantı sınırı dolu.",
-  blocked: "Yol başka bir hat veya yapıyla çakışıyor.",
-  direction: "Bu yönde bağlantı kurulamaz.",
-  turns: "En fazla 6 dönüş yapabilirsin.",
-  path: "Bu yol kapalı.",
+import { names, guidance } from "./guide.js";
+const set = (id, text) => {
+  if (get(id).textContent !== text) get(id).textContent = text;
 };
-export function createUI(s, view, send, signal) {
+export function createUI(s, view, send, signal, save) {
+  const settings = save.settings;
   const dialog = document.querySelector("dialog");
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
@@ -36,6 +31,7 @@ export function createUI(s, view, send, signal) {
     const el = document.createElement("span");
     el.className = "label";
     el.id = "label-" + n.id;
+    el.textContent = names[n.id];
     el.style.setProperty(
       "--color",
       { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
@@ -43,13 +39,15 @@ export function createUI(s, view, send, signal) {
     get("markers").append(el);
     return el;
   });
-  let focus = null,
-    rate = 1,
+  let rate = 1,
     previous = 0,
-    guideOn = true;
-  function message(text) {
-    if (get("hint").textContent !== text) get("hint").textContent = text;
-  }
+    selection = {},
+    suggestion = {},
+    displayed,
+    feedback = "",
+    lastInput = performance.now(),
+    idle = false,
+    pulsed = false;
   const ui = {
     mode: "build",
     message,
@@ -60,6 +58,7 @@ export function createUI(s, view, send, signal) {
     inspect,
     remove,
     finish,
+    welcome,
   };
   function position() {
     s.nodes.forEach((n, i) => {
@@ -74,86 +73,47 @@ export function createUI(s, view, send, signal) {
         (n.id === "c2" ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
       if (el.style.transform !== transform) el.style.transform = transform;
     });
+    if (!settings.guide || dialog.open || !suggestion.next) return;
+    const elapsed = performance.now() - lastInput;
+    if (!pulsed && elapsed >= 8000) {
+      pulsed = true;
+      document.querySelector(".next")?.classList.add("pulse");
+    }
+    if (!idle && elapsed >= 20000) {
+      idle = true;
+      update();
+    }
   }
-  function guidance() {
-    if (s.notice)
-      return (
-        "+20 kredi · Talep " + Math.ceil(s.notice / 1000) + " sn sonra artacak"
-      );
-    if (ui.mode === "remove") return "Silinecek hattı seç.";
-    if (ui.mode === "inspect")
-      return "İncelemek için bir yapıya veya hatta dokun.";
-    if (!s.edges.length)
-      return guideOn
-        ? "İlk hattını çiz · Üretici → Merkez"
-        : "Hattın başlangıcını seç.";
-    if (!s.edges.some((e) => e.to === "c1"))
-      return s.nodes[1].stock === 12
-        ? "Merkez doldu · Şehre bağla."
-        : "Merkezi şehre bağla.";
-    if (!s.speed) return "Akışı başlatmak için ▶ düğmesine dokun.";
-    if (s.stage && !s.edges.some((e) => e.to === "c2"))
-      return "Yeni şehre bir hat kur.";
-    const hub = s.nodes[1];
-    if (
-      s.edges.some((e) => e.from === "h") &&
-      !s.edges.some((e) => e.to === "h")
-    )
-      return "Üreticiyi merkeze bağla.";
-    if (
-      s.stage &&
-      s.edges.filter((e) => e.from === "h").length === 2 &&
-      !hub.upgraded &&
-      s.bottleneck
-    )
-      return (
-        "Merkez dolu " +
-        output(hub) +
-        "/" +
-        s.nodes.reduce((sum, n) => sum + n.demand, 0) +
-        " · Merkeze iki kez dokun."
-      );
-    return (
-      "Karşılanan talep · " +
-      (s.ratio === null ? "—" : "%" + Math.floor(s.ratio * 100))
-    );
-  }
-  function guide(source, target, result, c) {
-    focus = source?.id ?? null;
-    if (!source) message(guidance());
-    else if (target)
-      message(
-        result.ok
-          ? names[source.id] +
-              " → " +
-              names[target.id] +
-              " · " +
-              result.cost +
-              " kredi · Tekrar dokun"
-          : (errors[result.reasonKey] ?? "Geçersiz yol"),
-      );
-    else if (c)
-      message("Hat uzunluğu · " + (c.path.length - 1) * rules.step + " kredi");
-    else
-      message(
-        source.id === "h"
-          ? "Hedefi seç veya merkeze tekrar dokun."
-          : "Hedefi seç veya sürükle.",
-      );
+  function message(text) {
+    feedback = text;
     update();
   }
-  let displayed;
+  function guide(source, target, result, command) {
+    lastInput = performance.now();
+    document.querySelector(".pulse")?.classList.remove("pulse");
+    idle = pulsed = false;
+    feedback = "";
+    selection = { source, target, result, command };
+    update();
+  }
+  let firstDelivery = false;
   function update() {
     const a = s.level.stages[s.stage];
-    get("stage").textContent = "Aşama " + (s.stage + 1) + "/3";
-    get("goal").textContent = a.target + " küp teslim et";
-    get("progress").textContent = s.stageDelivered + " / " + a.target;
-    get("credits").textContent = s.credits;
+    document.body.classList.toggle("reduced", settings.reduced);
+    set("stage", "Aşama " + (s.stage + 1) + "/" + s.level.stages.length);
+    set(
+      "goal",
+      s.stage
+        ? a.target + " küp teslim et"
+        : "Şehre " + a.target + " küp ulaştır",
+    );
+    set("progress", s.stageDelivered + " / " + a.target);
+    set("credits", String(s.credits));
     get("fill").style.width =
       Math.min(100, (100 * s.stageDelivered) / a.target) + "%";
     get("undo").disabled = !s.undo || !!s.speed;
-    get("build").classList.toggle("on", ui.mode === "build");
-    get("remove").classList.toggle("on", ui.mode === "remove");
+    for (const m of ["build", "remove"])
+      get(m).classList.toggle("on", ui.mode === m);
     get("speed").querySelector("span").textContent = rate + "×";
     if (displayed !== s.speed) {
       displayed = s.speed;
@@ -161,24 +121,42 @@ export function createUI(s, view, send, signal) {
       get("play").innerHTML = svg(s.speed ? "pause" : "play") + title;
       get("play").ariaLabel = title;
     }
+    if (!!s.total !== firstDelivery) {
+      firstDelivery = !!s.total;
+      get("progress").classList.toggle("pop", firstDelivery);
+    }
+    suggestion = guidance(s, ui.mode, selection, settings.guide, idle);
+    const teaching =
+      settings.guide && !s.stage && !s.total && ui.mode === "build";
+    let purpose = teaching
+      ? "Üreticiden şehre hat kur. Az kredi harca, daha çok yıldız kazan."
+      : "Son 10 turda karşılanması gereken talep en az %" + a.min + ".";
+    if (teaching && s.edges.some((e) => e.to === "h"))
+      purpose =
+        "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
+    if (s.notice) purpose = "Hedefe ulaştın! Yeni aşamada stokların korunacak.";
+    set("purpose", purpose);
+    set("step", feedback ? "Hat kurulamadı" : suggestion.title);
+    set("instruction", feedback || suggestion.text);
+    get("confirm").hidden =
+      !!feedback || !(suggestion.confirm || suggestion.upgrade);
+    set("confirm", suggestion.upgrade ? "İncele" : "Hat kur");
+    get("skip").hidden = !teaching || !get("confirm").hidden;
+    get("play").classList.toggle("next", suggestion.next === "play");
     s.nodes.forEach((n, i) => {
       const el = labels[i];
-      el.hidden = !n.active;
       el.style.display = n.active ? "flex" : "none";
-      if (el.textContent !== names[n.id]) el.textContent = names[n.id];
-      el.classList.toggle(
-        "active",
-        n.id ===
-          (focus ??
-            (guideOn && !s.edges.length && ui.mode === "build" ? "p" : null)),
-      );
+      el.classList.toggle("active", selection.source === n);
+      el.classList.toggle("next", n.id === suggestion.next);
     });
-    if (!focus) message(guidance());
   }
+  let nested = false;
   function modal(title, body, actions) {
-    previous = s.speed;
-    send({ type: "SET_SPEED", speed: 0 });
-    dialog.querySelector("h2").textContent = title;
+    if (!dialog.open) {
+      if (!nested) previous = s.speed;
+      if (s.speed) send({ type: "SET_SPEED", speed: 0 });
+    }
+    set("title", title);
     dialog.querySelector("p").textContent = body;
     get("actions").replaceChildren();
     for (const [text, action] of actions) {
@@ -187,7 +165,12 @@ export function createUI(s, view, send, signal) {
       if (!get("actions").children.length) btn.className = "primary";
       btn.onclick = () => {
         dialog.close();
-        action();
+        nested = true;
+        try {
+          action();
+        } finally {
+          nested = false;
+        }
       };
       get("actions").append(btn);
     }
@@ -195,6 +178,7 @@ export function createUI(s, view, send, signal) {
   }
   function resume() {
     if (previous) send({ type: "SET_SPEED", speed: previous });
+    guide();
   }
   function reset() {
     rate = 1;
@@ -205,15 +189,38 @@ export function createUI(s, view, send, signal) {
   function remove(e) {
     const c = { type: "DELETE_EDGE", id: e.id };
     modal("Hat silinsin mi?", names[e.from] + " → " + names[e.to], [
-      ["Sil · +" + -validateCommand(s, c).cost + " kredi", () => send(c)],
+      [
+        "Sil · +" + -validateCommand(s, c).cost + " kredi",
+        () => {
+          ui.mode = "build";
+          send(c);
+        },
+      ],
       ["Vazgeç", resume],
     ]);
+  }
+  function mean(edges) {
+    return s.history.length
+      ? (
+          s.history.reduce(
+            (total, h) =>
+              total + edges.reduce((v, e) => v + (h.flows?.[e.id] ?? 0), 0),
+            0,
+          ) / s.history.length
+        ).toLocaleString("tr-TR", { maximumFractionDigits: 1 })
+      : "—";
   }
   function inspect(n, e) {
     if (!n) {
       modal(
         names[e.from] + " → " + names[e.to],
-        "Akış " + e.flow + " / " + e.cap + " küp/tick",
+        "Akış " +
+          mean([e]) +
+          " / " +
+          e.cap +
+          " küp/tur\nHat bedeli " +
+          e.cost +
+          " kredi",
         [["Kapat", resume]],
       );
       return;
@@ -222,7 +229,10 @@ export function createUI(s, view, send, signal) {
     if (n.type === "H" && !n.upgraded)
       actions.push([
         "Merkezi yükselt · " + rules.upgrade + " kredi",
-        () => send({ type: "UPGRADE_HUB", id: n.id }),
+        () => {
+          ui.mode = "build";
+          send({ type: "UPGRADE_HUB", id: n.id });
+        },
       ]);
     if (n.active && n.type !== "C")
       actions.push([
@@ -230,22 +240,42 @@ export function createUI(s, view, send, signal) {
         () => {
           ui.mode = "build";
           resume();
-          guide();
         },
       ]);
     actions.push(["Kapat", resume]);
+    const incoming = s.edges.filter((edge) => edge.to === n.id),
+      outgoing = s.edges.filter((edge) => edge.from === n.id);
+    const role = {
+      P: "Sarı küpleri üretir.",
+      H: n.upgraded
+        ? "Küpleri şehirlere dağıtır."
+        : "Yükseltince tur başına 2 yerine 4 küp dağıtır.",
+      C: "Burada tüketilen küpler hedefe sayılır.",
+    }[n.type];
+    const lines = [
+      role,
+      "Stok " + n.stock + " / " + n.cap,
+      { C: "Talep ", H: "Çıkış sınırı ", P: "Üretim " }[n.type] +
+        (n.demand || output(n)) +
+        " küp/tur",
+    ];
+    if (n.type !== "P")
+      lines.push(
+        incoming.length
+          ? "Ortalama giriş " + mean(incoming) + " küp/tur"
+          : "Giriş hattı yok.",
+      );
+    if (n.type !== "C")
+      lines.push(
+        outgoing.length
+          ? "Ortalama çıkış " + mean(outgoing) + " küp/tur"
+          : "Çıkış hattı yok.",
+      );
+    if (n.type === "H" && s.bottleneck && !n.upgraded)
+      lines.push("Şehirlerin talebi kapasiteni aşıyor.");
     modal(
       names[n.id],
-      n.active
-        ? "Stok " +
-            n.stock +
-            " / " +
-            n.cap +
-            "\n" +
-            { C: "Talep ", H: "Çıkış sınırı ", P: "Üretim " }[n.type] +
-            (n.demand || output(n)) +
-            " küp/tick"
-        : "İkinci aşamada açılır.",
+      n.active ? lines.join("\n") : "İkinci aşamada açılır.",
       actions,
     );
   }
@@ -256,6 +286,12 @@ export function createUI(s, view, send, signal) {
         : s.spent <= s.level.goldBudget
           ? 2
           : 1;
+    const best = save.best;
+    const record = !best || s.spent < best.spent;
+    if (record) {
+      save.best = { stars, spent: s.spent };
+      save.write(s);
+    }
     modal(
       "İlk Hat tamamlandı",
       "★".repeat(stars) +
@@ -267,9 +303,90 @@ export function createUI(s, view, send, signal) {
         s.spent +
         " kredi harcandı · " +
         Math.ceil(s.elapsed / 1000) +
-        " sn",
+        " sn\n" +
+        (record ? "Yeni rekor!" : "En iyi harcaman " + best.spent + " kredi."),
       [["Tekrar oyna", reset]],
     );
+  }
+  function toggle(k) {
+    settings[k] = !settings[k];
+    save.write(s);
+    resume();
+  }
+  function help() {
+    modal(
+      "Şehre küp taşı",
+      "Sarı üreticiden turkuaz merkeze, oradan yeşil şehre hat kur.\n\nBaşlangıca ve hedefe dokun, bedeli kontrol edip Hat kur’a bas. İstersen sürükle.\n\nBaşlat’a dokun. Şehirler büyüdükçe yeni hat kur veya merkezi yükselt. Daha az kredi harcayarak daha çok yıldız kazan.",
+      [
+        ["Anladım", resume],
+        [
+          settings.guide ? "Rehberi kapat" : "Rehberi aç",
+          () => toggle("guide"),
+        ],
+      ],
+    );
+  }
+  function welcome() {
+    if (s.completed) {
+      finish();
+      return;
+    }
+    if (save.status === "broken") {
+      modal(
+        "Kayıt okunamadı",
+        "Yedek de açılamadı. Yeni kayıt oluşturursan eski ilerleme silinecek.",
+        [
+          ["Kaydetmeden oyna", () => guide()],
+          [
+            "Yeni kayıt oluştur",
+            () => {
+              save.discardBroken();
+              reset();
+            },
+          ],
+        ],
+      );
+      return;
+    }
+    if (["future", "unavailable"].includes(save.status)) {
+      modal(
+        "Kayıt kapalı",
+        save.status === "future"
+          ? "Kayıt daha yeni bir sürüme ait. Üzerine yazılmayacak."
+          : "Bu tarayıcıda ilerlemen saklanamıyor.",
+        [["Kaydetmeden oyna", () => guide()]],
+      );
+      return;
+    }
+    if (save.status === "backup" || s.tick || s.edges.length || s.spent)
+      modal(
+        save.status === "backup"
+          ? "Yedekten kurtarıldı"
+          : "Kaldığın yerden devam et",
+        "İlk Hat · Aşama " +
+          (s.stage + 1) +
+          " / 3\n" +
+          s.stageDelivered +
+          " küp teslim edildi · " +
+          s.credits +
+          " kredi",
+        [
+          [
+            "Devam et",
+            () => {
+              if (s.edges.length) send({ type: "SET_SPEED", speed: 1 });
+              else guide();
+            },
+          ],
+          ["Baştan oyna", confirmReset],
+        ],
+      );
+  }
+  function confirmReset() {
+    modal("Baştan başla?", "Mevcut ağın silinir. En iyi sonucun korunur.", [
+      ["Vazgeç", resume],
+      ["Baştan başla", reset],
+    ]);
   }
   dialog.addEventListener(
     "cancel",
@@ -279,33 +396,53 @@ export function createUI(s, view, send, signal) {
     },
     { signal },
   );
-  const speed = (speed) => send({ type: "SET_SPEED", speed });
   const handlers = {
-    play: () => speed(s.speed ? 0 : rate),
+    help,
+    skip: () => toggle("guide"),
+    play: () => send({ type: "SET_SPEED", speed: s.speed ? 0 : rate }),
     speed: () => {
       rate = rate === 1 ? 2 : 1;
-      speed(rate);
+      send({ type: "SET_SPEED", speed: rate });
     },
     fit: () => view.fit(),
     undo: () => send({ type: "UNDO" }),
     menu: () =>
       modal(
         "İlk Hat",
-        "Hat çizmek için kaynağı ve hedefi seç. Onaylamak için hedefe tekrar dokun. Yapıları incelemek ve yükseltmek için Hat çiz aracını kapat.",
+        ["unavailable", "broken", "future"].includes(save.status)
+          ? "Kayıt kapalı"
+          : "İlerlemen bu tarayıcıda saklanır.",
         [
           ["Devam et", resume],
           [
-            guideOn ? "Rehberi kapat" : "Rehberi aç",
+            "Nasıl oynanır?",
             () => {
-              guideOn = !guideOn;
-              resume();
-              guide();
+              help();
             },
           ],
-          ["Yeniden başlat", reset],
+          [
+            settings.guide ? "Rehberi kapat" : "Rehberi aç",
+            () => toggle("guide"),
+          ],
+          [settings.sound ? "Sesi kapat" : "Sesi aç", () => toggle("sound")],
+          [
+            settings.reduced ? "Hareketi artır" : "Hareketi azalt",
+            () => toggle("reduced"),
+          ],
+          ["Yeniden başlat", confirmReset],
         ],
       ),
   };
+  get("confirm").addEventListener(
+    "click",
+    () => {
+      const { confirm, upgrade } = suggestion;
+      ui.cancel();
+      if (confirm) send(confirm);
+      else if (upgrade) inspect(s.nodes.find((n) => n.type === "H"));
+    },
+    { signal },
+  );
   for (const mode of ["build", "remove"])
     handlers[mode] = () => {
       ui.mode = ui.mode === mode ? "inspect" : mode;
@@ -323,4 +460,3 @@ export function createUI(s, view, send, signal) {
   guide();
   return ui;
 }
-export const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";

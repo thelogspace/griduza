@@ -58,7 +58,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     const n = hit(p);
-    start = { p, n };
+    start = { p, n, travel: 0 };
     if (ui.mode === "build" && !source && n?.active && n.type !== "C") {
       source = n;
       trail = [cell(n)];
@@ -84,7 +84,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       }
       return;
     }
-    if (!start || (!drag && distance(start.p, p) < 7)) return;
+    if (!start) return;
+    start.travel += distance(old, p);
+    if (!drag && distance(start.p, p) < 7) return;
     drag = true;
     if (!start.fresh) {
       if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
@@ -100,6 +102,23 @@ export function bindInput(canvas, s, view, ui, signal) {
       else y += Math.sign(dest[1] - y);
       if (String(trail.at(-2)) === String([x, y])) trail.pop();
       else trail.push([x, y]);
+    }
+    // A straight swipe between building roofs can cross an adjacent ground tile.
+    // Snap only to a clear, collinear path. Preserve intentional bends.
+    if (
+      target &&
+      target !== source &&
+      start.travel <= distance(start.p, p) * 1.05 + 2 &&
+      (source.x === target.x || source.y === target.y)
+    ) {
+      const direct = route(s, source.id, target.id);
+      if (
+        direct.length ===
+        1 + Math.abs(source.x - target.x) + Math.abs(source.y - target.y)
+      ) {
+        preview(target, direct);
+        return;
+      }
     }
     preview(target, trail);
   }

@@ -14,4 +14,4 @@ W2 için 10–20 yeni oyuncuyla ilk deneme yapılacak. Oyuncuya çözüm anlatı
 
 ## Açık işler
 
-W2'de sürümlü yerel kayıt ve bozuk kayıt kurtarma, sayısal teşhis, öğretim zamanlaması, ses ve hareket ayarları ele alınacak. W3'te Flutter kabuğu, cihaz profili ve 30 dakikalık performans kaydı yapılacak. Diğer seviyeler ilk oyuncu testi sonrasında değerlendirilecek.
+W2 sürümünde 320 × 568 ekranda rehber, onay düğmesi, ses tercihi ve kayıt sonrası devam akışı da otomatik sınanır. Rehberin oyuncuya yeterli gelip gelmediği ve cihazda ses dengesi kullanıcı testini bekliyor. W3'te Flutter kabuğu, cihaz profili ve 30 dakikalık performans kaydı yapılacak. Diğer seviyeler ilk oyuncu testi sonrasında değerlendirilecek.

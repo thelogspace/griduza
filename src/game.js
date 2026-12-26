@@ -285,7 +285,11 @@ export function tick(s) {
   }
   s.total += delivered;
   s.stageDelivered += delivered;
-  s.history.push({ delivered, demand });
+  s.history.push({
+    delivered,
+    demand,
+    flows: Object.fromEntries(s.edges.map((e) => [e.id, e.flow])),
+  });
   if (s.history.length > 10) s.history.shift();
   const sum = (k) => s.history.reduce((a, v) => a + v[k], 0);
   const dem = sum("demand"),

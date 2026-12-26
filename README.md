@@ -1,14 +1,16 @@
 ﻿# Griduza · İlk Hat
 
-İlk oynanabilir web prototipi. Tarayıcıda WebGL2 gerekir. Bu sürümde ilerleme bellekte tutulur ve sayfa yenilendiğinde sıfırlanır.
+[Griduza’yı oyna](https://thelogspace.github.io/griduza-play/) · WebGL2 gerekir.
+
+İlk Hat üç aşamadan oluşur. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, menüden rehberi, sesleri ve hareketleri ayarlayabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
 
 ## Windows'ta oyna
 
 Çevrimdışı oynamak için **dist/Griduza.html** dosyasına çift tıkla. Tek dosya tüm grafikleri ve yazı tiplerini içerir. Kaynak kodla geliştirme yaparken **Griduza.cmd** dosyasına çift tıkla. Oyun yalnızca yerel bilgisayarda açılır. Sunucuyu durdurmak için terminali kapat.
 
-1. Üreticiden merkeze sürükle. Alternatif olarak üreticiye, sonra merkeze dokun. Maliyeti gördüğünde merkeze tekrar dokunarak onayla.
+1. Üreticiden merkeze sürükle. Alternatif olarak üreticiye, sonra merkeze dokun. Maliyeti gördüğünde **Hat kur** düğmesine veya merkeze tekrar dokun.
 2. Merkezden şehre hat kur. İkinci düzenlemeden sonra **Başlat** düğmesine dokun.
-3. Talep arttığında ikinci şehri bağla. Merkeze iki kez dokunarak kapasiteyi yükseltebilir veya üreticiden ikinci şehre ayrı hat çekebilirsin.
+3. Talep arttığında ikinci şehri bağla. **İncele** düğmesiyle veya merkeze iki kez dokunarak kapasiteyi yükseltebilir veya üreticiden ikinci şehre ayrı hat çekebilirsin.
 4. Hat çiz aracını kapatarak yapı ve hatları incele. Silmek için **Sil** aracını seçip hattın ortasına dokun. Yalnızca son düzenleme, zaman ilerlemeden önce geri alınabilir.
 
 ## Geliştirme

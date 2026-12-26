@@ -66,14 +66,20 @@
           </div>
         </div>
       </section>
+      <div id="purpose"></div>
     </header>
     <main>
       <canvas aria-label="İlk Hat oyun alanı"></canvas>
       <div id="markers"></div>
-      <button id="fit" data-icon="fit" aria-label="Haritayı ortala"></button>
+      <button id="help" aria-label="Nasıl oynanır?">?</button
+      ><button id="fit" data-icon="fit" aria-label="Haritayı ortala"></button>
     </main>
     <footer>
-      <div id="hint" role="status"></div>
+      <div id="hint">
+        <div role="status"><b id="step"></b><span id="instruction"></span></div>
+        <button id="confirm" class="primary" hidden>Hat kur</button
+        ><button id="skip" aria-label="Rehberi kapat" hidden>×</button>
+      </div>
       <nav>
         <button id="build" data-icon="build">Hat çiz</button
         ><button id="remove" data-icon="remove">Sil</button
@@ -82,8 +88,8 @@
         ><button id="play" aria-label="Başlat"></button>
       </nav>
     </footer>
-    <dialog>
-      <h2></h2>
+    <dialog aria-labelledby="title">
+      <h2 id="title"></h2>
       <p></p>
       <div id="actions"></div>
     </dialog>
