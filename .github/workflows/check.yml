@@ -4,8 +4,23 @@ on:
     branches: ["**"] # A release tag points to a commit that is already checked.
   pull_request:
 jobs:
-  check:
+  code:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:code
+  browser:
     runs-on: ubuntu-24.04 # Playwright 1.58.2 does not support Ubuntu 26.04.
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -15,4 +30,15 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: sh scripts/check.sh
+      # Every test opens its own page; --fully-parallel lets the groups split a file.
+      - run: pnpm smoke --fully-parallel --shard=${{ matrix.group }}/2
+  check:
+    # One result for the whole commit: a failed or cancelled part never turns green.
+    if: always()
+    needs: [code, browser]
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "$CODE $BROWSER" = "success success"
+        env:
+          CODE: ${{ needs.code.result }}
+          BROWSER: ${{ needs.browser.result }}
