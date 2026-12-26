@@ -27,3 +27,5 @@ flowchart LR
 
 - `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
 - `src/about.js` şirket verisini `.logspace/brand.json` üzerinden, sürümü `package.json` üzerinden alır. `src/releases.json` sürüm notlarını içerir. `scripts/version.js` sürüm geçişini hesaplar.
+
+- `docs/README_AI.md` Claude ve Codex'in ortak iş notlarıdır. `.github/workflows/pages.yml` oyunu bu depodan yayınlamak için hazırdır.
