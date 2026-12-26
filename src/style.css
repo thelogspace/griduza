@@ -225,6 +225,9 @@ canvas {
   border-bottom: 0;
   border-top-color: #122745;
 }
+.label.soon {
+  opacity: 0.6;
+}
 .label.alert {
   background: #c8371f;
   border-color: #ff9d86;

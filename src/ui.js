@@ -6,7 +6,13 @@ import {
   version,
   versionLabel,
 } from "./about.js";
-import { validateCommand, output, shortage, started } from "./game.js";
+import {
+  hubsLeft,
+  validateCommand,
+  output,
+  shortage,
+  started,
+} from "./game.js";
 import { rules } from "./config.js";
 const icons = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -41,28 +47,41 @@ export function createUI(s, view, send, signal, save) {
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
   // A city's label goes below it when it would cover a building standing behind.
-  const below = s.nodes.map(
-    (n) =>
-      n.type === "C" &&
-      s.nodes.some((o) => {
-        const dx = n.x - o.x,
-          dy = n.y - o.y;
-        return dx + dy > 0 && dx + dy <= 4 && Math.abs(dx - dy) <= 3;
-      }),
-  );
-  const labels = s.nodes.map((n, i) => {
+  const covers = (n) =>
+    n.type === "C" &&
+    s.nodes.some((o) => {
+      const dx = n.x - o.x,
+        dy = n.y - o.y;
+      return (
+        dx + dy > 0 &&
+        dx + dy <= 4 &&
+        Math.abs(dx - dy) <= (o.type === "C" ? 4 : 3)
+      );
+    });
+  const labels = new Map();
+  function createLabel(n) {
     const el = document.createElement("span");
     el.className = "label";
-    el.classList.toggle("below", below[i]);
     el.id = "label-" + n.id;
-    el.textContent = name(n.id);
     el.style.setProperty(
       "--color",
       { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
     );
     get("markers").append(el);
-    return el;
-  });
+    labels.set(n.id, el);
+  }
+  // Buildings can come and go in levels where the player places hubs.
+  function syncLabels() {
+    for (const [id, el] of labels)
+      if (!s.nodes.some((n) => n.id === id)) {
+        el.remove();
+        labels.delete(id);
+      }
+    for (const n of s.nodes) {
+      if (!labels.has(n.id)) createLabel(n);
+      labels.get(n.id).classList.toggle("below", covers(n));
+    }
+  }
   let rate = 1,
     previous = 0,
     selection = {},
@@ -80,23 +99,26 @@ export function createUI(s, view, send, signal, save) {
     guide,
     update,
     inspect,
+    canPlace: (cell) => canPlace(cell),
+    place,
     remove,
     finish,
     welcome,
   };
   function position() {
-    s.nodes.forEach((n, i) => {
-      const el = labels[i],
+    for (const n of s.nodes) {
+      const el = labels.get(n.id),
+        below = el.classList.contains("below"),
         [x, y] = view.project(n.x, n.y, n.type === "H" ? 1.7 : 2.05);
       const offset = n.id === "p" ? -14 : n.id === "c1" ? 12 : 0;
       const transform =
         "translate(" +
         Math.round(x + offset) +
         "px," +
-        Math.round(below[i] ? view.project(n.x, n.y)[1] + 22 : y - 11) +
-        (below[i] ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
+        Math.round(below ? view.project(n.x, n.y)[1] + 22 : y - 11) +
+        (below ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
       if (el.style.transform !== transform) el.style.transform = transform;
-    });
+    }
     if (!settings.guide || dialog.open || !suggestion.next) return;
     const elapsed = performance.now() - lastInput;
     if (!pulsed && elapsed >= 8000) {
@@ -177,21 +199,31 @@ export function createUI(s, view, send, signal, save) {
     set("instruction", feedback || suggestion.text);
     get("confirm").hidden =
       !!feedback || !(suggestion.confirm || suggestion.upgrade);
-    set("confirm", suggestion.upgrade ? "İncele" : "Hat kur");
+    set(
+      "confirm",
+      suggestion.upgrade
+        ? "İncele"
+        : suggestion.confirm?.type === "PLACE_HUB"
+          ? "Merkez kur"
+          : "Hat kur",
+    );
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = s.bottleneck && shortage(s);
-    s.nodes.forEach((n, i) => {
-      const el = labels[i],
+    syncLabels();
+    for (const n of s.nodes) {
+      const el = labels.get(n.id),
         cause = !!short && short.cause === n;
       const text =
-        name(n.id) + (cause ? " " + short.gives + "/" + short.needs : "");
+        name(n.id) +
+        (cause ? " " + short.gives + "/" + short.needs : "") +
+        (n.active ? "" : " · yakında");
       if (el.textContent !== text) el.textContent = text;
       el.classList.toggle("alert", cause || (!!short && n.unmet > 0));
-      el.style.display = n.active ? "flex" : "none";
+      el.classList.toggle("soon", !n.active);
       el.classList.toggle("active", selection.source === n);
       el.classList.toggle("next", n.id === suggestion.next);
-    });
+    }
   }
   function starsFor(spent) {
     const gold = s.level.goldBudget;
@@ -302,6 +334,11 @@ export function createUI(s, view, send, signal, save) {
           send({ type: "UPGRADE_HUB", id: n.id });
         },
       ]);
+    if (n.built && validateCommand(s, { type: "REMOVE_HUB", id: n.id }).ok)
+      actions.push([
+        "Merkezi kaldır",
+        () => send({ type: "REMOVE_HUB", id: n.id }),
+      ]);
     if (n.active && n.type !== "C")
       actions.push([
         "Hat çiz",
@@ -343,10 +380,20 @@ export function createUI(s, view, send, signal, save) {
       lines.push("Şehirlerin talebi kapasiteni aşıyor.");
     modal(
       name(n.id),
-      n.active ? lines.join("\n") : "İkinci aşamada açılır.",
+      n.active ? lines.join("\n") : "Bu şehir sonraki aşamada açılır.",
       actions,
       "inspect",
     );
+  }
+  const canPlace = ([x, y]) =>
+    ui.mode === "build" &&
+    hubsLeft(s) > 0 &&
+    validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
+  // Offer a hub on the tapped cell. Returns false where none can stand.
+  function place([x, y]) {
+    if (!canPlace([x, y])) return false;
+    guide(null, null, null, { type: "PLACE_HUB", x, y });
+    return true;
   }
   function finish() {
     const stars = starsFor(s.spent);

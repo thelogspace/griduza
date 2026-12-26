@@ -34,10 +34,19 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                                | Durum                                                                                                                                                                                                                                  |
 | ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.8 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–07 seviyelerini içermiyor. |
-| Herkes | Seviye denemesi                   | 02–07 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
+| Codex  | 0.0.9 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–08 seviyelerini içermiyor. |
+| Herkes | Seviye denemesi                   | 02–08 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.8: 8. seviye, merkez kurma ve şehir isimleri
+
+- Yeni komutlar: `PLACE_HUB` ve `REMOVE_HUB`. Seviye JSON'undaki `hubs` kaç merkez kurulabileceğini söyler. Merkez kurmak ücretsiz. `hubs` olmayan seviyelerde oyuncu yapı kuramaz.
+- `s.nodes` artık oyun sırasında uzayıp kısalabilir. Kurulan merkezlerin kimliği `b1`, `b2` biçimindedir ve `built: true` taşır. Kayıt denetimi bunları yeniden kurarak doğrular.
+- Ürün sahibi "bizim seçip kurmamız gerekmez mi" diye sordu. Rakiplerin bir kısmında yapı yerleştirme var, bu yüzden yalnızca merkezle ve yalnızca bu seviyede denendi. Oyuncu denemesi görmeden diğer seviyelere yayma.
+- Şehir isimleri seviye JSON'unda `name` alanında. İlk Hat öğretici olduğu için "Şehir" ve "Yeni Şehir" kaldı.
+- "Hat çiz" düğmesi "İnşa et" oldu. Henüz açılmamış şehir soluk etiketle görünür.
+- Codex: yerel Android sürümün 0.0.9 oldu. Yalnızca numaralar değişti.
 
 ### 26 Aralık 2026 · Claude · 0.0.7: 7. seviye, Yeniden Bağla
 

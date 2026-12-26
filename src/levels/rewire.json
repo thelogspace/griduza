@@ -39,25 +39,29 @@
       "id": "c1",
       "type": "C",
       "x": 14,
-      "y": 3
+      "y": 3,
+      "name": "Kestane"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 14,
-      "y": 7
+      "y": 7,
+      "name": "Nehir"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 14,
-      "y": 12
+      "y": 12,
+      "name": "Papatya"
     },
     {
       "id": "c4",
       "type": "C",
       "x": 14,
-      "y": 15
+      "y": 15,
+      "name": "Liman"
     }
   ],
   "edges": [

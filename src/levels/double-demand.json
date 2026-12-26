@@ -26,13 +26,15 @@
       "id": "c1",
       "type": "C",
       "x": 10,
-      "y": 3
+      "y": 3,
+      "name": "Defne"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 10,
-      "y": 9
+      "y": 9,
+      "name": "Kavak"
     }
   ],
   "stages": [

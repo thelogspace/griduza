@@ -30,7 +30,10 @@ export function bindInput(canvas, s, view, ui, signal) {
     const closest = s.nodes
       .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
       .sort((a, b) => a[1] - b[1])[0];
-    return closest[1] <= 22
+    // Next to a building the wide finger tolerance would swallow a free hub cell.
+    const reach =
+      !source && ui.canPlace(view.pick(...p)) ? 0.6 * view.scale() : 22;
+    return closest[1] <= reach
       ? closest[0]
       : s.nodes.find((n) => String(cell(n)) === String(view.pick(...p)));
   }
@@ -183,6 +186,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (edge) ui.remove(edge);
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (n || edge) ui.inspect(n, edge);
+    else if (ui.place(loc)) view.rebuild({ hub: [loc[0], 0.27, loc[1]] });
     else clear();
     start = null;
     drag = false;

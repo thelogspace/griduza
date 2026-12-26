@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 - `src/main.js` tarayıcı yaşam döngüsünü, zamanı ve komutları yönetir.
-- `src/game.js` tek oyun durumu üzerinde çalışır. DOM ve Three.js bağımlılığı yoktur. Ekonomi `src/config.js`, senaryolar `src/levels/*.json` içindedir. Senaryo `edges` alanıyla hazır hatlarla başlayabilir. `src/levels.js` oynama sırasını belirler. Bir seviye bitince sıradaki açılır.
+- `src/game.js` tek oyun durumu üzerinde çalışır. DOM ve Three.js bağımlılığı yoktur. Ekonomi `src/config.js`, senaryolar `src/levels/*.json` içindedir. Senaryo `edges` alanıyla hazır hatlarla başlayabilir, `hubs` alanıyla oyuncuya merkez kurma hakkı verebilir. `src/levels.js` oynama sırasını belirler. Bir seviye bitince sıradaki açılır.
 - `src/input.js` işaretçi hareketlerini işler. `src/render.js` kamera, hücre seçimi ve çizimden sorumludur. `src/ui.js` ve `src/style.css` bilgi alanlarını ve pencereleri yönetir.
 - `assets/branding` vektörler, `backup/branding` özgün PNG dosyaları içindir. Marka dosyalarının yalnızca yazı logosu ve amblem sürüme girer.
 - `src/guide.js` sıradaki eylemi seçer. `src/save.js` kayıt sürümünü, veriyi ve yedeği denetler. Tüm seviyeler tek kayıtta durur: İlk Hat eski sürümler ve Android kabuğu için kökte, diğerleri `levels` altındadır. Seviye değişince `active` yazılır ve sayfa yeniden yüklenir. `scripts/offline.js` tek HTML üretir.

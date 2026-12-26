@@ -1,0 +1,123 @@
+{
+  "id": "master",
+  "version": 1,
+  "name": "Grid Ustası",
+  "brief": "Bu kez merkezlerin yerini sen seçiyorsun. Boş bir kareye dokunup merkez kur. İki şehre yakın bir merkez hattı kısaltır.",
+  "size": 20,
+  "goldBudget": 150,
+  "hubs": 2,
+  "obstacles": [
+    [8, 6],
+    [9, 6],
+    [8, 13],
+    [9, 13]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 2
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 1,
+      "y": 9
+    },
+    {
+      "id": "p3",
+      "type": "P",
+      "x": 1,
+      "y": 16
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 2,
+      "name": "Safran"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 14,
+      "y": 5,
+      "name": "Mercan"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 14,
+      "y": 9,
+      "name": "Yasemin"
+    },
+    {
+      "id": "c4",
+      "type": "C",
+      "x": 14,
+      "y": 12,
+      "name": "Kardelen"
+    },
+    {
+      "id": "c5",
+      "type": "C",
+      "x": 14,
+      "y": 16,
+      "name": "Poyraz"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1,
+        "c4": 0,
+        "c5": 1
+      },
+      "target": 100,
+      "min": 90
+    },
+    {
+      "name": "Darboğaz",
+      "rate": {
+        "p1": 3,
+        "p2": 3,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 2,
+        "c4": 1,
+        "c5": 2
+      },
+      "target": 220,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": {
+        "p1": 4,
+        "p2": 4,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2,
+        "c4": 2,
+        "c5": 2
+      },
+      "target": 300,
+      "min": 95
+    }
+  ]
+}

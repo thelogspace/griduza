@@ -39,19 +39,22 @@
       "id": "c1",
       "type": "C",
       "x": 11,
-      "y": 2
+      "y": 2,
+      "name": "Yayla"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 11,
-      "y": 5
+      "y": 5,
+      "name": "Zeytin"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 11,
-      "y": 10
+      "y": 10,
+      "name": "Kumsal"
     }
   ],
   "stages": [

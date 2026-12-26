@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.8",
+    "title": "Merkezi sen kur",
+    "items": [
+      "8. seviye Grid Ustası eklendi. Merkezlerin yerini sen seçiyorsun, istersen kaldırıp başka yere kuruyorsun.",
+      "Hat çiz düğmesinin adı İnşa et oldu.",
+      "Şehirlerin artık kendi isimleri var.",
+      "Sonraki aşamada açılacak şehir haritada baştan görünüyor."
+    ]
+  },
+  {
     "version": "0.0.7",
     "title": "Yeniden Bağla",
     "items": [

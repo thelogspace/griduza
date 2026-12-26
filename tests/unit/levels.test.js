@@ -21,7 +21,8 @@ const levels = Object.fromEntries(
 );
 
 // Each solution lists the commands issued at the start of every stage.
-// Lines: "from to x,y ..." with corner points only. "+h1" upgrades a hub, "-h1 c4" deletes a line.
+// Lines: "from to x,y ..." with corner points only. "+h1" upgrades a hub, "-h1 c4" deletes a line,
+// "@13,2" places a hub. Placed hubs are b1, b2 in that order.
 const solutions = {
   intro: {
     upgrade: [["p h", "h c1"], ["h c2 5,8", "+h"], []],
@@ -67,6 +68,27 @@ const solutions = {
       [],
     ],
   },
+  master: {
+    near: [
+      [
+        "@13,2",
+        "@13,9",
+        "p1 b1",
+        "b1 c1",
+        "b1 c2 13,5",
+        "p2 b2",
+        "b2 c3",
+        "p3 c5",
+      ],
+      ["b2 c4 13,12", "+b1", "+b2"],
+      [],
+    ],
+    mixed: [
+      ["@13,2", "p1 b1", "b1 c1", "b1 c2 13,5", "p2 c3", "p3 c5"],
+      ["p2 c4 1,12", "+b1"],
+      [],
+    ],
+  },
 };
 // The cheaper route of each level must be worth three stars.
 const best = {
@@ -77,10 +99,15 @@ const best = {
   "far-point": 84,
   balanced: 108,
   rewire: 92,
+  master: 134,
 };
 
 function command(s, line) {
   if (line[0] === "+") return { type: "UPGRADE_HUB", id: line.slice(1) };
+  if (line[0] === "@") {
+    const [x, y] = line.slice(1).split(",").map(Number);
+    return { type: "PLACE_HUB", x, y };
+  }
   if (line[0] === "-") {
     const [from, to] = line.slice(1).split(" ");
     const { id } = s.edges.find((e) => e.from === from && e.to === to);
@@ -214,6 +241,41 @@ it("starts with free lines that refund nothing and block the way", () => {
   applyCommand(s, command(s, "-p1 h1"));
   expect(applyCommand(s, { ...old, type: "BUILD_EDGE" }).cost).toBe(10);
   expect(reload(s).spent).toBe(36);
+});
+it("lets the player place, remove and restore a limited number of hubs", () => {
+  const s = createState(levels.master);
+  const place = (x, y) => applyCommand(s, { type: "PLACE_HUB", x, y });
+  expect(place(1, 2).reasonKey).toBe("cell");
+  expect(place(8, 6).reasonKey).toBe("cell");
+  expect(place(20, 6).reasonKey).toBe("cell");
+  expect(place(13, 2)).toMatchObject({ ok: true, cost: 0 });
+  expect(started(s)).toBe(true);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect(started(s)).toBe(false);
+  place(13, 2);
+  place(13, 9);
+  expect(place(5, 5).reasonKey).toBe("hubs");
+  applyCommand(s, command(s, "p1 b1"));
+  const remove = (id) => applyCommand(s, { type: "REMOVE_HUB", id });
+  expect(remove("b1").reasonKey).toBe("linked");
+  expect(remove("c1").reasonKey).toBe("hub");
+  applyCommand(s, { type: "UPGRADE_HUB", id: "b2" });
+  const { credits } = s;
+  expect(remove("b2").cost).toBe(-15);
+  expect(s.credits).toBe(credits + 15);
+  place(6, 9);
+  const saved = reload(s);
+  expect(saved.nodes.filter((n) => n.built)).toMatchObject([
+    { id: "b1", x: 13, y: 2 },
+    { id: "b2", x: 6, y: 9 },
+  ]);
+  expect(
+    applyCommand(createState(levels.balanced), {
+      type: "PLACE_HUB",
+      x: 3,
+      y: 3,
+    }).ok,
+  ).toBe(false);
 });
 it("runs producers at their own rate and rejects a missing one", () => {
   const level = structuredClone(levels["tight-network"]);

@@ -31,7 +31,7 @@ function visibleSides(box) {
     b.fromBufferAttribute(position, i + 1).sub(a);
     c.fromBufferAttribute(position, i + 2).sub(a);
     const { x, y, z } = b.cross(c).normalize();
-    if (y > -0.5 && Math.max(x, y, z) > 1e-4) keep.push(i, i + 1, i + 2);
+    if (y > -0.2 && Math.max(x, y, z) > 1e-4) keep.push(i, i + 1, i + 2);
   }
   for (const [name, { array, itemSize }] of Object.entries(box.attributes))
     box.setAttribute(
@@ -64,6 +64,7 @@ export function createView(canvas, s) {
     new CylinderGeometry(0.055, 0.5, 1, 9),
     new DodecahedronGeometry(0.5),
     new RingGeometry(0.423, 0.5, 32).rotateX(-Math.PI / 2),
+    visibleSides(new BoxGeometry().toNonIndexed()),
   ];
   const dummy = new Object3D(),
     color = new Color(),
@@ -89,7 +90,7 @@ export function createView(canvas, s) {
     mesh.instanceColor.needsUpdate = true;
   }
   const land = batch(0, 700),
-    detail = batch(1, 1200),
+    detail = batch(6, 1200),
     round = batch(2, 400),
     pine = batch(3, 200);
   const mint = 0x19ceb4,
@@ -134,8 +135,9 @@ export function createView(canvas, s) {
       }
     }
   fx.end();
+  const shade = batch(2, 40);
   function shadow(x, z, w) {
-    add(round, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, 0x75ae45);
+    add(shade, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, 0x75ae45);
   }
   // Trees and rocks stand on the ledge, leaving the entire routing grid free.
   // On the near edges they keep away from buildings, which they would hide.
@@ -257,14 +259,18 @@ export function createView(canvas, s) {
     fx.end();
   }
   const blocks = batch(0, 160),
-    parts = batch(1, 240),
+    parts = batch(6, 240),
     caps = batch(2, 60),
-    belt = batch(1, 850),
+    belt = batch(6, 850),
     cargo = batch(0, 100),
     glow = batch(1, 700, flat);
+  let built = [];
   function buildings() {
-    blocks.count = parts.count = caps.count = 0;
+    blocks.count = parts.count = caps.count = shade.count = 0;
+    for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
+    built = s.nodes.filter((n) => n.built).map((n) => n.id);
     for (const n of s.nodes) {
+      shadow(n.x, n.y, 1.65);
       const { x, y: z, type: t } = n;
       fx.group(
         n.id,
@@ -332,7 +338,6 @@ export function createView(canvas, s) {
     }
     fx.end();
   }
-  for (const n of s.nodes) shadow(n.x, n.y, 1.65);
   function network(path, preview = false, ok = true) {
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1],
@@ -377,7 +382,8 @@ export function createView(canvas, s) {
     buildings();
     belt.count = glow.count = 0;
     for (const e of s.edges) network(e.path);
-    if (preview) network(preview.path, true, preview.ok);
+    if (preview?.hub) add(glow, ...preview.hub, 0.86, 0.5, 0.86, mint);
+    else if (preview) network(preview.path, true, preview.ok);
   }
   let width,
     height,
@@ -465,6 +471,7 @@ export function createView(canvas, s) {
   return {
     pick,
     project,
+    scale: () => unit,
     draw,
     rebuild,
     loop: (f) => renderer.setAnimationLoop(f),

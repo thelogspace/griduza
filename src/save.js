@@ -1,4 +1,10 @@
-import { createState, rateOf, started, validateCommand } from "./game.js";
+import {
+  addHub,
+  createState,
+  rateOf,
+  started,
+  validateCommand,
+} from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
 const [first] = levels;
@@ -71,7 +77,13 @@ function decodeState(level, s) {
     ready = board.edges;
   board.edges = [];
   board.credits = s.grant + (s.stage + Number(!!s.notice)) * rules.reward;
-  check(Array.isArray(s.nodes) && s.nodes.length === board.nodes.length);
+  check(Array.isArray(s.nodes) && s.nodes.length >= board.nodes.length);
+  for (const n of s.nodes.slice(board.nodes.length)) {
+    check(n.built === true && /^b[1-9]$/.test(n.id));
+    check(board.nodes.every((other) => other.id !== n.id));
+    check(validateCommand(board, { ...n, type: "PLACE_HUB" }).ok);
+    addHub(board, n, n.id);
+  }
   let cost = 0;
   for (const [i, n] of board.nodes.entries()) {
     const saved = s.nodes[i],

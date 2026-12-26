@@ -40,25 +40,29 @@
       "id": "c1",
       "type": "C",
       "x": 13,
-      "y": 3
+      "y": 3,
+      "name": "Sedir"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 13,
-      "y": 6
+      "y": 6,
+      "name": "Lavanta"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 13,
-      "y": 11
+      "y": 11,
+      "name": "Yakamoz"
     },
     {
       "id": "c4",
       "type": "C",
       "x": 13,
-      "y": 14
+      "y": 14,
+      "name": "Badem"
     }
   ],
   "stages": [

@@ -1,5 +1,5 @@
 import { rules } from "./config.js";
-import { shortage } from "./game.js";
+import { hubsLeft, shortage } from "./game.js";
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
@@ -18,6 +18,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     text: enabled && idle && tip ? tip : text,
     next: enabled ? next : null,
   });
+  const left = hubsLeft(s);
+  if (command?.type === "PLACE_HUB")
+    return {
+      title: "Merkez · ücretsiz · " + left + " hakkın var",
+      text: "Buraya kur veya başka bir kareye dokun.",
+      confirm: command,
+    };
   if (command && target) {
     if (!result.ok) return step("Hat kurulamadı", errorText(result.reasonKey));
     return {
@@ -54,8 +61,8 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       );
     if (intro && missing && enabled)
       return step(
-        missing.id === "c1" ? "2 / 3 · Şehre bağla" : "İkinci şehre hat kur",
-        missing.id === "c1" ? "Yeşil Şehir’e dokun." : "Şehir 2’ye dokun.",
+        missing.id === "c1" ? "2 / 3 · Şehre bağla" : "Yeni şehre hat kur",
+        missing.id === "c1" ? "Yeşil Şehir’e dokun." : "Yeni Şehir’e dokun.",
         missing.id,
       );
     return step(
@@ -73,12 +80,17 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       (!intro
         ? "Talep artıyor: " + growth(s)
         : s.stage
-          ? "İkinci şehir iki kat küp isteyecek"
-          : "İkinci şehir açılacak") +
+          ? "Yeni Şehir iki kat küp isteyecek"
+          : "Yeni Şehir açılacak") +
         " · " +
         Math.ceil(s.notice / 1000) +
         " sn" +
         (!s.speed ? " · Başlat’a bas." : ""),
+    );
+  if (left && !s.edges.length)
+    return step(
+      "Merkezin yerini seç",
+      "Boş bir kareye dokun. " + left + " merkez hakkın var.",
     );
   if (!s.edges.length)
     return enabled && intro
@@ -111,7 +123,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       intro && missing.id === "c2"
         ? "Yeni şehir küp bekliyor"
         : "Bağlantı eksik",
-      name(missing.id) + " için Merkez’den veya Üretici’den hat çek.",
+      name(missing.id) +
+        " için Merkez’den veya Üretici’den hat çek." +
+        (left ? " Boş kareye merkez de kurabilirsin." : ""),
       supplier?.id,
     );
   if (!s.speed)
@@ -151,7 +165,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     "Son 10 turda karşılanan talep " + actual,
   );
 }
-// Which cities will ask for more in the next stage, for example "Şehir 1 (1→2)".
+// Which cities will ask for more in the next stage, for example "Çınar (1→2)".
 function growth(s) {
   const { demand } = s.level.stages[s.stage + 1];
   return s.nodes
@@ -159,10 +173,12 @@ function growth(s) {
     .map((n) => nodeName(s, n.id) + " (" + n.demand + "→" + demand[n.id] + ")")
     .join(", ");
 }
-const introNames = { p: "Üretici", h: "Merkez", c1: "Şehir", c2: "Şehir 2" };
+const introNames = { p: "Üretici", h: "Merkez", c1: "Şehir", c2: "Yeni Şehir" };
 const typeNames = { P: "Üretici", H: "Merkez", C: "Şehir" };
 export function nodeName(s, id) {
   if (s.levelId === "intro") return introNames[id];
+  const own = s.level.nodes.find((n) => n.id === id)?.name;
+  if (own) return own;
   const { type } = s.nodes.find((n) => n.id === id);
   const peers = s.nodes.filter((n) => n.type === type);
   return (
@@ -171,6 +187,7 @@ export function nodeName(s, id) {
   );
 }
 const errors = {
+  linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var.",
   funds: "Kredin yetmiyor. Daha kısa bir hat dene.",
   ports: "Bağlantı sınırı dolu.",

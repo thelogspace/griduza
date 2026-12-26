@@ -49,6 +49,11 @@ export function createFeedback(batch, add, project) {
     }
     return nearest;
   }
+  // Forget a building that was removed, together with its running effect.
+  function drop(id) {
+    groups.delete(id);
+    active.delete(id);
+  }
   function restore(g) {
     for (const part of g.parts) {
       part.mesh.setMatrixAt(part.index, part.base);
@@ -247,5 +252,5 @@ export function createFeedback(batch, add, project) {
       spots[g.id] = project(g.x, g.z, g.height * 0.54);
     return { spots, lastEffect, moving, active: active.size };
   }
-  return { group, capture, end, frame, tap, play, reset, stats };
+  return { group, drop, capture, end, frame, tap, play, reset, stats };
 }

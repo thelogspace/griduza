@@ -8,6 +8,8 @@ export const rateOf = (stage, n) =>
     : typeof stage.rate === "number"
       ? stage.rate
       : stage.rate?.[n.id];
+const builtHubs = (s) => s.nodes.filter((n) => n.built);
+export const hubsLeft = (s) => (s.level.hubs ?? 0) - builtHubs(s).length;
 const inside = (s, p) =>
   Array.isArray(p) &&
   p.length === 2 &&
@@ -107,9 +109,22 @@ function addEdge(s, { from, to, path }, cost) {
     },
   ];
 }
+// Hubs the player places are free, but a level allows only a few.
+export function addHub(s, { x, y }, id) {
+  const hub = { id, type: "H", x, y, built: true, active: true };
+  s.nodes = [
+    ...s.nodes,
+    { ...hub, stock: 0, cap: r.storage.H, rr: 0, rate: 0, demand: 0 },
+  ];
+}
 // True once the player has changed or run the level.
 export const started = (s) =>
-  !!(s.tick || s.spent || s.edges.length !== (s.level.edges?.length ?? 0));
+  !!(
+    s.tick ||
+    s.spent ||
+    builtHubs(s).length ||
+    s.edges.length !== (s.level.edges?.length ?? 0)
+  );
 function begin(s) {
   s.history = [];
   s.pressure = 0;
@@ -170,6 +185,18 @@ export function validateCommand(s, c) {
     if (n?.type !== "H" || n.upgraded) return invalid("hub");
     return s.credits >= r.upgrade ? valid(r.upgrade) : invalid("funds");
   }
+  if (c.type === "PLACE_HUB") {
+    if (hubsLeft(s) <= 0) return invalid("hubs");
+    const free = inside(s, [c.x, c.y]) && !blocked(s).has(c.x + "," + c.y);
+    return free ? valid(0) : invalid("cell");
+  }
+  if (c.type === "REMOVE_HUB") {
+    const n = node(s, c.id);
+    if (!n?.built) return invalid("hub");
+    if (s.edges.some((e) => e.from === n.id || e.to === n.id))
+      return invalid("linked");
+    return valid(n.upgraded ? -Math.floor(r.upgrade * r.refund) : 0);
+  }
   if (c.type !== "BUILD_EDGE") return invalid("command");
   const { from, to, path } = c,
     a = node(s, from),
@@ -218,13 +245,14 @@ export function applyCommand(s, c) {
   else if (c.type === "UNDO") {
     const u = s.undo;
     s.edges = u.edges;
+    s.nodes = u.nodes;
     s.nextId = u.nextId;
     s.credits += u.cost;
     s.spent -= u.cost;
     if (u.hub) Object.assign(node(s, u.hub.id), u.hub);
     s.undo = null;
   } else {
-    const u = { edges: s.edges, nextId: s.nextId, cost };
+    const u = { edges: s.edges, nodes: s.nodes, nextId: s.nextId, cost };
     s.undo = u;
     s.speed = 0;
     s.credits -= cost;
@@ -235,6 +263,12 @@ export function applyCommand(s, c) {
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
     } else if (c.type === "DELETE_EDGE")
       s.edges = s.edges.filter((e) => e.id !== c.id);
+    else if (c.type === "PLACE_HUB") {
+      let i = 1;
+      while (node(s, "b" + i)) i++;
+      addHub(s, c, "b" + i);
+    } else if (c.type === "REMOVE_HUB")
+      s.nodes = s.nodes.filter((n) => n.id !== c.id);
     else {
       const h = node(s, c.id);
       u.hub = { ...h };
