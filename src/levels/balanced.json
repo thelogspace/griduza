@@ -1,0 +1,111 @@
+{
+  "id": "balanced",
+  "version": 1,
+  "name": "Dengeli Dağıtım",
+  "brief": "Dört şehrin talebi farklı zamanlarda artacak. Kredinin hepsini ilk aşamada harcama.",
+  "size": 16,
+  "goldBudget": 120,
+  "obstacles": [
+    [7, 7],
+    [8, 7],
+    [9, 7],
+    [10, 7]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 3
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 1,
+      "y": 11
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "id": "h2",
+      "type": "H",
+      "x": 6,
+      "y": 11
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 13,
+      "y": 3
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 13,
+      "y": 6
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 13,
+      "y": 11
+    },
+    {
+      "id": "c4",
+      "type": "C",
+      "x": 13,
+      "y": 14
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1,
+        "c4": 1
+      },
+      "target": 80,
+      "min": 90
+    },
+    {
+      "name": "Darboğaz",
+      "rate": {
+        "p1": 3,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 2,
+        "c4": 1
+      },
+      "target": 180,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": {
+        "p1": 4,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2,
+        "c4": 2
+      },
+      "target": 240,
+      "min": 95
+    }
+  ]
+}

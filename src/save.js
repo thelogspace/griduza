@@ -1,5 +1,7 @@
-import { createState, validateCommand } from "./game.js";
+import { createState, rateOf, validateCommand } from "./game.js";
 import { rules } from "./config.js";
+import { levels } from "./levels.js";
+const [first] = levels;
 const key = "griduza.intro",
   backup = key + ".backup";
 const defaults = { guide: true, sound: true, reduced: false };
@@ -7,19 +9,12 @@ const integer = (x) => Number.isSafeInteger(x) && x >= 0;
 function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
-function decode(level, raw) {
-  const data = JSON.parse(raw);
-  if (data?.schemaVersion > 1 || data?.state?.levelVersion > level.version)
-    return { future: true };
-  const s = data.state;
+// Validate one level's state and return a paused copy of it.
+function decodeState(level, s) {
   check(
-    data.schemaVersion === 1 &&
-      s.schema === 1 &&
+    s?.schema === 1 &&
       s.levelId === level.id &&
       s.levelVersion === level.version,
-  );
-  check(
-    Object.keys(defaults).every((k) => typeof data.settings[k] === "boolean"),
   );
   check(
     [
@@ -91,7 +86,7 @@ function decode(level, raw) {
     check(
       saved.active === n.active &&
         saved.demand === demand &&
-        saved.rate === (n.type === "P" ? stage.rate : 0),
+        saved.rate === rateOf(stage, n),
     );
     check(
       saved.cap === n.cap + (saved.upgraded ? 8 : 0) &&
@@ -124,60 +119,132 @@ function decode(level, raw) {
     board.edges.push(edge);
   }
   check(cost <= s.spent);
-  if (data.best)
-    check(
-      integer(data.best.spent) &&
-        integer(data.best.stars) &&
-        data.best.stars <= 3,
-    );
-  return { ...data, state: { ...s, level, speed: 0, undo: null } };
+  return { ...s, level, speed: 0, undo: null };
 }
-export function openSave(level, storage) {
+function decodeBest(best) {
+  if (!best) return null;
+  check(integer(best.spent) && integer(best.stars) && best.stars <= 3);
+  return best;
+}
+// The first level stays at the root because older saves and the Android store expect it there.
+// Every other level lives in "levels", keyed by id.
+function decode(raw) {
+  const data = JSON.parse(raw);
+  if (data?.schemaVersion > 1) return { future: true };
+  check(data.schemaVersion === 1);
+  check(
+    Object.keys(defaults).every((k) => typeof data.settings[k] === "boolean"),
+  );
+  const stored = {
+    ...data.levels,
+    [first.id]: { state: data.state, best: data.best },
+  };
+  const active = data.active ?? first.id;
+  const records = {};
+  for (const id of [...Object.keys(stored), active]) {
+    const level = levels.find((l) => l.id === id);
+    const { state, best } = stored[id] ?? {};
+    if (!level || state?.levelVersion > level.version) return { future: true };
+    records[id] = {
+      state: state ? decodeState(level, state) : null,
+      best: decodeBest(best),
+    };
+  }
+  return { settings: data.settings, active, records };
+}
+const pack = (s) => ({ ...s, level: undefined, speed: 0, undo: null });
+function encode(settings, active, records) {
+  const { [first.id]: root, ...others } = records;
+  return JSON.stringify({
+    schemaVersion: 1,
+    savedAt: new Date().toISOString(),
+    settings,
+    best: root?.best ?? null,
+    state: pack(root?.state ?? createState(first)),
+    active,
+    levels: Object.fromEntries(
+      Object.entries(others).map(([id, { state, best }]) => [
+        id,
+        { state: state && pack(state), best },
+      ]),
+    ),
+  });
+}
+// The first argument is kept for callers that still pass the opening level.
+export function openSave(_first, storage) {
   function read(k) {
     const raw = storage.getItem(k);
     if (raw === null) return {};
     try {
-      return { ...decode(level, raw), raw };
+      return { ...decode(raw), raw };
     } catch {
       return { broken: true };
     }
   }
   let current,
-    status = "new";
+    status = "new",
+    closed = false;
   try {
     storage ??= window.localStorage;
     current = read(key);
     if (current.broken || !current.raw) current = read(backup);
     if (current.future) status = "future";
-    else if (current.state)
+    else if (current.records)
       status = current.raw === storage.getItem(key) ? "loaded" : "backup";
     else if (storage.getItem(key) !== null) status = "broken";
   } catch {
     status = "unavailable";
   }
+  const records = current?.records ?? {};
+  let active = current?.active ?? first.id;
+  const record = (id) => (records[id] ??= { state: null, best: null });
   const save = {
     status,
-    state: current?.state ?? createState(level),
+    state:
+      record(active).state ?? createState(levels.find((l) => l.id === active)),
     settings: { ...defaults, ...current?.settings },
-    best: current?.best ?? null,
+    get best() {
+      return record(active).best;
+    },
+    set best(value) {
+      record(active).best = value;
+    },
+    bestOf: (id) => records[id]?.best ?? null,
+    started: (id) => {
+      const s = records[id]?.state;
+      return !!s && !s.completed && !!(s.tick || s.spent || s.edges.length);
+    },
+    unlocked(id) {
+      const i = levels.findIndex((l) => l.id === id);
+      return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
+    },
+    // Store the current level, then make another one active for the next page load.
+    select(id, s) {
+      if (!save.unlocked(id) || !save.write(s)) return false;
+      const old = active;
+      active = id;
+      if (record(id).state?.completed) record(id).state = null;
+      if (!save.write()) {
+        active = old;
+        return false;
+      }
+      closed = true;
+      return true;
+    },
     write(s) {
+      if (closed) return true;
       if (["broken", "future", "unavailable"].includes(save.status))
         return false;
       try {
-        const raw = JSON.stringify({
-          schemaVersion: 1,
-          savedAt: new Date().toISOString(),
-          settings: save.settings,
-          best: save.best,
-          state: { ...s, level: undefined, speed: 0, undo: null },
-        });
-        check(!decode(level, raw).future);
+        if (s) record(s.levelId).state = s;
+        const raw = encode(save.settings, active, records);
+        check(!decode(raw).future);
         const old = read(key);
         if (old.future) {
           save.status = "future";
           return false;
         }
-        if (old.state) storage.setItem(backup, old.raw);
+        if (old.records) storage.setItem(backup, old.raw);
         storage.setItem(key, raw);
         check(storage.getItem(key) === raw);
         save.status = "saved";

@@ -121,8 +121,18 @@ export function createView(canvas, s) {
     [11.47, 3.25, 1.28],
     [11.47, 4.15, 0.82],
   ];
-  const crown = batch(4, 140);
-  for (const [i, [x, z, h]] of groves.entries()) {
+  // Scenery is placed for a 12-cell board. The far edges move out on larger ones.
+  const edge = (v) => (v > 11 ? v + size - 12 : v);
+  const crown = batch(4, 180);
+  for (const [i, [gx, gz, h]] of groves.entries()) {
+    const x = edge(gx),
+      z = edge(gz);
+    // A tree on the near edges would hide a building right behind it.
+    if (
+      (gx > 11 || gz > 11) &&
+      s.nodes.some((n) => Math.hypot(n.x - x, n.y - z) < 2.1)
+    )
+      continue;
     const fir = i % 3 === 0 || i === 7;
     add(round, x, -0.13, z, 1.04, 0.34, 1.04, 0x68aa3c);
     add(round, x, 0.044, z, 0.92, 0.035, 0.85, 0x488b3b);
@@ -209,10 +219,19 @@ export function createView(canvas, s) {
     [5, -0.49],
     [11.47, 8],
     [6, 11.46],
-  ].entries()) {
+  ]
+    .map((p) => p.map(edge))
+    .entries()) {
     fx.group("rock" + i, "rock", x, z, 0.43);
     add(crown, x, 0.1, z, 0.67, 0.62, 0.61, 0xa6a694, 0.35);
     add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
+    fx.end();
+  }
+  for (const [i, [x, z]] of s.level.obstacles.entries()) {
+    add(land, x, 0.03, z, 0.98, 0.1, 0.98, 0x5f8f4a);
+    fx.group("block" + i, "rock", x, z, 0.8);
+    add(crown, x - 0.08, 0.32, z - 0.06, 0.92, 1.02, 0.86, 0x9b9c92, i * 1.3);
+    add(crown, x + 0.24, 0.2, z + 0.25, 0.5, 0.52, 0.48, 0xd9d2bb, i);
     fx.end();
   }
   const blocks = batch(0, 160),

@@ -4,6 +4,12 @@
 
 `pnpm check` sonrasında `test-results/` içindeki ekran görüntüleri incelenir. Chromium ve SwiftShader ile 390 × 844 CSS pikselde dokunma, iki parmakla yakınlaştırma, önizleme, ilk teslimat, merkez yükseltme ve tekrar oynama sınanır. Masaüstü görünümü 1440 × 900 boyutunda kontrol edilir. Bu ölçümden gerçek cihaz FPS sonucu çıkarılmaz.
 
+## Seviye kontrolü
+
+`tests/unit/levels.test.js` her seviyeyi 120 krediyle, reklamsız ve en az iki farklı çözümle bitirir. Her aşamada kaynak korunumu ile kayıt ve geri yükleme sınanır. En ucuz bilinen çözüm üç yıldız almalıdır. Bu testler çözülebilirliği gösterir, zorluğu veya keyfi göstermez. Şartname seviye başına en az iki oyuncu denemesi istiyor, bunlar henüz yapılmadı.
+
+03 ve 05 numaralı taslaklar dikdörtgendir. Motor kare tahta kullandığı için bunlar 14 × 14 ve 16 × 16 oldu, koordinatlar değişmedi.
+
 ## Oyuncu testi
 
 W2 için 10–20 yeni oyuncuyla ilk deneme yapılacak. Oyuncuya çözüm anlatılmadan başlangıçtan ilk akışa kadar geçen süre, yardım ihtiyacı, tıkanma nedenini kendi sözleriyle açıklayıp açıklamadığı ve gönüllü tekrar kaydedilecek. İlk bağlantı için 30 saniye, yardımsız başarı için en az %80, doğru teşhis için çoğunluk, gönüllü tekrar için en az %50 hedefleniyor. Bunlar henüz ölçülmedi.
@@ -22,4 +28,4 @@ W2 için 10–20 yeni oyuncuyla ilk deneme yapılacak. Oyuncuya çözüm anlatı
 
 ## Açık işler
 
-W2 sürümünde 320 × 568 ekranda rehber, onay düğmesi, ses tercihi ve kayıt sonrası devam akışı da otomatik sınanır. Rehberin oyuncuya yeterli gelip gelmediği ve cihazda ses dengesi kullanıcı testini bekliyor. W3'te Flutter kabuğu, cihaz profili ve 30 dakikalık performans kaydı yapılacak. Diğer seviyeler ilk oyuncu testi sonrasında değerlendirilecek.
+W2 sürümünde 320 × 568 ekranda rehber, onay düğmesi, ses tercihi ve kayıt sonrası devam akışı da otomatik sınanır. Rehberin oyuncuya yeterli gelip gelmediği ve cihazda ses dengesi kullanıcı testini bekliyor. W3'te Flutter kabuğu, cihaz profili ve 30 dakikalık performans kaydı yapılacak. 02–06 arası seviyeler hazır, oyuncu denemesi bekliyor.

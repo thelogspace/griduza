@@ -1,6 +1,13 @@
 ﻿import { rules as r } from "./config.js";
 export const cell = (n) => [n.x, n.y];
 export const node = (s, id) => s.nodes.find((n) => n.id === id);
+// A stage rate is one number for every producer, or a map keyed by producer id.
+export const rateOf = (stage, n) =>
+  n.type !== "P"
+    ? 0
+    : typeof stage.rate === "number"
+      ? stage.rate
+      : stage.rate?.[n.id];
 const inside = (s, p) =>
   Array.isArray(p) &&
   p.length === 2 &&
@@ -63,7 +70,11 @@ export function createState(level, grant = r.grant) {
     !level.stages.length ||
     !level.stages.every(
       (a) =>
-        [a.rate, a.target, a.min].every((v) => Number.isInteger(v) && v > 0) &&
+        [
+          ...nodes.filter((n) => n.type === "P").map((n) => rateOf(a, n)),
+          a.target,
+          a.min,
+        ].every((v) => Number.isInteger(v) && v > 0) &&
         a.min <= 100 &&
         nodes.every(
           (n) =>
@@ -86,7 +97,7 @@ function begin(s) {
   s.ratio = null;
   const a = s.level.stages[s.stage];
   for (const n of s.nodes) {
-    n.rate = n.type === "P" ? a.rate : 0;
+    n.rate = rateOf(a, n);
     n.demand = a.demand[n.id] ?? 0;
     n.active = n.type !== "C" || n.demand > 0;
   }
@@ -209,7 +220,8 @@ export function applyCommand(s, c) {
           cap: node(s, to).type === "H" ? r.trunk : r.branch,
         },
       ];
-      if (s.nextId === 2 && s.tick === 0) s.speed = 1;
+      // Only the tutorial starts by itself after the first line.
+      if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
     } else if (c.type === "DELETE_EDGE")
       s.edges = s.edges.filter((e) => e.id !== c.id);
     else {
@@ -223,6 +235,16 @@ export function applyCommand(s, c) {
 }
 export const output = (n) =>
   n.type === "H" ? r.hubOut * (n.upgraded ? 2 : 1) : n.rate;
+// The hub whose output limit leaves a connected city short.
+export const overloadedHub = (s) =>
+  s.nodes.find(
+    (n) =>
+      n.type === "H" &&
+      s.edges.some((e) => e.from === n.id && node(s, e.to).unmet > 0) &&
+      s.edges
+        .filter((e) => e.from === n.id)
+        .reduce((sum, e) => sum + e.flow, 0) >= output(n),
+  );
 export function tick(s) {
   if (s.completed || !s.speed || s.notice)
     return { state: s, produced: 0, delivered: 0 };
@@ -268,15 +290,7 @@ export function tick(s) {
     n.unmet = n.demand - used;
   }
 
-  const constrained = s.nodes.find(
-    (n) =>
-      n.type === "H" &&
-      s.edges.some((e) => e.from === n.id && node(s, e.to).unmet > 0) &&
-      s.edges
-        .filter((e) => e.from === n.id)
-        .reduce((sum, e) => sum + e.flow, 0) >= output(n),
-  );
-  if (delivered < demand && constrained) {
+  if (delivered < demand && overloadedHub(s)) {
     s.clearTicks = 0;
     if (++s.pressure >= 3) s.bottleneck = true;
   } else {

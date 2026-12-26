@@ -545,6 +545,7 @@ dialog.menu {
   font-size: 14px;
 }
 .menu #actions button:first-child,
+.menu #actions button:nth-child(2),
 .menu #actions button:last-child {
   grid-column: 1/-1;
 }
@@ -734,4 +735,24 @@ dialog.inspect h2 {
 .settings input:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 3px;
+}
+dialog.choose {
+  width: min(94%, 410px);
+}
+.levels {
+  display: grid;
+  gap: 11px;
+}
+.levels button {
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 6px 14px;
+  gap: 10px;
+  text-align: left;
+}
+.levels small {
+  text-align: right;
+}
+.levels .current {
+  border-color: var(--mint);
 }

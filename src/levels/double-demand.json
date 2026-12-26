@@ -1,0 +1,70 @@
+{
+  "id": "double-demand",
+  "version": 1,
+  "name": "Çift Talep",
+  "brief": "Tek merkez iki şehre yetmeyebilir. Merkezi yükselt veya üreticiden şehre ayrı hat çek.",
+  "size": 14,
+  "goldBudget": 80,
+  "obstacles": [
+    [7, 6],
+    [8, 6]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 6
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 5,
+      "y": 6
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 10,
+      "y": 3
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 10,
+      "y": 9
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": 2,
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      },
+      "target": 40,
+      "min": 90
+    },
+    {
+      "name": "Darboğaz",
+      "rate": 3,
+      "demand": {
+        "c1": 2,
+        "c2": 1
+      },
+      "target": 120,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": 4,
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      },
+      "target": 160,
+      "min": 95
+    }
+  ]
+}

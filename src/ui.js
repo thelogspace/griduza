@@ -19,12 +19,16 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
-import { names, guidance } from "./guide.js";
+import { nodeName, guidance } from "./guide.js";
+import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
+  const name = (id) => nodeName(s, id);
+  const intro = s.levelId === "intro";
+  document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
   for (const el of document.querySelectorAll("[data-icon]"))
     el.insertAdjacentHTML("afterbegin", svg(el.dataset.icon));
@@ -32,7 +36,7 @@ export function createUI(s, view, send, signal, save) {
     const el = document.createElement("span");
     el.className = "label";
     el.id = "label-" + n.id;
-    el.textContent = names[n.id];
+    el.textContent = name(n.id);
     el.style.setProperty(
       "--color",
       { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
@@ -104,7 +108,7 @@ export function createUI(s, view, send, signal, save) {
     set("stage", "Aşama " + (s.stage + 1) + "/" + s.level.stages.length);
     set(
       "goal",
-      s.stage
+      s.stage || !intro
         ? a.target + " küp teslim et"
         : "Şehre " + a.target + " küp ulaştır",
     );
@@ -132,7 +136,7 @@ export function createUI(s, view, send, signal, save) {
     let purpose = teaching
       ? "Üreticiden şehre hat kur. Az kredi harca, daha çok yıldız kazan."
       : "Son 10 turda karşılanması gereken talep en az %" + a.min + ".";
-    if (teaching && s.edges.some((e) => e.to === "h"))
+    if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
         "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
     if (s.notice) purpose = "Hedefe ulaştın! Yeni aşamada stokların korunacak.";
@@ -200,7 +204,7 @@ export function createUI(s, view, send, signal, save) {
   }
   function remove(e) {
     const c = { type: "DELETE_EDGE", id: e.id };
-    modal("Hat silinsin mi?", names[e.from] + " → " + names[e.to], [
+    modal("Hat silinsin mi?", name(e.from) + " → " + name(e.to), [
       [
         "Sil · +" + -validateCommand(s, c).cost + " kredi",
         () => {
@@ -225,7 +229,7 @@ export function createUI(s, view, send, signal, save) {
   function inspect(n, e) {
     if (!n) {
       modal(
-        names[e.from] + " → " + names[e.to],
+        name(e.from) + " → " + name(e.to),
         "Akış " +
           mean([e]) +
           " / " +
@@ -287,7 +291,7 @@ export function createUI(s, view, send, signal, save) {
     if (n.type === "H" && s.bottleneck && !n.upgraded)
       lines.push("Şehirlerin talebi kapasiteni aşıyor.");
     modal(
-      names[n.id],
+      name(n.id),
       n.active ? lines.join("\n") : "İkinci aşamada açılır.",
       actions,
       "inspect",
@@ -306,8 +310,13 @@ export function createUI(s, view, send, signal, save) {
       save.best = { stars, spent: s.spent };
       save.write(s);
     }
+    const next = nextLevel(s.levelId);
+    const actions = [["Tekrar oyna", reset]];
+    if (next && save.unlocked(next.id) && canSwitch())
+      actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
+    if (canSwitch()) actions.push(["Seviyeler", chooseLevel]);
     modal(
-      "İlk Hat tamamlandı",
+      s.level.name + " tamamlandı",
       "★".repeat(stars) +
         "\n" +
         s.total +
@@ -318,9 +327,68 @@ export function createUI(s, view, send, signal, save) {
         " kredi harcandı · " +
         Math.ceil(s.elapsed / 1000) +
         " sn\n" +
-        (record ? "Yeni rekor!" : "En iyi harcaman " + best.spent + " kredi."),
-      [["Tekrar oyna", reset]],
+        (record ? "Yeni rekor!" : "En iyi harcaman " + best.spent + " kredi.") +
+        (next ? "" : "\nBütün seviyeleri tamamladın!"),
+      actions,
     );
+  }
+  const canSwitch = () =>
+    !["unavailable", "broken", "future"].includes(save.status);
+  // A page load rebuilds the board, scene and listeners for the chosen level.
+  function open(id) {
+    if (save.select(id, s)) location.reload();
+    else
+      modal("Seviye açılamadı", "İlerlemen kaydedilemedi.", [["Kapat", back]]);
+  }
+  function back() {
+    if (s.completed) finish();
+    else resume();
+  }
+  function chooseLevel() {
+    const list = document.createElement("div");
+    list.className = "levels";
+    for (const level of levels) {
+      const btn = document.createElement("button"),
+        title = document.createElement("b"),
+        note = document.createElement("small"),
+        best = save.bestOf(level.id),
+        current = level.id === s.levelId;
+      btn.disabled = !save.unlocked(level.id) || !canSwitch();
+      btn.classList.toggle("current", current);
+      title.textContent = levelNumber(level.id) + ". " + level.name;
+      const status = current
+        ? s.completed
+          ? ""
+          : "Oynanıyor"
+        : save.started(level.id)
+          ? "Devam ediyor"
+          : "";
+      note.textContent = !save.unlocked(level.id)
+        ? "Kilitli"
+        : [
+            best &&
+              "★".repeat(best.stars) +
+                "☆".repeat(3 - best.stars) +
+                " · " +
+                best.spent +
+                " kredi",
+            status,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "Yeni";
+      btn.append(title, note);
+      btn.onclick = () => {
+        dialog.close();
+        if (!current) open(level.id);
+        else if (s.completed) reset();
+        else resume();
+      };
+      list.append(btn);
+    }
+    if (levels.some((l) => !save.unlocked(l.id)))
+      list.append("Bir seviyeyi bitirince sıradaki açılır.");
+    if (!canSwitch()) list.append("Kayıt kapalıyken seviye değiştirilemez.");
+    modal("Seviyeler", list, [["Kapat", back]], "choose");
   }
   function toggle(k) {
     settings[k] = !settings[k];
@@ -377,7 +445,8 @@ export function createUI(s, view, send, signal, save) {
         save.status === "backup"
           ? "Yedekten kurtarıldı"
           : "Kaldığın yerden devam et",
-        "İlk Hat · Aşama " +
+        s.level.name +
+          " · Aşama " +
           (s.stage + 1) +
           " / 3\n" +
           s.stageDelivered +
@@ -393,6 +462,18 @@ export function createUI(s, view, send, signal, save) {
             },
           ],
           ["Baştan oyna", confirmReset],
+        ],
+      );
+    else if (s.level.brief)
+      modal(
+        levelNumber(s.levelId) + ". " + s.level.name,
+        s.level.brief +
+          "\n\n★★★ için en çok " +
+          (s.level.goldBudget - 10) +
+          " kredi harca.",
+        [
+          ["Başla", () => guide()],
+          ["Seviyeler", chooseLevel],
         ],
       );
   }
@@ -469,12 +550,13 @@ export function createUI(s, view, send, signal, save) {
     undo: () => send({ type: "UNDO" }),
     menu: () =>
       modal(
-        "İlk Hat · " + version,
+        s.level.name + " · " + version,
         ["unavailable", "broken", "future"].includes(save.status)
           ? "Kayıt kapalı"
           : "İlerlemen bu tarayıcıda saklanır.",
         [
           ["Devam et", resume],
+          ["Seviyeler", chooseLevel],
           ["Nasıl oynanır?", help],
           ["Ayarlar", preferences],
           ["Hakkında", about],
@@ -490,7 +572,7 @@ export function createUI(s, view, send, signal, save) {
       const { confirm, upgrade } = suggestion;
       ui.cancel();
       if (confirm) send(confirm);
-      else if (upgrade) inspect(s.nodes.find((n) => n.type === "H"));
+      else if (upgrade) inspect(s.nodes.find((n) => n.id === suggestion.next));
     },
     { signal },
   );
