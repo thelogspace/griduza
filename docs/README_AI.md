@@ -34,10 +34,22 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                                | Durum                                                                                                                                                                                                                                  |
 | ------ | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex  | 0.0.6 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
+| Codex  | 0.0.7 Android sürümü (eski 0.0.5) | Commit edilmedi: `mobile/`, `src/bridge.js`, `src/main.js`, `scripts/mobile.js`, `tests/unit/bridge.test.js`, `package.json`, `src/releases.json`, `.prettierignore`. Hata ayıklama APK'sı derlendi, ama 02–06 seviyelerini içermiyor. |
 | Herkes | Seviye denemesi                   | 02–06 için seviye başına en az iki oyuncu gerekiyor.                                                                                                                                                                                   |
 
 ## Kayıtlar
+
+### 26 Aralık 2026 · Claude · 0.0.6: darboğaz teşhisi, karşılama ve görünüm
+
+- `game.js` içindeki `shortage`, şehrin neden az küp aldığını bulur: dolu merkez veya yetmeyen üretim. Haritada kırmızı etiket, altta kısa açıklama çıkar.
+- Harcanan kredi ile yıldız sınırı oyun sırasında görünür. Aşama geçişinde hangi şehrin talebinin artacağı yazar.
+- İlk açılışta kısa karşılama penceresi var. "Nasıl oynanır?" ve "Sürüm notları" menüden Hakkında sekmelerine taşındı. Haritadaki `?` düğmesi duruyor.
+- Tuval artık bütün ekranı kaplıyor, tahta `main` alanına ortalanıyor. Kenarlar CSS maskesiyle eriyor.
+- Ağaç, kaya ve zemin deseni seviye kimliğinden üretiliyor. Her seviyede farklı, her açılışta aynı.
+- 2. seviye 14 × 14 oldu, harita sürümü 2. Haritası değişen seviyenin yalnızca yarım oyunu silinir, yıldızı kalır. Önceden eski sürümlü yarım oyun bütün kaydı bozuk sayardı. Harita değiştirirsen `version` artır.
+- Codex: yerel Android sürümün 0.0.7 oldu. Yalnızca numaralar değişti. `main.js` dosyana dokunulmadı.
+- GitHub'da tarayıcı testleri bir kez zaman aşımına benzer biçimde kaldı. Orada testler artık tek tek, daha uzun süreyle ve bir tekrar hakkıyla çalışıyor.
+- Sıradaki öneri: önce oyuncu denemesi, sonra 07 Yeniden Bağla.
 
 ### 26 Aralık 2026 · Claude · GitHub `Check` hatası
 

@@ -1,10 +1,12 @@
 import {
   aboutContent,
+  helpText,
+  welcomeContent,
   releaseContent,
   version,
   versionLabel,
 } from "./about.js";
-import { validateCommand, output } from "./game.js";
+import { validateCommand, output, shortage } from "./game.js";
 import { rules } from "./config.js";
 const icons = {
   menu: "M4 6h16M4 12h16M4 18h16",
@@ -141,7 +143,13 @@ export function createUI(s, view, send, signal, save) {
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
       ? "Üreticiden şehre hat kur. Az kredi harca, daha çok yıldız kazan."
-      : "Son 10 turda karşılanması gereken talep en az %" + a.min + ".";
+      : s.stageDelivered >= a.target && s.ratio !== null
+        ? "Karşılanan talep %" +
+          Math.floor(100 * s.ratio) +
+          ". Aşama için en az %" +
+          a.min +
+          " gerekiyor."
+        : budget();
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
         "Merkez küpleri depolar. Şehrin kullandığı her küp bir teslimattır.";
@@ -161,12 +169,33 @@ export function createUI(s, view, send, signal, save) {
     set("confirm", suggestion.upgrade ? "İncele" : "Hat kur");
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
+    const short = s.bottleneck && shortage(s);
     s.nodes.forEach((n, i) => {
-      const el = labels[i];
+      const el = labels[i],
+        cause = !!short && short.cause === n;
+      const text =
+        name(n.id) + (cause ? " " + short.gives + "/" + short.needs : "");
+      if (el.textContent !== text) el.textContent = text;
+      el.classList.toggle("alert", cause || (!!short && n.unmet > 0));
       el.style.display = n.active ? "flex" : "none";
       el.classList.toggle("active", selection.source === n);
       el.classList.toggle("next", n.id === suggestion.next);
     });
+  }
+  function starsFor(spent) {
+    const gold = s.level.goldBudget;
+    return spent <= gold - 10 ? 3 : spent <= gold ? 2 : 1;
+  }
+  function budget() {
+    const stars = starsFor(s.spent),
+      spent = "Harcanan " + s.spent + " kredi";
+    return stars === 1
+      ? spent + " · ★"
+      : spent +
+          " · " +
+          "★".repeat(stars) +
+          " için en çok " +
+          (s.level.goldBudget - (stars === 3 ? 10 : 0));
   }
   let nested = false;
   function modal(title, body, actions, layout = "") {
@@ -304,12 +333,7 @@ export function createUI(s, view, send, signal, save) {
     );
   }
   function finish() {
-    const stars =
-      s.spent <= s.level.goldBudget - 10
-        ? 3
-        : s.spent <= s.level.goldBudget
-          ? 2
-          : 1;
+    const stars = starsFor(s.spent);
     const best = save.best;
     const record = !best || s.spent < best.spent;
     if (record) {
@@ -402,17 +426,10 @@ export function createUI(s, view, send, signal, save) {
     resume();
   }
   function help() {
-    modal(
-      "Şehre küp taşı",
-      "Sarı üreticiden turkuaz merkeze, oradan yeşil şehre hat kur.\n\nBaşlangıca ve hedefe dokun, bedeli kontrol edip Hat kur’a bas. İstersen sürükle.\n\nBaşlat’a dokun. Şehirler büyüdükçe yeni hat kur veya merkezi yükselt. Daha az kredi harcayarak daha çok yıldız kazan.",
-      [
-        ["Anladım", resume],
-        [
-          settings.guide ? "Rehberi kapat" : "Rehberi aç",
-          () => toggle("guide"),
-        ],
-      ],
-    );
+    modal("Şehre küp taşı", helpText, [
+      ["Anladım", resume],
+      [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
+    ]);
   }
   function welcome() {
     if (s.completed) {
@@ -470,6 +487,10 @@ export function createUI(s, view, send, signal, save) {
           ["Baştan oyna", confirmReset],
         ],
       );
+    else if (intro && !save.best)
+      modal("Griduza’ya hoş geldin", welcomeContent(), [
+        ["Başla", () => guide()],
+      ]);
     else if (s.level.brief)
       modal(
         levelNumber(s.levelId) + ". " + s.level.name,
@@ -498,24 +519,32 @@ export function createUI(s, view, send, signal, save) {
     { signal },
   );
 
-  function notes() {
-    modal(
-      "Sürüm notları",
-      releaseContent(),
-      [["Menüye dön", handlers.menu]],
-      "info",
-    );
-  }
   function about() {
-    modal(
-      "Hakkında",
-      aboutContent(),
-      [
-        ["Sürüm notları", notes],
-        ["Menüye dön", handlers.menu],
-      ],
-      "info",
-    );
+    const body = document.createElement("div"),
+      tabs = document.createElement("div"),
+      panel = document.createElement("div");
+    tabs.className = "tabs";
+    tabs.setAttribute("role", "tablist");
+    panel.setAttribute("role", "tabpanel");
+    const show = (tab, content) => {
+      for (const t of tabs.children) t.ariaSelected = String(t === tab);
+      panel.replaceChildren(content());
+      dialog.scrollTop = 0;
+    };
+    for (const [title, content] of [
+      ["Oyun", aboutContent],
+      ["Nasıl oynanır?", () => document.createTextNode(helpText)],
+      ["Sürüm notları", releaseContent],
+    ]) {
+      const tab = document.createElement("button");
+      tab.setAttribute("role", "tab");
+      tab.textContent = title;
+      tab.onclick = () => show(tab, content);
+      tabs.append(tab);
+    }
+    show(tabs.firstChild, aboutContent);
+    body.append(tabs, panel);
+    modal("Hakkında", body, [["Menüye dön", handlers.menu]], "info");
   }
 
   function preferences() {
@@ -563,10 +592,8 @@ export function createUI(s, view, send, signal, save) {
         [
           ["Devam et", resume],
           ["Seviyeler", chooseLevel],
-          ["Nasıl oynanır?", help],
           ["Ayarlar", preferences],
           ["Hakkında", about],
-          ["Sürüm notları", notes],
           ["Yeniden başlat", confirmReset],
         ],
         "menu",

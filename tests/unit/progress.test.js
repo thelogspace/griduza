@@ -82,6 +82,22 @@ it("reads saves made before level selection", () => {
   expect(save.state.levelId).toBe("intro");
   expect(save.unlocked("short-path")).toBe(true);
 });
+it("drops only the unfinished game when a map is redrawn", () => {
+  const storage = memory();
+  const save = finishIntro(storage);
+  save.select("short-path", save.state);
+  const second = openSave(null, storage);
+  second.best = { stars: 2, spent: 58 };
+  second.write(second.state);
+  const old = JSON.parse(storage.getItem(key));
+  Object.assign(old.levels["short-path"].state, { levelVersion: 1, tick: 9 });
+  storage.setItem(key, JSON.stringify(old));
+  const next = openSave(null, storage);
+  expect(next.status).toBe("loaded");
+  expect(next.state).toEqual(createState(levels[1]));
+  expect(next.best).toEqual({ stars: 2, spent: 58 });
+  expect(next.bestOf("intro")).toEqual({ stars: 3, spent: 34 });
+});
 it("stays readable for the Android store on every level", () => {
   const storage = memory();
   const save = finishIntro(storage);

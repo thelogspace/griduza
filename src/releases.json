@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.0.6",
+    "title": "Sorun nerede, artık belli",
+    "items": [
+      "Kırmızı etiket tıkanan merkezi, yetmeyen üretimi ve küp bekleyen şehri haritada gösterir.",
+      "Harcadığın kredi ve yıldız sınırı oyun sırasında görünür. Talep artışı şehir şehir önceden duyurulur.",
+      "İlk açılışta oyunun amacını anlatan kısa bir karşılama var.",
+      "Her seviyenin ağaçları ve zemini farklı. 2. seviyenin alanı büyüdü.",
+      "Harita, yazıların arkasında yumuşakça kaybolur.",
+      "Nasıl oynanır ve sürüm notları Hakkında bölümünde toplandı."
+    ]
+  },
+  {
     "version": "0.0.5",
     "title": "Altı seviye",
     "items": [

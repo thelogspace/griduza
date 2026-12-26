@@ -145,8 +145,10 @@ function decode(raw) {
     const level = levels.find((l) => l.id === id);
     const { state, best } = stored[id] ?? {};
     if (!level || state?.levelVersion > level.version) return { future: true };
+    // A redrawn map cannot continue an old game. Only that game is dropped.
+    const usable = state && !(state.levelVersion < level.version);
     records[id] = {
-      state: state ? decodeState(level, state) : null,
+      state: usable ? decodeState(level, state) : null,
       best: decodeBest(best),
     };
   }

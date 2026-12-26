@@ -245,6 +245,38 @@ export const overloadedHub = (s) =>
         .filter((e) => e.from === n.id)
         .reduce((sum, e) => sum + e.flow, 0) >= output(n),
   );
+// Every building joined to this one by lines, in either direction.
+function network(s, start) {
+  const found = new Set([start]);
+  for (const n of found)
+    for (const e of s.edges)
+      if (e.from === n.id || e.to === n.id)
+        found.add(node(s, e.from)).add(node(s, e.to));
+  return [...found];
+}
+// Why a connected city gets less than it asks for: a full hub or too little production.
+export function shortage(s) {
+  const sum = (list, k) => list.reduce((v, n) => v + n[k], 0);
+  const hub = overloadedHub(s);
+  if (hub) {
+    const fed = s.edges.filter((e) => e.from === hub.id);
+    return {
+      cause: hub,
+      gives: output(hub),
+      needs: sum(
+        fed.map((e) => node(s, e.to)),
+        "demand",
+      ),
+    };
+  }
+  for (const city of s.nodes.filter((n) => n.unmet > 0)) {
+    const joined = network(s, city),
+      cause = joined.find((n) => n.type === "P"),
+      gives = sum(joined, "rate"),
+      needs = sum(joined, "demand");
+    if (cause && gives < needs) return { cause, gives, needs, joined };
+  }
+}
 export function tick(s) {
   if (s.completed || !s.speed || s.notice)
     return { state: s, produced: 0, delivered: 0 };
@@ -290,7 +322,7 @@ export function tick(s) {
     n.unmet = n.demand - used;
   }
 
-  if (delivered < demand && overloadedHub(s)) {
+  if (delivered < demand && shortage(s)) {
     s.clearTicks = 0;
     if (++s.pressure >= 3) s.bottleneck = true;
   } else {

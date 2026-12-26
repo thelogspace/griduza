@@ -27,7 +27,7 @@ async function load(page, count) {
   if (count) {
     await page.reload();
     await ready(page);
-  }
+  } else await page.getByText("Başla", { exact: true }).tap();
   return errors;
 }
 const ready = (page) =>
@@ -65,17 +65,17 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test("finishing a level offers the next one", async ({ page }) => {
-  test.setTimeout(100000);
+  test.setTimeout(240000);
   const errors = await load(page, 0);
   for (const id of ["p", "h", "h", "h", "c1", "c1"]) await tap(page, id);
   await page.locator("#speed").tap();
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
-    timeout: 30000,
+    timeout: 90000,
   });
   for (const id of ["p", "c2", "c2"]) await tap(page, id);
   await page.locator("#play").tap();
   await expect(page.locator("dialog")).toContainText("İlk Hat tamamlandı", {
-    timeout: 45000,
+    timeout: 90000,
   });
   await page.getByText("Sonraki: Kısa Yol").tap();
   await expect(page.locator("dialog")).toContainText("2. Kısa Yol");

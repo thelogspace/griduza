@@ -1,6 +1,7 @@
 import { createFeedback } from "./feedback.js";
 import {
   DodecahedronGeometry,
+  Float32BufferAttribute,
   RingGeometry,
   Scene,
   OrthographicCamera,
@@ -19,6 +20,17 @@ import {
   BoxGeometry,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+// The camera never sees the bottom of a box, so its triangles are left out.
+function bottomless(box) {
+  const { start, count } = box.groups[3];
+  for (const [name, { array, itemSize }] of Object.entries(box.attributes)) {
+    const values = [...array];
+    values.splice(start * itemSize, count * itemSize);
+    box.setAttribute(name, new Float32BufferAttribute(values, itemSize));
+  }
+  box.clearGroups();
+  return box;
+}
 export function createView(canvas, s) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new Scene(),
@@ -33,7 +45,7 @@ export function createView(canvas, s) {
   const solid = new MeshStandardMaterial({ roughness: 0.78 }),
     flat = new MeshBasicMaterial();
   const shapes = [
-    new RoundedBoxGeometry(1, 1, 1, 1, 0.105),
+    bottomless(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
     new BoxGeometry(),
     new CylinderGeometry(0.5, 0.5, 1, 12),
     new CylinderGeometry(0.055, 0.5, 1, 9),
@@ -73,7 +85,11 @@ export function createView(canvas, s) {
     amber = 0xffa411;
   add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, 0x276680);
   add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, 0x25b798);
-  let seed = 48;
+  // Every level gets its own ground pattern and scenery, the same on each visit.
+  let seed = [...s.level.id].reduce(
+    (h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647,
+    48,
+  );
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
@@ -108,32 +124,32 @@ export function createView(canvas, s) {
   function shadow(x, z, w) {
     add(round, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, 0x75ae45);
   }
-  // Small groves grow on the ledge, leaving the entire routing grid free.
-  const groves = [
-    [-0.54, 1.48, 1.16],
-    [-0.53, 0.64, 0.76],
-    [1, -0.51, 0.95],
-    [7, -0.5, 1.28],
-    [7.95, -0.51, 0.78],
-    [9.55, 11.49, 1.15],
-    [10.45, 11.49, 0.76],
-    [3.4, 11.48, 1.08],
-    [11.47, 3.25, 1.28],
-    [11.47, 4.15, 0.82],
-  ];
-  // Scenery is placed for a 12-cell board. The far edges move out on larger ones.
-  const edge = (v) => (v > 11 ? v + size - 12 : v);
-  const crown = batch(4, 180);
-  for (const [i, [gx, gz, h]] of groves.entries()) {
-    const x = edge(gx),
-      z = edge(gz);
-    // A tree on the near edges would hide a building right behind it.
-    if (
-      (gx > 11 || gz > 11) &&
-      s.nodes.some((n) => Math.hypot(n.x - x, n.y - z) < 2.1)
-    )
-      continue;
-    const fir = i % 3 === 0 || i === 7;
+  // Trees and rocks stand on the ledge, leaving the entire routing grid free.
+  // On the near edges they keep away from buildings, which they would hide.
+  const open = (x, z) =>
+    (x < size - 1 && z < size - 1) ||
+    s.nodes.every((n) => Math.hypot(n.x - x, n.y - z) >= 2.1);
+  const spots = [];
+  for (let tries = 0; spots.length < 12 && tries < 300; tries++) {
+    const side = Math.floor(random() * 4),
+      along = 0.3 + random() * (size - 1.9),
+      out = side < 2 ? -0.51 : size - 0.52;
+    const [x, z] = side % 2 ? [along, out] : [out, along];
+    if (open(x, z) && spots.every(([u, v]) => Math.hypot(u - x, v - z) >= 1.9))
+      spots.push([x, z, side % 2]);
+  }
+  const rocks = spots.splice(0, 4),
+    firs = 0.2 + random() * 0.6,
+    groves = [];
+  for (const [i, [x, z, along]] of spots.entries()) {
+    const h = 0.95 + random() * 0.35;
+    groves.push([x, z, h]);
+    const [u, v] = along ? [x + 0.9, z] : [x, z + 0.9];
+    if (i % 2 && open(u, v)) groves.push([u, v, h * 0.66]);
+  }
+  const crown = batch(4, 240);
+  for (const [i, [x, z, h]] of groves.entries()) {
+    const fir = random() < firs;
     add(round, x, -0.13, z, 1.04, 0.34, 1.04, 0x68aa3c);
     add(round, x, 0.044, z, 0.92, 0.035, 0.85, 0x488b3b);
     for (let j = 0; j < 4; j++) {
@@ -214,14 +230,7 @@ export function createView(canvas, s) {
     }
     fx.end();
   }
-  for (const [i, [x, z]] of [
-    [-0.49, 7],
-    [5, -0.49],
-    [11.47, 8],
-    [6, 11.46],
-  ]
-    .map((p) => p.map(edge))
-    .entries()) {
+  for (const [i, [x, z]] of rocks.entries()) {
     fx.group("rock" + i, "rock", x, z, 0.43);
     add(crown, x, 0.1, z, 0.67, 0.62, 0.61, 0xa6a694, 0.35);
     add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
@@ -367,15 +376,23 @@ export function createView(canvas, s) {
     needsFrame = true;
     width = Math.max(1, canvas.clientWidth);
     height = Math.max(1, canvas.clientHeight);
-    unit = Math.min(width / (size * 1.49), height / (size * 1.2 + 1)) * zoom;
+    // The canvas fills the screen. The board is framed inside the free middle part.
+    const { top, height: free } = canvas.parentElement.getBoundingClientRect();
+    canvas.parentElement.style.setProperty("--top", top + "px");
+    canvas.parentElement.style.setProperty(
+      "--bottom",
+      height - top - free + "px",
+    );
+    const shift = top + free / 2 - height / 2;
+    unit = Math.min(width / (size * 1.49), free / (size * 1.2 + 1)) * zoom;
     const w = width / unit / 2,
       h = height / unit / 2;
     panX = Math.max(-width * 0.38, Math.min(width * 0.38, panX));
-    panY = Math.max(-height * 0.38, Math.min(height * 0.38, panY));
+    panY = Math.max(-free * 0.38, Math.min(free * 0.38, panY));
     camera.left = -w - panX / unit;
     camera.right = w - panX / unit;
-    camera.top = h + panY / unit;
-    camera.bottom = -h + panY / unit;
+    camera.top = h + (panY + shift) / unit;
+    camera.bottom = -h + (panY + shift) / unit;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (
@@ -387,6 +404,7 @@ export function createView(canvas, s) {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
+  observer.observe(canvas.parentElement);
   resize();
   const ray = new Raycaster(),
     plane = new Plane(new Vector3(0, 1, 0), 0),

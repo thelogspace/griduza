@@ -1,46 +1,46 @@
 {
   "id": "short-path",
-  "version": 1,
+  "version": 2,
   "name": "Kısa Yol",
   "brief": "Kayalar düz yolu kapatıyor. İki merkezi de kullan veya kayaların çevresinden dolaş.",
-  "size": 12,
+  "size": 14,
   "goldBudget": 60,
   "obstacles": [
-    [4, 5],
-    [5, 5],
-    [6, 5],
-    [7, 5]
+    [5, 6],
+    [6, 6],
+    [7, 6],
+    [8, 6]
   ],
   "nodes": [
     {
       "id": "p1",
       "type": "P",
-      "x": 1,
-      "y": 5
+      "x": 2,
+      "y": 6
     },
     {
       "id": "h1",
       "type": "H",
-      "x": 5,
-      "y": 2
+      "x": 6,
+      "y": 3
     },
     {
       "id": "h2",
       "type": "H",
-      "x": 5,
-      "y": 8
+      "x": 6,
+      "y": 9
     },
     {
       "id": "c1",
       "type": "C",
-      "x": 10,
-      "y": 2
+      "x": 11,
+      "y": 3
     },
     {
       "id": "c2",
       "type": "C",
-      "x": 10,
-      "y": 8
+      "x": 11,
+      "y": 9
     }
   ],
   "stages": [

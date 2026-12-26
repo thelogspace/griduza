@@ -1,5 +1,5 @@
 import { rules } from "./config.js";
-import { output, overloadedHub } from "./game.js";
+import { shortage } from "./game.js";
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
@@ -71,7 +71,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     return step(
       "Aşama tamamlandı · +20 kredi",
       (!intro
-        ? "Şehirlerin talebi artacak"
+        ? "Talep artıyor: " + growth(s)
         : s.stage
           ? "İkinci şehir iki kat küp isteyecek"
           : "İkinci şehir açılacak") +
@@ -122,20 +122,26 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       "Küpleri göndermek için Başlat’a dokun.",
       "play",
     );
-  const hub = s.bottleneck && overloadedHub(s);
-  if (hub) {
-    const demand = s.nodes
-      .filter((n) => s.edges.some((e) => e.from === hub.id && e.to === n.id))
-      .reduce((sum, n) => sum + n.demand, 0);
-    if (hub.upgraded)
+  const short = s.bottleneck && shortage(s);
+  if (short) {
+    const { cause, gives, needs, joined } = short;
+    const amount = " · " + gives + "/" + needs + " küp";
+    if (cause.type === "P")
       return step(
-        name(hub.id) + " dolu · " + output(hub) + "/" + demand + " küp",
+        "Üretim yetmiyor" + amount,
+        "Bir şehri başka bir üreticiden besle.",
+        s.nodes.find((n) => n.type === "P" && free(n) && !joined.includes(n))
+          ?.id,
+      );
+    if (cause.upgraded)
+      return step(
+        name(cause.id) + " dolu" + amount,
         "Bir şehri başka merkezden veya üreticiden besle.",
       );
     return {
-      title: name(hub.id) + " dolu · " + output(hub) + "/" + demand + " küp",
+      title: name(cause.id) + " dolu" + amount,
       text: "Merkezi yükselt veya üreticiden hat çek.",
-      next: hub.id,
+      next: cause.id,
       upgrade: true,
     };
   }
@@ -144,6 +150,14 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     s.stageDelivered ? "Teslimat sürüyor" : "Küpler yolda",
     "Son 10 turda karşılanan talep " + actual,
   );
+}
+// Which cities will ask for more in the next stage, for example "Şehir 1 (1→2)".
+function growth(s) {
+  const { demand } = s.level.stages[s.stage + 1];
+  return s.nodes
+    .filter((n) => n.type === "C" && demand[n.id] > n.demand)
+    .map((n) => nodeName(s, n.id) + " (" + n.demand + "→" + demand[n.id] + ")")
+    .join(", ");
 }
 const introNames = { p: "Üretici", h: "Merkez", c1: "Şehir", c2: "Şehir 2" };
 const typeNames = { P: "Üretici", H: "Merkez", C: "Şehir" };

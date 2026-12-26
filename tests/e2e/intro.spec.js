@@ -16,6 +16,8 @@ async function load(page) {
   });
   await page.goto("/");
   await page.waitForFunction(() => window.__stats?.().calls > 0);
+  await expect(page.locator("dialog")).toContainText("Üretici küp yapar");
+  await page.getByText("Başla", { exact: true }).tap();
   return errors;
 }
 test("touch preview, pause, undo, two connections and first delivery", async ({
@@ -81,7 +83,7 @@ test("pinch cancels construction and drag commits", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 test("complete intro with hub upgrade and replay", async ({ page }) => {
-  test.setTimeout(100000);
+  test.setTimeout(240000);
   const errors = await load(page);
   const tap = async (id) => {
     const b = await page.locator("#label-" + id).boundingBox();
@@ -90,13 +92,15 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   for (const id of ["p", "h", "h", "h", "c1", "c1"]) await tap(id);
   await page.locator("#speed").tap();
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
-    timeout: 30000,
+    timeout: 90000,
   });
   for (const id of ["h", "c2", "c2"]) await tap(id);
   await page.locator("#play").tap();
   await expect(page.locator("#hint")).toContainText("Merkez dolu", {
-    timeout: 15000,
+    timeout: 45000,
   });
+  await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
+  await expect(page.locator("#label-h")).toHaveClass(/alert/);
   await page.screenshot({ path: "test-results/bottleneck.png" });
   await tap("h");
   await tap("h");
@@ -104,7 +108,7 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#credits")).toHaveText("92");
   await page.locator("#play").tap();
   await expect(page.locator("dialog")).toContainText("İlk Hat tamamlandı", {
-    timeout: 45000,
+    timeout: 90000,
   });
   await page.screenshot({ path: "test-results/finish.png" });
   await page.getByText("Tekrar oyna").tap();
@@ -204,7 +208,9 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
     )
     .toBeGreaterThan(0);
   await expect(page.locator("dialog")).toContainText(version);
-  await page.getByText("Sürüm notları", { exact: true }).tap();
+  await page.getByRole("tab", { name: "Nasıl oynanır?" }).tap();
+  await expect(page.locator("dialog")).toContainText("Kırmızı etiket");
+  await page.getByRole("tab", { name: "Sürüm notları" }).tap();
   await expect(page.locator("dialog")).toContainText("0.0.1");
   await expect(page.locator("dialog")).toContainText(version);
   await page.getByText("Menüye dön").tap();

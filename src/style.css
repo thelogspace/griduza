@@ -175,19 +175,27 @@ main {
   width: 100%;
   position: relative;
 }
+/* The board continues behind the texts and fades out there. */
 canvas,
 #markers {
-  position: absolute;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
   touch-action: none;
 }
 canvas {
   filter: drop-shadow(0 15px 9px #15576c40);
+  mask-image: linear-gradient(
+    transparent calc(var(--top) * 0.6),
+    #000 calc(var(--top) + 36px),
+    #000 calc(100% - var(--bottom) - 28px),
+    transparent calc(100% - var(--bottom) * 0.35)
+  );
 }
 #markers {
   pointer-events: none;
-  overflow: hidden;
+  clip-path: inset(var(--top) 0 var(--bottom));
 }
 .label {
   position: absolute;
@@ -216,6 +224,19 @@ canvas {
   border: 6px solid transparent;
   border-bottom: 0;
   border-top-color: #122745;
+}
+.label.alert {
+  background: #c8371f;
+  border-color: #ff9d86;
+}
+.label.alert:before {
+  content: "!";
+  width: auto;
+  height: auto;
+  background: none;
+}
+.label.alert:after {
+  border-top-color: #c8371f;
 }
 .label.active {
   outline: 3px solid #ffce21;
@@ -350,7 +371,7 @@ p {
   header > .row {
     gap: 9px;
   }
-  header img {
+  .brand {
     display: none;
   }
   section {
@@ -397,6 +418,10 @@ p {
   line-height: 1.3;
   max-width: 100%;
   text-wrap: balance;
+  text-shadow:
+    0 0 4px #d9f7f2,
+    0 0 8px #d9f7f2,
+    0 0 12px #d9f7f2;
 }
 #help {
   position: absolute;
@@ -559,6 +584,54 @@ dialog.menu {
 }
 .menu #actions button {
   font-size: 14px;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.tabs button {
+  font-size: 13px;
+  line-height: 1.15;
+}
+.tabs [aria-selected="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: white;
+}
+.flow {
+  display: flex;
+  justify-content: center;
+  gap: 34px;
+  margin: 4px 0 16px;
+  font-size: 14px;
+}
+.flow span {
+  position: relative;
+  width: 56px;
+}
+.flow span:before {
+  content: "";
+  display: block;
+  height: 48px;
+  margin: 0 4px 6px;
+  border-radius: 13px;
+  background: #ffc321;
+  box-shadow: inset 0 -8px #0002;
+}
+.flow span:nth-child(2):before {
+  background: #00cfba;
+}
+.flow span:nth-child(3):before {
+  background: #91d922;
+}
+.flow span + span:after {
+  content: "→";
+  position: absolute;
+  left: -28px;
+  top: 10px;
+  font-size: 22px;
 }
 .menu #actions button:first-child,
 .menu #actions button:nth-child(2),

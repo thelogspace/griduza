@@ -9,6 +9,20 @@ function element(tag, text) {
   if (text) el.textContent = text;
   return el;
 }
+export const helpText =
+  "Sarı üreticiden turkuaz merkeze, oradan yeşil şehre hat kur.\n\nBaşlangıca ve hedefe dokun, bedeli kontrol edip Hat kur’a bas. İstersen sürükle.\n\nBaşlat’a dokun. Şehirler büyüdükçe yeni hat kur veya merkezi yükselt. Kırmızı etiket sorunun nerede olduğunu gösterir.\n\nDaha az kredi harcayarak daha çok yıldız kazan.";
+export function welcomeContent() {
+  const body = element("div"),
+    flow = element("div");
+  flow.className = "flow";
+  for (const name of ["Üretici", "Merkez", "Şehir"])
+    flow.append(element("span", name));
+  body.append(
+    flow,
+    "Üretici küp yapar, şehirler küp ister. Aralarına hat kur ve küpleri şehirlere ulaştır.\n\nNe kadar az kredi harcarsan o kadar çok yıldız kazanırsın.",
+  );
+  return body;
+}
 export function aboutContent() {
   const body = element("div");
   body.className = "about";

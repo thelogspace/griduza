@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { advance, applyCommand, createState, tick } from "../../src/game.js";
+import {
+  advance,
+  applyCommand,
+  createState,
+  shortage,
+  tick,
+} from "../../src/game.js";
+import { guidance } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 
@@ -19,8 +26,8 @@ const solutions = {
     direct: [["p h", "h c1"], ["p c2 2,8"], []],
   },
   "short-path": {
-    hubs: [["p1 h1 1,2", "p1 h2 1,8", "h1 c1", "h2 c2"], [], []],
-    direct: [["p1 c1 1,1 10,1", "p1 c2 1,9 10,9"], [], []],
+    hubs: [["p1 h1 2,3", "p1 h2 2,9", "h1 c1", "h2 c2"], [], []],
+    direct: [["p1 c1 2,2 11,2", "p1 c2 2,10 11,10"], [], []],
   },
   "double-demand": {
     upgrade: [["p1 h1", "h1 c1 5,3", "h1 c2 5,9"], ["+h1"], []],
@@ -146,6 +153,29 @@ describe.each(Object.keys(solutions))("%s", (id) => {
     expect(Math.min(...spent)).toBe(best[id]);
     expect(best[id]).toBeLessThanOrEqual(levels[id].goldBudget - 10);
   });
+});
+it("explains a city that is short of production", () => {
+  const s = createState(levels["tight-network"]);
+  for (const line of ["p1 h1", "h1 c1 5,2", "p2 h2", "h2 c3", "h2 c2 5,5"])
+    expect(applyCommand(s, command(s, line)).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 30; i++) tick(s);
+  expect(s.bottleneck).toBe(true);
+  expect(shortage(s)).toMatchObject({
+    cause: { id: "p2" },
+    gives: 1,
+    needs: 2,
+  });
+  const hint = guidance(s, "build", {}, true);
+  expect(hint).toMatchObject({
+    title: "Üretim yetmiyor · 1/2 küp",
+    next: "p1",
+  });
+  expect(applyCommand(s, command(s, "h1 c2 5,4 11,4")).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 30; i++) tick(s);
+  expect(s.bottleneck).toBe(false);
+  expect(shortage(s)).toBeUndefined();
 });
 it("runs producers at their own rate and rejects a missing one", () => {
   const level = structuredClone(levels["tight-network"]);
