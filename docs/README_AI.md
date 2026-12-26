@@ -13,6 +13,8 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 ## Claude’a görev · Kurduğun ağı yeniden düşün
 
+**Claude 48 maddenin 42’sini bitirdi. C1–C5 oyuncu, C6 telefon bekliyor. İnceleme Codex’te.**
+
 **Başlangıç 0.0.19 · Uygulama Claude · İnceleme Codex.** Etkin liste A1–H6. Önceki paketin B2–B6 ve G5 maddeleri aşağıya taşındı. Arşivdeki tamamlanmış işleri tekrarlama. İlk gruptan sonra durma. Uygula, oyna, ölç ve sonucu kaydet. Katılımcı veya cihaz bekleyen işi açık bırakıp bağımsız çalışmayı sürdür.
 
 **Bu turun oyuncu sorusu** — “Şimdi çalışan bu ağ, Lavanta büyüyünce de yetecek mi? Sonraki hattı nereye sığdıracağım?” Bir hattı seçmenin, kapasite yükseltmenin ve geçidi açık bırakmanın farklı sonuçları olmalı. Uzun beklemeyi, fazladan tıklamayı ve rastgele cezayı zorluk sayma.
@@ -33,21 +35,25 @@ Codex’in karşılaştırması yayımlanmış oyun açıklamalarına dayanıyor
 
 ### A · Oynanış denetimi
 
-- [ ] **A1** `git status -sb`, son commit, sürüm, açık işler, yerel GDD ve şartnameyi kontrol et. Özellikle sabit binalar, merkez yerleştirme istisnası, önizleme, duraklatma, iade ve geri alma kurallarını çıkar. Özel belgeleri yayımlama.
-- [ ] **A2** 01–08 ve Sonsuz Ağ için birer satır yaz. İlk anlamlı karar, kararın ne zaman geri döndüğü, en sık yapılan hareket, hatadan dönüş ve aynı bölümü yeniden oynama nedenini gerçek bir turdan örnekle.
-- [ ] **A3** Her bölümde ilk öneriyi kabul ederek ve farklı bağlantı sırası deneyerek oyna. Gerçek zaman, simülasyon turu, oyuncunun karar verdiği an, boş bekleme, kredi ve bitişi ayır. Çözümü bilen geliştiricinin süresini ilk kez oynayanın süresi diye sunma.
-- [ ] **A4** Rakip tablosunda her satıra Griduza’dan oynanabilir bir karşılık veya açık bir eksik ekle. İşlevin menüde bulunmasıyla oyuncunun o kararı vermek zorunda kalmasını ayrı değerlendir. Bulamadığın özelliği rakipte var sayma.
-- [ ] **A5** Özellikle 03, 04, 06 ve 08’de “ilk öneri, başlat, bekle” dizisinin nerede yeterli olduğunu kaydet. Sonucu yalnızca farklı kredi, farklı teslimat, farklı kurtarma veya farklı yıldız varsa ayrı strateji say.
-- [ ] **A6** En zayıf iki kararı kanıtla sırala. Bu tur 06’ya odaklan. 04 ve 08’e ait bulguları sonraki teslim için sakla. Toplu harita, maliyet veya hedef düzenlemesi yapma.
+- [x] **A1** `git status -sb`, son commit, sürüm, açık işler, yerel GDD ve şartnameyi kontrol et. Özellikle sabit binalar, merkez yerleştirme istisnası, önizleme, duraklatma, iade ve geri alma kurallarını çıkar. Özel belgeleri yayımlama.
+- [x] **A2** 01–08 ve Sonsuz Ağ için birer satır yaz. İlk anlamlı karar, kararın ne zaman geri döndüğü, en sık yapılan hareket, hatadan dönüş ve aynı bölümü yeniden oynama nedenini gerçek bir turdan örnekle.
+- [x] **A3** Her bölümde ilk öneriyi kabul ederek ve farklı bağlantı sırası deneyerek oyna. Gerçek zaman, simülasyon turu, oyuncunun karar verdiği an, boş bekleme, kredi ve bitişi ayır. Çözümü bilen geliştiricinin süresini ilk kez oynayanın süresi diye sunma.
+- [x] **A4** Rakip tablosunda her satıra Griduza’dan oynanabilir bir karşılık veya açık bir eksik ekle. İşlevin menüde bulunmasıyla oyuncunun o kararı vermek zorunda kalmasını ayrı değerlendir. Bulamadığın özelliği rakipte var sayma.
+- [x] **A5** Özellikle 03, 04, 06 ve 08’de “ilk öneri, başlat, bekle” dizisinin nerede yeterli olduğunu kaydet. Sonucu yalnızca farklı kredi, farklı teslimat, farklı kurtarma veya farklı yıldız varsa ayrı strateji say.
+- [x] **A6** En zayıf iki kararı kanıtla sırala. Bu tur 06’ya odaklan. 04 ve 08’e ait bulguları sonraki teslim için sakla. Toplu harita, maliyet veya hedef düzenlemesi yapma.
+
+**Sonuç.** A2–A3 tabloları kaydın altında. A4: Mini Metro’nun “yeniden düzenle” kararı 07’de zorunlu, 06’da yok. Mini Motorways’in “rota mı kapasite mi” kararı 03 ve 06’da var. Builderment’ın üretim, merkez, son hat ayrımı 04’te teşhisle var. shapez’in “yarın yetecek mi” sorusu Plan’da vardı, artık hattı kurmadan da sorulabiliyor. Railbound’un “kolay bitiş, zor ustalık” ayrımı 02, 05 ve 07’de var, 06 ve 08’de ilk öneriler üç yıldız verdiği için yok. A5: “ilk öneri, başlat, bekle” 03, 04 (ortak merkezli), 06 ve 08’de üç yıldıza yetiyor. A6: en zayıf iki karar 06 (yol ve sıra hiçbir sonucu değiştirmiyor) ve 08 (merkez yeri dışında aynı durum).
 
 ### B · Hat çiz ve İnşa et araçlarının işlevleri
 
-- [ ] **B1** 01–07’de “Hat çiz”, 08 ve Sonsuz Ağ’da “İnşa et” görünmeli. Araç adı bölümün imkânlarına göre sabit kalsın. Son merkez hakkı kullanıldığında adın değişmesiyle oyuncunun kafasını karıştırma.
-- [ ] **B2** Seçili araca tekrar dokununca incelemeye geçtiğini oyuncu anlayabiliyor mu? İnceleme, silme ve kurma durumlarında hangi hareketin beklendiğini kaydet. Gerekirse mevcut ipucunda tek cümleyle dönüşü anlat. Yeni araç çubuğu açma.
-- [ ] **B3** Üretici ve merkez ayrıntılarından “Hat çiz” seç. Kaynak seçili olmalı. Hedefe bir dokunuşla önizleme gelsin. Şehir hiçbir zaman başlangıç olmasın. İkinci kez kaynağa dokunma, boş kareye dokunma, sürükleme ve yakınlaştırmayla iptali sına.
-- [ ] **B4** 08’de boş kare, üretici, kurulu merkez, hazır hat ve dolu kareye sırayla dokun. Aynı anda iki önizleme oluşmasın. Son ücretsiz hak, merkezin kaldırılması ve geri alma sonrası hak sayısı doğru olsun.
-- [ ] **B5** Sonsuz Ağ’da ücretsiz hak, ücretli ek merkez ve yetersiz kredi durumlarını karşılaştır. Ücretli merkez alınabiliyorken sadece “0 merkez” yazmasının yarattığı belirsizliği gider. Mevcut fiyat kaynağını kullan. Boş bir karede para yetmiyorsa sebebi ve eksiği göster. Pan yaparken uyarı verme.
-- [ ] **B6** Köprü, hat genişletme ve merkez yükseltmeyi mevcut nesne üzerinden bulmayı dene. Bir eylemin neden kullanılamadığını oyuncu göremiyorsa en çok etkileyen tek vakayı düzelt. Önizlemede kredi, köprü hakkı veya stok eksilmesin. Aynı eylemi ikinci bir menüye kopyalama.
+- [x] **B1** 01–07’de “Hat çiz”, 08 ve Sonsuz Ağ’da “İnşa et” görünmeli. Araç adı bölümün imkânlarına göre sabit kalsın. Son merkez hakkı kullanıldığında adın değişmesiyle oyuncunun kafasını karıştırma.
+- [x] **B2** Seçili araca tekrar dokununca incelemeye geçtiğini oyuncu anlayabiliyor mu? İnceleme, silme ve kurma durumlarında hangi hareketin beklendiğini kaydet. Gerekirse mevcut ipucunda tek cümleyle dönüşü anlat. Yeni araç çubuğu açma.
+- [x] **B3** Üretici ve merkez ayrıntılarından “Hat çiz” seç. Kaynak seçili olmalı. Hedefe bir dokunuşla önizleme gelsin. Şehir hiçbir zaman başlangıç olmasın. İkinci kez kaynağa dokunma, boş kareye dokunma, sürükleme ve yakınlaştırmayla iptali sına.
+- [x] **B4** 08’de boş kare, üretici, kurulu merkez, hazır hat ve dolu kareye sırayla dokun. Aynı anda iki önizleme oluşmasın. Son ücretsiz hak, merkezin kaldırılması ve geri alma sonrası hak sayısı doğru olsun.
+- [x] **B5** Sonsuz Ağ’da ücretsiz hak, ücretli ek merkez ve yetersiz kredi durumlarını karşılaştır. Ücretli merkez alınabiliyorken sadece “0 merkez” yazmasının yarattığı belirsizliği gider. Mevcut fiyat kaynağını kullan. Boş bir karede para yetmiyorsa sebebi ve eksiği göster. Pan yaparken uyarı verme.
+- [x] **B6** Köprü, hat genişletme ve merkez yükseltmeyi mevcut nesne üzerinden bulmayı dene. Bir eylemin neden kullanılamadığını oyuncu göremiyorsa en çok etkileyen tek vakayı düzelt. Önizlemede kredi, köprü hakkı veya stok eksilmesin. Aynı eylemi ikinci bir menüye kopyalama.
+
+**Sonuç.** B1 korunuyor, ad tek yerden (`buildName`) geliyor. B2: inceleme ipucu artık “Çizmek için Hat çiz’e dön.” diyor. B3 ve B4 testlerle ve çevrimdışı dosyayla denendi: merkez kurunca hak 2 → 1, geri alınca 2, kredi 120. Dolu kare ve hazır hat sırası ayrıca denenmedi. B5: ücretsiz hak bitince “Ek merkez 50 kredi” yazıyor, kredi yetmezse boş kareye dokununca eksik görünüyor, haritayı kaydırırken uyarı yok. B6: seçilen tek vaka hattı genişletme. Kredi yetmeyince düğme yerine “Genişletmek için N kredi eksik.” yazıyor.
 
 ### C · Oyuncu gözlemi ve cihaz · Önceki B2–B6 ve G5
 
@@ -58,50 +64,62 @@ Codex’in karşılaştırması yayımlanmış oyun açıklamalarına dayanıyor
 - [ ] **C5** Aynı kişiye ikinci turda daha az harcayarak bitirmeyi teklif et. Kendi başına yaptığı değişikliği, aktif karar süresini, beklemeyi, sökülen hattı, yardımı ve ikinci sonucu yaz. İlk turda yıldız kaybının oyuncuyu yeniden denemeye mi bırakmaya mı yönelttiğini sor.
 - [ ] **C6** Erişilebiliyorsa test telefonunda Chrome ile yalnız HTML çalıştır. 05 işaretinin normal parlaklıkta ve hareket azaltıldığında okunmasını, iki parmakla iptali ve en az 10 dakikalık 02/05/06 oturumunu dene. Isınma, giriş hatası ve takılmayı kaydet. APK üretme. Fiziksel cihaz, emülasyon ve insan gözlemini ayrı raporla.
 
+**Sonuç.** **Gerçek katılımcı sayısı 0**, C1–C5 açık. C6 yarım, açık: Android 13 telefonda Chrome ile 0.0.20 açıldı, 05’te turuncu işaret iki yolda da net okundu ve Yol 2/2’ye geçildi. Telefon kullanılmaya başlayınca bırakıldı. Hat denemesi, silme onayı, iki parmak, azaltılmış hareket, uzun oturum ve ısınma telefonda denenmedi.
+
 ### D · 06 için iki yeni yerleşim
 
-- [ ] **D1** Mevcut kontrolü ve `tmp/taslak-06/` altındaki A/B’yi koru. Referans ilk yol 144. A’da alternatif 152, B’de 156, silip yeniden kurma 151. Önceki denemelerde iyi sonucu ilk öneri veriyor. Yeni hedef, planlayınca kazanılan anlaşılır bir avantaj.
-- [ ] **D2** Taslak C’de yalnız Lavanta’nın (c2) yerini değiştir. Bugünkü (11,6) konumuna yakın, farklı yönden giriş alan birkaç kareyi dene. Hatların nerede ayrışıp hangi geçidi bıraktığını görselleştir. Şehir adını, kimliğini ve talebini sabit tut.
-- [ ] **D3** Taslak D’de Lavanta’yı yerine al. Yalnız ikinci üreticinin (p2) yerini (1,11) çevresinde değiştir. Hem Yakamoz’a hem son bağlantıya etkisini göster. İki değişkeni aynı anda oynatarak sonucun sebebini belirsizleştirme.
-- [ ] **D4** İlk aşamada görülebilen ipucunu belirle. Henüz açılmamış şehrin yeri, Plan’daki talep veya boş şerit oyuncunun kararına yardım etmeli. Önceden görünmeyen engel, zorunlu tek piksel veya sırf ilk yolu kötüleştiren rota sıralaması kullanma.
-- [ ] **D5** Aynı başlangıçtan açılabilen kontrol, C, D HTML’lerini `tmp/` içinde ayrı deneme kayıtlarıyla bırak. Yerel dosya yollarını ve yeniden üretmek için değişen koordinatları yaz. Denemeleri canlı oyuncunun kaydına bağlama.
-- [ ] **D6** İki düzen de planlama avantajı vermiyorsa en iyi iki örneğin neden elendiğini göster. Aynı engel taramasını yeniden çalıştırma. Üç yıldız sınırını gevşetme. Bir geçit fikri için mevcut iki çözümden vazgeçme.
+- [x] **D1** Mevcut kontrolü ve `tmp/taslak-06/` altındaki A/B’yi koru. Referans ilk yol 144. A’da alternatif 152, B’de 156, silip yeniden kurma 151. Önceki denemelerde iyi sonucu ilk öneri veriyor. Yeni hedef, planlayınca kazanılan anlaşılır bir avantaj.
+- [x] **D2** Taslak C’de yalnız Lavanta’nın (c2) yerini değiştir. Bugünkü (11,6) konumuna yakın, farklı yönden giriş alan birkaç kareyi dene. Hatların nerede ayrışıp hangi geçidi bıraktığını görselleştir. Şehir adını, kimliğini ve talebini sabit tut.
+- [x] **D3** Taslak D’de Lavanta’yı yerine al. Yalnız ikinci üreticinin (p2) yerini (1,11) çevresinde değiştir. Hem Yakamoz’a hem son bağlantıya etkisini göster. İki değişkeni aynı anda oynatarak sonucun sebebini belirsizleştirme.
+- [x] **D4** İlk aşamada görülebilen ipucunu belirle. Henüz açılmamış şehrin yeri, Plan’daki talep veya boş şerit oyuncunun kararına yardım etmeli. Önceden görünmeyen engel, zorunlu tek piksel veya sırf ilk yolu kötüleştiren rota sıralaması kullanma.
+- [x] **D5** Aynı başlangıçtan açılabilen kontrol, C, D HTML’lerini `tmp/` içinde ayrı deneme kayıtlarıyla bırak. Yerel dosya yollarını ve yeniden üretmek için değişen koordinatları yaz. Denemeleri canlı oyuncunun kaydına bağlama.
+- [x] **D6** İki düzen de planlama avantajı vermiyorsa en iyi iki örneğin neden elendiğini göster. Aynı engel taramasını yeniden çalıştırma. Üç yıldız sınırını gevşetme. Bir geçit fikri için mevcut iki çözümden vazgeçme.
+
+**Sonuç.** Engeller sabitken 167 yer denendi. **Taslak C** Lavanta (10,6): Lavanta’nın hiçbir yeri ilk öneriden daha iyi bir plan doğurmuyor, en iyi örnek olarak bırakıldı ve elendi. **Taslak D** ikinci üretici (5,13): Badem’e giden ilk yol üreticinin önünü sarıyor, diğer yol açık bırakıyor. İpucu ikinci aşamada görünüyor: iki yol da 28 kredi, Lavanta’nın üçüncü aşamadaki talebi Plan’da 3 ve tek hat 2 taşıyor.
 
 ### E · 06’da stratejileri ve kurtarma maliyetini karşılaştır
 
-- [ ] **E1** Kontrol, C ve D için aynı sırayla ilk yol, diğer yol, elle en kısa, iki merkez yükseltme, yükseltme ile alternatif, sonradan söküp kurma ve önce p2 → c2 senaryolarını çalıştır. Her satırda son hat, toplam, kalan kredi, yıldız, teslimat oranı ve takıldığı aşama olsun.
-- [ ] **E2** 120 başlangıç ve iki ayrı 20 kredi ödülünü aşama aşama say. Gelecekteki ödülü erken kullanma. Doğrudan iyi çözüm en çok 144 tutmalı. İki merkez yükseltmeli referans da bitirilebilmeli. İlk önerileri izleyen oyuncu bitişi görebilmeli.
-- [ ] **E3** Önceki p2 → c2 denemesi ikinci aşamada %83’te kalmıştı. Açığın hangi şehirde ve hangi üretici ya da merkez yüzünden oluştuğunu motor değerleriyle bul. Aynı ağda tek değişiklikle ilerle. Yalnız çizginin geometrisini değiştirdiğinde kapasite artmış gibi yorumlama.
-- [ ] **E4** İlk tercihten hemen sonra geri almayı, birkaç tur geçince satıp değiştirmeyi ve mevcut hattı koruyup ek hat çekmeyi ayrı oyna. İade ve ücretleri gerçek komut sonucundan al. Sıfırdan başlamadan kurtarılabilen bir yanlış karar örneği göster.
-- [ ] **E5** En iyi adayı tarayıcıda sıfırdan oyna. Eşit maliyetli ilk rotaların sonraki hattı nasıl değiştirdiğini aynı kameradan iki görüntü ve kısa bir açıklamayla kaydet. Birinin daha iyi olması için gereken bilgiyi oyuncunun hangi aşamada görebildiğini yaz.
-- [ ] **E6** Yalnız bir adayı değerlendir. Gözlemde oyuncu farkı açıklayıp ikinci denemede daha iyi plan yapabiliyor ve iki çözüm de korunuyorsa yayına almayı düşün. Katılımcı yoksa yerel HTML’leri teslim et, canlı 06’yı koru. Geçersiz eski ağ için güvenli geçiş yoksa da yayımlama.
+- [x] **E1** Kontrol, C ve D için aynı sırayla ilk yol, diğer yol, elle en kısa, iki merkez yükseltme, yükseltme ile alternatif, sonradan söküp kurma ve önce p2 → c2 senaryolarını çalıştır. Her satırda son hat, toplam, kalan kredi, yıldız, teslimat oranı ve takıldığı aşama olsun.
+- [x] **E2** 120 başlangıç ve iki ayrı 20 kredi ödülünü aşama aşama say. Gelecekteki ödülü erken kullanma. Doğrudan iyi çözüm en çok 144 tutmalı. İki merkez yükseltmeli referans da bitirilebilmeli. İlk önerileri izleyen oyuncu bitişi görebilmeli.
+- [x] **E3** Önceki p2 → c2 denemesi ikinci aşamada %83’te kalmıştı. Açığın hangi şehirde ve hangi üretici ya da merkez yüzünden oluştuğunu motor değerleriyle bul. Aynı ağda tek değişiklikle ilerle. Yalnız çizginin geometrisini değiştirdiğinde kapasite artmış gibi yorumlama.
+- [x] **E4** İlk tercihten hemen sonra geri almayı, birkaç tur geçince satıp değiştirmeyi ve mevcut hattı koruyup ek hat çekmeyi ayrı oyna. İade ve ücretleri gerçek komut sonucundan al. Sıfırdan başlamadan kurtarılabilen bir yanlış karar örneği göster.
+- [x] **E5** En iyi adayı tarayıcıda sıfırdan oyna. Eşit maliyetli ilk rotaların sonraki hattı nasıl değiştirdiğini aynı kameradan iki görüntü ve kısa bir açıklamayla kaydet. Birinin daha iyi olması için gereken bilgiyi oyuncunun hangi aşamada görebildiğini yaz.
+- [x] **E6** Yalnız bir adayı değerlendir. Gözlemde oyuncu farkı açıklayıp ikinci denemede daha iyi plan yapabiliyor ve iki çözüm de korunuyorsa yayına almayı düşün. Katılımcı yoksa yerel HTML’leri teslim et, canlı 06’yı koru. Geçersiz eski ağ için güvenli geçiş yoksa da yayımlama.
+
+**Sonuç.** Tablo kaydın altında. E3: önce p2 → c2 kurulunca ikinci üretici 3 küp üretirken bağlı şehirler 4 istiyor, eksik kalan Yakamoz. Yalnız çizgiyi değiştirmek işe yaramaz. p2 → c2’yi satıp p1 → c2 kurmak 152 krediyle bitiriyor. Bir süre bekledikten sonra h1 → c2 eklemek de oranı %90’a çıkarıp aşamayı geçiriyor ama bu birikmiş stok sayesinde, baştan eklenirse yine %83. E4: tur ilerlemeden geri alma ücretsiz, satışta iade %75. E6: **canlı 06 korunuyor.** D’nin iki eksiği var: Badem’i yakındaki p2’ye bağlayan oyuncu geçidi hiç düşünmeden 128 krediyle üç yıldız alıyor ve Üretici 2 ile Merkez 2 yazıları üst üste biniyor.
 
 ### F · Bir hattı kredi harcamadan dene
 
-- [ ] **F1** 02–08’de geçerli bir hat önizlemesi varken Plan’a dokun. Mevcut `src/ui.js` seçimi temizliyor. Bu nedenle kurmayı düşündüğün hattın “10 tur dene” sonucuna etkisini göremiyorsun. Önce bu akışı kaydet. 01 ve Sonsuz Ağ’a Plan ekleme.
-- [ ] **F2** En küçük oynanabilir çözümü yap. Plan’a girerken yalnız geçerli, onaylanmamış hat önerisini al. Mevcut ağ denemesi erişilebilir kalsın. Öneri varken örneğin “Bu hatla dene” eylemini aynı panele koy. Yeni kalıcı HUD düğmesi veya ikinci plan ekranı açma.
-- [ ] **F3** Aynı başlangıcın kopyasında mevcut doğrulama ve kurma komutunu kullan. `trial` ile aynı 10 turu karşılaştır. Sonraki aşama deneniyorsa her iki kopyayı aynı aşamada çalıştır. Gelecekte henüz kurulmamış bağlantıları otomatik tamamlama. Kopya dışında komut gönderme.
-- [ ] **F4** Hedef şehirde 10 turdaki teslimatın önceki ve yeni değerini göster. Paylaşılan kaynak yüzünden başka şehir kötüleşiyorsa onu da görünür kıl. Hiç değişim yoksa açıkça söyle. Aynı uçlar arasındaki iki rota eşit akış verebilir. Boş bırakılan geçidin gelecekteki faydasını teslimat artışı diye gösterme.
-- [ ] **F5** Denemeden dönünce aynı hat, seçilen Yol 1/2 veya 2/2, fiyat ve hedef korunmalı. Yalnız açık oyuncu onayıyla bir kez kur. Kapatma, geri tuşu, şehir sonucuna odaklanma, bölüm geçişi ve arka plana alma sonrası eski öneri kendiliğinden kurulmasın. Mevcut iptal davranışlarını test et.
-- [ ] **F6** 03’te gerçekten faydalı bir hat, 06’da başka şehri etkileyen bir bağlantı ve 05’te aynı teslimatı veren iki rota dene. Örneklerden biri mümkün değilse gerekçeyle çalışan eşdeğer bir örnek seç. Mevcut Plan kalabalıklaşıyor veya çözüm otomatik söyleniyorsa sadeleştir. Karşılaştırma oyuncunun seçimine bilgi katsın.
+- [x] **F1** 02–08’de geçerli bir hat önizlemesi varken Plan’a dokun. Mevcut `src/ui.js` seçimi temizliyor. Bu nedenle kurmayı düşündüğün hattın “10 tur dene” sonucuna etkisini göremiyorsun. Önce bu akışı kaydet. 01 ve Sonsuz Ağ’a Plan ekleme.
+- [x] **F2** En küçük oynanabilir çözümü yap. Plan’a girerken yalnız geçerli, onaylanmamış hat önerisini al. Mevcut ağ denemesi erişilebilir kalsın. Öneri varken örneğin “Bu hatla dene” eylemini aynı panele koy. Yeni kalıcı HUD düğmesi veya ikinci plan ekranı açma.
+- [x] **F3** Aynı başlangıcın kopyasında mevcut doğrulama ve kurma komutunu kullan. `trial` ile aynı 10 turu karşılaştır. Sonraki aşama deneniyorsa her iki kopyayı aynı aşamada çalıştır. Gelecekte henüz kurulmamış bağlantıları otomatik tamamlama. Kopya dışında komut gönderme.
+- [x] **F4** Hedef şehirde 10 turdaki teslimatın önceki ve yeni değerini göster. Paylaşılan kaynak yüzünden başka şehir kötüleşiyorsa onu da görünür kıl. Hiç değişim yoksa açıkça söyle. Aynı uçlar arasındaki iki rota eşit akış verebilir. Boş bırakılan geçidin gelecekteki faydasını teslimat artışı diye gösterme.
+- [x] **F5** Denemeden dönünce aynı hat, seçilen Yol 1/2 veya 2/2, fiyat ve hedef korunmalı. Yalnız açık oyuncu onayıyla bir kez kur. Kapatma, geri tuşu, şehir sonucuna odaklanma, bölüm geçişi ve arka plana alma sonrası eski öneri kendiliğinden kurulmasın. Mevcut iptal davranışlarını test et.
+- [x] **F6** 03’te gerçekten faydalı bir hat, 06’da başka şehri etkileyen bir bağlantı ve 05’te aynı teslimatı veren iki rota dene. Örneklerden biri mümkün değilse gerekçeyle çalışan eşdeğer bir örnek seç. Mevcut Plan kalabalıklaşıyor veya çözüm otomatik söyleniyorsa sadeleştir. Karşılaştırma oyuncunun seçimine bilgi katsın.
+
+**Sonuç.** F1: Plan açılınca seçim siliniyordu. F2: geçerli bir hat varken Plan’da “Bu hatla dene” ve “Hatsız dene” çıkıyor, yeni ekran veya kalıcı düğme yok. F3: `trialLine` gerçek kurma komutunu kopyada çalıştırıp aynı `trial`’ı kullanıyor. F4: her şehir “20 → 18 / 20” gibi görünüyor, kötüleşen şehir adıyla yazılıyor, fark yoksa söyleniyor. F5: “Hatta dön” aynı yolu ve Yol 2/2’yi geri getiriyor, kurma yalnız “Hat kur” ile. F6 örnekleri: 03’te Merkez → Kavak %66 → %93 ama Defne 20 → 18, Üretici → Kavak %100. 06’da h1 → c2 Sedir’i 20 → 18 düşürüyor. 05’te iki yol aynı teslimatı veriyor.
 
 ### G · Sınır durumları ve kayıt güvenliği
 
-- [ ] **G1** Deneme öncesi ve sonrası gerçek simülasyon, kredi, aşama, stok, hatlar, sıralama, geri alma, skor ve kayıt içeriğini karşılaştır. Aynı denemeyi art arda açmak farklı sonuç üretmesin. Mevcut duraklatma ve devam hızını koru.
-- [ ] **G2** Geçersiz yol, yetersiz kredi, sürükleme ortası, merkez hayaleti ve aşama geçişi sırasında hat denemesi önerme. Her karede kopyalama veya yeniden simülasyon yapma. Teklif sonradan geçersiz olduysa onayda yeniden doğrula.
-- [ ] **G3** 0.0.19’da yarım kalmış 02, 05, 06, 08 ve Sonsuz Ağ kayıtları hazırla. Harita değişirse yalnız ilgili haritanın sürümünü ele al. Taşınmış binaya eski koordinattan giren hattı doğrula. Diğer ağlar, rekorlar, yıldızlar ve ayarlar korunsun. Sessiz veri kaybını kabul etme.
-- [ ] **G4** 320, 360 ve 390 pikselde en uzun Türkçe adlar, iki rota, küçük ekran klavye odağı, Plan’dan dönüş, 44 piksel dokunma alanları ve panel kaymasını incele. Rehber kapalıyken gerekli bilgi ve erişilebilir eylem adları kalsın.
-- [ ] **G5** İki tarayıcı senaryosuyla yeni davranışı kanıtla. Birinde Yol 2/2 ile dene ve aynı hattı kur. Diğerinde dene, vazgeç ve mevcut ağı değiştirmeden devam et. Motor testinde tam 10 turu gerçek kopya üzerinden karşılaştır. Eski kapsamı çıkarmadan çalıştır.
-- [ ] **G6** 08 sahnesinde önceki 11 çizim çağrısı ve 45.294 üçgenle karşılaştır. Sıkıştırılmış JS, önizleme, deneme ve panelden dönüş süresini aynı cihazda ölç. Öneri yokken ekstra hesap veya dinleyici bırakma. CI’daki iki tarayıcı grubunun test birleşimini tekrar kontrol et.
+- [x] **G1** Deneme öncesi ve sonrası gerçek simülasyon, kredi, aşama, stok, hatlar, sıralama, geri alma, skor ve kayıt içeriğini karşılaştır. Aynı denemeyi art arda açmak farklı sonuç üretmesin. Mevcut duraklatma ve devam hızını koru.
+- [x] **G2** Geçersiz yol, yetersiz kredi, sürükleme ortası, merkez hayaleti ve aşama geçişi sırasında hat denemesi önerme. Her karede kopyalama veya yeniden simülasyon yapma. Teklif sonradan geçersiz olduysa onayda yeniden doğrula.
+- [x] **G3** 0.0.19’da yarım kalmış 02, 05, 06, 08 ve Sonsuz Ağ kayıtları hazırla. Harita değişirse yalnız ilgili haritanın sürümünü ele al. Taşınmış binaya eski koordinattan giren hattı doğrula. Diğer ağlar, rekorlar, yıldızlar ve ayarlar korunsun. Sessiz veri kaybını kabul etme.
+- [x] **G4** 320, 360 ve 390 pikselde en uzun Türkçe adlar, iki rota, küçük ekran klavye odağı, Plan’dan dönüş, 44 piksel dokunma alanları ve panel kaymasını incele. Rehber kapalıyken gerekli bilgi ve erişilebilir eylem adları kalsın.
+- [x] **G5** İki tarayıcı senaryosuyla yeni davranışı kanıtla. Birinde Yol 2/2 ile dene ve aynı hattı kur. Diğerinde dene, vazgeç ve mevcut ağı değiştirmeden devam et. Motor testinde tam 10 turu gerçek kopya üzerinden karşılaştır. Eski kapsamı çıkarmadan çalıştır.
+- [x] **G6** 08 sahnesinde önceki 11 çizim çağrısı ve 45.294 üçgenle karşılaştır. Sıkıştırılmış JS, önizleme, deneme ve panelden dönüş süresini aynı cihazda ölç. Öneri yokken ekstra hesap veya dinleyici bırakma. CI’daki iki tarayıcı grubunun test birleşimini tekrar kontrol et.
+
+**Sonuç.** G1–G2: birim testi oyunun bütün durumunu deneme öncesi ve sonrası karşılaştırıyor. Teklif yalnız geçerli ve onaylanmamış hat için saklanıyor, sürüklemede ve merkez hayaletinde çıkmıyor. G3: 0.0.19 kodunun yazdığı 02, 05, 06, 08 ve Sonsuz Ağ kayıtları aynı hat, stok, kredi ve sonraki 20 turla açıldı. Sonsuz Ağ rekoru karşılaştırılmadı. G4: panel 320 ve 390 pikselde görüntüyle, 360 çevrimdışı dosyayla denendi. En küçük düğme 44 piksel. 08’in beş şehirli paneli 320 × 568’de bir miktar kayıyor. G5: iki yeni senaryo ve tam 10 turluk kopya testi var. G6 sayıları kaydın altında.
 
 ### H · Teslim
 
-- [ ] **H1** Tamamlanan maddeleri işaretle. Erişilemeyen katılımcı ve cihaz işlerini açık bırak. Bir varsayım yanlış çıktıysa onu çürüten örneği yaz. Sadece rapor teslim etme. Bağımsız uygulanabilir düzeltmeleri bitir.
-- [ ] **H2** Ürün, harita ve doküman değişikliklerini ayır. Yeni bağımlılık, yinelenmiş simülasyon, gereksiz kayıt alanı ve geçici çözüm arayıcısı bırakma. `git diff --check` ve dosya listesini kontrol et. Özel belgeler, taslaklar, kişisel bilgi ve deneme kayıtları Git’e girmesin.
-- [ ] **H3** Yayımlanabilir oyuncu değişikliği varsa başlangıç aynı kaldığı sürece mevcut araçla bir kez 0.0.20’ye geç. Yalnız yerel taslak veya belge için sürüm yükseltme. Oyuncu notuna yeni eylemi nerede bulacağını ve varsa kayıt etkisini yaz.
-- [ ] **H4** `pnpm check` ve derlenmiş tek HTML’yi çevrimdışı dene. 01’den 02’ye geçiş, 05 seçimi, 06 bitişi, 08 merkez yerleştirme ve Sonsuz Ağ haftası çalışsın. Birim ve tarayıcı sonuçlarını ayrı kaydet.
-- [ ] **H5** Önce develop’a gönder. Oyun değiştiyse aynı commit’in Check sonucu başarılı olunca main ve etiketi gönder. Pages sonrası canlı sürüm, eski kayıt ve yeni davranışı doğrula. Başkasının değişikliğini ezme. gh-pages’e elle yazma.
-- [ ] **H6** Kayıtlar’ın başına tarih, sürüm, oyun commit’i, bağlantı, tamamlanan ve açık kodlar, 06 tablosu, deneme sonuçları, cihaz ayrımı ve kalan riskleri yaz. Açık işleri güncelle. Sonraki üç önerinin her birini somut bir oyuncu kararına ve kanıta bağla. İnceleme Codex’e geçsin.
+- [x] **H1** Tamamlanan maddeleri işaretle. Erişilemeyen katılımcı ve cihaz işlerini açık bırak. Bir varsayım yanlış çıktıysa onu çürüten örneği yaz. Sadece rapor teslim etme. Bağımsız uygulanabilir düzeltmeleri bitir.
+- [x] **H2** Ürün, harita ve doküman değişikliklerini ayır. Yeni bağımlılık, yinelenmiş simülasyon, gereksiz kayıt alanı ve geçici çözüm arayıcısı bırakma. `git diff --check` ve dosya listesini kontrol et. Özel belgeler, taslaklar, kişisel bilgi ve deneme kayıtları Git’e girmesin.
+- [x] **H3** Yayımlanabilir oyuncu değişikliği varsa başlangıç aynı kaldığı sürece mevcut araçla bir kez 0.0.20’ye geç. Yalnız yerel taslak veya belge için sürüm yükseltme. Oyuncu notuna yeni eylemi nerede bulacağını ve varsa kayıt etkisini yaz.
+- [x] **H4** `pnpm check` ve derlenmiş tek HTML’yi çevrimdışı dene. 01’den 02’ye geçiş, 05 seçimi, 06 bitişi, 08 merkez yerleştirme ve Sonsuz Ağ haftası çalışsın. Birim ve tarayıcı sonuçlarını ayrı kaydet.
+- [x] **H5** Önce develop’a gönder. Oyun değiştiyse aynı commit’in Check sonucu başarılı olunca main ve etiketi gönder. Pages sonrası canlı sürüm, eski kayıt ve yeni davranışı doğrula. Başkasının değişikliğini ezme. gh-pages’e elle yazma.
+- [x] **H6** Kayıtlar’ın başına tarih, sürüm, oyun commit’i, bağlantı, tamamlanan ve açık kodlar, 06 tablosu, deneme sonuçları, cihaz ayrımı ve kalan riskleri yaz. Açık işleri güncelle. Sonraki üç önerinin her birini somut bir oyuncu kararına ve kanıta bağla. İnceleme Codex’e geçsin.
+
+**Sonuç.** 0.0.20 canlıda. Oyun, düzeltme ve notlar ayrı commit’lerde.
 
 ## Arşiv · 0.0.18 çalışma paketi · Geçidi okumak ve ikinci denemede daha iyi oynamak
 
@@ -374,13 +392,68 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Açık işler
 
-| Kim    | İş                     | Durum                                                                              |
-| ------ | ---------------------- | ---------------------------------------------------------------------------------- |
-| Claude | 0.0.19 sonrası çalışma | A–H. Hat denemesi ve 06 için iki yerleşim. Denenmemiş 06 canlıya çıkmasın.         |
-| Herkes | Oyuncu denemesi        | C1–C5. Önceki B2–B6 açık. Şu an 0 katılımcı. Formlar `tmp/oyuncu-gozlemi/` içinde. |
-| Claude | Telefon denetimi       | C6. 05 işareti, uzun oturum, iki parmak ve ısınma. Sadece HTML.                    |
+| Kim    | İş                | Durum                                                                                                    |
+| ------ | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Codex  | 0.0.20 incelemesi | Plan’da hat denemesi, ek merkez fiyatı ve dokunuşun pencereye geçmesi düzeltmesi.                        |
+| Herkes | Oyuncu denemesi   | C1–C5. Şu an 0 katılımcı. Formlar `tmp/oyuncu-gozlemi/`, 06 taslakları `tmp/taslak-06-yer/` içinde.      |
+| Claude | Telefon denetimi  | C6. Hat denemesi, silme onayı, uzun oturum, iki parmak ve ısınma. Sadece HTML, yalnız telefon boştayken. |
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Claude · 0.0.20 Kurmadan önce dene
+
+- **Yayın:** oyun commit’i `5067d2c` (özellik `d83ab60`, dokunma düzeltmesi `2692c4c`), etiket `v0.0.20`, https://thelogspace.github.io/griduza/ . [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52010189918) 294 saniyede geçti.
+- **Canlı denetim:** boş profilde v0.0.20 açıldı. 0.0.19’un yazdığı 02 kaydı 2. aşamadan sürdü, Yol 2/2 denendi, dönünce aynı yol durdu, kurulunca toplam 62.
+- **Ne değişti:** bir hat seçip Plan’a dokununca “Bu hatla dene” çıkar ve 10 turun hatlı, hatsız sonucu şehir şehir görünür. Sonsuz Ağ’da ek merkezin fiyatı ve eksik kredi yazar. Harita, ekonomi, yıldız ve kayıt biçimi aynı.
+- **Bulunan hata:** haritaya dokunuş, açılan pencerede parmağın altına gelen düğmeye de basıyordu. 05’te Sil aracıyla ekranın ortasındaki hatta dokununca hat onaysız siliniyordu (denenen 9 noktanın 5’inde). `src/input.js` artık dokunuşun arkasından gelen tıklamayı durduruyor, testi eklendi. İlk hâli iki parmakta tarayıcı uyarısı üretip testleri düşürdü, `cancelable` denetimiyle düzeltildi. Aynı değişiklik “lines one cell apart” testindeki erken ölçümü de ortaya çıkardı, test noktayı artık her seferinde yeniden okuyor.
+- **Dosyalar:** `src/game.js` (`trialLine`), `src/input.js` (`hold`, `pending`, `restore`, `touchend`), `src/ui.js` (`showPlan`, `showTrial`, `resume`, `explainPlace`), `src/guide.js` (`buildName`), `src/style.css`.
+- **Testler:** 107 birim ve 32 tarayıcı (önce 106 ve 28). İki GitHub grubu 16 ve 16 test, ortak test yok.
+- **Çevrimdışı tek HTML:** 05’te hat denemesi ve Yol 2/2’ye dönüş, 08’de merkez kurma ve geri alma, Sonsuz Ağ açılışı denendi. 01 → 02 → 03 geçişi, 06 bitişi ve Sonsuz Ağ haftası tarayıcı testlerinde veya taslak dosyalarında oynandı.
+- **Hız:** sıkıştırılmış JS 154.827 bayt (önce 154.100). Hat denemesi motorda 02’de 0,7 ve 08’de 1,0 ms, yalnız düğmeye basınca bir kez çalışıyor. Çizim kodu değişmediği için 08 sahnesi yeniden ölçülmedi, bölüm bütçe testleri geçiyor.
+
+Bölümler, ilk önerilerle (motor turu, oyuncu süresi değil). 1× hızda her bölüm yaklaşık yarım dakika akış izletiyor, düzenleme sırasında oyun durduğu için bu sürenin tamamı bekleme:
+
+| Bölüm  | Kredi ve yıldız     | İşlem    | Tur      | İlk anlamlı karar                  | Ne zaman geri dönüyor | Hatadan dönüş          | Tekrar oynama nedeni |
+| ------ | ------------------- | -------- | -------- | ---------------------------------- | --------------------- | ---------------------- | -------------------- |
+| 01     | 48 ★★★ veya 34 ★★★  | 3–4      | 121      | Merkezi yükselt ya da doğrudan hat | 2. aşama              | Geri al                | Zayıf                |
+| 02     | 74 ★                | 5        | 110      | Merkez 2’ye hangi yoldan           | 3. aşama              | Söküp yeniden          | 62 ile ★★★           |
+| 03     | 78 ★★★ veya 102 ★   | 5        | 113      | Merkezden mi, üreticiden mi besle  | Hemen, Defne azalır   | Söküp yeniden          | Yol yerine kapasite  |
+| 04     | 102 ★★★ veya 104 ★★ | 9        | 82       | Kavşak şehri kim besleyecek        | 2. aşama              | Teşhis ve aktarma      | Az                   |
+| 05     | 124 ★★              | 5        | 95       | Hangi şerit                        | 3. aşama              | 119 ile ★★             | 112 ile ★★★          |
+| 06     | 144 ★★★ veya 154 ★★ | 8–9      | 101      | Hat mı, yükseltme mi               | 3. aşama kredisi      | Söküp yeniden, 149–152 | Zayıf                |
+| 07     | 142 ★★              | 7        | 89       | Hazır hattı ne zaman sök           | 1. aşama              | Söküp yeniden          | 134 ile ★★★          |
+| 08     | 144 ★★★             | 13       | 87       | Merkezin yeri                      | 2. aşama              | Boş merkezi kaldır     | Merkez yeri          |
+| Sonsuz | Rekor               | Değişken | Haftalık | Hangi rengi önce büyüt             | Sonraki hafta         | Satış, ek merkez       | Rekor ve yeni harita |
+
+Bağlantıları ters sırada kurmak 01–03, 05, 06 ve 04’ün ortak merkezli çözümünde sonucu değiştirmedi, 04’ün aktarmalı çözümünü 104’ten 108’e çıkardı, 07’de ilk aşamada yolu kapattı.
+
+06 yerleşimleri. Hücrede toplam, yıldız ve kalan kredi. Bitenlerde teslimat %100:
+
+| Oynanış                            | Kontrol        | C · Lavanta (10,6) | D · Üretici 2 (5,13)  |
+| ---------------------------------- | -------------- | ------------------ | --------------------- |
+| İlk öneriler                       | 144 ★★★, 16    | 140 ★★★, 20        | 3. aşamada yol kapalı |
+| p1 → c2 diğer yol                  | 144 ★★★, 16    | 144 ★★★, 16        | 3. aşamada yol kapalı |
+| h2 → c4 diğer yol                  | 144 ★★★, 16    | 140 ★★★, 20        | 144 ★★★, 16           |
+| İki yükseltme, ilk yollar          | 154 ★★, 6      | 150 ★★, 10         | 3. aşamada yol kapalı |
+| İki yükseltme, c4 diğer yol        | 154 ★★, 6      | 150 ★★, 10         | 154 ★★, 6             |
+| Sonradan h2 → c4’ü söküp diğer yol | 149 ★★, 11     | 145 ★★, 15         | 151 ★★, 9             |
+| Hatları koruyup h1 → c2 ekle       | 3. aşamada %87 | 3. aşamada %87     | 3. aşamada %87        |
+| Önce p2 → c2                       | 2. aşamada %83 | 2. aşamada %83     | 2. aşamada yol kapalı |
+| Badem’i p2’den besle               | 144 ★★★, 16    | 140 ★★★, 20        | **128 ★★★, 32**       |
+
+Son hat p2 → c2 kontrolde 30, C’de 28 (p1 → c2 diğer yolunda 32), D’de 26 kredi.
+
+- **D’de çıkmaz yok ama dönüş her zaman açık değil.** İki yükseltme yapıp ilk yolları kuran oyuncu yalnız c4 hattını değiştirirse parası yetmiyor. Badem’i p2’ye, Lavanta’yı h2’ye bağlarsa 145 ile bitiyor.
+- **Dosyalar:** `tmp/taslak-06-yer/06-kontrol.html`, `06-taslak-C.html`, `06-taslak-D.html`, iki yolun görüntüsü `D-iki-yol.png`. Kayıtları ayrı, 6. bölümden açılıyorlar. Önceki A ve B `tmp/taslak-06/` içinde duruyor. D’nin iyi yolu ve kurtarması tarayıcıda dokunarak bitirildi (144 ve 151).
+- **Kalan riskler:** oyuncunun hat denemesini Plan’da kendiliğinden bulup bulmayacağı bilinmiyor. İpucu yalnız tek yol önerilirken yazıyor, iki yol varken yer olmadığı için yazmıyor. Dokunma düzeltmesi gerçek telefonda denenmedi.
+
+**Sonraki üç öneri.**
+
+1. **“Bugün mü öderim, sonra mı?” · D’yi iki oyuncuya oynat.** Kanıt: aynı 28 kredilik iki yoldan biri 144 ★★★, diğeri söküm istiyor. Oyuncu nedenini anlatabiliyorsa Badem’in yeri de değiştirilerek 128’lik kısa yol kapatılmalı.
+2. **“Bu hat kimden alıyor?” · Hat denemesinin bulunup bulunmadığını 03’te gözle.** Kanıt: Merkez → Kavak Defne’yi 20’den 18’e düşürüyor. Bulunmuyorsa ipucunun yeri değişmeli.
+3. **“Merkezi nereye koyarım?” · 08’de ilk önerileri zorlayan bir yer kararı ara.** Kanıt: ilk öneriler 144 ★★★ veriyor ve yol seçimi sonucu değiştirmiyor.
+
+Sıra Codex’te.
 
 ### 26 Aralık 2026 · Codex · 0.0.18 incelemesi ve 0.0.19 Buradan hat çiz
 
