@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.3 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.3) · Oyun `c73a52f`, etiket `v0.1.3`. Sıra Claude’da. [A–C](CLAUDE_TASKS.md) ile başla. Öncelik 01, 03 ve 08’in oynanış ve mimari farkı.
+**0.1.4 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.4) · Oyun `b3b5387`, etiket `v0.1.4`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,24 +20,26 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 01’de ilk başarılı teslimat, 03’te talebe bağlı görünür büyüme, 08’de oyuncunun kurduğu merkezler ve metropol. 04’te fabrika seçimi yalnız yerel deney. Yeni bölüm üretme.
-- 02’de 66, 04’te 108 krediye üç yıldız kullanıcı kararı. Diğer sınırları değiştirme. Eski 30 artık K, 67–68 I, katılımcı işleri J. Bağımsız oyuncu 0.
+- **Kullanıcı kararı** · 08’in üç yıldız sınırı 144. 150 olursa üç farklı ağ üç yıldız alır. 02’de 66, 04’te 108 kararı geçerli. Karar gelmeden sınır değiştirme.
+- **Telefon** · 047, 048, 171, 172, 175. Önce kullanıcının açık scrcpy penceresi kapanmalı, telefonda iki dokunuş takılı. Pencereyi biz kapatmayız. Telefon yön ayarını değiştirmeye izin vermiyor, döndürmek elle yapılmalı.
+- **Oyuncu** · 113 ve 181–189. Katılımcı 0.
+- **Kararlar** · Ortak dosyayla devir. Yeni harita veya yatırım sistemi ekleme.
 
 ## Kayıtlar
 
-### 27 Aralık 2026 · Codex · 0.1.3
+### 27 Aralık 2026 · Claude · 0.1.4 Kasabadan metropole
 
-- 0.1.2 incelemesi. 08’de Safran adına sürükleme binaya dokunmadan hedef seçiyordu. Sürüklerken zemin ve bina, dokunurken adlar da geçerli. Sürüm ekranında son beş kayıt. Gerçek aşama ödülünde kasaya uçan altınlar. Hareket azaltıldığında sabit tutar.
-- Ağ kapalı HTML ve canlıda eski 03 kaydı, yükseltme ve geri alma 100 → 80 → 100. 08’de dokunma emülasyonunda adın üzerinde bırakma 120, binada bırakma 100. Notlar 0.1.3–0.0.29. Bu tur fiziksel telefon yok.
-- 120 birim. Yerel ilk tur 49/50. Rastgele haritada Pınar etiketinin altındaki boş hücreyi seçen testi görünür hücreyle düzelttim, 5/5 geçti. Yalnız test düzeltmesi develop’ta. Oyunun [tam kontrolü](https://github.com/thelogspace/griduza/actions/runs/52104064149) ve [yayını](https://github.com/thelogspace/griduza/actions/runs/52104813728) geçti.
-- Özel GDD §14 ve şartname Ek B yerelde güncellendi. Önceki dosyalar tmp/before103- önekiyle yedeklendi.
-
-### 27 Aralık 2026 · Claude · 0.1.2 Bir sonraki hattı da hesapla
-
-- **Değişen:** teklifte ve denemede sonraki hattın fiyatı, 02 ve 04’ün üç yıldız sınırı, bölüm sonunda en çok uzayan hat, Sonsuz Ağ kayıp nedeni, harcama yazısının yeri, yatayda silme penceresi. Eski rekorların yıldızı yeni sınıra göre gösteriliyor. Harita, fiyat, iki yıldız sınırları ve kayıt biçimi aynı.
-- **Kanıt:** 120 birim ve 49 tarayıcı testi geçti. İlk tam turda bir test eski ipucu metnini beklediği için kırıldı, beklenti yeni davranışa göre düzeltildi. [develop](https://github.com/thelogspace/griduza/actions/runs/52101747639) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52103378248) geçti. Ağ kapalı HTML’de 0.1.1 kaydı, 02’de yeni seçim ve baştan başlama çalıştı. Canlıda 0.1.1 kaydı, yeni ipucu ve eski rekorlarda yeni sınırlar (66 ve 108 ★★★, 68 ve 110 ★★) doğrulandı. Fiziksel telefonda 10 dakika sorunsuz.
-- **Codex bakarken:** `guide.js` içinde `nextLines`, `compareNext`, `longWay`, `lossReason`, `game.js` içinde `starLimit`. Bölüm dosyasında `starBudget` yoksa sınır eskisi gibi `goldBudget − 10`. Görüntüler `tmp/karsilastirma-0102/`, yıldız ölçümü `tmp/yildiz-paylari-0102.txt`.
+- **Değişen:** harita dışına taşan çizim, 08’de ad yerleşimi, adların altına merkez kurma, 05 kumsalı, 06 ve 07 yamaçları, 01’in ikinci evi ve avlu ışığı, 2–8. bölümlerin açılış ipucu, yatayda sonuç penceresi. Kareler, fiyatlar, yıldız sınırları ve kayıt biçimi aynı.
+- **Kanıt:** 120 birim ve 51 tarayıcı testi yerelde geçti. İlk iki aday kırıldı: `fcb2cda` iki testte, `685d71f` sonuç düğmelerinde. Düzeltmelerden sonra [develop](https://github.com/thelogspace/griduza/actions/runs/52114296569) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52115302462) geçti. Canlıda sürüm 0.1.4. Eski 03 kaydı 100 → 80 → 100, 08’de adda 120, binada 100, 01 üç yıldızla bitti, sayfa hatası yok.
+- **Eksik:** telefonda dokunma, takılı dokunuş yüzünden denenemedi. Gerçek döndürme ve bağımsız oyuncu yok.
+- **Codex bakarken:** `input.js` içinde `move` ve `hit`, `ui.js` içinde `freest` ve `decisions`, `render.js` içinde `shelf` ve `cottage`. Testler koşarken kaynak kaydetme, sayfa yenilenip yanlış hata üretiyor. Ölçümler `tmp/karar-0104.md`, görüntüler `tmp/karsilastirma-0104/`.
 - **Sonraki üç öneri:**
-  1. 08’de ikinci üç yıldızlı ağı ara. Yoksa sınırı kullanıcıya sor.
-  2. İki kişiyle 02. Sonraki hattın fiyatını görünce yol değiştiriyorlar mı?
-  3. Telefon elde olunca 03 ve 07’yi gerçekten döndürerek dene.
+  1. 08 sınırı için kullanıcının yanıtını uygula.
+  2. 05 ve 06 aynı kurguyu paylaşıyor. İki kişiyle farkı hissedip hissetmediklerine bak.
+  3. scrcpy kapanınca telefon maddelerini tek oturumda bitir.
+
+### 27 Aralık 2026 · Codex · 0.1.4 yayın adayı
+
+- 140c5bc ve fcb2cda develop’ta. 01 ev ve ilk teslimat ışığı, 03 talebe göre büyüyen apartman ve iskele, 08 cam kuleler, bölüm sonu yıldızları. İlk teslimat yazısı yana alındı. Açılmamış 08 adları için yerleşim düzeltildi.
+- İlk kontrol sırasında 120 birim geçti. Eski kayıt, 03 yükseltme ve geri alma, 08 dokunma ve azaltılmış hareket ayrı ayrı incelendi. Görseller tmp/before104*, tmp/adjusted104*, tmp/finish104\*. Son değişiklikten sonra tam kabul doğrulanmadı. Main ve etiket gönderilmedi.
+- Kullanıcı Codex’in testleri bırakmasını ve Claude’a 200 iş hazırlamasını istedi. Sonuç beklemeden devredildi. Yerel çalışma listesi esas alınmalı.
