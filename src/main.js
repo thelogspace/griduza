@@ -181,7 +181,7 @@ function frame(now) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
       effect(680);
       view.play(id, "city");
-      ui.float("+" + s.total + " teslimat", [x, y], "good");
+      ui.float("+" + s.total + " teslimat", [x, y], "good delivery");
     }
     if (!notice && s.notice) {
       if (s.credits > credits) celebrateCredit();

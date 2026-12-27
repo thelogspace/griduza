@@ -257,7 +257,7 @@ export function createUI(s, view, send, signal, save) {
         ),
         sideRow = base - view.scale() / 2 - h / 2,
         spot =
-          endless &&
+          (endless || (s.levelId === "master" && !n.active)) &&
           rows.length &&
           freest(
             n,
@@ -303,10 +303,14 @@ export function createUI(s, view, send, signal, save) {
     }
     for (const { el, cell } of floats)
       if (cell) {
+        const delivery = el.classList.contains("delivery");
         const [x, y] = view.project(...cell, 1.2);
+        const offset = delivery
+          ? (el.offsetWidth / 2 + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
+          : 0;
         el.style.transform =
           "translate(" +
-          Math.round(x) +
+          Math.round(x + offset) +
           "px," +
           Math.round(y) +
           "px) translate(-50%,-50%)";
