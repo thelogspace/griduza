@@ -426,30 +426,26 @@ export function createView(canvas, s) {
   }
   // The first delivery lights the porch for the rest of this run.
   function cottage({ box, side }, n) {
-    const litPorch = lit(n) || (n.id === "c1" && s.total > 0);
+    const first = n.id === "c1",
+      litPorch = lit(n) || (first && s.total > 0);
     box(0.43, 1.15, 0.26, 1.15, lime);
     box(0.84, 0.82, 0.57, 0.77, white, -0.08, -0.1);
-    for (const sign of [-1, 1]) {
+    // The second house turns its ridge and has a blue roof.
+    const turn = first ? 0 : Math.PI / 2;
+    for (const sign of [-1, 1])
       box(
         1.25,
         0.68,
         0.14,
         0.96,
-        sign > 0 ? 0xf35335 : 0xff784c,
-        -0.08 + sign * 0.23,
-        -0.1,
+        (first ? [0xff784c, 0xf35335] : [0x3f86e0, 0x62a8f5])[(sign + 1) / 2],
+        first ? -0.08 + sign * 0.23 : -0.08,
+        first ? -0.1 : -0.1 - sign * 0.23,
         -sign * 0.62,
+        turn,
       );
-      side(
-        0.88,
-        0.18,
-        0.23,
-        0.035,
-        litPorch ? lamp : glass,
-        -0.08 + sign * 0.23,
-        0.295,
-      );
-    }
+    for (const dx of [-0.31, 0.15])
+      side(0.88, 0.18, 0.23, 0.035, litPorch ? lamp : glass, dx, 0.295);
     box(1.38, 0.15, 0.51, 0.15, brick, 0.14, -0.32);
     box(1.64, 0.19, 0.06, 0.19, white, 0.14, -0.32);
     side(0.76, 0.2, 0.4, 0.05, navy, -0.08, 0.3);
@@ -457,6 +453,8 @@ export function createView(canvas, s) {
     box(0.59, 0.27, 0.06, 0.29, white, -0.08, 0.43);
     box(0.76, 0.26, 0.4, 0.28, 0x18834c, 0.41, 0.32);
     if (litPorch) {
+      // Lamplight on the lawn, so the change reads from far away.
+      box(0.57, 1.02, 0.03, 0.36, 0xfff19a, -0.02, 0.36);
       box(0.98, 0.21, 0.12, 0.21, 0xffdb35, 0.41, 0.32);
       box(0.72, 0.08, 0.32, 0.08, navy, -0.47, 0.44);
       box(0.96, 0.19, 0.2, 0.19, lamp, -0.47, 0.44);
@@ -561,8 +559,8 @@ export function createView(canvas, s) {
   }
   // The two helpers draw relative to the middle of a cell.
   const at = (x, z) => ({
-    box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0) =>
-      add(blocks, x + dx, y, z + dz, w, h, d, tint, 0, roll),
+    box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) =>
+      add(blocks, x + dx, y, z + dz, w, h, d, tint, turn, roll),
     side: (y, w, h, d, tint, dx, dz) =>
       add(parts, x + dx, y, z + dz, w, h, d, tint),
   });

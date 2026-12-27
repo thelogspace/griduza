@@ -3,10 +3,12 @@
     "version": "0.1.4",
     "title": "Kasabadan metropole",
     "items": [
-      "İlk Hat’ta ilk teslimat evin bahçesini aydınlatır.",
+      "İlk Hat’ta ilk teslimat evin bahçesini aydınlatır. İkinci evin mavi bir çatısı var.",
       "Çift Talep’te çatıdaki iskele büyüyecek mahalleyi gösterir. Talep artınca apartmana yeni katlar eklenir.",
       "Grid Ustası’nda cam kuleler ve Safran’ın sivri çatısı yükselir.",
-      "Bölüm sonunda kazandığın yıldızlar sırayla belirir."
+      "Bölüm sonunda kazandığın yıldızlar sırayla belirir.",
+      "Hat çizerken parmağın haritadan taşarsa çizim bekler, dönünce kaldığı yerden sürer.",
+      "Şehir adları binaların önünden çekilir. Merkezi adların altındaki karelere de kurabilirsin."
     ]
   },
   {

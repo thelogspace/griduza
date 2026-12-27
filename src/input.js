@@ -45,6 +45,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           .getBoundingClientRect(),
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
+        // A hub goes on the ground, so a name must not hide a free cell.
+        ui.mode !== "hub" &&
         (n.active || !source) &&
         document.getElementById("label-" + n.id).style.visibility !==
           "hidden" &&
@@ -66,7 +68,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       return label;
     // Next to a building the wide finger tolerance would swallow a free hub cell.
     const reach =
-      !source && ui.canPlace(view.pick(...p))
+      !source && (ui.mode === "hub" || ui.canPlace(view.pick(...p)))
         ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
         : 22;
     return closest[1] <= reach
@@ -176,8 +178,12 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
-    if (dest.some((x) => x < 0 || x >= s.level.size)) return;
     offer = null;
+    // Off the board the line waits at its last cell and leads nowhere.
+    if (dest.some((x) => x < 0 || x >= s.level.size)) {
+      preview(null, trail);
+      return;
+    }
     let [x, y] = trail.at(-1);
     while (x !== dest[0] || y !== dest[1]) {
       if (Math.abs(x - dest[0]) >= Math.abs(y - dest[1]))

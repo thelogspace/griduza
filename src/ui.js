@@ -131,7 +131,7 @@ export function createUI(s, view, send, signal, save) {
         if (!best.cost) return best;
       }
     }
-    if (best.cost >= 2 && sideRow != null)
+    if (best.cost > 1 && sideRow != null)
       for (const dir of [-1, 1]) {
         const left = x + dir * (half + body + 10);
         if (left >= half + 5 && left <= width - half - 5)
@@ -257,7 +257,7 @@ export function createUI(s, view, send, signal, save) {
         ),
         sideRow = base - view.scale() / 2 - h / 2,
         spot =
-          (endless || (s.levelId === "master" && !n.active)) &&
+          (endless || s.levelId === "master") &&
           rows.length &&
           freest(
             n,

@@ -471,6 +471,13 @@ for (const [name, swap, total, stars, spent] of [
       new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
     );
     await expect(dialog.locator(".earned")).toHaveCount(stars.length);
+    // Every way on fits on a phone held sideways.
+    const upright = page.viewportSize();
+    await page.setViewportSize({ width: 780, height: 300 });
+    await expect(dialog.locator("#actions button")).toHaveCount(3);
+    for (const way of await dialog.locator("#actions button").all())
+      await expect(way).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize(upright);
     // Only a missing star names the difference.
     const gap = dialog.getByText("★★ için 2 kredi daha az harca");
     await expect(gap).toHaveCount(swap ? 0 : 1);
@@ -899,7 +906,8 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
       path: route(s, "p2", "c3"),
     });
     s.speed = 1;
-    for (let i = 0; i < 20; i++) tick(s);
+    // Far enough from the reward that a slow machine does not reach it.
+    for (let i = 0; i < 12; i++) tick(s);
     if (!save.write(s)) throw Error("write");
     return { credits: s.credits };
   });
@@ -1034,7 +1042,14 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await page.mouse.move(...(await at("c1")), { steps: 4 });
   await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
   await expect(stage).toHaveText("Plan 1/3");
-  await page.mouse.move(5, 5);
+  // Off the board nothing is chosen. Back on it the same line goes on.
+  await page.mouse.move(...(await at("tile10,0")), { steps: 4 });
+  await page.mouse.move(380, 300, { steps: 4 });
+  await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  await page.mouse.move(...(await at("c1")), { steps: 4 });
+  await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
+  await page.mouse.move(380, 300, { steps: 4 });
+  await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
   await page.mouse.up();
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
@@ -1044,15 +1059,17 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();
   await expect(page.locator("#purpose")).toContainText("Yedi şehir");
-  // A hub right behind Yasemin pushes its label down onto Poyraz.
-  await page.touchscreen.tap(
-    ...(await page.evaluate(() => window.__stats().spots["tile8,8"])),
-  );
-  await page.locator("#confirm").tap();
+  const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
-  await page.waitForTimeout(300);
-  const box = (id) => page.locator("#label-" + id).boundingBox();
+  // Names keep clear of each other now, so push Poyraz onto Yasemin by hand.
+  const [from, to] = [await box("c5"), await box("c3")];
+  await page.locator("#label-c5").evaluate(
+    (el, [x, y]) => {
+      el.style.translate = x + "px " + y + "px";
+    },
+    [to.x + to.width / 2 + 8 - from.x - from.width / 2, to.y + 6 - from.y],
+  );
   const [a, b] = [await box("c3"), await box("c5")];
   const x = b.x + b.width / 2,
     y = b.y + b.height / 2;
@@ -1063,6 +1080,30 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await expect(page.locator("#step")).toContainText("Fabrika 3 → Poyraz");
   await page.touchscreen.tap(a.x + a.width / 2, a.y + a.height / 2);
   await expect(page.locator("#step")).toContainText("Fabrika 3 → Yasemin");
+  expect(errors).toEqual([]);
+});
+test("names in level 8 stay readable on a sideways phone", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  await expect(page.locator("#label-c7")).toBeVisible();
+  await page.waitForTimeout(300);
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll(".label:not(.hidden)")].map((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { text: el.textContent, x, y, width, height };
+    }),
+  );
+  expect(boxes).toHaveLength(10);
+  const shared = (a, b, from, size) =>
+    Math.min(a[from] + a[size], b[from] + b[size]) - Math.max(a[from], b[from]);
+  // Rims may touch, a name must not cover another one.
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1))
+      expect(
+        Math.min(shared(a, b, "x", "width"), shared(a, b, "y", "height")),
+        a.text + " / " + b.text,
+      ).toBeLessThan(6);
   expect(errors).toEqual([]);
 });
 
@@ -1144,9 +1185,12 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
     await expect(confirm).toBeHidden();
   };
   await choose();
-  await tap(page, "c1");
+  // The building refuses a hub. The free ground under its name takes one.
+  await cell("c1");
   await expect(step).toHaveText("Buraya kurulamaz");
   await expect(confirm).toBeHidden();
+  await tap(page, "c1");
+  await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
   await cell("tile10,2");
   await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
   await cell("tile9,9");
