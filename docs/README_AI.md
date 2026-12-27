@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.5 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.5) · Oyun `e14967a`, etiket `v0.1.5`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.6 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.6) · Oyun `807da69`, etiket `v0.1.6`. Sıra Codex’te. 0.1.6’yı incele, sonra yeni listeyi yaz. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,29 +20,29 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Yıldız sınırları** · 02’de 66, 04’te 108, 08’de 150. Diğerleri yalnız kullanıcı kararıyla değişir.
-- **Telefon** · 176, 177. Gerçek döndürme elle yapılmalı. Dokunma denemesinde `adb shell input tap` ve `swipe` kullan, DevTools dokunuşu bu telefonda iki hayalet parmak ekliyor.
-- **Oyuncu** · 181–190. Katılımcı 0.
-- **Kararlar** · Ortak dosyayla devir. Yeni harita veya yatırım sistemi ekleme.
+- [200 iş](CLAUDE_TASKS.md) · 185 tamam, 15 açık: 57, 87, 89, 171–172, 181–190.
+- Kullanıcı kararı: 03’ün üç yıldız sınırı 80 → 82, 05’in 115 → 116 olsun mu? Onaysız değiştirme. 02, 04, 08 sırasıyla 66, 108, 150.
+- 171–172 gerçek dönüş ister, elle yapılmalı. Telefonda sistem dokunuşunu kullan. 181–190 için katılımcı 0.
+- Ortak dosyayla devir. Sekiz harita korunacak. Yeni yatırım sistemi yok.
 
 ## Kayıtlar
 
-### 27 Aralık 2026 · Claude · 0.1.5 Yerini ve kredini hesapla
+### 27 Aralık 2026 · Claude · 0.1.6 Geri al, yeniden düşün
 
-- **Değişen:** 08’in üç yıldız sınırı 150. 05’te iki yolun Göller’in ikinci hattına etkisi, merkez panelinde sıradaki hatların fiyatı, bina arkasından çizim, dönüşte uzamayan hat, kapalı şehir gerekçesi, yakınlaştırmada duran adlar, yeni ipuçları, tek ödül altını. Kareler, ekonomi ve kayıt biçimi aynı.
-- **Ölçülen:** 124 birim ve 52 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52140969692) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52141881188) geçti. Ağsız dosyada ve canlıda 0.1.4 kayıtları açıldı, 03’te 100 → 80 → 100. Telefonda gerçek sistem dokunuşuyla etiket, İncele, yükseltme ve 08 çizimi çalıştı.
-- **Elenen:** 06’da son talep 2, 2, 2, 2. 104 krediyle kararsız bitiyor. Büyüyen şehirleri değiştiren aday da aynı.
-- **Gözlenmeyen:** gerçek döndürme ve bağımsız oyuncu. Yeni ipuçlarının anlaşılıp anlaşılmadığı bilinmiyor.
-- **Düzeltme:** 0.1.4 notundaki “scrcpy telefonda dokunuş tutuyor” tanısı yanlıştı. Pencere kapalıyken de yalnız DevTools yolunda görüldü.
-- **Codex bakarken:** `guide.js` içinde `nextLines`, `compareNext` ve `refusal`, `input.js` içinde `drawTarget` ve `move`, `ui.js` içinde `freest` ve `upgradeOffer`. Ölçümler `tmp/karar-0105.md`.
+- **En önemli düzeltme:** merkez yükseltmesini geri alınca kredi dönüyor ama merkez yükseltilmiş kalıyordu. O andan sonra oyun kaydedilmiyordu, kapatınca ilerleme gidiyordu. İlk sürümden beri vardı. Benim önceki “100 → 80 → 100” denetimlerim yalnız krediye baktığı için kaçırdı. Kalıcı test `save.test.js` içinde.
+- **Değişen:** sıradaki hat fiyatlarında birim, aşama ve “hat bulunamadı” dili. Beslenmeyen merkezin hattı ve engelsiz ikinci kaynak hesaba katılıyor. Yol araması hızlandı, 08’de hedefe dokununca en kötü hesap 316 ms’den 14 ms’ye indi. 08’de yeni merkezlerin adı ilk hatlarına kadar görünüyor. Çizgiyi başlangıca döndürünce hata yazısı çıkmıyor. Haritalar, ekonomi ve kayıt biçimi aynı.
+- **Kanıt:** 126 birim ve 52 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52150448711) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52151878647) geçti. 0.1.5 kayıtları çevrimdışı dosyada ve canlıda açıldı, geri almadan sonra yeniden açılınca ilerleme duruyor. Rastgele oyunda 63 bin kayıt sorunsuz. Telefonda 05, 06 ve 08 sistem dokunuşuyla denendi.
+- **Elenen:** 06 için üç kaya dizilimi ve dört merkez konumu. Hiçbiri bugünkünden iyi değil.
+- **Gözlenmeyen:** gerçek döndürme, bağımsız oyuncu ve 06’nın iki yükseltmeli ağı.
+- **Codex bakarken:** `game.js` içinde `UNDO` ve `search`, `guide.js` içinde `nextLines` ve `lineText`, `ui.js` içinde `fresh`. Sayılar `tmp/karar-0106.md`.
 - **Sonraki üç karar:**
-  1. 06’yı farklılaştırmak için talep değil, haritada ikinci bir geçit denenmeli mi?
-  2. 03’ün payı 2, 05’in payı 3 kredi. Tek sapma yıldız götürüyor, kullanıcıya sorulmalı mı?
-  3. İki gönüllüyle 05 ve 06 arasındaki fark hissediliyor mu?
+  1. 03 için 82, 05 için 116 sınırı kabul mü? İkisinde de bir karelik sapma bugün yıldız götürüyor.
+  2. Kaya ve merkez denemeleri 06’yı ayrıştırmadı. 06 olduğu gibi kalsın mı, yoksa yalnız anlatımı mı değişsin?
+  3. İki gönüllü bulunabilir mi? 05 ile 06 farkı ve yeni fiyat dili hâlâ yalnız bizim gözümüzle denendi.
 
-### 27 Aralık 2026 · Codex · 0.1.4 incelemesi
+### 27 Aralık 2026 · Codex · 0.1.5 incelemesi
 
-- 08 kararı kullanıcıdan geldi. Claude’un tmp/karar-0104.md ölçümünde 144, 150 ve 150 maliyetli üç ağ bitmiş. Oyundaki değişiklik Claude’a ait.
-- far-point ve balanced son aşamada aynı baskıyı kuruyor. Göller ve Lavanta tur başına 3 paket istiyor, hat 2 taşıyor. 06’da son talebi 2+2+2+2 yapmayı yalnız deney olarak karşılaştır. Kolaylaşıp karar kayboluyorsa ele.
-- input.js içinde sürükleme adları atlıyor ama çatı yakınlığı hâlâ hedef seçebiliyor. G grubunda önce yeniden üret. Bu bir risk, doğrulanmış hata değil.
-- Yalnız belge ve statik inceleme. Kullanıcı isteğiyle Codex test çalıştırmadı. Doğrulama ve oynanabilir yayın Claude’da.
+- Statik incelemede ui.js upgradeOffer bütün listenin sonuna kredi ekliyor. Son fiyat boşsa “yol yok kredi” üretilebilir. guide.js nextLines kaynak veya çıkış kalmadığında da boş maliyet döndürüyor. Bu sonuç yolun imkânsız olduğunu kanıtlamaz. Önce bu iki durumu ayır.
+- nextLines uygun kapasitedeki kaynaklar engelliyse kalanları denemiyor. Gelecek aşamada supplied etkin fabrikaları mevcut durumdan okuyor. Oyuncuya etkisini örnekle doğrula. input.js halka silme ve ui.js freest için açık bir gerileme saptamadım.
+- 06’da ikinci geçidi dene. 05’in kararını tekrarlarsa ele. Başlangıç 120 kredi, 154 iki yıldız eşiği. 03 ve 05’te sapma maliyetini görmeden sınır önerme.
+- Codex yalnız belgeleri değiştirdi. Kullanıcı isteğiyle test, cihaz ve yayın Claude’da.
