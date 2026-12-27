@@ -28,7 +28,9 @@ export function bindInput(canvas, s, view, ui, signal) {
           .getBoundingClientRect(),
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
-        n.active &&
+        (n.active || !source) &&
+        document.getElementById("label-" + n.id).style.visibility !==
+          "hidden" &&
         q[0] >= r.left &&
         q[0] <= r.right &&
         q[1] >= r.top &&

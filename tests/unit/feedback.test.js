@@ -37,7 +37,7 @@ it.each([
   fx.frame(32, false);
   fx.frame(16, false);
   expect(pose.equals(base)).toBe(false);
-  for (let i = 0; i < 50; i++) fx.frame(16, false);
+  for (let i = 0; i < 64; i++) fx.frame(16, false);
   expect(pose.equals(base)).toBe(true);
   expect(fx.stats().active).toBe(0);
   expect(fx.frame(16, false)).toBe(false);

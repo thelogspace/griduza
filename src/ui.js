@@ -137,7 +137,6 @@ export function createUI(s, view, send, signal, save) {
       }
     for (const n of s.nodes) {
       if (!labels.has(n.id)) createLabel(n);
-      if (!endless) labels.get(n.id).classList.toggle("below", covers(n));
     }
   }
   let rate = 1,
@@ -203,18 +202,43 @@ export function createUI(s, view, send, signal, save) {
   signal.addEventListener("abort", () =>
     floats.forEach((n) => clearTimeout(n.timer)),
   );
+  const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+  let anchor;
   function position() {
+    if (dialog.open && anchor) pin(anchor);
+
+    const { top, bottom, width } =
+      get("markers").parentElement.getBoundingClientRect();
     for (const n of s.nodes) {
-      const el = labels.get(n.id),
-        below = el.classList.contains("below"),
-        [x, y] = view.project(n.x, n.y, n.type === "H" ? 1.7 : 2.05);
+      const el = labels.get(n.id);
+      if (el.classList.contains("hidden")) continue;
+      const [x, y] = view.project(n.x, n.y, n.type === "H" ? 1.7 : 2.05),
+        base = view.project(n.x, n.y)[1],
+        h = el.offsetHeight,
+        half = el.offsetWidth / 2,
+        upper = y - 11 - h,
+        lower = base + 22;
+      const below =
+        upper < top + 5 ||
+        (lower + h <= bottom - 5 && (endless ? hides(n) : covers(n)));
+      el.classList.toggle("below", below);
       const offset = n.id === "p" ? -14 : n.id === "c1" ? 12 : 0;
+      const left = clamp(x + offset, half + 5, width - half - 5),
+        row = clamp(below ? lower : upper, top + 5, bottom - h - 5);
+      el.style.visibility =
+        x < 0 || x > width || base < top || y > bottom || bottom - top < h + 10
+          ? "hidden"
+          : "";
+      el.style.setProperty(
+        "--tip",
+        Math.round(clamp(x - left, 10 - half, half - 10)) + "px",
+      );
       const transform =
         "translate(" +
-        Math.round(x + offset) +
+        Math.round(left - half) +
         "px," +
-        Math.round(below ? view.project(n.x, n.y)[1] + 22 : y - 11) +
-        (below ? "px) translateX(-50%)" : "px) translate(-50%,-100%)");
+        Math.round(row) +
+        "px)";
       if (el.style.transform !== transform) el.style.transform = transform;
     }
     for (const { el, cell } of floats)
@@ -429,11 +453,13 @@ export function createUI(s, view, send, signal, save) {
         (cause ? " " + short.gives + "/" + short.needs : "") +
         (n.active
           ? ""
-          : endless || intro
-            ? " · yakında"
-            : " · " + opensAt(s, n) + ".");
+          : endless
+            ? " · " + opensAt(s, n) + ". hf."
+            : intro
+              ? " · yakında"
+              : " · " + opensAt(s, n) + ".");
       if (el.textContent !== text) el.textContent = text;
-      if (endless) el.classList.toggle("below", hides(n));
+
       el.classList.toggle(
         "alert",
         cause || waiting || (!!short && n.unmet > 0),
@@ -479,6 +505,7 @@ export function createUI(s, view, send, signal, save) {
     }
     set("title", title);
 
+    anchor = null;
     dialog.className = layout;
     dialog.querySelector("#content").replaceChildren(body);
 
@@ -671,6 +698,21 @@ export function createUI(s, view, send, signal, save) {
     }
     modal(name(e.from) + " → " + name(e.to), body, actions, "inspect");
   }
+  function future(n) {
+    const week = opensAt(s, n),
+      stage = s.level.stages[week - 1],
+      factory = n.type === "P";
+    return (
+      kindNames[n.kind] +
+      (factory ? " fabrika" : " şehir") +
+      " " +
+      week +
+      ". haftada açılacak.\nTur başına " +
+      (factory
+        ? rateOf(stage, n) + " paket üretecek."
+        : stage.demand[n.id] + " paket isteyecek.")
+    );
+  }
   function inspect(n, e) {
     if (!n) {
       inspectLine(e);
@@ -792,15 +834,56 @@ export function createUI(s, view, send, signal, save) {
       n.active
         ? lines.join("\n")
         : endless
-          ? "Buraya ileride bir fabrika veya şehir gelecek."
+          ? future(n)
           : "Bu şehir " +
             opensAt(s, n) +
             ". aşamada açılacak ve tur başına " +
             s.level.stages[opensAt(s, n) - 1].demand[n.id] +
             " paket isteyecek.",
     );
-    modal(name(n.id), body, actions, "inspect");
+    modal(name(n.id), body, actions, "inspect pinned");
+    anchor = n;
+    pin(n);
   }
+  function pin(n) {
+    const [x, base] = view.project(n.x, n.y),
+      roof = view.project(n.x, n.y, n.active ? 1.7 : 0.2)[1],
+      room = Math.max(roof - 26, innerHeight - base - view.scale() * 0.5 - 22);
+    dialog.style.setProperty("--room", Math.round(room) + "px");
+    const w = dialog.offsetWidth,
+      h = dialog.offsetHeight,
+      left = clamp(x - w / 2, 8, innerWidth - w - 8),
+      below = base + view.scale() * 0.5 + 12,
+      above = roof - 16 - h,
+      up = below + h > innerHeight - 10 && above > innerHeight - below - h,
+      top = clamp(up ? above : below, 10, innerHeight - h - 10);
+    dialog.classList.toggle("up", up);
+    dialog.style.setProperty("--x", Math.round(left) + "px");
+    dialog.style.setProperty("--y", Math.round(top) + "px");
+    dialog.style.setProperty(
+      "--arrow",
+      Math.round(clamp(x, left + 28, left + w - 28)) + "px",
+    );
+    dialog.style.setProperty("--edge", Math.round(up ? top + h : top) + "px");
+  }
+  dialog.addEventListener(
+    "click",
+    (e) => {
+      if (!anchor || e.target !== dialog) return;
+      const b = dialog.getBoundingClientRect();
+      if (
+        e.clientX < b.left ||
+        e.clientX > b.right ||
+        e.clientY < b.top ||
+        e.clientY > b.bottom
+      ) {
+        dialog.close();
+        resume();
+      }
+    },
+    { signal },
+  );
+
   const canPlace = ([x, y]) =>
     ["build", "hub"].includes(ui.mode) &&
     validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
@@ -836,7 +919,9 @@ export function createUI(s, view, send, signal, save) {
         (n
           ? n.active
             ? "Burada bir bina var."
-            : "Bu kare gelecek bir bina için ayrıldı."
+            : endless
+              ? name(n.id) + " · " + future(n)
+              : "Bu kare gelecek bir bina için ayrıldı."
           : s.edges.some((e) => e.path.some(at))
             ? "Buradan bir hat geçiyor."
             : s.level.obstacles.some(at)
@@ -879,18 +964,26 @@ export function createUI(s, view, send, signal, save) {
     }
     const count = (n) => n.toLocaleString("tr-TR") + " paket";
     modal(
-      s.lost ? name(s.lost) + " çok bekledi" : "Bütün haftaları tamamladın!",
-      s.stage +
-        1 +
+      s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
+      (s.lost
+        ? name(s.lost) + " çok uzun süre yeterli paket alamadı.\n\n"
+        : "") +
+        (s.stage + 1) +
         ". haftaya ulaştın\n" +
         count(s.total) +
         " teslim edildi\n" +
-        (record ? "Yeni rekor!" : "Rekorun " + count(best.total) + "."),
+        (!s.total && !best?.total
+          ? "Bir sonraki denemende önce aynı renkteki fabrika ve şehri bağla."
+          : record
+            ? "Yeni rekor!" +
+              (best ? " Önceki rekorun " + count(best.total) + "." : "")
+            : "Rekorun " + count(best.total) + "."),
       [
         ["Yeni harita", () => open("endless")],
         ["Aynı haritayı dene", reset],
         ["Seviyeler", chooseLevel],
       ],
+      s.lost ? "ending loss" : "ending",
     );
   }
   function finish() {
@@ -934,6 +1027,7 @@ export function createUI(s, view, send, signal, save) {
             : "En iyi sonucunda " + best.spent + " kredi harcamıştın.") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
       actions,
+      "ending",
     );
   }
   const canSwitch = () =>

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.0.29",
+    "title": "Ağın gözü önünde değişsin",
+    "items": [
+      "Merkezin yanında yükseltme penceresi açılır. İnşaat sırasında iskele kurulur.",
+      "Sonsuz Ağ’da yeni yapıların açılış haftasını görebilirsin.",
+      "Harita kenarındaki adlar ve bina gölgeleri düzeltildi. Oyun sonunda sonuç ekranı yavaşça belirir."
+    ]
+  },
+  {
     "version": "0.0.28",
     "title": "Adlar fabrikaları örtmüyor",
     "items": [

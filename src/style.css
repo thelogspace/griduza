@@ -226,7 +226,7 @@ canvas {
   content: "";
   position: absolute;
   bottom: -8px;
-  left: calc(50% - 6px);
+  left: calc(50% - 6px + var(--tip, 0px));
   border: 6px solid transparent;
   border-bottom: 0;
   border-top-color: #122745;
@@ -1214,4 +1214,70 @@ footer {
     left: 2%;
     bottom: 111px;
   }
+}
+
+dialog.pinned {
+  max-height: min(92dvh, max(218px, var(--room)));
+  inset: var(--y) auto auto var(--x);
+  margin: 0;
+  width: min(94%, 360px);
+}
+dialog.pinned::before {
+  content: "";
+  position: fixed;
+  left: var(--arrow);
+  top: var(--edge);
+  width: 16px;
+  height: 16px;
+  background: #fff8ec;
+  transform: translate(-50%, -42%) rotate(45deg);
+}
+dialog.up::before {
+  transform: translate(-50%, -65%) rotate(45deg);
+}
+.ending::backdrop {
+  background: #081934cf;
+}
+.ending h2 {
+  color: #007367;
+}
+.loss h2 {
+  color: #a33e24;
+}
+.ending #content {
+  font-weight: 800;
+}
+.ending:not(.loss) #content::first-line {
+  color: #a55b00;
+  font-size: 1.35em;
+}
+@keyframes darken {
+  from {
+    background-color: transparent;
+    backdrop-filter: blur(0);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) dialog.pinned[open] {
+    animation: reveal 0.14s ease-out;
+  }
+  body:not(.reduced) dialog.ending[open]::backdrop {
+    animation: darken 0.55s ease-out;
+  }
+  body:not(.reduced) dialog.ending[open] {
+    animation: arrive 0.45s ease-out;
+  }
+}
+/* Keep the purchase forecast above the scrolling detail on short phones. */
+.pinned #content > div:has(.offer) {
+  display: flex;
+  flex-direction: column;
+}
+.pinned .offer {
+  order: -1;
 }

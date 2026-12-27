@@ -94,9 +94,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           ? errorText(result.reasonKey)
           : name(target.id) +
               " henüz açılmadı. " +
-              (endless || intro
+              (intro
                 ? "Açılınca bağlayabilirsin."
-                : opensAt(s, target) + ". aşamada bağlayabilirsin."),
+                : opensAt(s, target) +
+                  (endless
+                    ? ". haftada bağlayabilirsin."
+                    : ". aşamada bağlayabilirsin.")),
       );
     return {
       title:
@@ -374,7 +377,7 @@ export function forecast(s) {
     if (opensNext(s, n))
       lines.push(
         n.type === "P"
-          ? "Yeni " + colour + " fabrika"
+          ? "Yeni " + colour + " fabrika: " + nodeName(s, n.id)
           : "Yeni " + colour + " şehir: " + nodeName(s, n.id),
       );
     else if (n.type === "C" && n.active && next.demand[n.id] > n.demand)

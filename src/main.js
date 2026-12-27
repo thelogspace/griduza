@@ -55,7 +55,7 @@ function send(c) {
   report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   view.rebuild();
-  if (c.type === "RESET_LEVEL") view.reset();
+  if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
   if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
   if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
   if (c.type === "BUILD_EDGE") {
@@ -82,7 +82,11 @@ function report(c, change, path, node) {
       "good",
     );
   else if (c.type === "RESET_LEVEL") ui.float();
-  else if (change < 0) ui.float("−" + -change + " kredi", cell);
+  else if (change < 0)
+    ui.float(
+      "−" + -change + " kredi",
+      c.type === "UPGRADE_HUB" || c.type === "PLACE_HUB" ? null : cell,
+    );
   else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
 }
 const ui = createUI(s, view, send, signal, save);
@@ -137,7 +141,8 @@ function frame(now) {
         null,
         "good",
       );
-    if ((!notice && s.notice) || s.completed) {
+    if (s.lost) effect(175);
+    else if ((!notice && s.notice) || s.completed) {
       effect(900);
       document.body.classList.remove("celebrate");
       requestAnimationFrame(() => document.body.classList.add("celebrate"));

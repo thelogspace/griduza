@@ -1224,3 +1224,40 @@ test("endless names leave the factory behind them free to tap", async ({
   await expect(page.locator("#step")).toHaveText("Fabrika 2 → Sedir");
   expect(errors).toEqual([]);
 });
+
+test("future buildings agree with the week and a loss explains the retry", async ({
+  page,
+}) => {
+  const errors = await load(page, 3);
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { createState } = await import("/src/game.js");
+    const { makeEndless } = await import("/src/endless.js");
+    let save = openSave();
+    if (!save.select("endless", save.state)) throw Error("select");
+    save = openSave();
+    const s = createState(makeEndless(9));
+    s.nodes.find((n) => n.id === "c1").wait = 398;
+    s.tick = 1;
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").getAttribute("aria-label")) === "Duraklat")
+    await page.locator("#play").tap();
+  const dialog = page.locator("dialog");
+  await expect(page.locator("#label-c2")).toContainText("2. hf.");
+  await tap(page, "c2");
+  await expect(dialog).toContainText("Sarı şehir 2. haftada açılacak");
+  await page.touchscreen.tap(4, 4);
+  await expect(dialog).toBeHidden();
+  await page.locator("#play").tap();
+  await expect(dialog).toContainText("Ağ durdu");
+  await expect(dialog).toContainText("Çınar");
+  await expect(dialog).toContainText("1. haftaya");
+  await expect(dialog).not.toContainText("Yeni rekor");
+  await dialog.getByText("Aynı haritayı dene").tap();
+  await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});

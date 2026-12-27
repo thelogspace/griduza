@@ -482,7 +482,9 @@ export function createView(canvas, s) {
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
     for (const n of s.nodes) {
-      shadow(n.x, n.y, 1.65);
+      // Ground shadows never belong to the previous animated building.
+      fx.end();
+      if (n.active) shadow(n.x, n.y, 1.65);
       const { x, y: z, type: t } = n,
         cell = at(x, z),
         { box, side } = cell;

@@ -76,7 +76,7 @@ export function createFeedback(batch, add, project) {
     tile: 235,
     locked: 220,
     invalid: 120,
-    upgrade: 300,
+    upgrade: 960,
     delivery: 180,
     produce: 100,
     connect: 150,
@@ -126,6 +126,19 @@ export function createFeedback(batch, add, project) {
         a + 6 * t,
       );
     }
+  }
+  // Assemble two platforms, then lower them as the finished hub settles.
+  function scaffold(g, t) {
+    if (sparks.count > 116) return;
+    const h = 1.6 * Math.min(1, t * 4, (1 - t) * 4);
+    for (const dx of [-0.7, 0.7])
+      for (const dz of [-0.7, 0.7])
+        add(sparks, g.x + dx, h / 2, g.z + dz, 0.085, h, 0.085, 0x263952);
+    for (const y of [h * 0.48, h])
+      for (const sign of [-1, 1]) {
+        add(sparks, g.x, y, g.z + sign * 0.7, 1.56, 0.09, 0.13, 0xffaf17);
+        add(sparks, g.x + sign * 0.7, y, g.z, 0.13, 0.09, 1.56, 0xffda57);
+      }
   }
   function frame(dt, reduce) {
     if (!active.size && !rings.count && !sparks.count) return false;
@@ -207,7 +220,8 @@ export function createFeedback(batch, add, project) {
           tint,
         );
       }
-      if (tree) particles(g, t, 6, 0x8bdd40, true);
+      if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
+      else if (tree) particles(g, t, 6, 0x8bdd40, true);
       else if (tile || blocked) {
         const k = 0.54 * Math.max(0.1, wave);
         for (const angle of [-0.785, 0.785])
@@ -231,7 +245,8 @@ export function createFeedback(batch, add, project) {
         kind === "connect" ||
         kind === "edge"
       ) {
-        particles(g, t, kind === "upgrade" ? 10 : 5, tint);
+        if (kind === "upgrade") particles(g, (t - 0.8) * 5, 10, tint);
+        else particles(g, t, 5, tint);
       } else if (kind === "delivery") {
         add(
           sparks,
