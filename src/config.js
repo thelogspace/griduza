@@ -3,6 +3,7 @@ export const rules = {
   step: 2,
   refund: 0.75,
   upgrade: 20,
+  upgradeCap: 8,
   reward: 20,
   storage: { P: 12, H: 12, C: 10 },
   hubOut: 2,

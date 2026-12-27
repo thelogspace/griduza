@@ -102,6 +102,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       clear();
       return;
     }
+    // A tap on the board answers the question what to build.
+    if (ui.mode === "pick") ui.mode = "build";
     const n = hit(p);
     start = { p, n, travel: 0 };
     if (ui.mode === "build" && !source && n?.active && n.type !== "C") {
@@ -216,7 +218,10 @@ export function bindInput(canvas, s, view, ui, signal) {
         ui.command(c);
       } else clear();
     } else if (ui.mode === "build" && source) {
-      if (!start.fresh) {
+      if (start.fresh && ui.troubled(n)) {
+        clear();
+        ui.inspect(n);
+      } else if (!start.fresh) {
         if (n && source !== n) {
           // A refused line stays on screen, so the reason can be read.
           if (proposal?.to === n.id && validateCommand(s, proposal).ok) {
@@ -232,11 +237,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     } else if (ui.mode === "remove") {
       if (edge) ui.remove(edge);
       else ui.message("Silmek için hattın ortasına dokun.");
-    } else if (n || edge) ui.inspect(n, edge);
-    else if (ui.place(loc)) view.rebuild({ hub: [loc[0], 0.27, loc[1]] });
+    } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
+    else if (!n && ui.place(loc)) view.rebuild({ hub: loc });
     else {
       clear();
-      ui.explainPlace(loc);
+      ui.explainPlace(n ? cell(n) : loc);
     }
     start = null;
     drag = false;

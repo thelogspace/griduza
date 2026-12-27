@@ -73,7 +73,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await expect(rows.nth(2)).toBeDisabled();
   await page.screenshot({ path: "test-results/levels.png" });
   await rows.nth(0).tap();
-  await expect(page.locator("#label-p")).toHaveText("Üretici");
+  await expect(page.locator("#label-p")).toHaveText("Fabrika");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#menu").tap();
   await page.getByText("Seviyeler", { exact: true }).tap();
@@ -133,7 +133,7 @@ test("the player chooses where a hub stands", async ({ page }) => {
   await expect(page.locator("#build")).toHaveText("İnşa et");
   // This cell touches a city, so it also proves that the tap is precise enough.
   await touch("tile10,2");
-  await expect(page.locator("#confirm")).toHaveText("Merkez kur");
+  await expect(page.locator("#confirm")).toHaveText("Merkez kur · Ücretsiz");
   await page.locator("#confirm").tap();
   await expect(page.locator("#label-b1")).toHaveText("Merkez");
   await page.locator("#undo").tap();
@@ -154,7 +154,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
   await page.getByText("Seviyeler", { exact: true }).tap();
   await page.getByText("Sonsuz Ağ").tap();
   const dialog = page.locator("dialog");
-  await expect(dialog).toContainText("kendi rengindeki şehri");
+  await expect(dialog).toContainText("kendi rengindeki şehirleri");
   await page.getByText("Başla", { exact: true }).tap();
   const touch = async (id) => {
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
@@ -266,20 +266,20 @@ test("level 4 leads from the first warning to the next stage", async ({
   const step = page.locator("#step"),
     label = page.locator("#label-p1"),
     dialog = page.locator("dialog");
-  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp/tur");
+  await expect(step).toHaveText("Fabrika 1 yetişemiyor · 2/3 paket");
   await expect(label).toHaveClass(/alert/);
   await expect(page.locator("#label-p2")).not.toHaveClass(/next/);
   await expect(page.locator("#confirm")).toBeHidden();
   // Pausing keeps the diagnosis on the board and in the inspection.
   await page.locator("#play").tap();
-  await expect(step).toHaveText("Üretici 1 yetmiyor · 2/3 küp/tur");
+  await expect(step).toHaveText("Fabrika 1 yetişemiyor · 2/3 paket");
   await page.locator("#build").tap();
   await tap(page, "c1");
-  await expect(dialog).toContainText("! Üretici 1 yetmiyor · 2/3");
+  await expect(dialog).toContainText("! Fabrika 1 yetişemiyor · 2/3");
   await close(page);
   await tap(page, "h1");
-  await expect(dialog).toContainText("Sorun üretimde");
-  await expect(dialog).toContainText("%80 → %80, değişmez");
+  await expect(dialog).toContainText("yeterince paket gelmiyor");
+  await expect(dialog).toContainText("Teslimat 10 turda değişmez");
   await expect(dialog).toContainText("Merkezi yükselt");
   await close(page);
   await page.locator("#build").tap();
@@ -288,7 +288,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await page.locator("#confirm").tap();
   await page.locator("#play").tap();
   // The first warning is gone, but Yayla still waits.
-  await expect(step).toHaveText("Yayla bekliyor · 1/2 küp/tur", {
+  await expect(step).toHaveText("Yayla için 1 paket eksik", {
     timeout: 20000,
   });
   await expect(page.locator("#instruction")).toContainText("Zeytin iki hattan");
@@ -361,7 +361,9 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   );
   const credits = page.locator("#credits"),
     before = await credits.textContent();
-  await expect(page.locator("#step")).toHaveText("Merkez dolu · 2/3 küp/tur");
+  await expect(page.locator("#step")).toHaveText(
+    "Merkez yetişemiyor · 2/3 paket",
+  );
   await page.locator("#confirm").tap();
   await expect(page.locator("dialog")).toContainText("%66 → %100");
   await page.screenshot({ path: "test-results/upgrade.png" });
@@ -387,7 +389,9 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   await tap(page, "p1");
   for (let i = 0; i < 2; i++) {
     await tap(page, "h1");
-    await expect(page.locator("#instruction")).toHaveText("Bu hat zaten var.");
+    await expect(page.locator("#instruction")).toHaveText(
+      "Bu hat zaten var. Başka bir hedef seç.",
+    );
     await expect(page.locator("#label-p1")).toHaveClass(/active/);
   }
   await expect(page.locator("#undo")).toBeEnabled();
@@ -434,7 +438,7 @@ for (const [name, swap, total, stars, spent] of [
     await page.locator("#play").tap();
     await tap(page, "p1");
     await tap(page, "h2");
-    await expect(page.locator("#step")).toContainText("14 kredi · Yol 1/2");
+    await expect(page.locator("#step")).toContainText("Merkez 2 · Yol 1/2");
     if (swap) await other.tap();
     await expect(page.locator("#step")).toContainText(
       swap ? "Yol 2/2" : "Yol 1/2",
@@ -451,7 +455,7 @@ for (const [name, swap, total, stars, spent] of [
     });
     await tap(page, "h2");
     await tap(page, "c3");
-    await expect(page.locator("#step")).toContainText(total + " kredi");
+    await expect(page.locator("#confirm")).toContainText(total + " kredi");
     await expect(page.locator("#purpose")).toContainText(
       "Kurarsan toplam " + spent + " kredi",
     );
@@ -638,7 +642,7 @@ test("drawing from inspection keeps the selected producer", async ({
   await expect(page.locator("#label-p1")).toHaveClass(/active/);
   await expect(build).toHaveAttribute("aria-pressed", "true");
   await tap(page, "h1");
-  await expect(page.locator("#confirm")).toHaveText("Hat kur");
+  await expect(page.locator("#confirm")).toContainText("Hat kur · ");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#confirm").tap();
   await expect(page.locator("#credits")).toHaveText("106");
@@ -657,18 +661,18 @@ test("the chosen line survives its trial and is built once", async ({
   await tap(page, "h2");
   const stage = page.locator("#stage"),
     plan = page.locator("#plan");
-  await expect(stage).toHaveText("Hattı dene · 2/3");
+  await expect(stage).toHaveText("Hattı dene");
   await page.locator("#other").tap();
   const before = await savedState(page, "short-path");
   await page.locator("#plan").tap();
   await dialog.getByText("Bu hatla dene").tap();
-  await expect(dialog).toContainText("Üretici → Merkez 2 · kurulmadı");
+  await expect(dialog).toContainText("Fabrika → Merkez 2 · kurulmadı");
   await expect(dialog).toContainText("sonucu değiştirmiyor");
   await dialog.getByText("Sonraki aşama").tap();
   await expect(dialog).toContainText("Deneme · 3. aşama");
   await page.screenshot({ path: "test-results/line-trial.png" });
   await dialog.getByText("Hatta dön").tap();
-  await expect(step).toContainText("14 kredi · Yol 2/2");
+  await expect(step).toContainText("Merkez 2 · Yol 2/2");
   await expect(page.locator("#label-h2")).toHaveClass(/next/);
   await expect(credits).toHaveText("116");
   // Trying it again and again leaves the whole network as it was.
@@ -688,7 +692,7 @@ test("the chosen line survives its trial and is built once", async ({
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(plan).toBeFocused();
-  await expect(step).toContainText("14 kredi · Yol 2/2");
+  await expect(step).toContainText("Merkez 2 · Yol 2/2");
   expect(await savedLines(page, "short-path")).toHaveLength(2);
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText("102");
@@ -715,7 +719,7 @@ test("a line that starves another city can be dropped after its trial", async ({
   const offer = async () => {
     await tap(page, "h1");
     await tap(page, "c2");
-    await expect(confirm).toHaveText("Hat kur");
+    await expect(confirm).toContainText("Hat kur · ");
     await page.locator("#plan").tap();
   };
   await offer();
@@ -725,13 +729,13 @@ test("a line that starves another city can be dropped after its trial", async ({
   await expect(dialog.locator("strong")).toHaveText(
     "Hatsız %66 → Hatla %93 · hedef %90",
   );
-  await expect(dialog).toContainText("Bu hatla Defne 2 küp daha az alıyor");
+  await expect(dialog).toContainText("Defne 2 paket az alır");
   // The network without the line stays one tap away.
   await dialog.getByText("Plana dön").tap();
   await dialog.getByText("Hatsız dene").tap();
   await expect(dialog.locator(".result").nth(0)).toContainText("20 / 20");
   await page.keyboard.press("Escape");
-  await expect(confirm).toHaveText("Hat kur");
+  await expect(confirm).toContainText("Hat kur · ");
   // Following a hungry city, or leaving the app, drops the line.
   await page.locator("#plan").tap();
   await dialog.getByText("Hatsız dene").tap();
@@ -830,7 +834,7 @@ test("one tap opens the delete question and never answers it", async ({
   await page.waitForTimeout(400);
   await expect(dialog).toBeVisible();
   await expect(credits).toHaveText("94");
-  await dialog.getByText("Sil · +19").tap();
+  await dialog.getByText("Sil · İade +19").tap();
   await expect(credits).toHaveText("113");
   expect(errors).toEqual([]);
 });
@@ -881,7 +885,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   // The line the level starts with. Trying and leaving keeps line and speed.
   await ask("h1", "c4");
   await expect(dialog).toContainText("Merkez 1 → Liman");
-  await expect(dialog).toContainText("Hazır hattın iadesi yok");
+  await expect(dialog).toContainText("Bu hat hazır geldi, iadesi yok");
   await expect(dialog.getByText("Silmeden dene")).toBeFocused();
   const before = await lines();
   await dialog.getByText("Silmeden dene").tap();
@@ -891,7 +895,9 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   );
   const liman = dialog.locator(".result").filter({ hasText: "Liman" });
   await expect(liman).toContainText("10 → 0 / 10");
-  await expect(dialog).toContainText("Silinirse Liman 10 küp daha az alır");
+  await expect(dialog).toContainText(
+    "Bu hattı silersen Liman 10 paket az alır",
+  );
   await expect(dialog.getByText("Sil", { exact: true })).toHaveCount(0);
   for (const row of await dialog.locator(".result").all())
     await row.scrollIntoViewIfNeeded();
@@ -922,7 +928,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   await ask("p2", "c3");
   await dialog.getByText("Silmeden dene").tap();
   await dialog.getByText("Soruya dön").tap();
-  await dialog.getByText("Sil · +" + refund + " kredi").tap();
+  await dialog.getByText("Sil · İade +" + refund + " kredi").tap();
   await expect(credits).toHaveText(String(start + refund));
   await expect(speed).toHaveText("Başlat");
   expect(await lines()).toEqual(before.filter(([id]) => id !== "p2c3"));
@@ -959,7 +965,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
     at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
   // A hub is not a line.
   await page.touchscreen.tap(...(await at("tile10,2")));
-  await expect(page.locator("#confirm")).toHaveText("Merkez kur");
+  await expect(page.locator("#confirm")).toHaveText("Merkez kur · Ücretsiz");
   await expect(stage).toHaveText("Plan 1/3");
   await tap(page, "p1");
   await expect(stage).toHaveText("Plan 1/3");
@@ -968,7 +974,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await expect(page.locator("#step")).toHaveText("Hat kurulamadı");
   await expect(stage).toHaveText("Plan 1/3");
   await tap(page, "c1");
-  await expect(stage).toHaveText("Hattı dene · 1/3");
+  await expect(stage).toHaveText("Hattı dene");
   await page.locator("#build").tap();
   await expect(stage).toHaveText("Plan 1/3");
   await page.locator("#build").tap();
@@ -978,7 +984,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await page.mouse.down();
   const to = await page.locator("#label-c1").boundingBox();
   await page.mouse.move(to.x + 10, to.y + 5, { steps: 8 });
-  await expect(page.locator("#step")).toContainText("Üretici 1 → Safran");
+  await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
   await expect(stage).toHaveText("Plan 1/3");
   await page.mouse.move(5, 5);
   await page.mouse.up();
@@ -995,7 +1001,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   );
   await page.locator("#confirm").tap();
   await tap(page, "p3");
-  await expect(page.locator("#step")).toHaveText("Üretici 3 seçildi");
+  await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
   await page.waitForTimeout(300);
   const box = (id) => page.locator("#label-" + id).boundingBox();
   const [a, b] = [await box("c3"), await box("c5")];
@@ -1005,9 +1011,9 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   expect(x).toBeGreaterThan(a.x);
   expect(y).toBeGreaterThan(a.y);
   await page.touchscreen.tap(x, y);
-  await expect(page.locator("#step")).toContainText("Üretici 3 → Poyraz");
+  await expect(page.locator("#step")).toContainText("Fabrika 3 → Poyraz");
   await page.touchscreen.tap(a.x + a.width / 2, a.y + a.height / 2);
-  await expect(page.locator("#step")).toContainText("Üretici 3 → Yasemin");
+  await expect(page.locator("#step")).toContainText("Fabrika 3 → Yasemin");
   expect(errors).toEqual([]);
 });
 
@@ -1042,7 +1048,9 @@ test("sliding off reset cancels the touch even when the browser captures it", as
     type: "touchStart",
     touchPoints: [point],
   });
-  await page.waitForTimeout(1550);
+  await expect(reset).toContainText("Bırakınca");
+  // The edge must stay where it was, or a short slide would still be inside.
+  expect((await reset.boundingBox()).height).toBe(b.height);
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchMove",
     touchPoints: [{ ...point, x: b.x - 5 }],
@@ -1067,5 +1075,78 @@ test("sliding off reset cancels the touch even when the browser captures it", as
       () => JSON.parse(localStorage.getItem("griduza.intro"))?.active,
     ),
   ).toBe("double-demand");
+  expect(errors).toEqual([]);
+});
+test("placing a hub can be refused, moved and cancelled before it counts", async ({
+  page,
+}) => {
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  const choose = async () => {
+    await page.locator("#build").tap();
+    await expect(confirm).toHaveText("Merkez · Ücretsiz");
+    await confirm.tap();
+    await expect(confirm).toBeHidden();
+  };
+  await choose();
+  await tap(page, "c1");
+  await expect(step).toHaveText("Buraya kurulamaz");
+  await expect(confirm).toBeHidden();
+  await cell("tile10,2");
+  await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
+  await cell("tile9,9");
+  await page.locator("#cancel").tap();
+  await expect(confirm).toBeHidden();
+  await choose();
+  await cell("tile9,9");
+  await expect(confirm).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(confirm).toBeHidden();
+  await expect(page.locator("#undo")).toBeDisabled();
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  await choose();
+  await cell("tile9,9");
+  // Two clicks in a row must not build two hubs.
+  await confirm.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await page.locator("#undo").tap();
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("only a real payment leaves a note on the board", async ({ page }) => {
+  const errors = await load(page, 2);
+  await page.getByText("Başla", { exact: true }).tap();
+  const note = page.locator(".float");
+  // Every note that ever appears is kept, because each one fades quickly.
+  await page.evaluate(() => {
+    window.notes = [];
+    new MutationObserver((list) => {
+      for (const { addedNodes } of list)
+        for (const n of addedNodes)
+          if (n.className?.startsWith?.("float"))
+            window.notes.push(n.textContent);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const notes = () => page.evaluate(() => window.notes);
+  await tap(page, "p1");
+  await tap(page, "h1");
+  await expect(page.locator("#confirm")).toContainText("Hat kur · ");
+  expect(await notes()).toEqual([]);
+  const price = (await page.locator("#confirm").textContent()).match(/\d+/)[0];
+  await page.locator("#confirm").tap();
+  await page.locator("#undo").tap();
+  expect(await notes()).toEqual(["−" + price + " kredi", "Geri alındı"]);
+  await expect(note).toHaveCount(0);
+  await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });

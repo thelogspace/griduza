@@ -2,7 +2,7 @@
   "id": "far-point",
   "version": 4,
   "name": "Uzak Nokta",
-  "brief": "Göller sonunda iki hat isteyecek ama kayaların altındaki geçit dar. Tek bir hat tur başına en fazla 2 küp taşır.",
+  "brief": "Göller hızla büyüyecek ve tek hat ona yetmeyecek. Bir hat tur başına en çok 2 paket taşır, kayaların altındaki geçit de dar.",
   "size": 16,
   "goldBudget": 125,
   "obstacles": [

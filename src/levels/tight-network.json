@@ -2,7 +2,7 @@
   "id": "tight-network",
   "version": 2,
   "name": "Sıkışan Ağ",
-  "brief": "İkinci aşamada Kumsal tarafındaki üretim hızlanıyor. Zeytin’e kimin küp gönderdiğini yeniden düşün. Silinen hatların maliyetinin %75’i geri gelir.",
+  "brief": "Yayla tarafındaki fabrikanın üretimi hep aynı kalacak, Kumsal tarafındaki hızlanacak. Zeytin büyürken ona paketleri kim gönderecek?",
   "size": 14,
   "goldBudget": 112,
   "obstacles": [

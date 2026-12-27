@@ -2,7 +2,7 @@
   "id": "master",
   "version": 2,
   "name": "Grid Ustası",
-  "brief": "Yedi şehir için iki merkez kurabilirsin. Karşı köşelerdeki üreticilerin çıkışlarını ve son iki şehre ulaşacak yolları planla.",
+  "brief": "Yedi şehir, üç fabrika, iki merkez hakkı. İnci ve Koru en son açılacak. Merkezlerini kurarken onlara da yol bırak.",
   "size": 20,
   "goldBudget": 154,
   "hubs": 2,

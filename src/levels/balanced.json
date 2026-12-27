@@ -2,7 +2,7 @@
   "id": "balanced",
   "version": 3,
   "name": "Dengeli Dağıtım",
-  "brief": "İki merkez, dört şehir. Lavanta ve Badem aynı anda açılıyor. İki merkezi de yükseltirsen son bağlantıya ne kadar kredi kalacak?",
+  "brief": "Lavanta ve Badem aynı anda açılacak. Bugün merkezlere harcadığın kredi, yarın onlara ulaşacak hatlardan eksilir.",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [

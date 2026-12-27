@@ -192,7 +192,7 @@ it("offers a missing city only a source of its colour", () => {
   const s = board();
   expect(build(s, "p1", "c1").ok).toBe(true);
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "B küp bekliyor",
+    title: "B paket bekliyor",
     next: "p2",
   });
   node(s, "p2").active = false;

@@ -2,7 +2,7 @@
   "id": "double-demand",
   "version": 2,
   "name": "Çift Talep",
-  "brief": "Defne büyürken Kavak açılıyor. Son aşamada Söğüt de küp bekleyecek. Üreticinin iki çıkışını nasıl paylaşacaksın?",
+  "brief": "Defne büyüyor, Kavak ve Söğüt sırada. Fabrikadan yalnız iki hat çıkabilir. Üç şehre nasıl yeteceksin?",
   "size": 14,
   "goldBudget": 90,
   "obstacles": [

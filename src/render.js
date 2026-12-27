@@ -365,20 +365,124 @@ export function createView(canvas, s) {
       add(crown, x - 0.08, 0.72, z - 0.06, 0.75, 0.31, 0.69, 0xffffff, i * 1.3);
     fx.end();
   }
-  const blocks = batch(0, 420),
-    parts = batch(6, 620),
-    caps = batch(2, 60),
+  const blocks = batch(0, 640),
+    parts = batch(6, 960),
     belt = batch(6, 2400),
-    cargo = batch(0, 240),
+    cargo = batch(0, 420),
     glow = batch(1, 700, flat);
-  let built = [];
+  const brick = 0xc46315,
+    glass = 0x205479,
+    lamp = 0xffe06b,
+    lime = 0x80d414;
+  // Two cities have a landmark of their own. Neither stands in front of a line.
+  const special = { rewire: { c4: "harbour" }, master: { c1: "spire" } }[
+    s.level.id
+  ];
+  // Lights are on while cubes arrive or are left in store.
+  const lit = (n) =>
+    n.stock > 0 || s.edges.some((e) => e.to === n.id && e.flow > 0);
+  // Everything a building shows that a tick can change.
+  const looks = () =>
+    s.nodes
+      .filter((n) => n.type === "C")
+      .map((n) => Number(lit(n)))
+      .join("");
+  function factory({ box, side }, tone) {
+    const roof = tone?.roof ?? 0xffc321;
+    box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
+    // A saw-tooth roof with a row of glass on every step.
+    for (const dx of [-0.36, 0, 0.36]) {
+      box(0.79, 0.35, 0.16, 1.12, roof, dx);
+      box(0.92, 0.17, 0.16, 1.12, roof, dx - 0.09);
+      side(0.89, 0.02, 0.09, 0.94, glass, dx, 0);
+    }
+    for (const [dz, h] of [
+      [-0.3, 0.98],
+      [0.12, 0.72],
+    ]) {
+      box(0.86 + h / 2, 0.25, h, 0.25, brick, -0.4, dz);
+      box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
+      box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
+    }
+  }
+  // An open depot. The cubes in store lie on its roof, see goods().
+  function depot({ box }, wall, upgraded, trim = white) {
+    box(0.48, 1.09, 0.4, 1.09, wall);
+    box(0.7, 1.16, 0.1, 1.16, navy);
+    for (const d of [-0.53, 0.53]) {
+      box(0.79, 0.1, 0.2, 1.16, trim, d, 0);
+      box(0.79, 1.16, 0.2, 0.1, trim, 0, d);
+    }
+    if (!upgraded) return;
+    // The second loading arm that doubles the output.
+    box(1.22, 0.15, 1.08, 0.15, amber, -0.5, -0.5);
+    box(1.72, 1.12, 0.12, 0.14, amber, -0.06, -0.5);
+    box(1.72, 0.2, 0.2, 0.22, navy, -0.5, -0.5);
+    box(1.5, 0.05, 0.34, 0.05, navy, 0.36, -0.5);
+    box(1.31, 0.24, 0.1, 0.24, white, 0.36, -0.5);
+  }
+  function city({ box, side }, n, tone, extra) {
+    const roof = tone?.roof ?? 0xabef21,
+      height = Math.min(3, n.demand),
+      on = lit(n);
+    box(0.42, 1.09, 0.28, 1.09, tone?.wall ?? lime);
+    box(0.58, 1.13, 0.07, 1.13, roof);
+    // Demand adds floors and blocks. The tallest one stands behind the others.
+    const towers = [
+      [-0.27, -0.27, height + 2 + Number(extra === "spire") * 2],
+      [0.27, -0.27, height > 1 ? height + 1 : 1],
+      [-0.27, 0.27, height > 2 ? 3 : 1],
+    ];
+    for (const [i, [dx, dz, floors]] of towers.entries()) {
+      const h = 0.23 * floors + 0.05;
+      box(0.6 + h / 2, 0.44, h, 0.44, i % 2 ? 0xffe9c9 : white, dx, dz);
+      box(0.63 + h, 0.49, 0.08, 0.49, roof, dx, dz);
+      for (let f = 0; f < floors; f++) {
+        // A few dark rooms keep the lit front from looking flat.
+        const tint = on && (f + i) % 3 !== 2 ? lamp : glass,
+          y = 0.75 + 0.23 * f;
+        side(y, 0.3, 0.11, 0.02, tint, dx, dz + 0.222);
+        side(y, 0.02, 0.11, 0.3, tint, dx + 0.222, dz);
+      }
+    }
+    if (extra === "spire") {
+      const top = 0.68 + 0.23 * towers[0][2];
+      box(top + 0.1, 0.26, 0.16, 0.26, white, -0.27, -0.27);
+      box(top + 0.36, 0.06, 0.44, 0.06, navy, -0.27, -0.27);
+    }
+    if (extra === "harbour") {
+      // Containers under a gantry crane.
+      box(0.7, 0.44, 0.16, 0.2, 0xe44332, 0.27, 0.16);
+      box(0.7, 0.44, 0.16, 0.2, 0x1f7fd0, 0.27, 0.4);
+      box(0.86, 0.44, 0.16, 0.2, amber, 0.27, 0.28);
+      for (const dx of [0.02, 0.52]) box(1, 0.07, 0.82, 0.07, navy, dx, 0.3);
+      box(1.42, 0.74, 0.1, 0.12, 0xe44332, 0.27, 0.3);
+    } else {
+      // The small park of a quiet neighbourhood.
+      box(0.66, 0.4, 0.09, 0.4, 0x3fae4f, 0.27, 0.27);
+      box(0.78, 0.2, 0.2, 0.2, 0x1f8f55, 0.2, 0.2);
+      box(0.74, 0.13, 0.13, 0.13, 0x5cc85c, 0.36, 0.36);
+    }
+  }
+  // The two helpers draw relative to the middle of a cell.
+  const at = (x, z) => ({
+    box: (y, w, h, d, tint, dx = 0, dz = 0) =>
+      add(blocks, x + dx, y, z + dz, w, h, d, tint),
+    side: (y, w, h, d, tint, dx, dz) =>
+      add(parts, x + dx, y, z + dz, w, h, d, tint),
+  });
+  let built = [],
+    seen;
   function buildings() {
-    blocks.count = parts.count = caps.count = shade.count = 0;
+    seen = looks();
+    blocks.count = parts.count = shade.count = 0;
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
     for (const n of s.nodes) {
       shadow(n.x, n.y, 1.65);
-      const { x, y: z, type: t } = n;
+      const { x, y: z, type: t } = n,
+        cell = at(x, z),
+        { box, side } = cell;
       fx.group(
         n.id,
         n.active ? { P: "factory", H: "hub", C: "city" }[t] : "locked",
@@ -393,70 +497,72 @@ export function createView(canvas, s) {
       }
       // Endless mode colours both ends of a delivery alike.
       const tone = s.level.endless ? tones[kindOf(s, n)] : null;
-      const c =
-        t === "H" ? mint : (tone?.wall ?? (t === "P" ? amber : 0x80d414));
-      const box = (y, w, h, d, col, dx = 0, dz = 0) =>
-        add(blocks, x + dx, y, z + dz, w, h, d, col);
-      box(0.14, 1.21, 0.24, 1.21, navy);
-      box(0.28, 1.17, 0.16, 1.17, white);
-      box(0.56, 1.09, 0.56, 1.09, c);
-      for (const side of [0, 1]) {
-        const face = (h, w, col, off) =>
-          add(
-            parts,
-            x + (side ? off : 0),
-            0.52,
-            z + (side ? 0 : off),
-            side ? 0.04 : w,
-            h,
-            side ? w : 0.04,
-            col,
-          );
-        face(0.39, 0.56, white, 0.545);
-        face(0.32, 0.44, navy, 0.57);
-        face(0.07, 0.31, mint, 0.6);
+      box(0.11, 1.21, 0.18, 1.21, navy);
+      box(0.24, 1.17, 0.1, 1.17, white);
+      // A gate on each side that a line uses, a row of windows on the others.
+      const gates = s.edges
+        .filter((e) => e.from === n.id || e.to === n.id)
+        .map((e) => String(e.from === n.id ? e.path[1] : e.path.at(-2)));
+      for (const [dx, dz] of [
+        [1, 0],
+        [0, 1],
+      ]) {
+        const face = (y, w, h, tint, out) =>
+          side(y, dx ? 0.04 : w, h, dx ? w : 0.04, tint, dx * out, dz * out);
+        if (gates.includes(x + dx + "," + (z + dz))) {
+          face(0.44, 0.62, 0.38, white, 0.55);
+          face(0.42, 0.48, 0.34, navy, 0.575);
+          face(0.66, 0.66, 0.07, t === "P" ? brick : mint, 0.59);
+        } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
+        else face(0.42, 0.7, 0.12, glass, 0.55);
       }
-      if (t === "P") {
-        box(0.89, 1.16, 0.19, 1.16, tone?.roof ?? 0xffc321);
-        for (const [dx, dz, h] of [
-          [-0.29, -0.24, 0.72],
-          [0.13, -0.24, 0.46],
-        ]) {
-          box(1 + h / 2, 0.3, h, 0.3, 0xc46315, dx, dz);
-          box(1 + h, 0.35, 0.13, 0.35, white, dx, dz);
-          box(1.08 + h, 0.23, 0.04, 0.23, navy, dx, dz);
-        }
-        box(1.14, 0.36, 0.34, 0.36, tone?.cube ?? 0xffde35, 0.2, 0.22);
-      } else if (t === "H") {
-        box(0.92, 1.16, 0.22, 1.16, mint);
-        add(caps, x, 1.09, z, 0.8, 0.16, 0.8, navy);
-        add(caps, x, 1.2, z, 0.66, 0.12, 0.66, white);
-        box(1.35, 0.42, 0.24, 0.42, tone?.cube ?? mint);
-        if (n.upgraded) box(1.56, 0.33, 0.2, 0.33, amber);
-      } else {
-        box(0.87, 1.15, 0.18, 1.15, tone?.roof ?? 0xabef21);
-        // Each unit of demand adds a tower. Keep the highest roof behind the others.
-        const roof = tone?.cube ?? 0xc7fa4a;
-        const height = Math.min(3, n.demand);
-        for (let i = 0; i < height; i++) {
-          const dx = i === 1 ? 0.24 : -0.23,
-            dz = i === 2 ? 0.24 : -0.23;
-          const floors = height + 1 - i,
-            h = 0.26 * floors;
-          box(0.94 + h / 2, 0.4, h, 0.4, white, dx, dz);
-          box(0.97 + h, 0.44, 0.09, 0.44, roof, dx, dz);
-          for (let f = 0; f < floors; f++) {
-            const y = 1.07 + 0.26 * f,
-              tint = f % 2 ? 0x327495 : 0x205479;
-            add(parts, x + dx, y, z + dz + 0.201, 0.27, 0.11, 0.02, tint);
-            add(parts, x + dx + 0.201, y, z + dz, 0.02, 0.11, 0.27, tint);
-          }
-        }
-        box(1.04, 0.32, 0.16, 0.32, white, 0.25, 0.25);
-        box(1.15, 0.34, 0.08, 0.34, roof, 0.25, 0.25);
-      }
+      if (t === "P") factory(cell, tone);
+      else if (t === "H") depot(cell, mint, n.upgraded);
+      else city(cell, n, tone, special?.[n.id]);
     }
     fx.end();
+  }
+  // Moving goods share one batch with the cubes on the lines: what a hub has in
+  // store, and the smoke of a factory that has room to produce.
+  function goods(time, reduce) {
+    for (const n of s.nodes) {
+      const cube = s.level.endless ? tones[kindOf(s, n) ?? 0].cube : 0xffbb00;
+      if (n.type === "H") {
+        const shown = Math.ceil((8 * n.stock) / n.cap);
+        for (let i = 0; i < shown; i++)
+          add(
+            cargo,
+            n.x + (i & 1 ? 0.22 : -0.22),
+            0.91 + 0.33 * (i >> 2),
+            n.y + (i & 2 ? 0.22 : -0.22),
+            0.34,
+            0.32,
+            0.34,
+            cube,
+          );
+      } else if (
+        n.type === "P" &&
+        n.active &&
+        s.speed &&
+        !s.notice &&
+        !reduce &&
+        n.stock < n.cap
+      )
+        for (let i = 0; i < 3; i++) {
+          const k = (time * 0.0006 + i / 3) % 1,
+            w = (0.12 + 0.2 * k) * (1 - k ** 4);
+          add(
+            cargo,
+            n.x - 0.4 + 0.22 * k,
+            1.95 + 0.75 * k,
+            n.y - 0.3 - 0.1 * k,
+            w,
+            w,
+            w,
+            0xf4f7f2,
+          );
+        }
+    }
   }
   // Inner cells where a newer line passes over an older one.
   let bridges = new Map();
@@ -544,8 +650,13 @@ export function createView(canvas, s) {
       network(e.path, false, true, e.wide, tint);
       deck(e);
     }
-    if (preview?.hub) add(glow, ...preview.hub, 0.86, 0.5, 0.86, mint);
-    else if (preview) {
+    if (preview?.hub) {
+      // Not built yet: the same shape in pale colours on a marked cell.
+      const [x, z] = preview.hub;
+      add(glow, x, 0.03, z, 1.3, 0.08, 1.3, amber);
+      add(glow, x, 0.05, z, 1.16, 0.08, 1.16, 0xffffff);
+      depot(at(x, z), 0x9cf0e2, false, 0xffffff);
+    } else if (preview) {
       network(preview.path, true, preview.ok);
       for (const [x, z] of preview.own)
         add(glow, x, 0.05, z, 0.9, 0.08, 0.9, amber);
@@ -637,7 +748,9 @@ export function createView(canvas, s) {
         );
       }
     }
+    if (seen !== looks()) buildings();
     cargo.count = 0;
+    goods(time, reduce);
     for (const e of s.edges) {
       if (!e.flow) continue;
       const length = e.path.length - 1,

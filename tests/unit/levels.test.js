@@ -224,7 +224,7 @@ it("explains a city that is short of production", () => {
     needs: 2,
   });
   // The other producer is only marked after a long wait, and never without the guide.
-  const title = "Üretici 2 yetmiyor · 1/2 küp/tur";
+  const title = "Fabrika 2 yetişemiyor · 1/2 paket";
   const hint = (enabled, idle) => guidance(s, "build", {}, enabled, idle);
   expect(hint(true)).toMatchObject({ title, next: null, after: "p1" });
   expect(hint(true, true)).toMatchObject({ title, next: "p1" });
@@ -501,7 +501,7 @@ it("does not suggest upgrading a hub that already sends all it gets", () => {
     needs: 3,
   });
   const hint = guidance(s, "build", {}, true);
-  expect(hint.title).toBe("Üretici 1 yetmiyor · 2/3 küp/tur");
+  expect(hint.title).toBe("Fabrika 1 yetişemiyor · 2/3 paket");
   expect(hint.upgrade).toBeUndefined();
   // The player may still upgrade. The guide only stops recommending it.
   expect(s.credits).toBeGreaterThanOrEqual(20);
@@ -514,7 +514,7 @@ it("still suggests upgrading a hub that receives more than it can send", () => {
   expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
   expect(shortage(s).cause.id).toBe("h1");
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "Merkez dolu · 2/3 küp/tur",
+    title: "Merkez yetişemiyor · 2/3 paket",
     next: "h1",
     upgrade: "h1",
   });
@@ -532,7 +532,7 @@ it("solves level 4 only after the doubled line is gone", () => {
     shared: { id: "c2" },
   });
   const { title, text } = explain(s, diagnosis(s));
-  expect(title).toBe("Yayla bekliyor · 1/2 küp/tur");
+  expect(title).toBe("Yayla için 1 paket eksik");
   expect(text).toContain("Zeytin iki hattan");
   applyCommand(s, command(s, "-h1 c2"));
   // The edit makes the old diagnosis out of date. Undo brings it back.
@@ -598,7 +598,7 @@ it("does not blame a doubled line when a hub gets no cubes", () => {
   s.speed = 1;
   for (let i = 0; i < 70; i++) tick(s);
   expect(shortage(s)?.shared).toBeUndefined();
-  expect(guidance(s, "build", {}, true).title).toBe("Merkez 2 küp almıyor");
+  expect(guidance(s, "build", {}, true).title).toBe("Merkez 2 paket almıyor");
 });
 it("keeps the last undo when a command is refused", () => {
   const s = createState(levels["short-path"]);
@@ -789,4 +789,13 @@ it("does not count one city's surplus as another city's recovery", () => {
   expect(first.stock).toBeLessThan(6);
   expect(first.stock + second.stock).toBeGreaterThanOrEqual(6);
   expect(recovered(s)).toBe(false);
+});
+it("announces the next stage from the level data", () => {
+  const s = createState(levels["double-demand"]);
+  s.notice = 5000;
+  s.speed = 1;
+  expect(guidance(s, "build", {}, true)).toMatchObject({
+    title: "Aşama tamam · Ödül +20 kredi",
+    text: "Gelecek aşamada tur başına Defne 2, Kavak 1 paket isteyecek. 5 sn",
+  });
 });

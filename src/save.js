@@ -135,7 +135,7 @@ function decodeState(level, saved) {
         saved.rate === rateOf(stage, n),
     );
     check(
-      saved.cap === n.cap + (saved.upgraded ? 8 : 0) &&
+      saved.cap === n.cap + (saved.upgraded ? rules.upgradeCap : 0) &&
         integer(saved.stock) &&
         integer(saved.wait) &&
         saved.stock <= saved.cap &&

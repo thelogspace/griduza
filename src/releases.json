@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.0.26",
+    "title": "Kur, gör, geliştir",
+    "items": [
+      "Fabrika, dağıtım merkezi ve şehirler yepyeni görünüyor. Merkezdeki paketleri görebilir, büyüyen şehirlerin kat çıkışını izleyebilirsin.",
+      "Merkez kurmak için İnşa et’e dokun. Yerini gör, sonra kur veya vazgeç.",
+      "Aksayan yapıya dokununca nedeni ve yükseltmenin etkisi aynı yerde görünüyor.",
+      "Harcama, iade, ödül ve ilk teslimat haritada beliriyor.",
+      "Görevler ve açıklamalar yeniden yazıldı. Bir sonraki aşama önceden haber veriliyor.",
+      "Verileri sıfırla düğmesi artık basılıyken büyümüyor. Dışarı kaydırınca silme her zaman iptal oluyor."
+    ]
+  },
+  {
     "version": "0.0.25",
     "title": "Sıfırlamadan önce vazgeç",
     "items": [

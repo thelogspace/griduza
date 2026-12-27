@@ -16,7 +16,7 @@ async function load(page) {
   });
   await page.goto("/");
   await page.waitForFunction(() => window.__stats?.().calls > 0);
-  await expect(page.locator("dialog")).toContainText("Üretici küp yapar");
+  await expect(page.locator("dialog")).toContainText("Fabrikalar paket üretir");
   await page.getByText("Başla", { exact: true }).tap();
   return errors;
 }
@@ -98,7 +98,7 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   });
   for (const id of ["h", "c2", "c2"]) await tap(id);
   await page.locator("#play").tap();
-  await expect(page.locator("#hint")).toContainText("Merkez dolu", {
+  await expect(page.locator("#hint")).toContainText("Merkez yetişemiyor", {
     timeout: 45000,
   });
   await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
@@ -151,7 +151,7 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   };
   await next("p");
   await next("h");
-  await expect(page.locator("#step")).toContainText("6 kredi");
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 6 kredi");
   await page.screenshot({ path: "test-results/preview.png" });
   await page.locator("#confirm").tap();
   await next("h");
@@ -264,7 +264,7 @@ test("settings pause the game and preserve speed; thin lines are selectable", as
     canvas.y + (a[1] + b[1]) / 2 + 12,
   );
   await expect(page.locator("dialog")).toContainText("Hat silinsin mi?");
-  await page.getByText("Vazgeç").tap();
+  await page.getByRole("button", { name: "Vazgeç" }).tap();
   await expect(page.locator("#credits")).toHaveText("114");
   expect(errors).toEqual([]);
 });

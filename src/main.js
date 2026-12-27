@@ -40,6 +40,9 @@ function effect(hz) {
   osc.stop(now + 0.15);
 }
 function send(c) {
+  const edge = s.edges.find((e) => e.id === c.id),
+    node = s.nodes.find((n) => n.id === c.id),
+    { credits } = s;
   const result = applyCommand(s, c);
   if (!result.ok) {
     if (!s.completed) {
@@ -49,16 +52,38 @@ function send(c) {
     }
     return;
   }
+  report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   view.rebuild();
   if (c.type === "RESET_LEVEL") view.reset();
   if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
+  if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
   if (c.type === "BUILD_EDGE") {
     view.play(c.to, "connect");
     for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
   }
   ui.guide();
   save.write(s);
+}
+// Shows a real change of the balance where it happened.
+function report(c, change, path, node) {
+  const cell = path
+    ? path[path.length >> 1]
+    : node
+      ? [node.x, node.y]
+      : [c.x, c.y];
+  if (c.type === "UNDO") ui.float("Geri alındı");
+  else if (c.type === "CHOOSE_GIFT")
+    ui.float(
+      { credits: "Ödül +" + change + " kredi", hub: "+1 merkez hakkı" }[
+        c.gift
+      ] ?? "+1 köprü hakkı",
+      null,
+      "good",
+    );
+  else if (c.type === "RESET_LEVEL") ui.float();
+  else if (change < 0) ui.float("−" + -change + " kredi", cell);
+  else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
 }
 const ui = createUI(s, view, send, signal, save);
 Object.assign(ui, bindInput(canvas, s, view, ui, signal));
@@ -76,7 +101,8 @@ function frame(now) {
   const stage = s.stage,
     done = s.completed,
     notice = s.notice,
-    delivered = s.total;
+    delivered = s.total,
+    { credits } = s;
   if (s.speed) {
     if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
     const tick = s.tick;
@@ -99,13 +125,25 @@ function frame(now) {
         if (n.demand > s.level.stages[stage].demand[n.id])
           view.play(n.id, "city");
     }
-    if (!delivered && s.total) effect(680);
+    if (!delivered && s.total) {
+      const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
+      effect(680);
+      view.play(id, "city");
+      ui.float("+" + s.total + " teslimat", [x, y], "good");
+    }
+    if (!notice && s.notice)
+      ui.float(
+        "Aşama ödülü +" + (s.credits - credits) + " kredi",
+        null,
+        "good",
+      );
     if ((!notice && s.notice) || s.completed) {
       effect(900);
       document.body.classList.remove("celebrate");
       requestAnimationFrame(() => document.body.classList.add("celebrate"));
     }
-    if (now - dirty >= 200 || done !== s.completed) {
+    // A reward stops or slows the updates, so the counter must be right at once.
+    if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
       ui.update();
       dirty = now;
     }

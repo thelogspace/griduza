@@ -229,7 +229,7 @@ export function trialLine(s, command, stage) {
   if (applyCommand(run, command).ok) return trial(run, stage);
 }
 function upgrade(hub) {
-  hub.cap += 8;
+  hub.cap += r.upgradeCap;
   hub.upgraded = true;
 }
 // The shortest line, with bridges only where they save a real detour.

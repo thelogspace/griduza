@@ -2,7 +2,7 @@
   "id": "short-path",
   "version": 3,
   "name": "Kısa Yol",
-  "brief": "Aynı fiyatlı iki hat, sonraki şehirlere farklı geçitler bırakabilir. Diğer yola bak veya hattı sürükleyerek kendin çiz.",
+  "brief": "Pınar ve Ada da yakında paket bekleyecek. Aynı fiyata iki farklı yol çizebilirsin ama biri sonraki hatlarına yer bırakmayabilir.",
   "size": 14,
   "goldBudget": 72,
   "obstacles": [

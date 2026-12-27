@@ -2,7 +2,7 @@
   "id": "rewire",
   "version": 2,
   "name": "Yeniden Bağla",
-  "brief": "Devraldığın uzun hat Papatya’ya giden yolu kesiyor. Hazır hatların iadesi yok. Liman büyüdüğünde güneyden de giriş gerekecek.",
+  "brief": "Bu ağı sen kurmadın. Uzun hat Papatya’nın yolunu kesiyor ve Liman büyümek istiyor. Hazır hatları silebilirsin ama iadeleri yok.",
   "size": 18,
   "goldBudget": 148,
   "obstacles": [
