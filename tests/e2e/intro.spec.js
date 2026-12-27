@@ -1,4 +1,5 @@
-﻿import pkg from "../../package.json" with { type: "json" };
+﻿import notes from "../../src/releases.json" with { type: "json" };
+import pkg from "../../package.json" with { type: "json" };
 const { version } = pkg;
 import { test, expect } from "@playwright/test";
 import budget from "../../.logspace/budgets.json" with { type: "json" };
@@ -91,11 +92,21 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
     const b = await page.locator("#label-" + id).boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   };
+  await page.evaluate(() => {
+    window.coins = 0;
+    new MutationObserver((records) => {
+      for (const r of records)
+        for (const n of r.addedNodes)
+          if (n.classList?.contains("bonus")) window.coins++;
+    }).observe(document.body, { childList: true });
+  });
   for (const id of ["p", "h", "h", "h", "c1", "c1"]) await tap(id);
   await page.locator("#speed").tap();
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
     timeout: 90000,
   });
+  expect(await page.evaluate(() => window.coins)).toBe(3);
+  await expect(page.locator(".bonus")).toHaveCount(0);
   for (const id of ["h", "c2", "c2"]) await tap(id);
   await page.locator("#play").tap();
   await expect(page.locator("#hint")).toContainText(
@@ -218,7 +229,9 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   await page.getByRole("tab", { name: "Nasıl oynanır?" }).tap();
   await expect(page.locator("dialog")).toContainText("Kırmızı etiket");
   await page.getByRole("tab", { name: "Sürüm notları" }).tap();
-  await expect(page.locator("dialog")).toContainText("0.0.1");
+  await expect(page.locator(".releases article h3 span")).toHaveText(
+    notes.slice(0, 5).map((n) => n.version),
+  );
   await expect(page.locator("dialog")).toContainText(version);
   await page.getByText("Menüye dön").tap();
 

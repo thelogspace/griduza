@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.3",
+    "title": "Kesintisiz hat çizimi",
+    "items": [
+      "Hat çizerken üzerinden geçtiğin şehir adları çizgiyi kendine çekmez. Hattı binanın üzerinde bırak.",
+      "Aşama ödülünde altınlar kasaya uçar. Hareketi azalt seçeneğiyle animasyon kapanır.",
+      "Sürüm notlarında yalnızca son beş güncelleme görünür."
+    ]
+  },
+  {
     "version": "0.1.2",
     "title": "Bir sonraki hattı da hesapla",
     "items": [

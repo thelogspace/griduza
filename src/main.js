@@ -55,6 +55,8 @@ function send(c) {
   report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   view.rebuild();
+  if (c.type === "RESET_LEVEL")
+    document.querySelectorAll(".bonus").forEach((el) => el.remove());
   if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
   if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
   if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
@@ -88,6 +90,52 @@ function report(c, change, path, node) {
       c.type === "UPGRADE_HUB" || c.type === "PLACE_HUB" ? null : cell,
     );
   else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
+}
+// The balance changes once in the simulation. These coins only celebrate it.
+function celebrateCredit() {
+  if (reduced.matches || save.settings.reduced) return;
+  const counter = document.querySelector(".cash i"),
+    to = counter.getBoundingClientRect(),
+    origin = document.querySelector("section > svg").getBoundingClientRect(),
+    dx = origin.left + origin.width / 2 - to.left - to.width / 2,
+    dy = origin.top + origin.height / 2 - to.top - to.height / 2;
+  for (let i = 0; i < 3; i++) {
+    const coin = counter.cloneNode(false);
+    coin.className = "bonus";
+    coin.ariaHidden = "true";
+    coin.style.left = to.left + "px";
+    coin.style.top = to.top + "px";
+    document.body.append(coin);
+    coin.animate(
+      [
+        {
+          transform: "translate(" + dx + "px," + dy + "px) scale(.55)",
+          opacity: 0,
+        },
+        {
+          transform:
+            "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.15)",
+          opacity: 1,
+          offset: 0.25,
+        },
+        {
+          transform: "translate(" + dx * 0.36 + "px,-12px) scale(.94)",
+          opacity: 1,
+          offset: 0.65,
+        },
+        { transform: "translate(0,0) scale(.78)", opacity: 1 },
+      ],
+      { duration: 540, delay: i * 100, easing: "ease-in-out" },
+    ).onfinish = () => coin.remove();
+  }
+  counter.animate(
+    [
+      { transform: "scale(1)" },
+      { transform: "scale(1.4)", filter: "brightness(1.3)" },
+      { transform: "scale(1)" },
+    ],
+    { delay: 490, duration: 440 },
+  );
 }
 const ui = createUI(s, view, send, signal, save);
 Object.assign(ui, bindInput(canvas, s, view, ui, signal));
@@ -135,12 +183,14 @@ function frame(now) {
       view.play(id, "city");
       ui.float("+" + s.total + " teslimat", [x, y], "good");
     }
-    if (!notice && s.notice)
+    if (!notice && s.notice) {
+      if (s.credits > credits) celebrateCredit();
       ui.float(
         "Aşama ödülü +" + (s.credits - credits) + " kredi",
         null,
         "good",
       );
+    }
     if (s.lost) effect(175);
     else if ((!notice && s.notice) || s.completed) {
       effect(900);

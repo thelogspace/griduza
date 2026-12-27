@@ -1323,3 +1323,10 @@ dialog.up::before {
     grid-column: 1/-1;
   }
 }
+
+i.bonus {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+}

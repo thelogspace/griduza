@@ -17,6 +17,22 @@ export function bindInput(canvas, s, view, ui, signal) {
     return [e.clientX - r.left, e.clientY - r.top];
   };
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  // Names are tap shortcuts. A dragged line follows the board beneath them.
+  function drawTarget(p) {
+    const tile = String(view.pick(...p));
+    const onTile = s.nodes.find((n) => String(cell(n)) === tile);
+    if (onTile) return onTile;
+    let best,
+      reach = Math.min(22, view.scale() * 0.85);
+    for (const n of s.nodes) {
+      const d = distance(p, view.project(n.x, n.y, 0.65));
+      if (d < reach) {
+        best = n;
+        reach = d;
+      }
+    }
+    return best;
+  }
   function hit(p) {
     // Labels can overlap on small screens. Take the one centred nearest.
     const a = canvas.getBoundingClientRect(),
@@ -158,7 +174,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
       return;
     }
-    const target = hit(p);
+    const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
     if (dest.some((x) => x < 0 || x >= s.level.size)) return;
     offer = null;
@@ -218,7 +234,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     if (!start) return;
     const p = pos(e),
-      n = hit(p),
+      n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
     const edge =
       ui.mode === "remove"
@@ -228,7 +244,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           );
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
-      if (start.fresh && n && proposal) {
+      if (start.fresh && n && proposal?.to === n.id) {
         const c = proposal;
         clear();
         ui.command(c);

@@ -1006,6 +1006,9 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await page.mouse.down();
   const to = await page.locator("#label-c1").boundingBox();
   await page.mouse.move(to.x + 10, to.y + 5, { steps: 8 });
+  // Crossing the name leaves the pen on the board, not on Safran.
+  await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  await page.mouse.move(...(await at("c1")), { steps: 4 });
   await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
   await expect(stage).toHaveText("Plan 1/3");
   await page.mouse.move(5, 5);
@@ -1422,5 +1425,43 @@ test("the price of the next line follows the shown way, the plan stays in reach"
   const paid = await page.locator(".cash .float").boundingBox(),
     plan = await page.locator("#plan").boundingBox();
   expect(paid.y + paid.height).toBeLessThanOrEqual(plan.y);
+  expect(errors).toEqual([]);
+});
+
+test("drag across a city name without spending or bending the line", async ({
+  page,
+}) => {
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+  const start = await at("p1"),
+    end = await at("c1");
+  const tag = await page.locator("#label-c1").boundingBox();
+  const stop = [tag.x + tag.width / 2, tag.y + tag.height / 2];
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  await page.mouse.move(...stop, { steps: 10 });
+  await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  await page.mouse.up();
+  await expect(page.locator("#credits")).toHaveText("120");
+  // A label deliberately spanning the middle of the straight road must not pull its preview aside.
+  const mx = (start[0] + end[0]) / 2,
+    my = (start[1] + end[1]) / 2;
+  await page.addStyleTag({
+    content:
+      "#label-c2{transform:translate(" +
+      mx +
+      "px," +
+      my +
+      "px) translate(-50%,-50%) !important}",
+  });
+  await expect(page.locator("#label-c2")).toBeVisible();
+  await page.mouse.move(...start);
+  await page.mouse.down();
+  await page.mouse.move(mx, my, { steps: 6 });
+  await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  await page.mouse.move(...end, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.locator("#credits")).toHaveText("100");
   expect(errors).toEqual([]);
 });

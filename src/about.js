@@ -99,7 +99,7 @@ export function aboutContent() {
 export function releaseContent() {
   const body = element("div");
   body.className = "releases";
-  for (const release of releases) {
+  for (const release of releases.slice(0, 5)) {
     const row = element("article"),
       heading = element("h3", release.title);
     heading.prepend(element("span", release.version));
