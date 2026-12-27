@@ -424,6 +424,12 @@ export function createUI(s, view, send, signal, save) {
       name(e.to) +
       (e.cost ? "" : "\nHazır hattın iadesi yok.");
     modal("Hat silinsin mi?", text, [
+      // First, so the opening focus is never on the sale.
+      ...(intro || endless
+        ? []
+        : [
+            ["Silmeden dene", () => showTrial(s.stage + Number(!!s.notice), e)],
+          ]),
       [
         e.cost ? "Sil · +" + -validateCommand(s, c).cost + " kredi" : "Sil",
         () => {
@@ -698,7 +704,11 @@ export function createUI(s, view, send, signal, save) {
         " kredi harcandı · " +
         Math.ceil(s.elapsed / 1000) +
         " sn\n" +
-        (record ? "Yeni rekor!" : "En iyi harcaman " + best.spent + " kredi.") +
+        (!best
+          ? "İlk bitirişin!"
+          : record
+            ? "Yeni rekor! Öncekinden " + (best.spent - s.spent) + " kredi az."
+            : "En iyi harcaman " + best.spent + " kredi.") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
       actions,
     );
@@ -856,15 +866,20 @@ export function createUI(s, view, send, signal, save) {
     )
       view.fit();
   }
-  // With a line, the same ten ticks run with and without it.
-  function showTrial(stage, withLine) {
-    const line = withLine && ui.pending();
-    if (withLine && !line) {
-      showPlan();
+  // The same ten ticks run on the network as it is and with one change: the
+  // offered line is built, or the given line is deleted.
+  function showTrial(stage, change) {
+    const cut = change?.id ? change : null,
+      line = change === true && ui.pending(),
+      command = cut ? { type: "DELETE_EDGE", id: cut.id } : line;
+    const now = trial(s, stage),
+      then = command ? trialLine(s, command, stage) : now;
+    if (!then || (change && !command)) {
+      if (cut) resume();
+      else showPlan();
       return;
     }
-    const now = trial(s, stage),
-      { cities, percent } = line ? trialLine(s, line, stage) : now;
+    const { cities, percent } = then;
     const before = (i) => now.cities[i].delivered;
     const changed = cities.some((c, i) => c.delivered !== before(i));
     const minimum = s.level.stages[stage].min;
@@ -873,12 +888,21 @@ export function createUI(s, view, send, signal, save) {
     score.className = percent >= minimum ? "enough" : "short";
     score.textContent =
       (changed
-        ? "Hatsız %" + now.percent + " → Hatla %" + percent
-        : "%" + percent + " karşılandı") +
+        ? (cut ? "Hat varken %" : "Hatsız %") +
+          now.percent +
+          (cut ? " → Silinirse %" : " → Hatla %") +
+          percent
+        : (cut ? "İlk 10 turda fark yok · %" : "%") +
+          percent +
+          (cut ? "" : " karşılandı")) +
       " · hedef\u00a0%" +
       minimum;
-    if (line)
-      body.append(name(line.from) + " → " + name(line.to) + " · kurulmadı");
+    if (command) {
+      const { from, to } = cut ?? line;
+      body.append(
+        name(from) + " → " + name(to) + (cut ? " · silinmedi" : " · kurulmadı"),
+      );
+    }
     body.append(score);
     for (const [i, { id, delivered, need }] of cities.entries()) {
       const lacks = delivered < need;
@@ -908,32 +932,44 @@ export function createUI(s, view, send, signal, save) {
     const worse = cities.filter((c, i) => c.delivered < before(i));
     if (worse.length)
       body.append(
-        "Bu hatla " +
+        (cut ? "Silinirse " : "Bu hatla ") +
           worse
             .map(
               (c) =>
                 name(c.id) + " " + (before(cities.indexOf(c)) - c.delivered),
             )
             .join(", ") +
-          " küp daha az alıyor. ",
+          " küp daha az " +
+          (cut ? "alır. " : "alıyor. "),
       );
     else if (line && !changed)
       body.append(
         "Bu hat 10 turda sonucu değiştirmiyor. Bıraktığı geçit burada görünmez. ",
       );
     body.append(
-      (!line && cities.some((c) => c.delivered < c.need)
+      (!command && cities.some((c) => c.delivered < c.need)
         ? "Eksik şehre dokun, haritada gör. "
         : "") +
-        (line
-          ? "Eldeki stokla 10 tur. Harcama yok."
-          : "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir."),
+        (cut
+          ? "Eldeki stokla 10 tur. Stok bitince sonuç değişebilir. Boşalan yolun değeri burada görünmez."
+          : line
+            ? "Eldeki stokla 10 tur. Harcama yok."
+            : "Yalnızca 10 tur, eldeki stokla. Stok bitince sonuç değişebilir."),
     );
-    const actions = [[ui.pending() ? "Hatta dön" : "Ağa dön", resume]];
+    const actions = [
+      cut
+        ? ["Soruya dön", () => remove(cut)]
+        : [ui.pending() ? "Hatta dön" : "Ağa dön", resume],
+    ];
     if (stage + 1 < s.level.stages.length)
-      actions.push(["Sonraki aşama", () => showTrial(stage + 1, withLine)]);
-    actions.push(["Plana dön", showPlan]);
-    modal("Deneme · " + (stage + 1) + ". aşama", body, actions, "trial");
+      actions.push(["Sonraki aşama", () => showTrial(stage + 1, change)]);
+    actions.push(cut ? ["Vazgeç", resume] : ["Plana dön", showPlan]);
+    modal(
+      (cut ? "Silme denemesi · " : "Deneme · ") + (stage + 1) + ". aşama",
+      body,
+      actions,
+      "trial",
+    );
   }
   function help() {
     modal("Şehre küp taşı", helpText, [

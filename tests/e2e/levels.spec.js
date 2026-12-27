@@ -815,12 +815,12 @@ test("one tap opens the delete question and never answers it", async ({
   await expect(credits).toHaveText("94");
   await page.locator("#remove").tap();
   await page.touchscreen.tap(
-    ...(await page.evaluate(() => window.__stats().spots["tile7,10"])),
+    ...(await page.evaluate(() => window.__stats().spots["tile6,10"])),
   );
   await expect(dialog).toContainText("Hat silinsin mi?");
   // The finger was where the button appeared.
-  const [x, y] = await page.evaluate(() => window.__stats().spots["tile7,10"]);
-  const button = await dialog.getByText("Sil · +19").boundingBox();
+  const [x, y] = await page.evaluate(() => window.__stats().spots["tile6,10"]);
+  const button = await dialog.getByText("Silmeden dene").boundingBox();
   expect(x).toBeGreaterThan(button.x);
   expect(x).toBeLessThan(button.x + button.width);
   expect(Math.abs(y - button.y - button.height / 2)).toBeLessThan(
@@ -834,6 +834,102 @@ test("one tap opens the delete question and never answers it", async ({
   expect(errors).toEqual([]);
 });
 
+test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 6);
+  const { credits: start } = await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { applyCommand, route, tick } = await import("/src/game.js");
+    const save = openSave(),
+      s = save.state;
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from: "p2",
+      to: "c3",
+      path: route(s, "p2", "c3"),
+    });
+    s.speed = 1;
+    for (let i = 0; i < 20; i++) tick(s);
+    if (!save.write(s)) throw Error("write");
+    return { credits: s.credits };
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    speed = page.locator("#play"),
+    lines = () => savedLines(page, "rewire");
+  const ask = async (from, to) => {
+    if ((await page.locator("#remove").getAttribute("aria-pressed")) !== "true")
+      await page.locator("#remove").tap();
+    const cell = await page.evaluate(
+      ([from, to]) => {
+        const { state } = JSON.parse(localStorage.getItem("griduza.intro"))
+          .levels.rewire;
+        const { path } = state.edges.find(
+          (e) => e.from === from && e.to === to,
+        );
+        return window.__stats().spots["tile" + path[path.length >> 1]];
+      },
+      [from, to],
+    );
+    await page.touchscreen.tap(...cell);
+    await expect(dialog).toContainText("Hat silinsin mi?");
+  };
+  // The line the level starts with. Trying and leaving keeps line and speed.
+  await ask("h1", "c4");
+  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await expect(dialog).toContainText("Hazır hattın iadesi yok");
+  await expect(dialog.getByText("Silmeden dene")).toBeFocused();
+  const before = await lines();
+  await dialog.getByText("Silmeden dene").tap();
+  await expect(dialog).toContainText("Merkez 1 → Liman · silinmedi");
+  await expect(dialog.locator("strong")).toContainText(
+    /Hat varken %.+ → Silinirse %/,
+  );
+  const liman = dialog.locator(".result").filter({ hasText: "Liman" });
+  await expect(liman).toContainText("10 → 0 / 10");
+  await expect(dialog).toContainText("Silinirse Liman 10 küp daha az alır");
+  await expect(dialog.getByText("Sil", { exact: true })).toHaveCount(0);
+  for (const row of await dialog.locator(".result").all())
+    await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/deletion.png" });
+  await dialog.getByText("Soruya dön").tap();
+  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await dialog.getByText("Vazgeç").tap();
+  await expect(speed).toHaveText("Duraklat");
+  await expect(credits).toHaveText(String(start));
+  await speed.tap();
+  expect(await lines()).toEqual(before);
+  // Escape in the result drops the question as well.
+  await ask("h1", "c4");
+  await dialog.getByText("Silmeden dene").tap();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  // A paid line. The hungry city leads back to the board, not to a sale.
+  await ask("p2", "c3");
+  const price = before.find(([id]) => id === "p2c3")[1],
+    refund = Math.floor(price * 0.75);
+  await dialog.getByText("Silmeden dene").tap();
+  await dialog.locator("button.result").first().tap();
+  await expect(dialog).toBeHidden();
+  await ask("h1", "c4");
+  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await expect(dialog.getByText("Sil", { exact: true })).toBeVisible();
+  await dialog.getByText("Vazgeç").tap();
+  await ask("p2", "c3");
+  await dialog.getByText("Silmeden dene").tap();
+  await dialog.getByText("Soruya dön").tap();
+  await dialog.getByText("Sil · +" + refund + " kredi").tap();
+  await expect(credits).toHaveText(String(start + refund));
+  await expect(speed).toHaveText("Başlat");
+  expect(await lines()).toEqual(before.filter(([id]) => id !== "p2c3"));
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(start));
+  expect(await lines()).toEqual(before);
+  expect(errors).toEqual([]);
+});
 test("a stage transition offers only the next network trial", async ({
   page,
 }) => {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.0.24",
+    "title": "Silmeden dene",
+    "items": [
+      "Bir hattı silmeden önce “Silmeden dene” ile 10 turda hangi şehrin ne kadar kaybedeceğini gör. Deneme hattı silmez, kredi harcamaz.",
+      "Bölümü daha az krediyle yeniden bitirince öncekinden kaç kredi tasarruf ettiğin yazıyor."
+    ]
+  },
+  {
     "version": "0.0.23",
     "title": "Sıfırlamayı iptal et",
     "items": [

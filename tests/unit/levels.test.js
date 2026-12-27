@@ -394,6 +394,57 @@ it("tries one line for ten ticks without touching the game", () => {
   }
   expect(Object.values(got)).toEqual([18, 10]);
 });
+it("tries a deletion for ten ticks and matches the real sale", () => {
+  const delivered = (result) => result.cities.map((c) => c.delivered);
+  const run = (id, lines, ticks) => {
+    const s = createState(levels[id]);
+    for (const line of lines)
+      expect(applyCommand(s, command(s, line)).ok).toBe(true);
+    s.speed = 1;
+    for (let i = 0; i < ticks; i++) tick(s);
+    s.speed = 0;
+    return s;
+  };
+  const start = solutions.balanced.direct[0];
+  for (const [s, line, refund, was, then] of [
+    // The line that comes with level 7 is worth nothing, but Liman lives on it.
+    [run("rewire", [], 20), "-h1 c4", 0, [10, 0, 10], [10, 0, 0]],
+    [run("balanced", start, 20), "-h1 c1", 10, [10, 10], [9, 10]],
+    // The hub and the city still hold enough for these ten ticks.
+    [run("balanced", start, 20), "-p1 h1", 7, [10, 10], [10, 10]],
+  ]) {
+    const before = structuredClone(s),
+      sale = command(s, line);
+    expect(delivered(trial(s, 0))).toEqual(was);
+    for (let i = 0; i < 3; i++)
+      expect(delivered(trialLine(s, sale, 0))).toEqual(then);
+    expect(s).toEqual(before);
+    const real = structuredClone(s),
+      got = then.map(() => 0);
+    expect(-applyCommand(real, sale).cost).toBeCloseTo(refund);
+    expect(real.credits).toBe(before.credits + refund);
+    real.speed = 1;
+    const play = () => {
+      for (let i = 0; i < 10; i++) {
+        tick(real);
+        real.nodes
+          .filter((n) => n.demand)
+          .forEach((n, i) => (got[i] += n.demand - n.unmet));
+      }
+    };
+    play();
+    expect(got).toEqual(then);
+    if (line === "-p1 h1") {
+      // The stock runs out later, which the short trial cannot show.
+      play();
+      play();
+      expect(got[0]).toBeLessThan(30);
+    }
+    // A line that is gone, or a finished level, has nothing to try.
+    expect(trialLine(real, sale, 0)).toBeUndefined();
+    expect(trialLine({ ...s, completed: true }, sale, 0)).toBeUndefined();
+  }
+});
 it("previews the next ten ticks without touching the network or undo", () => {
   const s = createState(levels["short-path"]);
   for (const line of solutions["short-path"].fork[0])
