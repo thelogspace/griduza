@@ -385,7 +385,7 @@ export function createView(canvas, s) {
   const looks = () =>
     s.nodes
       .filter((n) => n.type === "C")
-      .map((n) => Number(lit(n)))
+      .map((n) => n.demand + ":" + Number(lit(n)))
       .join("");
   function factory({ box, side }, tone) {
     const roof = tone?.roof ?? 0xffc321;
@@ -424,7 +424,104 @@ export function createView(canvas, s) {
     box(1.5, 0.05, 0.34, 0.05, navy, 0.36, -0.5);
     box(1.31, 0.24, 0.1, 0.24, white, 0.36, -0.5);
   }
-  function city({ box, side }, n, tone, extra) {
+  // The first delivery lights the porch for the rest of this run.
+  function cottage({ box, side }, n) {
+    const litPorch = lit(n) || (n.id === "c1" && s.total > 0);
+    box(0.43, 1.15, 0.26, 1.15, lime);
+    box(0.84, 0.82, 0.57, 0.77, white, -0.08, -0.1);
+    for (const sign of [-1, 1]) {
+      box(
+        1.25,
+        0.68,
+        0.14,
+        0.96,
+        sign > 0 ? 0xf35335 : 0xff784c,
+        -0.08 + sign * 0.23,
+        -0.1,
+        -sign * 0.62,
+      );
+      side(
+        0.88,
+        0.18,
+        0.23,
+        0.035,
+        litPorch ? lamp : glass,
+        -0.08 + sign * 0.23,
+        0.295,
+      );
+    }
+    box(1.38, 0.15, 0.51, 0.15, brick, 0.14, -0.32);
+    box(1.64, 0.19, 0.06, 0.19, white, 0.14, -0.32);
+    side(0.76, 0.2, 0.4, 0.05, navy, -0.08, 0.3);
+    side(0.9, 0.04, 0.24, 0.38, litPorch ? lamp : glass, 0.34, -0.1);
+    box(0.59, 0.27, 0.06, 0.29, white, -0.08, 0.43);
+    box(0.76, 0.26, 0.4, 0.28, 0x18834c, 0.41, 0.32);
+    if (litPorch) {
+      box(0.98, 0.21, 0.12, 0.21, 0xffdb35, 0.41, 0.32);
+      box(0.72, 0.08, 0.32, 0.08, navy, -0.47, 0.44);
+      box(0.96, 0.19, 0.2, 0.19, lamp, -0.47, 0.44);
+    }
+  }
+  function apartments({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass;
+    const grown = n.demand > 1;
+    box(0.43, 1.14, 0.28, 1.14, lime);
+    for (const [dx, dz, floors] of [
+      [-0.18, -0.2, grown ? 4 : 2],
+      [0.29, 0.23, grown ? 2 : 1],
+    ]) {
+      for (let i = 0; i < floors; i++) {
+        const y = 0.76 + i * 0.36;
+        box(y, 0.66, 0.36, 0.59, 0xffc8a2, dx, dz);
+        side(y, 0.48, 0.18, 0.035, windows, dx, dz + 0.3);
+        side(y, 0.035, 0.18, 0.42, windows, dx + 0.33, dz);
+        box(
+          y + 0.17,
+          0.73,
+          0.07,
+          0.67,
+          i === floors - 1 ? lime : white,
+          dx,
+          dz,
+        );
+      }
+    }
+    // A frame on the roof marks the next expansion.
+    if (s.level.stages[s.stage + 1]?.demand[n.id] > n.demand) {
+      for (const x of [-0.43, 0.07])
+        box(1.49, 0.065, 0.39, 0.075, navy, x, -0.2);
+      box(1.7, 0.66, 0.09, 0.13, amber, -0.18, -0.2);
+    }
+    box(0.7, 0.25, 0.34, 0.25, 0x18834c, -0.37, 0.37);
+  }
+  function skyline({ box, side }, n, spire) {
+    const floors = (spire ? 7 : 5) + n.demand,
+      light = lit(n);
+    box(0.44, 1.14, 0.31, 1.14, lime);
+    for (const [dx, dz, count] of [
+      [-0.23, -0.23, floors],
+      [0.29, 0.24, floors - 3],
+      [-0.28, 0.31, 2],
+    ]) {
+      const h = count * 0.28;
+      box(0.6 + h / 2, 0.52, h, 0.49, glass, dx, dz);
+      for (let i = 0; i < count; i++) {
+        const y = 0.74 + i * 0.28,
+          tint = light && i % 3 !== 1 ? lamp : 0x43c8eb;
+        side(y, 0.41, 0.15, 0.035, tint, dx, dz + 0.25);
+        side(y, 0.035, 0.15, 0.38, light ? tint : 0x2891cf, dx + 0.26, dz);
+      }
+      box(0.62 + h, 0.57, 0.09, 0.54, white, dx, dz);
+      box(0.73 + h, 0.38, 0.16, 0.36, lime, dx, dz);
+    }
+    if (spire)
+      box(1.06 + floors * 0.28, 0.065, 0.55, 0.065, white, -0.23, -0.23);
+  }
+  function city(cell, n, tone, extra) {
+    if (s.levelId === "intro") return cottage(cell, n);
+    if (s.levelId === "double-demand") return apartments(cell, n);
+    if (s.levelId === "master") return skyline(cell, n, extra === "spire");
+    const { box, side } = cell;
     const roof = tone?.roof ?? 0xabef21,
       height = Math.min(3, n.demand),
       on = lit(n);
@@ -432,7 +529,7 @@ export function createView(canvas, s) {
     box(0.58, 1.13, 0.07, 1.13, roof);
     // Demand adds floors and blocks. The tallest one stands behind the others.
     const towers = [
-      [-0.27, -0.27, height + 2 + Number(extra === "spire") * 2],
+      [-0.27, -0.27, height + 2],
       [0.27, -0.27, height > 1 ? height + 1 : 1],
       [-0.27, 0.27, height > 2 ? 3 : 1],
     ];
@@ -447,11 +544,6 @@ export function createView(canvas, s) {
         side(y, 0.3, 0.11, 0.02, tint, dx, dz + 0.222);
         side(y, 0.02, 0.11, 0.3, tint, dx + 0.222, dz);
       }
-    }
-    if (extra === "spire") {
-      const top = 0.68 + 0.23 * towers[0][2];
-      box(top + 0.1, 0.26, 0.16, 0.26, white, -0.27, -0.27);
-      box(top + 0.36, 0.06, 0.44, 0.06, navy, -0.27, -0.27);
     }
     if (extra === "harbour") {
       // Containers under a gantry crane.
@@ -469,8 +561,8 @@ export function createView(canvas, s) {
   }
   // The two helpers draw relative to the middle of a cell.
   const at = (x, z) => ({
-    box: (y, w, h, d, tint, dx = 0, dz = 0) =>
-      add(blocks, x + dx, y, z + dz, w, h, d, tint),
+    box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0) =>
+      add(blocks, x + dx, y, z + dz, w, h, d, tint, 0, roll),
     side: (y, w, h, d, tint, dx, dz) =>
       add(parts, x + dx, y, z + dz, w, h, d, tint),
   });

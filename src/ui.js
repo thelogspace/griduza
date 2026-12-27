@@ -230,6 +230,12 @@ export function createUI(s, view, send, signal, save) {
   );
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
   let anchor;
+  function roofHeight(n) {
+    if (n.type === "H") return 1.7;
+    if (n.type === "C" && n.active && s.levelId === "master")
+      return (n.id === "c1" ? 3.7 : 2.65) + 0.28 * n.demand;
+    return 2.05;
+  }
   function position() {
     if (dialog.open && anchor) pin(anchor);
 
@@ -239,7 +245,7 @@ export function createUI(s, view, send, signal, save) {
     for (const n of s.nodes) {
       const el = labels.get(n.id);
       if (el.classList.contains("hidden")) continue;
-      const [x, y] = view.project(n.x, n.y, n.type === "H" ? 1.7 : 2.05),
+      const [x, y] = view.project(n.x, n.y, roofHeight(n)),
         base = view.project(n.x, n.y)[1],
         h = el.offsetHeight,
         half = el.offsetWidth / 2,
@@ -440,6 +446,12 @@ export function createUI(s, view, send, signal, save) {
           a.min +
           " olmalı."
         : budget(s);
+    if (teaching && s.levelId === "double-demand")
+      purpose =
+        "Defne büyüyünce tur başına 2 paket isteyecek. Kavak için de yer bırak.";
+    if (teaching && s.levelId === "master")
+      purpose =
+        "Yedi şehir için iki merkez kurabilirsin. Sonradan açılacak şehirleri de hesaba kat.";
     // Before paying, show what this line does to the stars.
     if (selection.target && selection.result.ok && !endless && !intro)
       purpose = budget(s, selection.result.cost);
@@ -958,7 +970,7 @@ export function createUI(s, view, send, signal, save) {
   }
   function pin(n) {
     const [x, base] = view.project(n.x, n.y),
-      roof = view.project(n.x, n.y, n.active ? 1.7 : 0.2)[1],
+      roof = view.project(n.x, n.y, n.active ? roofHeight(n) : 0.2)[1],
       room = Math.max(roof - 26, innerHeight - base - view.scale() * 0.5 - 22);
     dialog.style.setProperty("--room", Math.round(room) + "px");
     const w = dialog.offsetWidth,
@@ -1122,10 +1134,15 @@ export function createUI(s, view, send, signal, save) {
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
     if (canSwitch()) actions.push(["Seviyeler", chooseLevel]);
-    modal(
-      s.level.name + " tamamlandı",
-      "★".repeat(stars) +
-        "\n" +
+    const result = document.createDocumentFragment();
+    for (let i = 0; i < stars; i++) {
+      const star = document.createElement("span");
+      star.className = "earned";
+      star.textContent = "★";
+      result.append(star);
+    }
+    result.append(
+      "\n" +
         s.total +
         " paket teslim edildi\nSon 10 turda karşılanan talep %" +
         Math.floor(100 * s.ratio) +
@@ -1150,9 +1167,8 @@ export function createUI(s, view, send, signal, save) {
             longWay(s)
           : "") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
-      actions,
-      "ending",
     );
+    modal(s.level.name + " tamamlandı", result, actions, "ending");
   }
   const canSwitch = () =>
     !["unavailable", "broken", "future"].includes(save.status);

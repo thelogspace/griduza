@@ -470,6 +470,7 @@ for (const [name, swap, total, stars, spent] of [
     await expect(dialog.locator("#content")).toHaveText(
       new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
     );
+    await expect(dialog.locator(".earned")).toHaveCount(stars.length);
     // Only a missing star names the difference.
     const gap = dialog.getByText("★★ için 2 kredi daha az harca");
     await expect(gap).toHaveCount(swap ? 0 : 1);
@@ -1042,6 +1043,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();
+  await expect(page.locator("#purpose")).toContainText("Yedi şehir");
   // A hub right behind Yasemin pushes its label down onto Poyraz.
   await page.touchscreen.tap(
     ...(await page.evaluate(() => window.__stats().spots["tile8,8"])),
