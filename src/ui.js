@@ -1102,45 +1102,59 @@ export function createUI(s, view, send, signal, save) {
       note = document.createElement("small");
     btn.className = "erase";
     title.textContent = "Verileri sıfırla";
-    note.textContent = "Bütün ilerlemen silinir. Basılı tut.";
+    const hint = "Bütün ilerlemen silinir. Basılı tut.";
+    note.textContent = hint;
     btn.append(title, note);
-    let timer;
+    let timer,
+      held,
+      armed = false;
     const stop = () => {
       clearTimeout(timer);
-      timer = 0;
+      armed = false;
+      held = undefined;
+      note.textContent = hint;
       btn.classList.remove("holding");
       window.removeEventListener("blur", stop);
       document.removeEventListener("visibilitychange", stop);
     };
-    const start = () => {
-      if (timer) return;
+    // Even a late slide off the button must be able to cancel the hold.
+    const start = (input) => {
+      if (held !== undefined) return stop();
+      held = input;
+      note.textContent = hint;
       btn.classList.add("holding");
       window.addEventListener("blur", stop);
       document.addEventListener("visibilitychange", stop);
       timer = setTimeout(() => {
-        stop();
-        if (!btn.isConnected || !dialog.open) return;
-        if (save.eraseAll()) location.reload();
-        else note.textContent = "Silinemedi. Kayıt alanına ulaşılamıyor.";
+        armed = true;
+        note.textContent = "Bırakınca silinir. İptal için dışarı kaydır.";
       }, 1300);
     };
-    btn.onpointerdown = (e) => e.button === 0 && start();
-    // Touch capture suppresses pointerleave when a finger slides off the button.
-    btn.onpointermove = (e) => {
-      if (!timer) return;
-      const r = btn.getBoundingClientRect();
-      if (
-        e.clientX < r.left ||
-        e.clientX >= r.right ||
-        e.clientY < r.top ||
-        e.clientY >= r.bottom
-      )
-        stop();
+    const release = (input) => {
+      const erase = armed && input === held;
+      stop();
+      if (!erase || !btn.isConnected || !dialog.open) return;
+      if (save.eraseAll()) location.reload();
+      else note.textContent = "Silinemedi. Kayıt alanına ulaşılamıyor.";
     };
-    btn.onpointerup = btn.onpointerleave = btn.onpointercancel = stop;
+    const inside = (e) => {
+      const r = btn.getBoundingClientRect();
+      return (
+        e.clientX >= r.left &&
+        e.clientX < r.right &&
+        e.clientY >= r.top &&
+        e.clientY < r.bottom
+      );
+    };
+    btn.onpointerdown = (e) => e.button === 0 && start(e.pointerId);
+    btn.onpointermove = (e) => {
+      if (held === e.pointerId && !inside(e)) stop();
+    };
+    btn.onpointerup = (e) => (inside(e) ? release(e.pointerId) : stop());
+    btn.onpointerleave = btn.onpointercancel = btn.onblur = stop;
     btn.onkeydown = (e) =>
-      !e.repeat && ["Enter", " "].includes(e.key) && start();
-    btn.onkeyup = btn.onblur = stop;
+      !e.repeat && ["Enter", " "].includes(e.key) && start(e.key);
+    btn.onkeyup = (e) => release(e.key);
     btn.oncontextmenu = (e) => e.preventDefault();
     return btn;
   }

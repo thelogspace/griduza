@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.25",
+    "title": "Sıfırlamadan önce vazgeç",
+    "items": [
+      "Basılı tutma süresi dolduğunda verilerin hemen silinmez. Sıfırlamak için düğmenin üzerinde bırak, vazgeçmek için parmağını dışarı kaydır."
+    ]
+  },
+  {
     "version": "0.0.24",
     "title": "Silmeden dene",
     "items": [

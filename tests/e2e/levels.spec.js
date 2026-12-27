@@ -192,9 +192,10 @@ test("only a long press erases everything", async ({ page }) => {
     (frame) => frame === page.mainFrame(),
   );
   await page.mouse.down();
+  await expect(page.locator(".erase")).toContainText("Bırakınca");
+  await page.mouse.up();
   await reload;
   await expect(page.locator("dialog")).toContainText("hoş geldin");
-  await page.mouse.up();
   await page.getByText("Başla", { exact: true }).tap();
   await page.locator("#menu").tap();
   await page.getByText("Seviyeler", { exact: true }).tap();
@@ -1031,6 +1032,21 @@ test("sliding off reset cancels the touch even when the browser captures it", as
     touchPoints: [{ ...point, y: b.y - 30 }],
   });
   await page.waitForTimeout(1450);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(reset).toBeVisible();
+  // A late move must still cancel, even when the hold has completed.
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await page.waitForTimeout(1550);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ ...point, x: b.x - 5 }],
+  });
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchEnd",
     touchPoints: [],
