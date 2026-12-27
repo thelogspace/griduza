@@ -19,7 +19,7 @@ import {
   output,
   rateOf,
   recovered,
-  shortage,
+  starLimit,
   starsFor,
   started,
   trial,
@@ -54,11 +54,14 @@ import {
   forecast,
   guidance,
   kindNames,
+  arrived,
+  longWay,
+  lossReason,
+  nextLines,
   nodeName,
   spare,
   swing,
   cutOff,
-  supplied,
 } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
@@ -320,14 +323,14 @@ export function createUI(s, view, send, signal, save) {
     refused = title;
     update();
   }
-  function guide(source, target, result, command, focus, choice) {
+  function guide(source, target, result, command, focus, choice, after) {
     lastInput = performance.now();
     document.querySelector(".pulse")?.classList.remove("pulse");
     idle = pulsed = false;
     feedback = "";
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
-    selection = { source, target, result, command, focus, choice };
+    selection = { source, target, result, command, focus, choice, after };
     selection.tip = tip === "shown";
     update();
   }
@@ -624,33 +627,41 @@ export function createUI(s, view, send, signal, save) {
         ? "\nBedeli " + e.cost + " kredi, silersen " + refund + " kredi döner."
         : "\nBu hat hazır geldi, iadesi yok.") +
       (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "");
-    modal("Hat silinsin mi?", text, [
-      ...(fresh
-        ? [
-            [
-              "Geri al · İade +" + e.cost + " kredi",
-              () => {
-                ui.mode = "build";
-                send({ type: "UNDO" });
-              },
-            ],
-          ]
-        : []),
-      // First, so the opening focus is never on the sale.
-      ...(intro || endless
-        ? []
-        : [
-            ["Silmeden dene", () => showTrial(s.stage + Number(!!s.notice), e)],
-          ]),
+    modal(
+      "Hat silinsin mi?",
+      text,
       [
-        e.cost ? "Sil · İade +" + refund + " kredi" : "Sil",
-        () => {
-          ui.mode = "build";
-          send(c);
-        },
+        ...(fresh
+          ? [
+              [
+                "Geri al · İade +" + e.cost + " kredi",
+                () => {
+                  ui.mode = "build";
+                  send({ type: "UNDO" });
+                },
+              ],
+            ]
+          : []),
+        // First, so the opening focus is never on the sale.
+        ...(intro || endless
+          ? []
+          : [
+              [
+                "Silmeden dene",
+                () => showTrial(s.stage + Number(!!s.notice), e),
+              ],
+            ]),
+        [
+          e.cost ? "Sil · İade +" + refund + " kredi" : "Sil",
+          () => {
+            ui.mode = "build";
+            send(c);
+          },
+        ],
+        ["Vazgeç", resume],
       ],
-      ["Vazgeç", resume],
-    ]);
+      "sale",
+    );
   }
   function mean(edges) {
     return s.history.length
@@ -663,15 +674,6 @@ export function createUI(s, view, send, signal, save) {
         ).toLocaleString("tr-TR", { maximumFractionDigits: 1 })
       : "—";
   }
-  // Cubes that reached a city in the last ten ticks.
-  const arrived = (city) =>
-    s.edges
-      .filter((e) => e.to === city.id)
-      .reduce(
-        (sum, { id }) =>
-          s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
-        0,
-      );
   // Why this building, or a line to it, is part of the current shortage.
   function reason(n, line) {
     const short = diagnosis(s);
@@ -886,7 +888,7 @@ export function createUI(s, view, send, signal, save) {
           "Son " +
             count +
             " turda " +
-            arrived(n) +
+            arrived(s, n) +
             " paket geldi, " +
             count * n.demand +
             " paket gerekiyordu.",
@@ -896,7 +898,7 @@ export function createUI(s, view, send, signal, save) {
     else lines.push("Gelen ortalama " + mean(incoming) + " paket/tur");
     if (short?.cause === n)
       for (const city of network(s, n))
-        if (city.unmet && arrived(city) < count * city.demand)
+        if (city.unmet && arrived(s, city) < count * city.demand)
           lines.unshift(
             "Son " +
               count +
@@ -905,7 +907,7 @@ export function createUI(s, view, send, signal, save) {
               " için gereken " +
               count * city.demand +
               " paketin " +
-              arrived(city) +
+              arrived(s, city) +
               " tanesi geldi.",
           );
     if (n.type !== "C")
@@ -1065,36 +1067,6 @@ export function createUI(s, view, send, signal, save) {
       "gift",
     );
   }
-  // Why the run ended, from what really reached the city.
-  function lostReason() {
-    const city = s.nodes.find((n) => n.id === s.lost),
-      colour = kindNames[city.kind].toLowerCase();
-    if (!supplied(s).has(city.id))
-      return (
-        name(city.id) +
-        " bir fabrikaya bağlı değildi.\nBir dahaki sefere önce ona " +
-        colour +
-        " bir fabrikadan hat çek."
-      );
-    const short = shortage(s);
-    return (
-      name(city.id) +
-      " son " +
-      s.history.length +
-      " turda " +
-      s.history.length * city.demand +
-      " paket istedi, " +
-      arrived(city) +
-      " paket aldı." +
-      (!short
-        ? ""
-        : short.cause === city
-          ? "\nGelen hatlar tur başına en çok " +
-            short.gives +
-            " paket taşıyordu."
-          : "\n" + explain(s, short).title)
-    );
-  }
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
@@ -1105,7 +1077,7 @@ export function createUI(s, view, send, signal, save) {
     const count = (n) => n.toLocaleString("tr-TR") + " paket";
     modal(
       s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
-      (s.lost ? lostReason() + "\n\n" : "") +
+      (s.lost ? lossReason(s) + "\n\n" : "") +
         (s.stage + 1) +
         ". haftaya ulaştın\n" +
         count(s.total) +
@@ -1124,13 +1096,19 @@ export function createUI(s, view, send, signal, save) {
       s.lost ? "ending loss" : "ending",
     );
   }
+  // An old record keeps its stars and gains one if a limit was raised later.
+  const earned = (level, best) =>
+    Math.max(best.stars, starsFor(level, best.spent));
   function finish() {
     if (endless) {
       finishEndless();
       return;
     }
     const stars = starsFor(s.level, s.spent);
-    const best = save.best;
+    const best = save.best && {
+      ...save.best,
+      stars: earned(s.level, save.best),
+    };
     const record =
       !best ||
       stars > best.stars ||
@@ -1167,8 +1145,9 @@ export function createUI(s, view, send, signal, save) {
           ? "\n" +
             "★".repeat(stars + 1) +
             " için " +
-            (s.spent - s.level.goldBudget + (stars > 1 ? 10 : 0)) +
-            " kredi daha az harca."
+            (s.spent - starLimit(s.level, stars + 1)) +
+            " kredi daha az harca.\n" +
+            longWay(s)
           : "") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
       actions,
@@ -1210,8 +1189,8 @@ export function createUI(s, view, send, signal, save) {
         ? "Kilitli"
         : [
             best &&
-              "★".repeat(best.stars) +
-                "☆".repeat(3 - best.stars) +
+              "★".repeat(earned(level, best)) +
+                "☆".repeat(3 - earned(level, best)) +
                 " · " +
                 best.spent +
                 " kredi",
@@ -1396,9 +1375,18 @@ export function createUI(s, view, send, signal, save) {
       body.append(
         (cut ? "Bu hattı silersen " : "Bu hattı kurarsan ") + text + " ",
       );
-    else if (line)
+    else if (line) body.append("Bu hat 10 turda sonucu değiştirmiyor. ");
+    const later = line ? nextLines(s, line) : [];
+    if (later.length)
       body.append(
-        "Bu hat 10 turda sonucu değiştirmiyor. Sonraki hatlara bıraktığı yer burada görünmez. ",
+        "\nBu yolla sonraki hatlar: " +
+          later
+            .map(
+              ({ id, cost }) =>
+                name(id) + (cost === null ? " yol yok" : " " + cost + " kredi"),
+            )
+            .join(", ") +
+          ".\n",
       );
     body.append(
       "Mevcut stokla 10 turluk tahmin. " +
@@ -1497,9 +1485,7 @@ export function createUI(s, view, send, signal, save) {
         s.level.brief +
           (endless
             ? ""
-            : "\n\n★★★ için en çok " +
-              (s.level.goldBudget - 10) +
-              " kredi harca."),
+            : "\n\n★★★ için en çok " + starLimit(s.level, 3) + " kredi harca."),
         [
           ["Başla", () => guide()],
           ["Seviyeler", chooseLevel],

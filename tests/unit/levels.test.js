@@ -8,6 +8,7 @@ import {
   recovered,
   route,
   shortage,
+  starLimit,
   starsFor,
   started,
   tick,
@@ -23,6 +24,9 @@ import {
   spare,
   supplied,
   swing,
+  compareNext,
+  longWay,
+  nextLines,
 } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
@@ -86,12 +90,23 @@ const solutions = {
       ["h1 c2 6,6", "h2 c4 6,14", "+h1", "+h2"],
       ["p2 c2 1,8 11,8"],
     ],
+    // No upgrade at all: both factories also feed a city themselves.
+    lean: [
+      ["p1 h1", "h1 c1", "p2 c3 1,12 13,12"],
+      ["p1 c2 1,4 11,4", "p2 h2", "h2 c4 12,11 12,10 14,10 14,14"],
+      ["h2 c2 6,10 11,10"],
+    ],
   },
   rewire: {
     direct: [
       ["-h1 c4", "p2 h2", "h2 c3", "p2 c4 1,16 14,16"],
       ["p1 c2 1,7"],
       ["h2 c4 6,15", "+h2"],
+    ],
+    near: [
+      ["-h1 c4", "p2 h2", "h2 c3", "p2 c4 1,15"],
+      ["p1 c2 1,4 14,4"],
+      ["h2 c4 6,13 14,13", "+h2"],
     ],
     upgrade: [
       ["-h1 c4", "p2 h2", "h2 c3", "h2 c4 6,15"],
@@ -119,8 +134,8 @@ const best = {
   "double-demand": 78,
   "tight-network": 102,
   "far-point": 112,
-  balanced: 144,
-  rewire: 138,
+  balanced: 136,
+  rewire: 134,
   master: 144,
 };
 
@@ -216,7 +231,7 @@ describe.each(Object.keys(solutions))("%s", (id) => {
       (stages) => play(levels[id], stages).spent,
     );
     expect(Math.min(...spent)).toBe(best[id]);
-    expect(best[id]).toBeLessThanOrEqual(levels[id].goldBudget - 10);
+    expect(best[id]).toBeLessThanOrEqual(starLimit(levels[id], 3));
   });
 });
 it("explains a city that is short of production", () => {
@@ -726,10 +741,10 @@ it("finds no second line in a closed or single passage", () => {
 it("shows the stars a line would leave, without calling it final", () => {
   const s = createState(levels["short-path"]);
   s.spent = 48;
-  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için 14 kredi pay var");
-  expect(budget(s, 14)).toBe("Kurarsan toplam 62 kredi · ★★★ için tam sınırda");
-  expect(budget(s, 16)).toBe(
-    "Kurarsan toplam 64 kredi · ★★ · ★★★ için 2 kredi fazla",
+  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için 18 kredi pay var");
+  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ için tam sınırda");
+  expect(budget(s, 20)).toBe(
+    "Kurarsan toplam 68 kredi · ★★ · ★★★ için 2 kredi fazla",
   );
   expect(budget(s, 26)).toBe(
     "Kurarsan toplam 74 kredi · ★ · ★★ için 2 kredi fazla",
@@ -737,11 +752,11 @@ it("shows the stars a line would leave, without calling it final", () => {
   // A refund brings the third star back within reach.
   Object.assign(s, createState(levels["short-path"]));
   for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
-  s.spent += 40;
-  s.credits += 40;
+  s.spent += 46;
+  s.credits += 46;
   expect(starsFor(s.level, s.spent)).toBe(2);
   applyCommand(s, command(s, "-h1 c1"));
-  expect([s.spent, starsFor(s.level, s.spent)]).toEqual([57, 3]);
+  expect([s.spent, starsFor(s.level, s.spent)]).toEqual([63, 3]);
 });
 it("keeps an outdated diagnosis hidden after a reload or a partial undo", () => {
   const { upgrade } = solutions["double-demand"];
@@ -897,4 +912,74 @@ it("says which building has no room and how many credits are missing", () => {
   expect(say("h1", "c1", path, "funds")).toContain(
     2 * (path.length - 1) + " kredi gerekiyor",
   );
+});
+it("gives levels 2 and 4 more room for the third star only", () => {
+  const limits = Object.fromEntries(
+    order.map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
+  );
+  expect(limits).toEqual({
+    intro: [55, 65],
+    "short-path": [66, 72],
+    "double-demand": [80, 90],
+    "tight-network": [108, 112],
+    "far-point": [115, 125],
+    balanced: [144, 154],
+    rewire: [138, 148],
+    master: [144, 154],
+  });
+  expect(starsFor(levels["short-path"], 66)).toBe(3);
+  expect(starsFor(levels["short-path"], 74)).toBe(1);
+  // Two different networks now earn three stars here.
+  for (const stages of Object.values(solutions["tight-network"]))
+    expect(
+      starsFor(
+        levels["tight-network"],
+        play(levels["tight-network"], stages).spent,
+      ),
+    ).toBe(3);
+});
+it("prices the next line of two equal offers without building anything", () => {
+  const s = createState(levels["short-path"]);
+  for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
+  s.speed = 1;
+  while (!s.notice) tick(s);
+  while (s.notice) advance(s, 100);
+  s.speed = 0;
+  const first = route(s, "p1", "h2"),
+    offer = [first, alternative(s, "p1", "h2", first)].map((path) => ({
+      type: "BUILD_EDGE",
+      from: "p1",
+      to: "h2",
+      path,
+    })),
+    before = JSON.stringify(s);
+  expect(compareNext(s, offer)).toEqual([
+    "Bu yolla sonra Ada hattı: 26 kredi.",
+    "Bu yolla sonra Ada hattı: 14 kredi.",
+  ]);
+  expect(JSON.stringify(s)).toBe(before);
+  // The price is the one the game really asks later.
+  for (const [c, cost] of [
+    [offer[0], 26],
+    [offer[1], 14],
+  ]) {
+    const real = structuredClone(s);
+    applyCommand(real, c);
+    real.nodes.forEach((n) => (n.active = true));
+    applyCommand(real, command(real, "h2 c2"));
+    const path = route(real, "h2", "c3");
+    expect(applyCommand(real, { ...c, from: "h2", to: "c3", path }).cost).toBe(
+      cost,
+    );
+  }
+  // A full source offers nothing.
+  expect(nextLines(s, { ...offer[0], from: "c2" })).toEqual([]);
+});
+it("names the long line of a finished network, never a straight one", () => {
+  const s = createState(levels["short-path"]);
+  s.nodes.forEach((n) => (n.active = true));
+  applyCommand(s, command(s, "p1 h2 2,9"));
+  expect(longWay(s)).toBe("");
+  applyCommand(s, command(s, "h2 c3 6,11 12,11 12,6"));
+  expect(longWay(s)).toMatch(/^Merkez 2 → Ada hattı .* uzun\.$/);
 });

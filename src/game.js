@@ -289,10 +289,12 @@ function search(s, from, to, cross) {
   }
   return [];
 }
-export function starsFor(level, spent) {
-  const gold = level.goldBudget;
-  return spent <= gold - 10 ? 3 : spent <= gold ? 2 : 1;
-}
+// The most that can be spent for two or three stars. A level can set its own
+// limit for the third star without moving the second.
+export const starLimit = (level, stars) =>
+  stars < 3 ? level.goldBudget : (level.starBudget ?? level.goldBudget - 10);
+export const starsFor = (level, spent) =>
+  [3, 2].find((stars) => spent <= starLimit(level, stars)) ?? 1;
 const invalid = (reasonKey) => ({ ok: false, reasonKey, cost: 0 });
 const valid = (cost) => ({ ok: true, cost });
 export function validateCommand(s, c) {

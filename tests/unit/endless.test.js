@@ -8,11 +8,12 @@ import {
   node,
   offers,
   route,
+  shortage,
   tick,
   validateCommand,
 } from "../../src/game.js";
 import { makeEndless } from "../../src/endless.js";
-import { guidance } from "../../src/guide.js";
+import { guidance, lossReason } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
@@ -197,4 +198,38 @@ it("offers a missing city only a source of its colour", () => {
   });
   node(s, "p2").active = false;
   expect(guidance(s, "build", {}, true).next).toBeUndefined();
+});
+it("explains a loss only from the lost city's own network", () => {
+  const s = createState(makeEndless(9)),
+    all = s.level.stages[15];
+  s.stage = 15;
+  for (const n of s.nodes) {
+    n.rate = (n.type === "P" && all.rate[n.id]) || 0;
+    n.demand = all.demand[n.id] ?? 0;
+    n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
+  }
+  s.credits = 500;
+  const line = (from, to) =>
+    applyCommand(s, { type: "BUILD_EDGE", from, to, path: route(s, from, to) });
+  // Çınar's yellow line is full. Sedir belongs to another, purple network.
+  expect(line("p1", "c1").ok && line("p2", "c10").ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 12; i++) tick(s);
+  s.lost = "c10";
+  expect(shortage(s).cause.id).toBe("c1");
+  expect(lossReason(s)).toContain("Sedir");
+  expect(lossReason(s)).not.toContain("Gelen hatlar");
+  expect(lossReason(s)).not.toContain("Çınar");
+  s.lost = "c1";
+  expect(lossReason(s)).toContain("Gelen hatlar tur başına en çok");
+  // With a line deleted, its cubes are unknown, so no sum is claimed.
+  s.speed = 0;
+  line("p1", "c3");
+  applyCommand(s, { type: "DELETE_EDGE", id: s.edges[1].id });
+  expect(lossReason(s)).not.toContain("paket geldi");
+  s.lost = "c10";
+  expect(lossReason(s)).toContain("bir fabrikaya bağlı değildi");
+  s.lost = "c1";
+  s.history = [];
+  expect(lossReason(s)).not.toContain("son 0 turda");
 });

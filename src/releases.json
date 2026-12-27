@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.2",
+    "title": "Bir sonraki hattı da hesapla",
+    "items": [
+      "Aynı fiyatlı iki yol arasında seçerken, sonraki şehrin hattının kaç kredi tutacağını her yol için görüyorsun.",
+      "2. bölümde 66, 4. bölümde 108 krediye kadar harcayan üç yıldız alıyor. Eski sonuçların da buna göre güncellendi.",
+      "Yıldız kaçırdığında en çok uzayan hattın adı yazıyor.",
+      "Sonsuz Ağ’da kayıp nedeni yalnız o şehrin kendi ağına bakıyor.",
+      "Harcama yazısı küçük ekranda Plan düğmesini örtmüyor.",
+      "Yatay tutulan telefonda hat silme penceresinin bütün düğmeleri görünüyor."
+    ]
+  },
+  {
     "version": "0.1.1",
     "title": "Yıldız hesabı ve daha rahat seçim",
     "items": [

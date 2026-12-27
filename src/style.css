@@ -1160,10 +1160,11 @@ button.result::after {
 .cash {
   position: relative;
 }
+/* Over the logo, so the price never covers the plan button below. */
 .cash .float {
   left: auto;
-  right: 0;
-  top: calc(100% + 5px);
+  right: calc(100% + 5px);
+  top: 4px;
 }
 @keyframes rise {
   from {
@@ -1303,4 +1304,22 @@ dialog.up::before {
 .label.east:after {
   left: -11px;
   transform: rotate(90deg);
+}
+/* All answers stay in sight on a phone held sideways. */
+@media (max-height: 480px) {
+  dialog.sale {
+    width: min(94%, 460px);
+    padding: 16px 20px;
+  }
+  .sale #actions {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .sale #actions button {
+    padding-inline: 6px;
+    font-size: 15px;
+  }
+  .sale #actions button:first-child:nth-last-child(3) {
+    grid-column: 1/-1;
+  }
 }

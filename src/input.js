@@ -1,4 +1,5 @@
 ﻿import { alternative, cell, route, validateCommand } from "./game.js";
+import { compareNext } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -74,12 +75,23 @@ export function bindInput(canvas, s, view, ui, signal) {
       own = path.filter((q) => !other.has(String(q)));
     }
     view.rebuild({ ok: !target || result.ok, path, own });
-    ui.guide(source, target, result, c, null, choice);
+    ui.guide(source, target, result, c, null, choice, offer?.after[choice - 1]);
   }
   function suggest(target) {
     const first = route(s, source.id, target.id),
       second = alternative(s, source.id, target.id, first);
-    offer = { target, paths: second ? [first, second] : [first] };
+    offer = { target, paths: second ? [first, second] : [first], after: [] };
+    // Once for the offer, not on every frame.
+    if (second)
+      offer.after = compareNext(
+        s,
+        offer.paths.map((path) => ({
+          type: "BUILD_EDGE",
+          from: source.id,
+          to: target.id,
+          path,
+        })),
+      );
     preview(target, first);
   }
   // Show the other offered line. Only the preview changes.

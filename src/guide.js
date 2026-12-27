@@ -1,12 +1,19 @@
 import { rules } from "./config.js";
 import {
+  applyCommand,
   diagnosis,
   hubsLeft,
   kindOf,
   network,
   opensAt,
   opensNext,
+  output,
+  rateOf,
+  route,
+  shortage,
+  starLimit,
   starsFor,
+  validateCommand,
 } from "./game.js";
 // A producer of this colour that can start another line now.
 const producer = (s, kind, skip = []) =>
@@ -20,7 +27,8 @@ const canSend = (s, n, kind) =>
   s.edges.filter((e) => e.from === n.id).length < 2 &&
   kindOf(s, n) === kind;
 export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command, focus, choice, tip } = selection;
+  const { source, target, result, command, focus, choice, tip, after } =
+    selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -109,11 +117,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         (result.bridges ? " · " + result.bridges + " köprü" : "") +
         (choice ? " · Yol " + choice + "/2" : ""),
       // Two actions need the room, so only the first pair is explained.
-      text: tip
-        ? "Fiyat aynı, bıraktığı geçit farklı."
-        : choice
-          ? ""
-          : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
+      text: after
+        ? (tip ? "Fiyat aynı. " : "") + after
+        : tip
+          ? "Fiyat aynı, bıraktığı geçit farklı."
+          : choice
+            ? ""
+            : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
       next: target.id,
       confirm: command,
       cost: result.cost,
@@ -269,7 +279,7 @@ export function budget(s, cost = 0) {
   const spent = s.spent + cost,
     stars = starsFor(s.level, spent),
     text = (cost ? "Kurarsan toplam " : "Harcanan ") + spent + " kredi · ";
-  const limit = s.level.goldBudget - (stars === 1 ? 0 : 10);
+  const limit = starLimit(s.level, Math.min(3, stars + 1));
   if (stars < 3)
     return (
       text +
@@ -461,6 +471,152 @@ export function supplied(s, edges = s.edges) {
   for (let i = 0; i < 2; i++)
     for (const e of edges) if (found.has(e.from)) found.add(e.to);
   return found;
+}
+// What the lines after this one would cost: first to the open cities that need
+// more, then to those of the next stage. Each is the cheapest allowed line and
+// is built on the copy, because it takes room from the one after it.
+export function nextLines(s, command) {
+  const run = structuredClone(s);
+  run.credits = Infinity;
+  if (!applyCommand(run, command).ok) return [];
+  const list = [],
+    now = s.stage + Number(!!s.notice),
+    lines = (key, id) => run.edges.filter((e) => e[key] === id),
+    carried = (city) => lines("to", city.id).reduce((sum, e) => sum + e.cap, 0);
+  for (const stage of run.level.stages.slice(now, now + 2)) {
+    const { demand } = stage;
+    // What a building already has to send in that stage.
+    const load = (id) =>
+      lines("from", id).reduce(
+        (sum, e) => sum + Math.min(e.cap, demand[e.to] ?? load(e.to)),
+        0,
+      );
+    for (const city of run.nodes) {
+      if (!(demand[city.id] > carried(city))) continue;
+      city.active = true;
+      const fed = supplied(run),
+        free = run.nodes.filter(
+          (n) =>
+            n.type !== "C" &&
+            fed.has(n.id) &&
+            lines("from", n.id).length < 2 &&
+            !lines("to", city.id).some((e) => e.from === n.id),
+        ),
+        // A hub that is full already would need an upgrade as well.
+        able = free.filter(
+          (n) =>
+            load(n.id) + Math.min(rules.branch, demand[city.id]) <=
+            (n.type === "P" ? rateOf(stage, n) : output(n)),
+        );
+      let best;
+      for (const { id } of able.length ? able : free) {
+        const c = {
+            type: "BUILD_EDGE",
+            from: id,
+            to: city.id,
+            path: route(run, id, city.id),
+          },
+          { ok, cost } = validateCommand(run, c);
+        if (ok && !(best?.cost <= cost)) best = { ...c, cost };
+      }
+      if (best) applyCommand(run, best);
+      if (!list.some((l) => l.id === city.id))
+        list.push({ id: city.id, cost: best?.cost ?? null });
+    }
+  }
+  return list;
+}
+const nextText = (s, { id, cost }) =>
+  "Bu yolla sonra " +
+  nodeName(s, id) +
+  (cost === null ? " için yol kalmıyor." : " hattı: " + cost + " kredi.");
+// Two lines at the same price can leave different room. Names the city whose
+// next line differs most, for each of them. It never says which one to take.
+export function compareNext(s, commands) {
+  const [a, b] = commands.map((c) => nextLines(s, c)),
+    gap = (city) => {
+      const other = b.find((o) => o.id === city.id)?.cost;
+      if (other === undefined || other === city.cost) return 0;
+      return Math.abs((city.cost ?? 999) - (other ?? 999));
+    },
+    [first] = [...a].sort((x, y) => gap(y) - gap(x));
+  if (!first || !gap(first)) return [];
+  return [first, b.find((o) => o.id === first.id)].map((n) => nextText(s, n));
+}
+// The line that is longest compared with an empty map, once a level is over.
+export function longWay(s) {
+  const empty = { ...s, edges: [] };
+  const [worst] = s.edges
+    .filter((e) => e.cost)
+    .map((e) => ({
+      e,
+      extra: e.cost - (route(empty, e.from, e.to).length - 1) * rules.step,
+    }))
+    .sort((a, b) => b.extra - a.extra);
+  return worst?.extra > 0
+    ? nodeName(s, worst.e.from) +
+        " → " +
+        nodeName(s, worst.e.to) +
+        " hattı boş haritadaki en kısa yolundan " +
+        worst.extra +
+        " kredi uzun."
+    : "";
+}
+// Cubes that reached a city in the last ten ticks.
+export const arrived = (s, city) =>
+  s.edges
+    .filter((e) => e.to === city.id)
+    .reduce(
+      (sum, { id }) =>
+        s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
+      0,
+    );
+// Why an endless run ended, only from what is known about the lost city.
+export function lossReason(s) {
+  const city = s.nodes.find((n) => n.id === s.lost),
+    name = nodeName(s, city.id);
+  if (!supplied(s).has(city.id))
+    return (
+      "Ağ durduğunda " +
+      name +
+      " bir fabrikaya bağlı değildi.\nBir dahaki sefere ona daha erken " +
+      kindNames[city.kind].toLowerCase() +
+      " bir fabrikadan hat çek."
+    );
+  // A line that is gone may have brought cubes too, so the sum would be wrong.
+  const known =
+    s.history.length > 0 &&
+    s.history.every((h) =>
+      Object.keys(h.flows ?? {}).every((id) =>
+        s.edges.some((e) => String(e.id) === id),
+      ),
+    );
+  // Another network can be short as well. Only this city's own one counts.
+  const nodes = network(s, city),
+    short = shortage({
+      ...s,
+      nodes,
+      edges: s.edges.filter((e) => nodes.some((n) => n.id === e.from)),
+    });
+  return (
+    name +
+    (known
+      ? " son " +
+        s.history.length +
+        " turda " +
+        s.history.length * city.demand +
+        " paket istedi, " +
+        arrived(s, city) +
+        " paket geldi."
+      : " uzun süre yeterli paket alamadı.") +
+    (!short
+      ? ""
+      : short.cause.id === city.id
+        ? "\nGelen hatlar tur başına en çok " +
+          short.gives +
+          " paket taşıyordu."
+        : "\n" + explain(s, short).title)
+  );
 }
 // Open cities that would be left without any line from a factory.
 export function cutOff(s, edge) {

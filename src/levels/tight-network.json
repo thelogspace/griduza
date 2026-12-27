@@ -5,6 +5,7 @@
   "brief": "Yayla tarafındaki fabrikanın üretimi hep aynı kalacak, Kumsal tarafındaki hızlanacak. Zeytin büyürken ona paketleri kim gönderecek?",
   "size": 14,
   "goldBudget": 112,
+  "starBudget": 108,
   "obstacles": [
     [7, 7],
     [8, 7],

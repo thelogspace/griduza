@@ -5,6 +5,7 @@
   "brief": "Pınar ve Ada da yakında paket bekleyecek. Aynı fiyata iki farklı yol çizebilirsin ama biri sonraki hatlarına yer bırakmayabilir.",
   "size": 14,
   "goldBudget": 72,
+  "starBudget": 66,
   "obstacles": [
     [5, 6],
     [6, 6],

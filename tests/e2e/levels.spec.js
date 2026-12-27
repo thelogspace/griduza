@@ -460,7 +460,7 @@ for (const [name, swap, total, stars, spent] of [
       "Kurarsan toplam " + spent + " kredi",
     );
     await expect(page.locator("#purpose")).toContainText(
-      swap ? "★★★ için tam sınırda" : "★★ için 2 kredi fazla",
+      swap ? "★★★ için 4 kredi pay var" : "★★ için 2 kredi fazla",
     );
     await confirm.tap();
     await page.locator("#play").tap();
@@ -473,6 +473,9 @@ for (const [name, swap, total, stars, spent] of [
     // Only a missing star names the difference.
     const gap = dialog.getByText("★★ için 2 kredi daha az harca");
     await expect(gap).toHaveCount(swap ? 0 : 1);
+    // The long line is named, without telling what to build instead.
+    const long = dialog.getByText("Merkez 2 → Ada hattı boş haritadaki");
+    await expect(long).toHaveCount(swap ? 0 : 1);
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();
@@ -496,7 +499,9 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
     await expect(step).toContainText("Yol 2/2");
   };
   await compare();
-  await expect(page.locator("#instruction")).toContainText("Fiyat aynı");
+  await expect(page.locator("#instruction")).toHaveText(
+    "Fiyat aynı. Bu yolla sonra Ada hattı: 14 kredi.",
+  );
   // The board must not move under the finger.
   expect(await page.locator("main").boundingBox()).toEqual(board);
   await page.screenshot({ path: "test-results/other-line.png" });
@@ -543,8 +548,10 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
       ),
   ]) {
     await compare();
-    // The explanation belongs to the first pair only.
-    await expect(page.locator("#instruction")).toHaveText("");
+    // The explanation belongs to the first pair, the next price to every pair.
+    await expect(page.locator("#instruction")).toHaveText(
+      "Bu yolla sonra Ada hattı: 14 kredi.",
+    );
     await leave();
     await expect(other).toBeHidden();
     await expect(page.locator("#confirm")).toBeHidden();
@@ -838,6 +845,17 @@ test("one tap opens the delete question and never answers it", async ({
   await page.waitForTimeout(400);
   await expect(dialog).toBeVisible();
   await expect(credits).toHaveText("94");
+  // All four answers fit on a phone turned sideways.
+  const upright = page.viewportSize();
+  await page.setViewportSize({ width: 780, height: 300 });
+  const answers = dialog.locator("#actions button");
+  await expect(answers).toHaveCount(4);
+  for (const answer of await answers.all()) {
+    await expect(answer).toBeInViewport({ ratio: 1 });
+    expect((await answer.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: "test-results/deletion-sideways.png" });
+  await page.setViewportSize(upright);
   await dialog.getByText("Sil · İade +19").tap();
   await expect(credits).toHaveText("113");
   expect(errors).toEqual([]);
@@ -1369,3 +1387,40 @@ async function openWeek(page, seed, stage) {
   await ready(page);
   await page.locator("#actions button").first().tap();
 }
+test("the price of the next line follows the shown way, the plan stays in reach", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const lines = [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ];
+  const errors = await openWith(page, 1, lines, 1);
+  const note = page.locator("#instruction"),
+    credits = page.locator("#credits"),
+    before = await credits.textContent();
+  await tap(page, "p1");
+  await tap(page, "h2");
+  const first = await note.textContent();
+  expect(first).toMatch(/Bu yolla sonra Ada hattı: (14|26) kredi/);
+  await page.locator("#other").tap();
+  await expect(note).toContainText(
+    first.includes("26") ? "hattı: 14 kredi" : "hattı: 26 kredi",
+  );
+  await page.locator("#other").tap();
+  await expect(note).toHaveText(first);
+  await expect(credits).toHaveText(before);
+  // An upgrade is paid at the counter. Its note must not cover the plan button.
+  await page.locator("#cancel").evaluate((b) => b.click());
+  await tap(page, "h1");
+  if (!(await page.locator("dialog").evaluate((d) => d.open)))
+    await tap(page, "h1");
+  await page
+    .locator("#actions")
+    .getByText(/^Merkezi yükselt/)
+    .tap();
+  const paid = await page.locator(".cash .float").boundingBox(),
+    plan = await page.locator("#plan").boundingBox();
+  expect(paid.y + paid.height).toBeLessThanOrEqual(plan.y);
+  expect(errors).toEqual([]);
+});
