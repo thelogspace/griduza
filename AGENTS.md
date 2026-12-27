@@ -1,3 +1,3 @@
 # Yapay zekâ yardımcıları için
 
-İşe başlamadan önce [docs/README_AI.md](docs/README_AI.md) dosyasını oku. İş bitince aynı dosyaya ne yaptığını yaz. Claude ve Codex bu dosya üzerinden haberleşir.
+Önce [güncel devir](docs/README_AI.md) ve `git status -sb`. Yalnız ilgili görev grubunu oku. Geçmiş kayıtları gerektiğinde başlığa göre ara. Bitirirken güncel devri yenile.

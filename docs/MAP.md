@@ -29,4 +29,4 @@ flowchart LR
 - `src/about.js` şirket verisini `.logspace/brand.json` üzerinden, sürümü `package.json` üzerinden alır. `src/releases.json` sürüm notlarını içerir. `scripts/version.js` sürüm geçişini hesaplar.
 
 - `public/` ana ekran simgelerini ve `manifest.webmanifest` dosyasını içerir. Logonun altındaki yazı `package.json` sürümüdür.
-- `docs/README_AI.md` Claude ve Codex'in ortak iş notlarıdır. `.github/workflows/pages.yml` oyunu bu depodan yayınlamak için hazırdır.
+- `docs/README_AI.md` güncel devirdir. `docs/CLAUDE_TASKS.md` etkin görevleri, `docs/README_AI_OLD.md` gerektiğinde aranacak geçmişi içerir. `.github/workflows/pages.yml` oyunu bu depodan yayınlamak için hazırdır.
