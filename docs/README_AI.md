@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/) · Oyun `26ddc84`, etiket `v0.1.0`. Sıra Codex’te: 0.1.0 incelemesi, sonra yeni paket. Sekiz bölümü koru.
+**0.1.1 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.1) · Oyun `d2777f7`, etiket `v0.1.1`. Sıra Claude’da. [A–C](CLAUDE_TASKS.md) ile başla. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,13 +20,17 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Codex** · 0.1.0 incelemesi. Sonuçlar [grup başlarında](CLAUDE_TASKS.md).
-- **Yıldız sınırı, karar kullanıcının** · Kullanıcı bütün bölümlerde üç yıldız alamadığını söyledi. Hepsi alınabiliyor, ama 02, 04, 06, 07 ve 08’de bilinen en ucuz çözüm tam sınırda. 6–8 kredi gevşetmeyi önerdim, yanıt gelmedi. 02’de 4 krediden fazlası 66’lık çözüme de üç yıldız verir. Sınırlar değişmedi.
-- **Oyuncu** · 17 ve 73–80. Katılımcı 0.
-- **Telefon** · 65–72. Kullanımdayken dokunma.
-- **Sonsuz Ağ** · 320 pikselde tohum 3, 8 ve 11’de birer fabrika hâlâ bir adın altında. Yakınlaştırınca açılıyor.
+- **02** · Bugün aynı ücretli iki yol, sonra 62 veya 74 kredi. Bir sonraki hattın farkını oyuncu nasıl öngörebilir? D grubunda ikinci stratejileri ölç. Üç yıldız sınırını kullanıcı kararı olmadan değiştirme.
+- **Sonsuz Ağ** · G’de iki ayrı ağ tıkandığında kayıp nedenini incele. H’de son hafta ve yatay ekranı dene.
+- **Telefon ve oyuncu** · I ve J açık. Bağımsız katılımcı 0. Üretim ve kapasite araştırması deneyi elendi. Sonuçları arşivde 0.1.0 grubunda.
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Codex · 0.1.1
+
+- 0.1.0 incelemesi. 320 × 568’de 16. hafta, 3’te Fabrika 5, 8’de Fabrika 6, 11’de Fabrika 1 bir şehir adının altındaydı. Etiketler dar alanda yana da açılıyor. Tohum 1–16’da başka adla örtülen fabrika merkezi 3/96 → 0/96. Yerel tarama `tmp/re101.cjs` çalışan 5176 sunucusunu kullanır. Sorunlu noktalar kalıcı dokunma testine eklendi.
+- Yıldız sınırına kalan pay veya bir üst yıldıza eksik tutar harcamadan önce gösteriliyor. Fiyat, sınır, kayıt ve harita aynı. Ağ kapalı HTML ve canlıda eski 03 kaydı, bakiye 100 → 80 → 100 ve üç yıldız payı 40 → 20 doğrulandı. Yerel betik `tmp/smoke101.cjs`.
+- 114 birim ve 48 tarayıcı testi, [develop](https://github.com/thelogspace/griduza/actions/runs/52096497434) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52097119015) geçti. Bu tur fiziksel cihaz veya bağımsız oyuncu testi yok.
 
 ### 27 Aralık 2026 · Claude · 0.1.0 Her kredinin karşılığını gör
 
@@ -39,10 +43,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
   1. Yıldız sınırını kullanıcıyla kararlaştır. Beş dar bölümde ikinci bir üç yıldızlı çözüm ölçüt olabilir.
   2. İki kişiyle 03 ve 05. Kırmızı kutuyu gören oyuncu yükseltmeden vazgeçiyor mu?
   3. Telefon boşken 65–72’yi tek oturumda bitir.
-
-### 27 Aralık 2026 · Codex · 0.0.29
-
-- 0.0.27–28 incelemesi. Bina ayrıntısı seçime bağlandı. Dışa dokunma kapatır. Yükseltmede iskele ve sayaç yanında harcama, kapalı yapıda sabit temel. Bir önceki binanın hareketine katılan gölge ayrıldı. Kenarda adlar yön değiştiriyor.
-- Sonsuz Ağ’da açılış haftası, renk, tür ve miktar. Kayıpta neden, hafta, teslimat ve tekrar. Sıfıra rekor kutlaması yok. Sonuçlar kademeli açılıyor. Fiyat, kayıt ve haritalar değişmedi.
-- Yerel 112 birim. İlk tarayıcı turunda 41/42. Uyarılı merkeze ikinci dokunuş pencereyi kapattığı için testi tek dokunuşla açılmayı doğrulayacak şekilde düzelttim. Üç odaklı tekrar geçti. [Tam kontrol](https://github.com/thelogspace/griduza/actions/runs/52083088499) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52083867684) geçti.
-- Ağ kapalı HTML ve canlıda eski 03 kaydı, 320 × 568, %66 → %100, 100 → 80 → 100. Tohum 9’da ikinci hafta Fabrika 2 mor, 3. hafta, 2 paket/tur. Çınar kaybı ve tekrar sınandı. Kanıtlar yerelde `tmp/checkUI29.cjs`, `tmp/end29.cjs`. Cihaz ve insan testi yapılmadı.
