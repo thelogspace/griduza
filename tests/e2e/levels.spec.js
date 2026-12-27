@@ -280,7 +280,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await tap(page, "h1");
   await expect(dialog).toContainText("yeterince paket gelmiyor");
   await expect(dialog).toContainText("Teslimat 10 turda değişmez");
-  await expect(dialog).toContainText("Merkezi yükselt");
+  await expect(dialog).toContainText("Yükselt · 20 kredi");
   await close(page);
   await page.locator("#build").tap();
   await tap(page, "p2");
@@ -383,7 +383,7 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   await openStage(page, lines, [["h1", "c2"]], 25);
   const step = page.locator("#step");
   await page.locator("#confirm").tap();
-  await page.getByRole("button", { name: "Merkezi yükselt" }).tap();
+  await page.getByRole("button", { name: "Yükselt" }).tap();
   await expect(step).not.toHaveText("Akış düzeldi");
   // The same line again is refused twice and the producer stays selected.
   await tap(page, "p1");
@@ -1297,10 +1297,19 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await page.mouse.move(5, 5);
   await page.mouse.up();
   await expect(dialog).toBeHidden();
-  // A tap explains, and its line starts at the factory it names.
-  await tap(page, "h1");
+  // The waiting city names its source and leads to it.
+  await tap(page, "c1");
+  await expect(dialog).toContainText(
+    "Merkez 10 paket gönderdi, 20 paket gerekiyordu",
+  );
+  await dialog.getByText("Merkez · İncele").tap();
   await expect(dialog).toContainText("Defne 10 paket fazla alır");
-  await expect(dialog).toContainText("gereken 20 paketin 10 tanesi");
+  // A line given up leads back to the same choice.
+  await dialog.getByText("Fabrika ile hat çiz").tap();
+  await tap(page, "c1");
+  await page.locator("#cancel").tap();
+  await expect(dialog).toContainText("Defne 10 paket fazla alır");
+  await expect(page.locator("#credits")).toHaveText(credits);
   await dialog.getByText("Fabrika ile hat çiz").tap();
   await expect(step).toHaveText("Fabrika seçildi");
   await tap(page, "c1");
@@ -1513,7 +1522,7 @@ test("the price of the next line follows the shown way, the plan stays in reach"
     await tap(page, "h1");
   await page
     .locator("#actions")
-    .getByText(/^Merkezi yükselt/)
+    .getByText(/^Yükselt ·/)
     .tap();
   const paid = await page.locator(".cash .float").boundingBox(),
     plan = await page.locator("#plan").boundingBox();
@@ -1526,18 +1535,32 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
 }) => {
   const errors = await load(page, 5);
   await page.getByText("Başla", { exact: true }).tap();
-  for (const id of ["p1", "h1"]) await tap(page, id);
-  await page.locator("#confirm").tap();
-  for (const id of ["h1", "c1"]) await tap(page, id);
-  await page.locator("#confirm").tap();
+  for (const line of ["p1 h1", "h1 c1", "p2 h2", "h2 c3"]) {
+    for (const id of line.split(" ")) await tap(page, id);
+    await page.locator("#confirm").tap();
+  }
   const before = await page.locator("#credits").textContent();
   for (const id of ["h1", "h1"]) await tap(page, id);
   const offer = page.locator("dialog .offer");
   await expect(offer).toContainText(before + " → " + (before - 20));
   await expect(offer).toContainText(
-    /Tahmini sıradaki hatlar .*Lavanta\s\d+\skredi/,
+    /Sonraki hatların tahmini maliyeti .*Lavanta\s\d+\skredi/,
   );
+  // The same prices stand on the map, above the panel, until it closes.
+  const price = page.locator("#label-c2.next");
+  await expect(price).toHaveText(/^Lavanta · \d+ kredi$/);
+  await expect(page.locator("#label-c4.next")).toHaveText(
+    /^Badem · \d+ kredi$/,
+  );
+  await expect
+    .poll(async () => {
+      const badem = await page.locator("#label-c4").boundingBox(),
+        panel = await page.locator("dialog").boundingBox();
+      return badem.y + badem.height <= panel.y;
+    })
+    .toBe(true);
   await page.locator("#actions").getByText("Kapat").tap();
+  await expect(price).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText(before);
   expect(errors).toEqual([]);
 });

@@ -77,6 +77,7 @@ export function createFeedback(batch, add, project) {
     locked: 220,
     invalid: 120,
     upgrade: 960,
+    relief: 760,
     delivery: 180,
     produce: 100,
     connect: 150,
@@ -164,7 +165,7 @@ export function createFeedback(batch, add, project) {
           ? 0xb9ff64
           : tile
             ? 0xfff6ce
-            : kind === "city" || kind === "delivery"
+            : kind === "city" || kind === "relief" || kind === "delivery"
               ? 0xc2ff49
               : kind === "factory" || kind === "upgrade"
                 ? 0xffc321
@@ -192,7 +193,7 @@ export function createFeedback(batch, add, project) {
         ? -0.09 * wave
         : kind === "rock"
           ? 0.23 * wave
-          : kind === "city"
+          : kind === "city" || kind === "relief"
             ? 0.22 * wave
             : kind === "hub"
               ? 0.12 * wave
@@ -204,6 +205,9 @@ export function createFeedback(batch, add, project) {
       transform.multiply(move.makeTranslation(-g.x, 0, -g.z));
       for (const part of g.parts) {
         posed.multiplyMatrices(transform, part.base);
+        // What a new hub carries above its roof rises out of the building.
+        if (kind === "upgrade" && part.base.elements[13] > 1)
+          posed.elements[13] -= 1.3 * Math.max(0, 1 - t / 0.7) ** 2;
         part.mesh.setMatrixAt(part.index, posed);
         part.mesh.instanceMatrix.needsUpdate = true;
       }
@@ -219,6 +223,9 @@ export function createFeedback(batch, add, project) {
           radius,
           tint,
         );
+        // A second, golden ring sets the end of a shortage apart from a tap.
+        if (kind === "relief" && t > 0.3)
+          add(rings, g.x, 0.06, g.z, 3.2 * t, 1, 3.2 * t, 0xffe344);
       }
       if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
       else if (tree) particles(g, t, 6, 0x8bdd40, true);
@@ -240,13 +247,14 @@ export function createFeedback(batch, add, project) {
         kind === "landmark" ||
         kind === "factory" ||
         kind === "city" ||
+        kind === "relief" ||
         kind === "hub" ||
         kind === "upgrade" ||
         kind === "connect" ||
         kind === "edge"
       ) {
         if (kind === "upgrade") particles(g, (t - 0.8) * 5, 10, tint);
-        else particles(g, t, 5, tint);
+        else particles(g, t, kind === "relief" ? 12 : 5, tint);
       } else if (kind === "delivery") {
         add(
           sparks,

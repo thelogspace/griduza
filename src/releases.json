@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.7",
+    "title": "Kurduğun ağ değişiyor",
+    "items": [
+      "Paket bekleyen şehre dokununca paketin nereden geldiğini görür, tek dokunuşla o merkeze geçer veya hat çizersin.",
+      "Merkez panelinde yükseltmek ve hat çizmek yan yana duruyor. Hattan vazgeçersen aynı karara dönersin.",
+      "Yükseltmeden önce sıradaki şehirler haritada hat fiyatıyla işaretlenir. Geriye kaç kredi kalacağı da yazar.",
+      "Yükselen merkezin üstünde sarı bir vinç kurulur. Dengeli Dağıtım’da Lavanta ve Badem’in kendi binaları var.",
+      "Sonuç ekranında kredinin hatlara, yükseltmelere ve silinen hatlara nasıl dağıldığı görünür."
+    ]
+  },
+  {
     "version": "0.1.6",
     "title": "Geri al, yeniden düşün",
     "items": [

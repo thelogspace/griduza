@@ -1395,3 +1395,46 @@ i.bonus {
     animation-delay: 0.44s;
   }
 }
+.offer {
+  text-wrap: balance;
+}
+/* A hub panel that counts the next lines leaves their cities in sight. */
+dialog.dock::before {
+  display: none;
+}
+.offer b {
+  display: inline-block;
+}
+.offer .lack {
+  color: #9a2f16;
+}
+/* Upgrading and drawing a line weigh the same until the player decides. */
+.pair #actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.pair #actions button {
+  padding-inline: 4px;
+  font-size: clamp(12.5px, 3.7vw, 14px);
+}
+.pair #actions button:nth-child(2) {
+  background: linear-gradient(#ffe456, #ffb700);
+  border-color: #ffdb46;
+  box-shadow:
+    0 4px #d98304,
+    0 7px 10px #36476633;
+}
+.pair #actions button:last-child {
+  grid-column: 1/-1;
+}
+/* Short phones keep the cities in view: the choices share one row, and the prices
+   are read from the map. */
+@media (max-height: 690px) {
+  .dock .prices {
+    display: none;
+  }
+  .dock:not(.pair) #actions button {
+    padding-inline: 4px;
+    font-size: clamp(12.5px, 3.7vw, 14px);
+  }
+}

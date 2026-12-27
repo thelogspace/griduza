@@ -57,10 +57,13 @@ import {
   arrived,
   lineText,
   longWay,
+  linePlan,
   lossReason,
   nextLines,
   nodeName,
   spare,
+  spending,
+  supplier,
   swing,
   cutOff,
 } from "./guide.js";
@@ -71,6 +74,7 @@ const set = (id, text) => {
 // The nearest step towards the decision of each level, until its first
 // delivery. The decision itself is told when the level opens.
 const decisions = {
+  intro: "Paketleri fabrikadan şehre ulaştır. Az harca, çok yıldız kazan.",
   "short-path":
     "“Diğer yol” çıkınca iki yolu karşılaştır. Fiyatları aynı, bıraktıkları yer farklı.",
   "double-demand":
@@ -252,15 +256,43 @@ export function createUI(s, view, send, signal, save) {
     floats.forEach((n) => clearTimeout(n.timer)),
   );
   const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
-  let anchor;
+  let anchor,
+    // The hub whose panel led to the line being drawn, so giving the line up
+    // leads back to the same choice.
+    asked = null,
+    // Cities the open hub panel counts a line for, with the price of each.
+    marks = new Map(),
+    // How far the board has moved up to keep them in sight, and should.
+    lift = 0,
+    lifted = 0;
+  function mark(lines = []) {
+    if (!lines.length && !marks.size) return;
+    marks = new Map();
+    // Back at once, so a tap right after closing meets the board where it is.
+    const back = lifted !== 0;
+    lift = lifted = 0;
+    if (back) {
+      view.lift(0);
+      position();
+    }
+    for (const { id, cost } of lines)
+      marks.set(id, [...(marks.get(id) ?? []), cost]);
+    update();
+  }
+  dialog.addEventListener("close", () => dialog.open || mark(), { signal });
   function roofHeight(n) {
-    if (n.type === "H") return 1.7;
+    if (n.type === "H") return n.upgraded ? 2.4 : 1.7;
     if (n.type === "C" && n.active && s.levelId === "master")
       return (n.id === "c1" ? 3.7 : 2.65) + 0.28 * n.demand;
     return 2.05;
   }
   function position() {
     if (dialog.open && anchor) pin(anchor);
+    if (lifted !== lift) {
+      const step = settings.reduced ? 0 : 0.55 * (lifted - lift);
+      lifted = Math.abs(step) < 1 ? lift : lift + step;
+      view.lift(lifted);
+    }
 
     const { top, bottom, width } =
       get("markers").parentElement.getBoundingClientRect();
@@ -362,6 +394,7 @@ export function createUI(s, view, send, signal, save) {
     document.querySelector(".pulse")?.classList.remove("pulse");
     idle = pulsed = false;
     feedback = "";
+    if (!source) asked = null;
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
     selection = { source, target, result, command, focus, choice, after };
@@ -382,8 +415,8 @@ export function createUI(s, view, send, signal, save) {
       praise = 0;
     } else if (trouble && s.speed && recovered(s)) {
       const { id, x, y } = trouble;
-      float("✓ Talep karşılandı", [x, y], "good");
-      view.play(id, "city");
+      float("✓ Talep karşılandı", [x, y], "good delivery");
+      view.play(id, "relief");
       trouble = null;
       praise = s.tick + 15;
     }
@@ -521,14 +554,15 @@ export function createUI(s, view, send, signal, save) {
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = suggestion.confirm?.type === "PLACE_HUB" && suggestion.confirm;
-    get("cancel").hidden = !placing;
+    const back = !!asked && !!selection.source;
+    get("cancel").hidden = !placing && !back;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
     get("shape").hidden = !suggestion.hub;
     get("other").hidden = !!feedback || !(selection.choice || suggestion.pick);
     set("other", suggestion.pick ? "Hat çiz" : "Diğer yol");
     get("hint").classList.toggle(
       "choice",
-      !get("other").hidden || (placing && !get("confirm").hidden),
+      !get("other").hidden || ((placing || back) && !get("confirm").hidden),
     );
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
@@ -538,18 +572,21 @@ export function createUI(s, view, send, signal, save) {
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
-        waiting = n.wait > rules.patience / 4;
+        waiting = n.wait > rules.patience / 4,
+        planned = marks.get(n.id);
       const text =
         name(n.id) +
         (waiting ? " " + patienceOf(n) + " sn" : "") +
         (cause ? " " + short.gives + "/" + short.needs : "") +
-        (n.active
-          ? ""
-          : endless
-            ? " · " + opensAt(s, n) + ". hf."
-            : intro
-              ? " · yakında"
-              : " · " + opensAt(s, n) + ".");
+        (planned && !planned.includes(null)
+          ? " · " + planned.join("+") + " kredi"
+          : n.active
+            ? ""
+            : endless
+              ? " · " + opensAt(s, n) + ". hf."
+              : intro
+                ? " · yakında"
+                : " · " + opensAt(s, n) + ".");
       if (el.textContent !== text) el.textContent = text;
 
       el.classList.toggle(
@@ -567,11 +604,12 @@ export function createUI(s, view, send, signal, save) {
               selection.source !== n &&
               n.id !== suggestion.next
           : !opensNext(s, n) &&
+              !planned &&
               n.id !== suggestion.next &&
               // Hubs are placed for the whole map, so show every city first.
               !(s.level.hubs && !endless && !s.edges.length),
       );
-      el.classList.toggle("soon", !n.active);
+      el.classList.toggle("soon", !n.active && !planned);
       // Names around a hub that is being placed must not cover it.
       el.classList.toggle(
         "faint",
@@ -580,7 +618,10 @@ export function createUI(s, view, send, signal, save) {
       // The colour only matters where cities have different ones.
       el.classList.toggle("plain", !n.active && !endless);
       el.classList.toggle("active", selection.source === n);
-      el.classList.toggle("next", n.id === suggestion.next);
+      el.classList.toggle(
+        "next",
+        marks.size ? !!planned : n.id === suggestion.next,
+      );
     }
   }
   // The week before announced this factory by name, so show it until it is used.
@@ -608,6 +649,7 @@ export function createUI(s, view, send, signal, save) {
     set("title", title);
 
     anchor = null;
+    mark();
     dialog.className = layout;
     dialog.querySelector("#content").replaceChildren(body);
 
@@ -619,6 +661,7 @@ export function createUI(s, view, send, signal, save) {
       if (!get("actions").children.length) btn.className = "primary";
       btn.onclick = () => {
         dialog.close();
+        mark();
         nested = true;
         try {
           action();
@@ -716,7 +759,7 @@ export function createUI(s, view, send, signal, save) {
       : "—";
   }
   // Why this building, or a line to it, is part of the current shortage.
-  function reason(n, line) {
+  function reason(n, line, brief) {
     const short = diagnosis(s);
     if (!short) return "";
     const { cause, joined, shared } = short,
@@ -742,7 +785,7 @@ export function createUI(s, view, send, signal, save) {
         short.gives +
         (n.type === "H" ? " dağıtabiliyor." : " üretiliyor.") +
         (spare(s, short) ? "" : " Boşta uygun fabrika yok.");
-    return "! " + title + "\n" + why + "\n";
+    return "! " + title + "\n" + (brief ? "" : why + "\n");
   }
   // A name stays on one line with its price on a narrow screen.
   const lineList = (lines) =>
@@ -763,7 +806,8 @@ export function createUI(s, view, send, signal, save) {
         box.append(line);
       };
     // Without a line out, a wider exit brings nothing yet.
-    let helps = s.edges.some((e) => e.from === n.id);
+    let helps = s.edges.some((e) => e.from === n.id),
+      plan = { lines: [] };
     box.className = "offer";
     // A bigger store without a line out only swallows cubes, so try that too.
     if (
@@ -805,24 +849,61 @@ export function createUI(s, view, send, signal, save) {
       if (!endless && stars[0] !== stars[1])
         row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
       // The credits spent here are the ones these lines will need.
-      const later = endless
-        ? []
-        : nextLines(s, { type: "UPGRADE_HUB", id: n.id });
-      if (later.length) row("Tahmini sıradaki hatlar", lineList(later));
+      if (!endless) plan = linePlan(s, { type: "UPGRADE_HUB", id: n.id });
+      if (plan.lines.length) {
+        row("Sonraki hatların tahmini maliyeti", lineList(plan.lines));
+        box.lastChild.className = "prices";
+        if (plan.text) {
+          const total = document.createElement("b");
+          total.className = plan.left < 0 ? "lack" : "";
+          total.textContent = plan.text;
+          box.append(total);
+        }
+      }
     }
-    row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
-    row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
-    return { box, cost, helps };
+    row(
+      "Dağıtım",
+      output(n) +
+        " → " +
+        2 * output(n) +
+        " paket/tur · depo " +
+        n.cap +
+        " → " +
+        (n.cap + rules.upgradeCap),
+    );
+    return { box, cost, helps, lines: plan.lines };
   }
   // Leave the panel with a line already started from this building.
-  const draw = (n, label = "Hat çiz") => [
+  const draw = (n, label = "Hat çiz", hub = null) => [
     label,
     () => {
       ui.mode = "build";
       resume();
+      asked = hub;
       ui.startLine(n);
     },
   ];
+  // From a waiting city straight to the building that can help it: the full hub
+  // behind the shortage, or one with a free exit. Too little production has no
+  // upgrade to offer, only another factory.
+  function sources(n) {
+    const line = (from) => draw(from, name(from.id) + " ile hat çiz"),
+      short = diagnosis(s),
+      linked = s.edges.filter((e) => e.to === n.id).length;
+    if (!linked) return [supplier(s, n)].filter(Boolean).map(line);
+    if (!short || !reason(n)) return [];
+    const { cause } = short,
+      from =
+        cause.type !== "C"
+          ? spare(s, short)
+          : cause === n && !short.shared && linked < 2 && supplier(s, n);
+    return [
+      ...(cause.type === "H"
+        ? [[name(cause.id) + " · İncele", () => inspect(cause)]]
+        : []),
+      ...(from ? [line(from)] : []),
+    ];
+  }
   function inspectLine(e) {
     const actions = [["Kapat", resume]],
       body = document.createElement("div");
@@ -887,15 +968,25 @@ export function createUI(s, view, send, signal, save) {
       short = diagnosis(s),
       offer = n.type === "H" && !n.upgraded && upgradeOffer(n);
     const exits = 2 - s.edges.filter((e) => e.from === n.id).length;
+    if (n.active && n.type === "C") actions.push(...sources(n));
     if (n.active && n.type !== "C") {
       // A full hub is relieved by a factory, not by one more line of its own.
-      const from = short?.cause === n && spare(s, short);
-      if (from) actions.push(draw(from, name(from.id) + " ile hat çiz"));
-      else if (exits > 0) actions.push(draw(n));
+      const from = short?.cause === n && spare(s, short),
+        hub = offer ? n : null;
+      if (from) actions.push(draw(from, name(from.id) + " ile hat çiz", hub));
+      else if (exits > 0) actions.push(draw(n, "Hat çiz", hub));
     }
+    // Two ways that both bring something look alike. The player weighs them.
+    const pair =
+      actions.length > 0 &&
+      offer &&
+      offer.helps &&
+      offer.cost <= s.credits &&
+      short?.cause.type !== "P";
+    if (pair) offer.box.append("Hattın ücreti hedefi seçince görünür.");
     if (offer) {
       const upgrade = [
-        "Merkezi yükselt · " + offer.cost + " kredi",
+        "Yükselt · " + offer.cost + " kredi",
         () => {
           ui.mode = "build";
           send({ type: "UPGRADE_HUB", id: n.id });
@@ -914,7 +1005,7 @@ export function createUI(s, view, send, signal, save) {
       ]);
     actions.push(["Kapat", resume]);
     // An upgrade that brings nothing is never the highlighted choice.
-    if (offer && !offer.helps && actions[0][0].startsWith("Merkezi yükselt"))
+    if (offer && !offer.helps && actions[0][0].startsWith("Yükselt"))
       actions.push(actions.shift());
     const incoming = s.edges.filter((edge) => edge.to === n.id),
       outgoing = s.edges.filter((edge) => edge.from === n.id),
@@ -937,15 +1028,18 @@ export function createUI(s, view, send, signal, save) {
           "Son " +
             count +
             " turda " +
-            arrived(s, n) +
-            " paket geldi, " +
+            incoming
+              .map((e) => name(e.from) + " " + arrived(s, n, [e]))
+              .join(", ") +
+            " paket gönderdi, " +
             count * n.demand +
             " paket gerekiyordu.",
         );
     } else if (n.type === "P")
       lines.push("Tur başına " + n.rate + " paket üretebilir.");
     else lines.push("Gelen ortalama " + mean(incoming) + " paket/tur");
-    if (short?.cause === n)
+    // The offer above already counts what the cities would gain.
+    if (short?.cause === n && !offer)
       for (const city of network(s, n))
         if (city.unmet && arrived(s, city) < count * city.demand)
           lines.unshift(
@@ -989,7 +1083,10 @@ export function createUI(s, view, send, signal, save) {
     const body = document.createElement("div");
     // The marked name above already warns, so the outcome of paying comes first.
     if (offer) body.append(offer.box);
-    body.append(n.active ? reason(n) : "");
+    // A city with a way out below only needs the name of the problem.
+    body.append(
+      n.active ? reason(n, false, n.type === "C" && actions.length > 1) : "",
+    );
     body.append(
       n.active
         ? lines.join("\n")
@@ -1001,11 +1098,41 @@ export function createUI(s, view, send, signal, save) {
             s.level.stages[opensAt(s, n) - 1].demand[n.id] +
             " paket isteyecek.",
     );
-    modal(name(n.id), body, actions, "inspect pinned");
+    modal(name(n.id), body, actions, "inspect pinned" + (pair ? " pair" : ""));
     anchor = n;
+    if (offer) mark(offer.lines);
     pin(n);
   }
+  // The cities a hub panel counts lines for stay in sight above it: the panel
+  // goes to the bottom and the board moves up as far as that takes.
+  function dock() {
+    const { top } = get("markers").parentElement.getBoundingClientRect(),
+      rows = s.nodes
+        .filter((n) => marks.has(n.id))
+        .map((n) => view.project(n.x, n.y)[1] + lifted);
+    dialog.style.setProperty(
+      "--room",
+      Math.round(innerHeight * (innerHeight > 690 ? 0.52 : 0.4)) + "px",
+    );
+    const edge = innerHeight - dialog.offsetHeight - 10;
+    lift = clamp(
+      Math.max(...rows) + view.scale() * 0.5 + 42 - edge,
+      0,
+      Math.max(0, Math.min(...rows) - view.scale() * 2 - 34 - top),
+    );
+    dialog.classList.add("dock");
+    dialog.style.setProperty(
+      "--x",
+      Math.round((innerWidth - dialog.offsetWidth) / 2) + "px",
+    );
+    dialog.style.setProperty("--y", Math.round(edge) + "px");
+    more();
+  }
   function pin(n) {
+    if (marks.size) {
+      dock();
+      return;
+    }
     const [x, base] = view.project(n.x, n.y),
       roof = view.project(n.x, n.y, n.active ? roofHeight(n) : 0.2)[1],
       room = Math.max(roof - 26, innerHeight - base - view.scale() * 0.5 - 22);
@@ -1204,7 +1331,7 @@ export function createUI(s, view, send, signal, save) {
             " için " +
             (s.spent - starLimit(s.level, stars + 1)) +
             " kredi daha az harca.\n" +
-            longWay(s)
+            [longWay(s), spending(s)].filter(Boolean).join("\n")
           : "") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
     );
@@ -1435,7 +1562,7 @@ export function createUI(s, view, send, signal, save) {
     const later = line ? nextLines(s, line) : [];
     if (later.length)
       body.append(
-        "\nBu yolla tahmini sıradaki hatlar: " + lineList(later) + ".\n",
+        "\nSonraki hatların tahmini maliyeti: " + lineList(later) + ".\n",
       );
     body.append(
       "Mevcut stokla 10 turluk tahmin. " +
@@ -1718,8 +1845,10 @@ export function createUI(s, view, send, signal, save) {
     { signal },
   );
   const drop = () => {
+    const hub = asked;
     if (ui.mode !== "remove") ui.mode = "build";
     ui.cancel();
+    if (hub) inspect(hub);
   };
   get("shape").innerHTML = shape("H");
   get("cancel").addEventListener("click", drop, { signal });

@@ -26,9 +26,12 @@ import {
   supplied,
   swing,
   compareNext,
+  linePlan,
   lineText,
   longWay,
   nextLines,
+  spending,
+  supplier,
 } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
@@ -1065,5 +1068,54 @@ it("names the long line of a finished network, never a straight one", () => {
   applyCommand(s, command(s, "p1 h2 2,9"));
   expect(longWay(s)).toBe("");
   applyCommand(s, command(s, "h2 c3 6,11 12,11 12,6"));
-  expect(longWay(s)).toMatch(/^Merkez 2 → Ada hattı .* uzun\.$/);
+  expect(longWay(s)).toMatch(/^Merkez 2 → Ada hattı .* kredi daha pahalı\.$/);
+});
+it("adds up the next lines of one stage, with its reward, only when all are priced", () => {
+  const upgrade = (id) => ({ type: "UPGRADE_HUB", id }),
+    draw = (run, line) => {
+      const [from, to] = line.split(" ");
+      applyCommand(run, {
+        type: "BUILD_EDGE",
+        from,
+        to,
+        path: route(run, from, to),
+      });
+    },
+    s = createState(levels.balanced);
+  for (const l of ["p1 h1", "h1 c1", "p2 h2", "h2 c3"]) draw(s, l);
+  // 72 - 20 + 20 for the stage - 16 - 30.
+  const plan = linePlan(s, upgrade("h1"));
+  expect(plan.lines.map((l) => lineText(s, l))).toEqual([
+    "Lavanta 16 kredi",
+    "Badem 30 kredi",
+  ]);
+  expect(plan.text).toBe("+20 ödülle bu iki hattan sonra 26 kredi kalır.");
+  const poor = { ...structuredClone(s), credits: 40 };
+  expect(linePlan(poor, upgrade("h1")).text).toBe(
+    "+20 ödüle rağmen bu iki hat için 6 kredi eksik.",
+  );
+  // The reward of a finished stage is in the balance already.
+  const paid = { ...structuredClone(s), credits: 60, notice: 5000 };
+  expect(linePlan(paid, upgrade("h1")).text).toBe(
+    "Bu iki hat için 6 kredi eksik.",
+  );
+  // A waiting city is sent to a supplied hub with a free exit first.
+  const city = s.nodes.find((n) => n.id === "c2");
+  expect(supplier(s, city).id).toBe("h1");
+  expect(spending(s)).toBe("");
+  applyCommand(s, upgrade("h1"));
+  expect(spending(s)).toBe("Hatlar 48 · yükseltme 20 kredi");
+  // One line without a price leaves nothing to add up.
+  const full = createState(levels["tight-network"]);
+  full.nodes.forEach((n) => (n.active = true));
+  for (const l of ["p1 c1", "p1 c2", "p2 c1"]) draw(full, l);
+  const unknown = linePlan(full, {
+    type: "BUILD_EDGE",
+    from: "p2",
+    to: "c2",
+    path: route(full, "p2", "c2"),
+  });
+  expect(unknown.lines.length).toBeGreaterThan(0);
+  expect(unknown.left).toBe(null);
+  expect(unknown.text).toBe("");
 });

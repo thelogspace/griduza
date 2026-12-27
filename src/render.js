@@ -410,9 +410,11 @@ export function createView(canvas, s) {
     lamp = 0xffe06b,
     lime = 0x80d414;
   // Two cities have a landmark of their own. Neither stands in front of a line.
-  const special = { rewire: { c4: "harbour" }, master: { c1: "spire" } }[
-    s.level.id
-  ];
+  const special = {
+    balanced: { c2: "terrace", c4: "courtyard" },
+    rewire: { c4: "harbour" },
+    master: { c1: "spire" },
+  }[s.level.id];
   // Lights are on while cubes arrive or are left in store.
   const lit = (n) =>
     n.stock > 0 || s.edges.some((e) => e.to === n.id && e.flow > 0);
@@ -452,12 +454,16 @@ export function createView(canvas, s) {
       box(0.79, 1.16, 0.2, 0.1, trim, 0, d);
     }
     if (!upgraded) return;
-    // The second loading arm that doubles the output.
-    box(1.22, 0.15, 1.08, 0.15, amber, -0.5, -0.5);
-    box(1.72, 1.12, 0.12, 0.14, amber, -0.06, -0.5);
-    box(1.72, 0.2, 0.2, 0.22, navy, -0.5, -0.5);
-    box(1.5, 0.05, 0.34, 0.05, navy, 0.36, -0.5);
-    box(1.31, 0.24, 0.1, 0.24, white, 0.36, -0.5);
+    // A gantry over the store doubles the output. It stands clear of the cubes
+    // and is as wide as the building, so the hub is told by its outline.
+    box(0.57, 1.18, 0.12, 1.18, amber);
+    for (const dx of [-0.52, 0.52]) {
+      for (const dz of [-0.52, 0.52]) box(1.42, 0.13, 1.3, 0.13, amber, dx, dz);
+      box(2.1, 0.17, 0.16, 1.22, 0xffc321, dx);
+    }
+    box(2.22, 1.3, 0.13, 0.2, navy, 0, 0.12);
+    box(2.16, 0.36, 0.24, 0.34, white, 0.2, 0.12);
+    box(1.93, 0.06, 0.24, 0.06, navy, 0.2, 0.12);
   }
   // The first delivery lights the porch for the rest of this run.
   function cottage({ box, side }, n) {
@@ -550,7 +556,49 @@ export function createView(canvas, s) {
     if (spire)
       box(1.06 + floors * 0.28, 0.065, 0.55, 0.065, white, -0.23, -0.23);
   }
+  // Tall stepped blocks with violet roofs and rows of lavender. A growing demand
+  // opens a second wing in front.
+  function terrace({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      grown = n.demand > 1,
+      block = (dx, dz, w, d, floors) => {
+        const h = 0.3 * floors;
+        box(0.56 + h / 2, w, h, d, white, dx, dz);
+        box(0.6 + h, w + 0.09, 0.1, d + 0.09, 0x7a45e0, dx, dz);
+        for (let i = 0; i < floors; i++) {
+          const y = 0.72 + 0.3 * i;
+          side(y, w - 0.16, 0.14, 0.03, windows, dx, dz + d / 2);
+          side(y, 0.03, 0.14, d - 0.16, windows, dx + w / 2, dz);
+        }
+      };
+    box(0.42, 1.14, 0.28, 1.14, lime);
+    block(-0.31, -0.31, 0.46, 0.46, grown ? 5 : 3);
+    block(0.24, -0.31, 0.58, 0.46, grown ? 3 : 1);
+    if (grown) block(-0.31, 0.26, 0.46, 0.6, 2);
+    for (const dz of grown ? [0.12, 0.42] : [0.06, 0.26, 0.46])
+      box(0.62, grown ? 0.5 : 0.98, 0.14, 0.11, 0xa678ff, grown ? 0.26 : 0, dz);
+  }
+  // Low houses around a yard with an almond tree in bloom. It never gets tall.
+  function courtyard({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      wing = (dx, dz, w, d) => {
+        box(0.7, w, 0.3, d, 0xffe9c9, dx, dz);
+        box(0.89, w + 0.1, 0.1, d + 0.1, 0xf35335, dx, dz);
+        box(0.97, w - 0.06, 0.09, d - 0.06, 0xff784c, dx, dz);
+      };
+    box(0.42, 1.14, 0.28, 1.14, lime);
+    wing(0, -0.36, 1.04, 0.32);
+    wing(-0.36, 0.14, 0.32, 0.72);
+    side(0.7, 0.66, 0.13, 0.03, windows, 0.14, -0.2);
+    side(0.7, 0.03, 0.13, 0.5, windows, -0.2, 0.16);
+    box(0.58, 0.68, 0.05, 0.68, 0xf6d590, 0.18, 0.16);
+    box(0.78, 0.09, 0.4, 0.09, brick, 0.2, 0.18);
+    box(1.08, 0.46, 0.3, 0.46, 0xffb6ce, 0.2, 0.18);
+    box(1.27, 0.28, 0.16, 0.28, 0xffdfec, 0.2, 0.18);
+  }
   function city(cell, n, tone, extra) {
+    if (extra === "terrace") return terrace(cell, n);
+    if (extra === "courtyard") return courtyard(cell, n);
     if (s.levelId === "intro") return cottage(cell, n);
     if (s.levelId === "double-demand") return apartments(cell, n);
     if (s.levelId === "master") return skyline(cell, n, extra === "spire");
@@ -806,6 +854,7 @@ export function createView(canvas, s) {
     zoom = 1,
     panX = 0,
     panY = 0,
+    raised = 0,
     unit;
   function resize() {
     needsFrame = true;
@@ -818,7 +867,7 @@ export function createView(canvas, s) {
       "--bottom",
       height - top - free + "px",
     );
-    const shift = top + free / 2 - height / 2;
+    const shift = top + free / 2 - height / 2 - raised;
     // The endless map starts close and opens up week by week.
     const shown = s.level.endless
       ? Math.min(size, 2 * reachOf(s.stage + 1) + 3)
@@ -930,6 +979,11 @@ export function createView(canvas, s) {
       panX += dx;
       panY += dy;
       zoom = Math.min(2.2, Math.max(0.8, zoom * scale));
+      resize();
+    },
+    // Moves the board up for a panel below it, apart from the player's own view.
+    lift(px) {
+      raised = px;
       resize();
     },
     fit() {

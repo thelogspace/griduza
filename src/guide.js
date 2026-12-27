@@ -20,6 +20,26 @@ const producer = (s, kind, skip = []) =>
   s.nodes.find(
     (n) => n.type === "P" && canSend(s, n, kind) && !skip.includes(n),
   );
+// The building to draw the next line of this city from: a supplied hub with a
+// spare exit first, then a producer.
+export const supplier = (s, city) => {
+  const kind = kindOf(s, city),
+    linked = (from, to) => s.edges.some((e) => e.from === from && e.to === to);
+  return (
+    s.nodes.find(
+      (n) =>
+        n.type === "H" &&
+        s.edges.some((e) => e.to === n.id) &&
+        canSend(s, n, kind) &&
+        !linked(n.id, city.id),
+    ) ??
+    producer(
+      s,
+      kind,
+      s.nodes.filter((n) => linked(n.id, city.id)),
+    )
+  );
+};
 export const buildName = (s) =>
   s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
 const canSend = (s, n, kind) =>
@@ -35,14 +55,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const missing = s.nodes.find(
     (n) => n.active && n.type === "C" && !linked(n.id),
   );
-  // Prefer a supplied hub with a spare port, then a producer.
-  const supplier =
-    missing &&
-    (s.nodes.find(
-      (n) =>
-        n.type === "H" && linked(n.id) && canSend(s, n, kindOf(s, missing)),
-    ) ??
-      producer(s, kindOf(s, missing)));
+  const from = missing && supplier(s, missing);
   const { endless } = s.level;
   const step = (title, text, next, tip) => ({
     title,
@@ -213,15 +226,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       name(missing.id) + " paket bekliyor",
       kindNames[kindOf(s, missing)] +
         " bir fabrikadan veya merkezden hat çiz." +
-        (supplier ? "" : " Boş kareye merkez kurabilirsin."),
-      supplier?.id,
+        (from ? "" : " Boş kareye merkez kurabilirsin."),
+      from?.id,
     );
   if (missing)
     return step(
       name(missing.id) + " paket bekliyor",
       "Merkezden veya fabrikadan hat çiz." +
         (left > 0 ? " Boş kareye merkez de kurabilirsin." : ""),
-      supplier?.id,
+      from?.id,
     );
   // Shown while paused too, so the player can stop and think about it.
   const short = diagnosis(s);
@@ -552,6 +565,33 @@ export function nextLines(s, command, span = 2) {
   }
   return list;
 }
+// The lines of the nearest stage that needs any, and the credits left once this
+// command and all of them are paid. A stage that is still ahead pays its reward
+// first. Nothing is added up when the price of one of them is not known.
+export function linePlan(s, command) {
+  const all = nextLines(s, command),
+    lines = all.filter((l) => l.stage === all[0].stage),
+    now = s.stage + Number(!!s.notice),
+    reward = lines.length ? rules.reward * (lines[0].stage - now) : 0,
+    known = lines.length > 0 && lines.every((l) => l.cost !== null);
+  if (!known) return { lines, left: null, text: "" };
+  const left =
+      s.credits +
+      reward -
+      validateCommand(s, command).cost -
+      lines.reduce((sum, l) => sum + l.cost, 0),
+    these =
+      "bu " + (["", "iki ", "üç ", "dört "][lines.length - 1] ?? "") + "hat",
+    text =
+      (reward
+        ? "+" + reward + (left < 0 ? " ödüle rağmen " : " ödülle ")
+        : "") +
+      these +
+      (left < 0
+        ? " için " + -left + " kredi eksik."
+        : "tan sonra " + left + " kredi kalır.");
+  return { lines, left, text: text[0].toUpperCase() + text.slice(1) };
+}
 // The same words in the hint, the plan and the panel of a hub.
 export const lineText = (s, { id, cost, second }, word = " ") =>
   nodeName(s, id) +
@@ -560,7 +600,7 @@ export const lineText = (s, { id, cost, second }, word = " ") =>
   (cost === null ? "hat bulunamadı" : (second ? "hat " : "") + cost + " kredi");
 const nextText = (s, line) =>
   "Bu yolla " +
-  (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "sonra ") +
+  (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "") +
   lineText(s, line, " hattı ") +
   ".";
 // Two lines at the same price can leave different room. Names the city whose
@@ -598,20 +638,34 @@ export function longWay(s) {
     ? nodeName(s, worst.e.from) +
         " → " +
         nodeName(s, worst.e.to) +
-        " hattı boş haritadaki en kısa yolundan " +
+        " hattı boş haritadaki en kısa rotadan " +
         worst.extra +
-        " kredi uzun."
+        " kredi daha pahalı."
+    : "";
+}
+// What was paid for something else than the lines that still stand.
+export function spending(s) {
+  const lines = s.edges.reduce((sum, e) => sum + e.cost, 0),
+    upgrades = rules.upgrade * s.nodes.filter((n) => n.upgraded).length,
+    lost = s.spent - lines - upgrades;
+  return upgrades || lost
+    ? "Hatlar " +
+        lines +
+        (upgrades ? " · yükseltme " + upgrades : "") +
+        (lost ? " · silinen hatlar " + lost : "") +
+        " kredi"
     : "";
 }
 // Cubes that reached a city in the last ten ticks.
-export const arrived = (s, city) =>
-  s.edges
-    .filter((e) => e.to === city.id)
-    .reduce(
-      (sum, { id }) =>
-        s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
-      0,
-    );
+export const arrived = (
+  s,
+  city,
+  lines = s.edges.filter((e) => e.to === city.id),
+) =>
+  lines.reduce(
+    (sum, { id }) => s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
+    0,
+  );
 // Why an endless run ended, only from what is known about the lost city.
 export function lossReason(s) {
   const city = s.nodes.find((n) => n.id === s.lost),

@@ -122,7 +122,7 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   // on the board outside them now dismisses the panel.
   await tap("h");
   await expect(page.locator("dialog.pinned")).toBeVisible();
-  await page.getByText(/Merkezi yükselt ·/).tap();
+  await page.getByText(/^Yükselt ·/).tap();
   await expect(page.locator("#credits")).toHaveText("92");
   await page.locator("#play").tap();
   await expect(page.locator("dialog")).toContainText("İlk Hat tamamlandı", {
