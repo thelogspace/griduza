@@ -187,7 +187,12 @@ test("only a long press erases everything", async ({ page }) => {
   await page.mouse.up();
   await page.waitForTimeout(1300);
   await expect(page.locator("dialog")).toContainText("Verileri sıfırla");
+  const reload = page.waitForEvent(
+    "framenavigated",
+    (frame) => frame === page.mainFrame(),
+  );
   await page.mouse.down();
+  await reload;
   await expect(page.locator("dialog")).toContainText("hoş geldin");
   await page.mouse.up();
   await page.getByText("Başla", { exact: true }).tap();
@@ -906,5 +911,49 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await expect(page.locator("#step")).toContainText("Üretici 3 → Poyraz");
   await page.touchscreen.tap(a.x + a.width / 2, a.y + a.height / 2);
   await expect(page.locator("#step")).toContainText("Üretici 3 → Yasemin");
+  expect(errors).toEqual([]);
+});
+
+test("sliding off reset cancels the touch even when the browser captures it", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#menu").tap();
+  await page.getByText("Ayarlar", { exact: true }).tap();
+  const reset = page.locator(".erase");
+  const b = await reset.boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const point = { x: b.x + b.width / 2, y: b.y + b.height / 2, id: 1 };
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [point],
+  });
+  await expect(reset).toHaveClass(/holding/);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ ...point, y: b.y - 30 }],
+  });
+  await page.waitForTimeout(1450);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(reset).toBeVisible();
+  await reset.focus();
+  await page.keyboard.down("Space");
+  await expect(reset).toHaveClass(/holding/);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange")),
+  );
+  await expect(reset).not.toHaveClass(/holding/);
+  await page.keyboard.down("Space");
+  await expect(reset).not.toHaveClass(/holding/);
+  await page.keyboard.up("Space");
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("griduza.intro"))?.active,
+    ),
+  ).toBe("double-demand");
   expect(errors).toEqual([]);
 });

@@ -1073,10 +1073,14 @@ export function createUI(s, view, send, signal, save) {
       clearTimeout(timer);
       timer = 0;
       btn.classList.remove("holding");
+      window.removeEventListener("blur", stop);
+      document.removeEventListener("visibilitychange", stop);
     };
     const start = () => {
       if (timer) return;
       btn.classList.add("holding");
+      window.addEventListener("blur", stop);
+      document.addEventListener("visibilitychange", stop);
       timer = setTimeout(() => {
         stop();
         if (!btn.isConnected || !dialog.open) return;
@@ -1085,8 +1089,21 @@ export function createUI(s, view, send, signal, save) {
       }, 1300);
     };
     btn.onpointerdown = (e) => e.button === 0 && start();
+    // Touch capture suppresses pointerleave when a finger slides off the button.
+    btn.onpointermove = (e) => {
+      if (!timer) return;
+      const r = btn.getBoundingClientRect();
+      if (
+        e.clientX < r.left ||
+        e.clientX >= r.right ||
+        e.clientY < r.top ||
+        e.clientY >= r.bottom
+      )
+        stop();
+    };
     btn.onpointerup = btn.onpointerleave = btn.onpointercancel = stop;
-    btn.onkeydown = (e) => ["Enter", " "].includes(e.key) && start();
+    btn.onkeydown = (e) =>
+      !e.repeat && ["Enter", " "].includes(e.key) && start();
     btn.onkeyup = btn.onblur = stop;
     btn.oncontextmenu = (e) => e.preventDefault();
     return btn;

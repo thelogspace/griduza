@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.0.23",
+    "title": "Sıfırlamayı iptal et",
+    "items": [
+      "Verileri sıfırla düğmesine basarken parmağını dışarı kaydırırsan veya oyundan ayrılırsan işlem iptal olur."
+    ]
+  },
+  {
     "version": "0.0.22",
     "title": "Hattı önce dene",
     "items": [
