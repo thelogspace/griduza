@@ -1,303 +1,309 @@
-# Claude · 0.1.4 devri ve 200 iş
+# Claude · 0.1.4 sonrası
 
-**0.1.4 yayımlandı, 185 iş bitti.** Açık kalan 15 iş: 047, 048, 113, 171, 172, 175 ve 181–189. Her grubun başında kısa sonuç var. Yeni paketi yazarken yalnız açık işleri devret.
+**0.1.5 yayımlandı, 188 iş bitti.** Açık kalan 12 iş: 176, 177 ve 181–190. Yeni pakete yalnız bunları devret.
 
-## A · Önce yarım kalan 0.1.4
+Önce README_AI. Yalnız çalıştığın grubu oku. 200 madde uygulama, inceleme ve kabul işlerini birlikte kapsar. Mevcut davranış yeterliyse kanıtını grup başına tek satırda yaz ve geç. Her kutu için kod, test veya commit üretme. Aynı senaryoya ait kontrolleri birlikte yap. Kanıt yoksa kutu açık kalsın.
 
-**Sonuç:** Hatalı senaryolar 30, 35 ve 36, başka hata yok. GitHub 35 ve 36’yı doğruladı. 30 yalnız test sırasında dosya kaydedilip sayfa yenilendiğinde düşüyor.
+1. Önce F ile 08 sınırını 150 yap. Ardından A–E. 05’te alan, 06’da yük paylaşımı kararı hedefleniyor. B yerel deney. Geometri, ekonomi ve kayıt biçimini yayında koru. Yeni mekanik, yeni harita, ek para birimi veya ayrı analiz aracı ekleme.
+2. G–K çizim ve yerleştirme önceliği. L–Q içinde önce yanlış yönlendirmeyi ve okunmayan bilgiyi düzelt. Mevcut bileşenleri kullan. Özel GDD ve şartnameyi yayımlama.
+3. R ve S koşullu. Eksik cihaz veya oyuncu bağımsız işleri durdurmaz. Kimseye mesaj gönderme. T yalnız Claude’a ait. Sırf belge veya yerel deney için yayın çıkarma. Büyük değişiklikleri tek pakete sıkıştırma.
 
-- [x] **001** git status -sb ile dalı ve yerel değişiklikleri kontrol et.
-- [x] **002** develop üzerindeki fcb2cda ile v0.1.3 farkını oku.
-- [x] **003** Yeni teslim varsa kullanıcı değişikliklerini koru.
-- [x] **004** Paket ve sürüm notlarında 0.1.4’ün zaten ayrıldığını doğrula.
-- [x] **005** Bu düzeltmeler için ikinci sürüm numarası üretme.
-- [x] **006** tmp/check104.log sonunda başarısız senaryoların tamamını bul.
-- [x] **007** 30, 35 ve 36 dışında hata varsa ayrıca kaydet.
-- [x] **008** GitHub’da son commit’in Check sonucunu al.
-- [x] **009** Eski sayfa yenilemesi ile tekrar üretilebilen hataları ayır.
-- [x] **010** Önce B–F’yi bitir. Yayın için G’ye geç.
+## A · 05 ve 06 için karşılaştırma
 
-## B · 08’de çizimin harita dışına çıkması
+**Sonuç:** 05’in kararı yer, 06’nın kararı kredi. İkisinde de ikinci hat son aşamada, stok bitince 9. turda gerekiyor. Aşamalar 30–41 tur, yani 1× hızda 6–8 saniye. En pahalı hata bir sonraki tura kadar tam bedelle geri alınıyor.
 
-**Sonuç:** Gerçek kusurdu. Adın üstündeki nokta harita dışına düşüyor, çizim erken dönüyordu. Artık parmak dışarıdayken hedef düşüyor, dönünce son kareden sürüyor. Test eklendi.
+- [x] **001** far-point ve balanced verilerinden üç aşamanın üretim ve talep toplamlarını çıkar.
+- [x] **002** 05’te Göller için ikinci bağlantının gerekli olduğu ilk anı belirle.
+- [x] **003** 06’da Lavanta için aynı anı işaretle.
+- [x] **004** İki bölümde de önce üst hattı kuran stratejiyi izle.
+- [x] **005** Alt hattı önce kurmanın maliyet ve süre farkını bul.
+- [x] **006** Her ikisinde de işe yarayan aynı hamle dizisini yaz.
+- [x] **007** İlk anlamlı yol ayrımına kadar geçen tur sayısını karşılaştır.
+- [x] **008** Sadece paket beklenen en uzun aralığı ölç.
+- [x] **009** Her bölümde en pahalı hatanın geri alınabildiği son anı bul.
+- [x] **010** Ayrımı tek cümleyle tarif edemiyorsan B ve D deneylerini öncele.
 
-- [x] **011** tests/e2e/levels.spec.js içindeki plan denemesini tek başına çalıştır.
-- [x] **012** 390 × 844’te Fabrika 1 etiketinin sol üstünden başla.
-- [x] **013** Safran etiketinin sol üstüne sürükle.
-- [x] **014** İlk ve son işaretçi konumunun hangi kareye düştüğünü ölç.
-- [x] **015** src/input.js içindeki sınır dışı erken dönüşü incele.
-- [x] **016** Çizim başlayınca kaynak seçimi mesajı takılı kalmasın.
-- [x] **017** İşaretçi dışarı çıkınca önceki hedefi geçerli gösterme.
-- [x] **018** İçeri dönünce son gerçek kareden devam edilebilsin.
-- [x] **019** Etiket üzerinden geçerken ücret veya hedef kesinleşmesin.
-- [x] **020** Geçerli binada bırakınca yalnız bir ödeme yapılsın.
+## B · 06 için yerel deney, yük paylaşımı
 
-## C · 08’de Yasemin ve Poyraz
+**Sonuç:** İki aday da elendi. Son talep 2, 2, 2, 2 olunca bölüm 104 krediyle ve son aşamada hiç hamle yapılmadan bitiyor. Mevcut dağılım kaldı. Tarama süre sınırlı.
 
-**Sonuç:** Yükselen kulelerden sonra doğal çakışma kalmadı, çakışma testte elle kuruluyor. 08’de adlar bütün aşamalarda en boş yeri seçiyor: üç ekranda ad çakışması 21’den 3 ince kenara indi. Yatayda Yasemin Fabrika 1’i tamamen örtüyordu, düzeldi. 320’de Yasemin adı Koru kulesinin üstünü hâlâ örtüyor, bina seçilebiliyor.
+- [x] **011** Mevcut balanced sürüm 3’ü karşılaştırma için sakla.
+- [x] **012** Deneyde sadece son talep dağılımını 2,2,2,2 yap.
+- [x] **013** Toplam talebi 8 ve iki fabrikanın toplam çıkışını 8 tut.
+- [x] **014** İki merkezin de kendi tarafını beslediği en ucuz ağı bul.
+- [x] **015** Bir merkezin karşı tarafa destek verdiği ikinci ağ ara.
+- [x] **016** İki bağımsız düz hat bütün kararı ortadan kaldırıyorsa bu adayı ele.
+- [x] **017** İkinci adayda yalnız orta aşamada hangi iki şehrin büyüdüğünü değiştir.
+- [x] **018** İlk seçim sonradan anlamlı bir maliyet farkı doğuruyor mu hesapla.
+- [x] **019** Oyuncuyu zorunlu yıkıma iten adayı ele.
+- [x] **020** İki aday da zayıfsa mevcut dağılımı koru.
 
-- [x] **021** 320 × 568’de 8,8 karesine merkez yerleştir.
-- [x] **022** Fabrika 3’ü seçip iki etiketin gerçek sınırlarını ölç.
-- [x] **023** Yükselen kulelerden sonra eski koordinat varsayımını kontrol et.
-- [x] **024** Poyraz’ın ortasına dokununca Poyraz hedef olmalı.
-- [x] **025** Yasemin’in ortasına dokununca Yasemin hedef olmalı.
-- [x] **026** Doğal çakışma kalmadıysa çakışmayı yalnız testte kontrollü oluştur.
-- [x] **027** Yakın etiketlerde merkeze en yakın adı seçme güvencesini koru.
-- [x] **028** Kardelen etiketi Yasemin’in kulesini örtmesin.
-- [x] **029** Mercan, İnci ve Koru açılınca yerleşimi tekrar ölç.
-- [x] **030** Yatay ekranda üstten ve alttan kesilen adları kontrol et.
+## C · 06’da kredinin değerini göster
 
-## D · 03’te denemeden vazgeçme
+**Sonuç:** Yükseltme paneline sıradaki hatların fiyatı eklendi: “Kredin 66 → 46, Badem 20, Lavanta 2. hat 30”. Bunlar tek tek hat fiyatı, bütün ağın en düşük bedeli diye sunulmuyor. Diğer maddeler zaten doğruydu.
 
-**Sonuç:** Sabit sunucuda üst üste 3 kez geçti, zaman aşımı uzatılmadı. Oyunda hata yok.
+- [x] **021** İlk yükseltmeden önce kalan kredinin nerede görüldüğünü kontrol et.
+- [x] **022** Lavanta ve Badem’in birlikte açılacağını plan üzerinde görünür tut.
+- [x] **023** İki şehrin bağlanma maliyeti zaten hesaplanıyorsa onu kullan.
+- [x] **024** Tek rotanın bedelini bütün ağın en düşük bedeli gibi sunma.
+- [x] **025** Yükseltmenin ardından kalacak krediyi onaydan önce göster.
+- [x] **026** Ücretsiz eylemde gereksiz bakiye uyarısını kaldır.
+- [x] **027** Kredi tam yeterliyken yetersizlik uyarısı çıkmasın.
+- [x] **028** Yetersizse eksik tutarı mevcut eylem alanında belirt.
+- [x] **029** İptal edilince geçici hesap hemen kaybolsun.
+- [x] **030** İpucu kapalıyken zorunlu fiyat bilgisi kalsın.
 
-- [x] **031** Bir şehri paketsiz bırakan hat denemesini temiz sunucuda çalıştır.
-- [x] **032** Önceki hata anındaki devam penceresinin nedenini araştır.
-- [x] **033** Dosya kaydetmeden aynı adımları tekrarla.
-- [x] **034** Kavak’ın eksik kaldığı ağı aynı kayıtla aç.
-- [x] **035** Deneme öncesi kredi ve harcanan tutarı not et.
-- [x] **036** Önizlemede eksik teslimatı şehir adıyla eşleştir.
-- [x] **037** Vazgeçince kurulmuş hat sayısı değişmesin.
-- [x] **038** Pencere kapanınca önceki hız geri gelsin.
-- [x] **039** Tekrar açınca eski öneri kendiliğinden kurulmasın.
-- [x] **040** Gerçek hata varsa zaman aşımını uzatmadan düzelt.
+## D · 05’te geçit kararı
 
-## E · Test telefonunda dokunma tanısı
+**Sonuç:** Gerçek eksikti. Bağlar’ın aynı fiyatlı iki yolu Göller’in ikinci hattını 28 veya 40 yapıyor, bir yıldız götürüyor, oyun bunu söylemiyordu. Artık iki yolda da yazıyor. Açık şehir varken bu uzak tahmin gösterilmiyor, çünkü yanıltıyor.
 
-**Sonuç:** Neden bulundu. Bilgisayarda açık duran scrcpy penceresi telefonda iki parmağı basılı bırakmış (`dumpsys input`, deviceId 4, down=true). Telefon yeni dokunuşları sayfaya iletmiyor, oyunun kusuru değil. **047 ve 048 açık:** o pencere kapanınca denenmeli. Aynı işlem bilgisayarda çalışıyor.
+- [x] **031** Kaya dizisinin altındaki gerçek boş kareleri harita üstünde işaretle, yalnız yerelde.
+- [x] **032** Bağlar’a en kısa hattın Göller’e etkisini çıkar.
+- [x] **033** Geçidi açık bırakan alternatifin fazladan kaç kredi istediğini bul.
+- [x] **034** İki yolu da son talep altında çalıştır.
+- [x] **035** Geçit sonucu değiştirmiyorsa açılışta bu iddiayı kullanma.
+- [x] **036** Değiştiriyorsa ilk planda geçidin okunmasını sağla.
+- [x] **037** Yakınlaştırınca kumsal ile boş kare arasındaki sınırı incele.
+- [x] **038** Göller büyümeden önce ihtiyacı tur başına paket cinsinden göster.
+- [x] **039** İkinci hat kurulmuşsa tekrar ikinci hat önerme.
+- [x] **040** İki hat var ama paket yoksa kaynağa yönlendir.
 
-- [x] **041** Yalnız boş test cihazında geçici Chrome sekmesi kullan.
-- [x] **042** Önce tmp/phone104.cjs içindeki başarısız iki adıma bak.
-- [x] **043** Kurulum sayfasıyla gerçek oyun sayfasının görünüm ölçülerini ayrı al.
-- [x] **044** Dokunmadan önce sekmenin görünür ve önde olduğunu doğrula.
-- [x] **045** 03’te Devam et sonrası gerçek hız ve düğme adını oku.
-- [x] **046** Duraklat dokunuşunun hedefini ve olay sırasını yalnız oyunda izle.
-- [ ] **047** Merkez 2/3 etiketine tek dokunuş ayrıntıyı açmalı.
-- [ ] **048** İncele düğmesini ayrı dene, ilk hatayı bununla gizleme.
-- [x] **049** Gerçek cihaz sorunu ile otomasyon koordinatı sorununu ayır.
-- [x] **050** Geçici sekme ve bağlantıları temizle, önceki ekran durumunu geri getir.
+## E · Deneyin kabul kararı
 
-## F · Son düzeltmelerin kabulü
+**Sonuç:** Deney kabul edilmedi, veri değişmedi. 06’da 144 içinde yapısı farklı dört ağ var (136 ve üç kez 144). 044’teki 154 iki yıldız sınırı. Başlangıç kredisi 120 ve bölüm bununla bitiyor.
 
-**Sonuç:** Hepsi bilgisayarda dokunma emülasyonuyla doğrulandı. Ağsız dosyada 0.1.3 kaydı 100 → 80 → 100, 08’de adda 120, binada 100.
+- [x] **041** 05 ve 06’da birer tam karşılama örneğini sakla.
+- [x] **042** Her adayda son on turun stok değişimini karşılaştır.
+- [x] **043** Depo boşalınca aksayan çözümü sürdürülebilir sayma.
+- [x] **044** 06’da 154 başlangıç kredisiyle bitişi doğrula.
+- [x] **045** 06’da 144 içinde yapısal olarak farklı iki çözüm ara.
+- [x] **046** Yalnız çizim sırası değişen ağı ikinci çözüm sayma.
+- [x] **047** Aynı amacı daha az kuralla veren seçeneği tercih et.
+- [x] **048** Oyuncu gözlemi yoksa deneysel talep değişikliğini yerelde bırak.
+- [x] **049** Denge değişikliği gerekecekse eski kayıt etkisini ve gerekçeyi devret.
+- [x] **050** Bağımsız arayüz düzeltmelerini deney kararına bağlama.
 
-- [x] **051** 01’de ilk teslimat yazısının evin yanında çıktığını kontrol et.
-- [x] **052** Yakınlaştırıldığında yazı ekranın kenarından taşmasın.
-- [x] **053** İlk teslimatta yazı başka bir eylemi engellemesin.
-- [x] **054** 03’te yükseltme 100 krediyi 80’e indirsin.
-- [x] **055** Geri alma bakiyeyi 100’e ve eski modeli yerine getirsin.
-- [x] **056** 08’de Safran’ın adında bırakınca bakiye 120 kalsın.
-- [x] **057** Aynı hattı binaya çizince bakiye 100 olsun.
-- [x] **058** Çizim ortasına gelen Mercan adı düz hattı bükmesin.
-- [x] **059** İki parmakla yaklaşma açık çizimi ücretsiz iptal etsin.
-- [x] **060** Yalnız dokunarak hedef seçimi çalışmaya devam etsin.
+## F · 08 yıldız kararı
 
-## G · 0.1.4’ü güvenle yayımla
+**Sonuç:** Sınır 150, var olan `starBudget` alanıyla. 144, 150 ve 150’lik üç ağ kalıcı testte üç yıldız alıyor, 151 iki yıldız. 02’de 66, 04’te 108 ve diğerleri aynı. Eski 148 kredilik sonuç üç yıldıza yükseliyor.
 
-**Sonuç:** Ayrıntı ve bağlantılar güncel devirde. İlk aday GitHub’da kırıldı: yatayda sonuç düğmeleri kesiliyordu. Düğmeler artık metnin altında sabit.
+- [x] **051** 08’in üç yıldız harcama sınırını 144 krediden 150 krediye çıkar, başlangıç bütçesini koru.
+- [x] **052** Kredi eşiğinin tanımlandığı yeri bul, ikinci sabit ekleme.
+- [x] **053** 144’lük örneği 10,2 ve 9,9 merkezleriyle koru.
+- [x] **054** 150’lik ilk örneği 11,3 ve 13,12 ile dene.
+- [x] **055** 150’lik ikinci örneği 5,4 ve 9,9 ile dene.
+- [x] **056** Sınırın kendisi üç yıldız versin.
+- [x] **057** Sınırın bir üstünde üç yıldız verilmesin.
+- [x] **058** Hat önizlemesi ile sonuçtaki yıldız hesabını karşılaştır.
+- [x] **059** 02’de 66 ve 04’te 108 değerlerini koru.
+- [x] **060** Var olan en iyi dereceyi düşürme, geçmiş oyunlara hayalî sonuç yazma.
 
-- [x] **061** Son değişikliklerden sonra pnpm check çalıştır.
-- [x] **062** Test sürerken kaynak dosyasını değiştirme.
-- [x] **063** Yerel birim ve tarayıcı sonuçlarını ayrı bildir.
-- [x] **064** Ağ kapalı dist/Griduza.html ile eski kaydı aç.
-- [x] **065** Üç mimariyi ve yıldızları üretim dosyasında kontrol et.
-- [x] **066** Yalnız ilgili dosyaları develop’a gönder.
-- [x] **067** Son commit’in GitHub kontrolü yeşil olmadan yayımlama.
-- [x] **068** Aynı commit’i main ve v0.1.4 etiketiyle gönder.
-- [x] **069** Pages’te sürüm, eski kayıt ve çizimi doğrula.
-- [x] **070** Güncel devri yayın kanıtıyla yenile, bağımsız işlere devam et.
+## G · Çizim ve etiket
 
-## H · 01’de kasaba hissi
+**Sonuç:** Risk doğrulandı. Her binanın arkasındaki üç boş kare binaya kapılıyordu, 08’de 374 karenin 32’si. Yarıçap 11, komşu merkezler 8,6 ve 9,4 pikseldi. Tolerans daraltıldı, kapılan kare kalmadı. Çatıdan çatıya hızlı çizim çalışıyor.
 
-**Sonuç:** Çatıda boşluk yok. Işık ilk teslimatla aynı turda yanıyor. Avluya ışık yüzeyi eklendi. İkinci evin çatısı dönük ve mavi.
+- [x] **061** input.js drawTarget içinde kare, çatı ve ad önceliğini ayrı incele.
+- [x] **062** İki bina arasında üçüncü bir adın üstünden yavaşça geç.
+- [x] **063** Aynı çizimi ters yönde hızlı yap.
+- [x] **064** Adın altında boş karede bıraktığında ilgisiz şehir bağlanmasın.
+- [x] **065** Çatı yakınlığı boş kareyi kapıyorsa sapmayı piksel olarak kaydet.
+- [x] **066** Yalnız yeniden üretilebilen durumda toleransı daralt.
+- [x] **067** Çatıdan çatıya kısa bağlantının hâlâ kolay olduğunu kontrol et.
+- [x] **068** Parmağın bilinçli çizdiği tek köşeyi düzleştirme.
+- [x] **069** Kapalı şehrin üstünden geçerken hat kendiliğinden bitmesin.
+- [x] **070** Tek dokunuşla ad üzerinden seçim çalışmaya devam etsin.
 
-- [x] **071** İlk evin çatısını ve bacasını küçük ekranda incele.
-- [x] **072** Eğimli çatı parçaları arasında boşluk varsa kapat.
-- [x] **073** Bahçe lambası ilk paketten önce yanmasın.
-- [x] **074** Kamyon veya paket yoldayken başarı verilmesin.
-- [x] **075** İlk teslimatta aydınlanan avlu uzaktan anlaşılabilsin.
-- [x] **076** Teslimat kesilse bile ilk başarı işareti kalabilsin.
-- [x] **077** Yeni Şehir açıldığında ilk evle karışmasın.
-- [x] **078** İkinci ev için aynı parçalarla farklı çatı yönünü dene.
-- [x] **079** Kaydı açınca tamamlanan ilk kutlama tekrarlanmasın.
-- [x] **080** Baştan başlatınca bahçe eski durumuna dönsün.
+## H · Harita kenarı ve yarım hareketler
 
-## I · 03’te görünür büyüme
+**Sonuç:** 071 kusurdu. Dışarı çıkıp aynı kareye dönünce 12 kredilik hat 28 oluyordu, artık aradaki halka siliniyor. 075’te kapalı şehre bırakınca yön hatası yazıyordu, artık açılacağı aşama yazıyor. Dışarıdaki hareket 0,65 ms, değişiklik gerekmedi.
 
-**Sonuç:** Talepler Defne 1, 2, 2 · Kavak 0, 1, 2 · Söğüt 0, 0, 1. Model yalnız talebe bağlı, bu yüzden iki çözümde aynı. İpucu veriyle uyumlu, değişiklik gerekmedi.
+- [x] **071** Kenar dışına çıkıp aynı kareden dönünce fazladan yol eklenmesin.
+- [x] **072** Başka kenardan dönünce görünmez kestirme oluşmasın.
+- [x] **073** Dışarıda bırakınca son geçerli hedefe ödeme yapılmasın.
+- [x] **074** Önceki alternatif hat işaretleri yeni sürüklemeye taşınmasın.
+- [x] **075** Geçersiz hat bırakılınca anlaşılır sebep gösterilsin.
+- [x] **076** İkinci parmak değdiği anda bekleyen çizimi iptal et.
+- [x] **077** Parmaklar ters sırayla kalkınca ücret kesilmesin.
+- [x] **078** pointercancel sonrasında yeni çizgi temiz başlasın.
+- [x] **079** Planı kapatınca yalnız geçerli eski öneriyi geri getir.
+- [x] **080** Tekrarlanan dış hareketlerde takılma varsa gereksiz rebuild çağrılarını azalt.
 
-- [x] **081** Defne’nin talep dizisini bölüm verisinden çıkar.
-- [x] **082** Kavak ve Söğüt için aynı kontrolü yap.
-- [x] **083** Çatı iskelesi yalnız sonraki aşamada büyüyecek binada görünsün.
-- [x] **084** Yeni kat gerçek talep artışından önce açılmasın.
-- [x] **085** Defne büyüdüğünde Kavak’ın ilk açılışı ayrı okunabilsin.
-- [x] **086** Kavak büyüdüğünde Söğüt’ün etiketi kapanmasın.
-- [x] **087** Kat eklenirken alt katlar zemine sabit kalsın.
-- [x] **088** Dağıtım uyarısı büyüme animasyonuyla kaybolmasın.
-- [x] **089** Ek hat ve yükseltme çözümlerinde aynı talep aynı modeli üretsin.
-- [x] **090** Defne ipucundaki sayı ile bölüm verisinin uyumunu koru.
+## I · Adların okunması
 
-## J · 08’de merkez kurma özgürlüğü
+**Sonuç:** 24 yakınlaştırma adımında ad sıçraması 390’da 12’den 0’a, 320’de 4’ten 2’ye indi. Durunca oynayan ad yok. 08’de 15 görünümde 4 ince kenar çakışması var (en çok 4 piksel).
 
-**Sonuç:** Merkez modunda ada dokununca boş kare için “Burada bir bina var” deniyordu. Artık adların altındaki kareler de seçiliyor (9/9), gerekçeler doğru. Kalan hak, vazgeçme, çift dokunma ve geri alma doğru.
+- [x] **081** ui.js freest içinde aktif ve bekleyen binaların kapladığı alanı karşılaştır.
+- [x] **082** 08’de Yasemin ile Poyraz aynı anda görünürken en dar görünümü incele.
+- [x] **083** Kardelen ile Koru adlarının yönünü bina konumuyla karşılaştır.
+- [x] **084** Adın kutusu taşmıyorken harfin kesilip kesilmediğine bak.
+- [x] **085** Göller ve Ihlamur yazılarında Türkçe karakter yüksekliğini koru.
+- [x] **086** Amaç bandı altında yarı görünen satırı uygun boşluğa taşı.
+- [x] **087** Yakınlaştırma sırasında ad sürekli sağa sola sıçramasın.
+- [x] **088** Kamera durunca etiket kararlı konumda kalsın.
+- [x] **089** Merkez yerleştirme sırasında ad boş kareye dokunuşu engellemesin.
+- [x] **090** Normal incelemede aynı ad yeniden seçilebilsin.
 
-- [x] **091** Üç fabrika, yedi şehir ve iki merkez hakkını doğrula.
-- [x] **092** Yüksek kulelerin arasında boş karelerin seçilebilirliğini ölç.
-- [x] **093** Merkezi köşe karesine taşıyınca tabanı kareye otursun.
-- [x] **094** Geçersiz konumun gerekçesi tek cümlede açıklansın.
-- [x] **095** İlk ücretsiz merkezde kalan hak doğru gösterilsin.
-- [x] **096** İkinci merkezden önce son hak uyarısını doğrula.
-- [x] **097** Önizlemeyi taşıyınca eski işaret tamamen silinsin.
-- [x] **098** Vazgeçince hak ve bakiye değişmesin.
-- [x] **099** Çift dokunma ikinci bir merkez kurmasın.
-- [x] **100** Kurulumdan hemen sonra geri alınca iskele kalmasın.
+## J · Merkezle doğrudan etkileşim
 
-## K · Yıldızlar ve sonuç ekranı
+**Sonuç:** Panel oku, üste geçiş, yatayda düğmeler, birimler ve kapanınca haritanın yeri doğru. Çift dokunma tek yükseltme yapıyor. En yüksek düzeyde yükseltme düğmesi yok.
 
-**Sonuç:** 02’de 66, 68, 80 kredi 3, 2, 1 yıldız. Sahte rekor yok, düğme hemen basılıyor, azaltılmış harekette yıldızlar ilk karede.
+- [x] **091** 03’te merkezin yanında açılan panelin okunu doğru binaya bağla.
+- [x] **092** Alt kenarda boşluk yoksa panelin üste geçişini incele.
+- [x] **093** Yatayda fiyat ve onay tek bakışta görülsün.
+- [x] **094** Başka merkeze geçince önceki seçimin fiyatı kalmasın.
+- [x] **095** Depo doluluğunu kapasiteyle aynı birimde yaz.
+- [x] **096** Aktarım sınırı ile stok sınırını açıklamada ayır.
+- [x] **097** Yükseltme öncesi ve sonrası sayıyı aynı satırda karşılaştır.
+- [x] **098** En yüksek düzeyde işlevsiz satın alma düğmesi bırakma.
+- [x] **099** İnşaat hareketinin ikinci satın almayı tetiklemediğini kontrol et.
+- [x] **100** Panel kapatılınca harita aynı noktada kalsın.
 
-- [x] **101** Bir yıldızlı bitişte tek yıldız görünmeli.
-- [x] **102** İki yıldızlı bitişte üçüncü yıldız yanlışlıkla parlamasın.
-- [x] **103** Üç yıldızda son vurgu diğerlerinden ayırt edilsin.
-- [x] **104** Yıldızlar görünürken sonraki bölüm düğmesi bekletilmesin.
-- [x] **105** Yeni rekor mesajı yalnız gerçekten daha iyi sonuçta çıksın.
-- [x] **106** Aynı kayıt ikinci kez açılınca sahte rekor oluşmasın.
-- [x] **107** Azaltılmış harekette bütün yıldızlar ilk karede görünsün.
-- [x] **108** Sessizde sonuç metni ve görsel vurgu yeterli olsun.
-- [x] **109** Yatay ekranda sonuç ve tekrar düğmeleri erişilebilir kalsın.
-- [x] **110** Sonraki bölüme geçince önceki kutlama taşınmasın.
+## K · 08’de oyuncunun kurduğu merkez
 
-## L · Altın ve gelir geri bildirimi
+**Sonuç:** Başlık “Dağıtım merkezi 1/2” oldu. Gelecek şehrin alanı artık adını ve aşamasını söylüyor. Haklar, iptal, çift dokunma, kayıt ve sonsuz modun ücretli teklifi doğruydu.
 
-**Sonuç:** Ödül 1× ve 2× hızda bir kez görünüyor ve kasa farkına eşit (96 → 116). İade “İade +18 kredi” diye ayrı, altın uçmuyor. **113 açık:** oyuncu gerekiyor.
+- [x] **101** İlk boş kare seçiminde hangi merkezin kurulacağını belirt.
+- [x] **102** İkinci hak kullanılırken kalan ücretsiz adedi doğru göster.
+- [x] **103** İptalde hakkı tüketme.
+- [x] **104** Onayda tek merkez oluştur.
+- [x] **105** Hızlı çift dokunuşun ikinci hakkı yemediğini doğrula.
+- [x] **106** Kayada yerleştirme engelini kare üzerinde anlat.
+- [x] **107** Gelecek şehir alanında neden kurulamadığını adıyla belirt.
+- [x] **108** Mevcut hat üstünde kurulma kuralını önizlemeyle eşleştir.
+- [x] **109** İki hak bitince sonsuz modun ücretli teklifini gösterme.
+- [x] **110** Kaydet ve dön sonrasında iki merkezin yerini ve seviyesini koru.
 
-- [x] **111** İlk teslimat sayısı kredi gibi görünmesin.
-- [x] **112** Aşama ödülünü gerçek kasa farkıyla karşılaştır.
-- [ ] **113** Üç altın simgesinin ödül tutarı sanılıp sanılmadığını gözle.
-- [x] **114** Normal hızda uçuş ve sayaç vurgusu uyumlu olsun.
-- [x] **115** 2× hızda art arda iki ödül görünmesin.
-- [x] **116** İade tutarı ile kazanılan altını ayrı ifadelerle göster.
-- [x] **117** Ücretsiz merkez hakkına para animasyonu verme.
-- [x] **118** Sonsuz Ağ haftalık gelirini hediye seçimiyle karıştırma.
-- [x] **119** Sıfırlama sırasında havada eski altın kalmasın.
-- [x] **120** Yeni efekt altyapısı kurmadan mevcut geri bildirimi iyileştir.
+## L · Bölümler boyunca gerilim ve rahatlama
 
-## M · 04’te ikinci fabrika konumu, yerel deney
+**Sonuç:** 01’in amaç satırı kısaldı. 2–8. bölümlerin ipucu artık açıklamayı tekrarlamıyor, ilk adımı söylüyor. Paket beklenen en uzun aralık 41 tur. 120 için öneri: süre ekleme, ilk aşamada Plan’a bakmayı öner.
 
-**Sonuç:** Yerel deney. Sınır 108. Bugünkü konum en ucuz 102. (1,8) 106, (3,7) 98, (12,8) 93, (1,12) 112’ye kadar çözüm vermedi. (12,8) baskın, şehirlere bitişik. Diğerleri aynı hamleyi öne çıkarıyor. Yeni karar doğmadı, canlıya alınmadı. Taramalar süre sınırlı.
+- [x] **111** 01’de ilk karar öncesi gereksiz ikinci açıklamayı kaldır.
+- [x] **112** 01’in ilk başarılı teslimatını ekran açmadan kutla.
+- [x] **113** 02’de Pınar ve Ada için boşluk bırakmanın sonucunu görünür kıl.
+- [x] **114** 03’te Defne büyümesini mevcut iskeleyle eşleştir.
+- [x] **115** 04’te Fabrika 1’in üretim sınırını Zeytin büyümeden okunur yap.
+- [x] **116** 05’te geçit kararının sonucunu ilk sıkışmada göster.
+- [x] **117** 06’da iki yeni şehir bağlanınca uyarıları temizle.
+- [x] **118** 07’de hazır ağı bozmadan deneme yolunu ilk silmeden önce görünür tut.
+- [x] **119** 08’de ilk merkez konumunun sonraki kararları nasıl etkilediğini gözle.
+- [x] **120** En uzun pasif aralık için tek bir iyileştirme öner, bekleme süresi ekleme.
 
-- [x] **121** Mevcut 108 kredilik üç yıldız sınırını temel al.
-- [x] **122** İkinci fabrikanın mevcut konumuyla bölümü bitir.
-- [x] **123** İki alternatif geçerli konumu yalnız tmp içinde seç.
-- [x] **124** Üretim ve bütçeyi üç durumda da aynı tut.
-- [x] **125** Her konumda Zeytin’e giden hattın ücretini karşılaştır.
-- [x] **126** İlk yatırımın sonraki aşamada kapattığı yolu kaydet.
-- [x] **127** Her konumdan geçerli bir tam oyun çözümü ara.
-- [x] **128** Bir konum bütün ölçütlerde baskınsa sebebini açıkla.
-- [x] **129** İki farklı makul strateji çıkarsa karar tablosu hazırla.
-- [x] **130** Fabrika seçimini canlı haritaya kullanıcı kararı olmadan taşıma.
+## M · Sıkışmanın gerçek nedeni
 
-## N · 02 ve 05’in bölüm kimliği
+**Sonuç:** Dokuz ağ kurulup bakıldı, uyarı doğru nedeni gösterdi. Bağlantısız şehre yükseltme önerilmiyor. Değişiklik gerekmedi.
 
-**Sonuç:** 02’nin iki yolu `tmp/karsilastirma-0102/` içinde yan yana, sonraki ücreti (14 veya 26) testler koruyor, değişiklik gerekmedi. 05’e kumsal ve açıkta duran tekne eklendi, tahtanın dışında ve daha alçak. 2–8. bölümler artık kendi kararıyla başlıyor. Toplam teslimat düşüyorsa kaybeden şehir önce yazılıyor.
+- [x] **121** guide.js içinde ilk uyarının hangi veriye dayandığını izle.
+- [x] **122** Bağlantısı olmayan şehre depo yükseltme önerme.
+- [x] **123** Gelen hat boşsa kaynağın üretimini incele.
+- [x] **124** Üretim yeterliyse hattın tur başına taşıdığı miktarı kontrol et.
+- [x] **125** Depo doluyken çıkış yetersizliğini depolama sorunundan ayır.
+- [x] **126** Daha büyük depo akışı düzeltmeyecekse bunu çözüm olarak sunma.
+- [x] **127** Birden fazla sorun varsa önce oyuncunun çözebileceği birini göster.
+- [x] **128** Öneri seçilince ilgili bina haritada bulunabilsin.
+- [x] **129** Sorun çözülünce eski uyarıyı kaldır.
+- [x] **130** Akış düzeldi bildirimi aynı olay için bir kez çıksın.
 
-- [x] **131** 02’de ilk iki güzergâhı aynı ölçekle yan yana kaydet.
-- [x] **132** Gelecekteki bağlantı koridorunu oyuncuya çözümü vermeden sezdir.
-- [x] **133** Önizlemenin tahmin olduğunu açıkça belirt.
-- [x] **134** Diğer yol seçildiğinde sonraki maliyet gerçekten güncellensin.
-- [x] **135** Ada’ya bağlantı mümkün değilse hayalî fiyat gösterme.
-- [x] **136** 05’te kıyı yerleşimi için mevcut parçalardan bir görünüm dene.
-- [x] **137** Liman süsü kullanılabilir yapı izlenimi vermesin.
-- [x] **138** İki şehir arasında paket kayması haritada anlaşılabilsin.
-- [x] **139** Yükseltme teslimatı düşürüyorsa kaybeden şehri öne al.
-- [x] **140** 02 ve 05’in ilk kararlarını aynı genel ipucuna indirgeme.
+## N · Paket, kredi ve ödül
 
-## O · 06 ve 07’de coğrafya
+**Sonuç:** Aşama ödülünde üç altın yerine bir altın uçuyor, tutar yanında yazıyor. Diğer sayaç ve iade metinleri doğruydu.
 
-**Sonuç:** 06’da su veya geçit kuralı yok, engel yalnız dört kaya. İki yaka fikri bu yüzden elendi. 06 ve 07’ye karelerin dışında, daha alçak ve düzensiz yamaç eklendi. Silme akışında değişiklik gerekmedi.
+- [x] **131** Paket teslimi sırasında hangi sayacın arttığını kaynakta izle.
+- [x] **132** Teslim edilen paket adedinin yanında paket simgesi kullan.
+- [x] **133** Kredi artmayan teslimatı para kazancı gibi gösterme.
+- [x] **134** Gerçek kredi kazanımında artan tutarı işlemle eşleştir.
+- [x] **135** Birden fazla simgenin yanlış tutar ima etmesini önle.
+- [x] **136** Peş peşe ödüller varsa sayıları okunur biçimde birleştir.
+- [x] **137** Sıfır tutarlı işlemde artı işareti gösterme.
+- [x] **138** İade ile kazanılan ödülü metinde ayır.
+- [x] **139** Hareket azaltıldığında tutar hareket olmadan okunabilsin.
+- [x] **140** Kayıt açılınca eski ödül animasyonunu oynatma.
 
-- [x] **141** 06’nın gerçek geçiş ve engel kurallarını çıkar.
-- [x] **142** İki yaka fikrini yalnız geçişlerin mantığı uygunsa dene.
-- [x] **143** İşlevsiz su geçişi veya tıklanabilir görünen dekor ekleme.
-- [x] **144** Dış sınırı mevcut karelerden düzensizleştiren yerel taslak yap.
-- [x] **145** 07’de dar geçidin ana hatları küçük ekranda görülsün.
-- [x] **146** Bir hattı silmeden önce bağlantısı kopacak şehirleri göster.
-- [x] **147** Silmeden dene sonrasında gerçek ağ değişmesin.
-- [x] **148** Hazır hattın iadesi yoksa bunu ödeme öncesi açıkla.
-- [x] **149** Ücretli hat silme ve geri alma farkını doğrula.
-- [x] **150** Yeni kıyı veya dağ çizimi geçerli kareleri örtmesin.
+## O · Sonsuz modda belirsizlik
 
-## P · Zorluk ve strateji kanıtı
+**Sonuç:** Tür ve ad haritanın tohumundan baştan belli. Ad, renk ve panel aynı bilgiyi veriyor. Yeniden başlatınca etiket kalmıyor. Değişiklik gerekmedi.
 
-**Sonuç:** 08’de bütün merkez çiftleri tarandı: talebi tam karşılayan ağlardan 144’e yalnız biri sığıyor, 150’de iki farklı ağ daha gerçek oyunda bitti. 06’da 144’e dört ağ sığıyor (136 ve üç kez 144). 03 ve 05’te bir hücrelik sapma 4 kredi, pay 2 ve 3 olduğu için bir yıldız götürüyor. Hiçbir sınır değişmedi.
+- [x] **141** Gelecek noktanın türünün ne zaman belirlendiğini bul.
+- [x] **142** Tür belirsizse etiket kesin bir şehir adı vermesin.
+- [x] **143** Tür biliniyorsa panel gereksiz yere iki olasılık sunmasın.
+- [x] **144** Açılma öncesinde renk ve metin aynı bilgiyi versin.
+- [x] **145** Kapalı yapıda çalışan fabrika animasyonu görünmesin.
+- [x] **146** Boş zemindeki gölge aktif bina izlenimi vermesin.
+- [x] **147** Açılma anında ad ve siluet birlikte güncellensin.
+- [x] **148** Açık bilgi paneli yeni durumu anında yansıtsın.
+- [x] **149** Son ücretsiz merkezden sonra ücret açıkça görünsün.
+- [x] **150** Biten koşudan yeni koşuya işaret veya ad taşınmasın.
 
-- [x] **151** 02’de 66 kredi üç, 68 kredi iki yıldız kalsın.
-- [x] **152** 04’te 108 kredi üç, 110 kredi iki yıldız kalsın.
-- [x] **153** 03 ve 05’in dar bütçelerinde ilk yanlış kararın maliyetini hesapla.
-- [x] **154** 06’daki eksik ikinci strateji taramasını süre sınırıyla tamamla.
-- [x] **155** 08’de ikinci üç yıldızlı ağ için farklı merkez çiftlerini kıyasla.
-- [x] **156** Sadece yolun kıvrımı değişen çözümleri ayrı strateji sayma.
-- [x] **157** Bulunan ağları son aşamaya kadar gerçek simülasyonda çalıştır.
-- [x] **158** Net harcamayı iadeler dahil raporla.
-- [x] **159** Bulunamayan çözümü matematiksel olarak imkânsız ilan etme.
-- [x] **160** Kullanıcı kararı olmadan başka yıldız eşiği değiştirme.
+## P · Bitiş ve yeniden deneme
 
-## Q · Bölüm ritmi ve keşif
+**Sonuç:** 08 150 krediyle üç yıldız ve doğru rekor farkıyla bitti. Kararma, düğmeler ve kayıp metni 0.1.4 testleriyle geçerli.
 
-**Sonuç:** Özel GDD §14’ün sonunda: sekiz bölümün tek kararı, benzer hissedenler (05 ve 06), 09–15 ve 16–25 taslakları.
+- [x] **151** Son teslimatta sonucu tek kez başlat.
+- [x] **152** Kararma sırasında harita komutlarını durdur.
+- [x] **153** İlk anda başarı ile kayıp farklı görünsün.
+- [x] **154** Son kazanılan yıldız için kısa bir vurgu kullan.
+- [x] **155** Eksik yıldızın nedenini harcama farkıyla belirt.
+- [x] **156** Yeniden denemede önceki en iyi dereceyi koru.
+- [x] **157** Sonsuz modda kaybı başlatan şehri doğru adlandır.
+- [x] **158** Hareket azaltmada gereksiz beklemeyi atla.
+- [x] **159** Yatay ekranda sonuç düğmelerinin tümüne eriş.
+- [x] **160** Sonraki bölüme geçildiğinde kararma katmanını kaldır.
 
-- [x] **161** 01–08 için bölüm başına tek ana karar yaz.
-- [x] **162** İlk kez öğretilen her kuralın hangi bölümde pekiştiğini işaretle.
-- [x] **163** Ardışık iki bölüm aynı hissettiriyorsa nedeni belirle.
-- [x] **164** Zor bir karar sonrasında mevcut ağı izleme fırsatını göster.
-- [x] **165** Dinlenme anını zorunlu bekleme sayacına dönüştürme.
-- [x] **166** Her bölümün başarısını haritada okunur bir sonuçla eşleştir.
-- [x] **167** Yeni özelliği tek cümlede açıklamayı dene.
-- [x] **168** En az üç anlamlı kullanımı olmayan sistemi şimdilik ele.
-- [x] **169** 09–15 için yalnız kısa karar taslakları hazırla.
-- [x] **170** 16–25 için mevcut mekaniklerle ustalık fikrini yaz, harita üretme.
+## Q · Türkçe ve ilk bakış
 
-## R · Fiziksel cihaz ve erişilebilirlik
+**Sonuç:** Oran “Şu an %83 · hedef %90” diye ayrıldı. Yardıma vazgeçme yolu eklendi: boş bir yere dokunmak. Yol güzergâhı, hat bağlantıyı anlatıyor.
 
-**Sonuç:** 08 son aşama 50.032 üçgen, 10 çizim. En yoğun kıyılı bölüm 07, 48.176. Telefonda 08 20 saniyede ortanca 16,5 ms, %95 33,1 ms. Gri görünümde yapılar biçimden ayrılıyor. Geri hareketi satışı harcamadan kapattı. **171, 172, 175 açık:** yatay görünüm yalnız sekme içinde taklit edildi, iki parmak denemesi takılı dokunuş yüzünden bu sürümde telefonda yapılamadı.
+- [x] **161** decisions ile bölüm açıklamasının aynı cümleyi tekrarladığı yerleri seç.
+- [x] **162** Amaç satırında oyuncuya en yakın kararı anlat.
+- [x] **163** Oran tamamlanmadığında mevcut oranı hedeften ayır.
+- [x] **164** Son on turun neyi ölçtüğünü kısa Türkçeyle belirt.
+- [x] **165** Bir turdaki paket ile toplam teslimatı ayır.
+- [x] **166** Aynı işlem için yol ve hat arasında tutarlı bir terim seç.
+- [x] **167** Merkez kurma ile hat çizme düğmelerini eyleme göre adlandır.
+- [x] **168** Ücret ödenmeden önce vazgeçme seçeneği açık olsun.
+- [x] **169** Rehber kapalıyken hata nedeni yine anlaşılır kalsın.
+- [x] **170** Sürüm notlarında yalnız son beş oynanabilir sürümü göster.
 
-- [ ] **171** 03’te merkez paneli açıkken gerçek cihaz dönüşü mümkünse dene.
-- [ ] **172** 07’de silme sorusunu yataydan dikeye çevir.
-- [x] **173** Fiziksel dönüş yapılamadıysa açık bırak, emülasyonu ayrıca yaz.
-- [x] **174** Yatayda en uzun düğme metninin kırpılmadığını doğrula.
-- [ ] **175** İki parmakla yaklaşırken yanlış ücret kesilmesin.
-- [x] **176** Android geri hareketi ödeme veya satış onaylamasın.
-- [x] **177** 05 ve 08’de hareket azaltılmışken bilgi kaybı olmasın.
-- [x] **178** Renkler kapalıyken merkez, şehir ve fabrikayı ayırt et.
-- [x] **179** En yoğun bölümün üçgen ve çizim sayısını kaydet.
-- [x] **180** Performans sorunu ölçülmeden yeni önbellek ekleme.
+## R · Telefon uygunsa tek HTML oturumu
 
-## S · Bağımsız oyuncu varsa
+**Sonuç:** Takılı dokunuş ne telefonda ne oyunda. Yalnız DevTools dokunuş yolunda çıkıyor. Sistem dokunuşuyla etiket, İncele, yükseltme, geri alma ve 08 çizimi telefonda çalıştı. İki parmakta kredi ve haklar aynı kaldı (tarayıcı hareketi). 08 ortanca 16,5 ms, %95 33 ms. **176, 177 açık:** gerçek dönüş elle yapılmalı. 07 penceresi dönüş benzetiminde sağlam.
 
-**Sonuç:** Katılımcı yok. Hepsi açık.
+- [x] **171** Kullanıcının scrcpy penceresini kapatmadan cihazın uygunluğuna bak.
+- [x] **172** Takılı dokunuş sürüyorsa fiziksel sonuçları beklemede bırak.
+- [x] **173** Uygunsa Chrome’da HTML aç, uygulama kurma.
+- [x] **174** Merkez 2/3 etiketine tek dokunarak ayrıntıyı aç.
+- [x] **175** İncele düğmesini bağımsız dene, ilk sonucu değiştirme.
+- [ ] **176** 03’te panel açıkken gerçek dönüş mümkünse konumunu izle.
+- [ ] **177** 07’de silme sorusunda yataydan dikeye geçişi gözle.
+- [x] **178** İki parmakla yaklaşmada kredi ve hakları karşılaştır.
+- [x] **179** 08’de ad üzerinden çizimi parmakla tekrarla.
+- [x] **180** Yön ayarına dokunma, tarayıcı benzetimini ayrı kaydet.
 
-- [ ] **181** İlk iki katılımcıya yönlendirmeden 01’i aç.
-- [ ] **182** İlk bağlantı ve ilk teslimat sürelerini ayrı kaydet.
-- [ ] **183** Fabrika ile şehir arasında doğrudan hat denemelerini gözle.
-- [ ] **184** 02’de sonraki ücret bilgisinin tercih değiştirip değiştirmediğini kaydet.
-- [ ] **185** 03’te iskelenin anlamını kendi sözleriyle anlattır.
-- [ ] **186** 04’te Zeytin hattı ve yükseltme arasında ilk seçimi yaz.
-- [ ] **187** 05’te olumsuz tahminden sonra verilen kararı kaydet.
-- [ ] **188** 06’da ucuz yol, 07’de deneme, 08’de ücretsiz hak anlaşılmış mı gözle.
-- [ ] **189** Gönüllü yeniden oynamayı önermeden önce ölç.
-- [x] **190** Katılımcı yoksa açık bırak. Geliştirici turunu oyuncu sayma.
+## S · İki gönüllü hazırsa gözlem
 
-## T · Son karar ve ortak devir
+**Sonuç:** Katılımcı 0. **181–190 açık.**
 
-**Sonuç:** Tek sürüm: 0.1.4. Kanıt güncel devirde.
+- [ ] **181** 01’i ipucu vermeden aç, ilk bağlantı ve teslimat sürelerini ayrı yaz.
+- [ ] **182** Doğrudan fabrika ile şehir arasında hat denemesini kaydet.
+- [ ] **183** Üç simge gördüklerinde ödülü kaç sandıklarını sor.
+- [ ] **184** 02’de sonraki ücretin karar değiştirip değiştirmediğini izle.
+- [ ] **185** 03’te iskeleyi kendi sözleriyle açıklamalarını iste.
+- [ ] **186** 04’te ilk tercih Zeytin hattı mı yükseltme mi kaydet.
+- [ ] **187** 05’te olumsuz tahminden sonra seçilen yolu izle.
+- [ ] **188** 06’da ucuz yol tercihini ve 05’ten farkı yönlendirmeden sor.
+- [ ] **189** 07’de denemeyi ve 08’de ücretsiz hakkı fark edip etmediklerini yaz.
+- [ ] **190** Yeniden oynamayı önermeden gönüllü tekrar sayısını kaydet.
 
-- [x] **191** A–G sonrası her bağımsız gruba sırayla devam et.
-- [x] **192** Her grupta değişiklik gerekmeyen davranışı kanıtla ve koru.
-- [x] **193** Cihaz veya katılımcı beklerken diğer işleri sürdür.
-- [x] **194** Yeni oynanabilir paket varsa kapsamı tek sürümde topla.
-- [x] **195** Son beş sürüm notunun sırasını doğrula.
-- [x] **196** Yayın öncesi tam kontrol ve ağsız HTML denemesini tekrarla.
-- [x] **197** Yeni paket yayımlanırsa ana dal ve etiket aynı commit olsun.
-- [x] **198** Yerel deneyleri, özel GDD’yi ve şartnameyi Git’e ekleme.
-- [x] **199** Her grubun başına kısa sonuç, kanıt ve açık madde numarası koy.
-- [x] **200** README_AI’yi güncelle, iki son kaydı tut ve sırayı Codex’e devret.
+## T · Claude’un doğrulaması ve devir
+
+**Sonuç:** 0.1.5 yayında, kanıt güncel devirde. Yeni kalıcı testler yalnız düzelen davranışlar için.
+
+- [x] **191** Yalnız doğrulanan hatalar ve kabul edilen değişiklikleri yayına ayır.
+- [x] **192** Kalıcı testleri yeni bozulan davranışlarla sınırla.
+- [x] **193** Oyun değiştiyse pnpm check çalıştır, koşu sırasında kaynak kaydetme.
+- [x] **194** Çevrimdışı tek HTML’de ilk açılışı kontrol et.
+- [x] **195** 0.1.4 kaydını açıp ilerleme ve bakiyeyi karşılaştır.
+- [x] **196** Oynanabilir değişiklik varsa 0.1.5 notunu oyuncu diliyle yaz.
+- [x] **197** Develop kontrolü geçince aynı oyun commit’ini main ve etikete taşı.
+- [x] **198** Pages’te sürümü ve eski kaydı doğrula.
+- [x] **199** Devirde ölçülenleri, gözlenmeyenleri ve elenen deneyleri ayır.
+- [x] **200** Açık numaraları ve sonraki üç kararı README_AI içine bırak.

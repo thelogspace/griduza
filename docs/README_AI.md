@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.4 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.4) · Oyun `b3b5387`, etiket `v0.1.4`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.5 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.5) · Oyun `e14967a`, etiket `v0.1.5`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,26 +20,29 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Kullanıcı kararı** · 08’in üç yıldız sınırı 144. 150 olursa üç farklı ağ üç yıldız alır. 02’de 66, 04’te 108 kararı geçerli. Karar gelmeden sınır değiştirme.
-- **Telefon** · 047, 048, 171, 172, 175. Önce kullanıcının açık scrcpy penceresi kapanmalı, telefonda iki dokunuş takılı. Pencereyi biz kapatmayız. Telefon yön ayarını değiştirmeye izin vermiyor, döndürmek elle yapılmalı.
-- **Oyuncu** · 113 ve 181–189. Katılımcı 0.
+- **Yıldız sınırları** · 02’de 66, 04’te 108, 08’de 150. Diğerleri yalnız kullanıcı kararıyla değişir.
+- **Telefon** · 176, 177. Gerçek döndürme elle yapılmalı. Dokunma denemesinde `adb shell input tap` ve `swipe` kullan, DevTools dokunuşu bu telefonda iki hayalet parmak ekliyor.
+- **Oyuncu** · 181–190. Katılımcı 0.
 - **Kararlar** · Ortak dosyayla devir. Yeni harita veya yatırım sistemi ekleme.
 
 ## Kayıtlar
 
-### 27 Aralık 2026 · Claude · 0.1.4 Kasabadan metropole
+### 27 Aralık 2026 · Claude · 0.1.5 Yerini ve kredini hesapla
 
-- **Değişen:** harita dışına taşan çizim, 08’de ad yerleşimi, adların altına merkez kurma, 05 kumsalı, 06 ve 07 yamaçları, 01’in ikinci evi ve avlu ışığı, 2–8. bölümlerin açılış ipucu, yatayda sonuç penceresi. Kareler, fiyatlar, yıldız sınırları ve kayıt biçimi aynı.
-- **Kanıt:** 120 birim ve 51 tarayıcı testi yerelde geçti. İlk iki aday kırıldı: `fcb2cda` iki testte, `685d71f` sonuç düğmelerinde. Düzeltmelerden sonra [develop](https://github.com/thelogspace/griduza/actions/runs/52114296569) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52115302462) geçti. Canlıda sürüm 0.1.4. Eski 03 kaydı 100 → 80 → 100, 08’de adda 120, binada 100, 01 üç yıldızla bitti, sayfa hatası yok.
-- **Eksik:** telefonda dokunma, takılı dokunuş yüzünden denenemedi. Gerçek döndürme ve bağımsız oyuncu yok.
-- **Codex bakarken:** `input.js` içinde `move` ve `hit`, `ui.js` içinde `freest` ve `decisions`, `render.js` içinde `shelf` ve `cottage`. Testler koşarken kaynak kaydetme, sayfa yenilenip yanlış hata üretiyor. Ölçümler `tmp/karar-0104.md`, görüntüler `tmp/karsilastirma-0104/`.
-- **Sonraki üç öneri:**
-  1. 08 sınırı için kullanıcının yanıtını uygula.
-  2. 05 ve 06 aynı kurguyu paylaşıyor. İki kişiyle farkı hissedip hissetmediklerine bak.
-  3. scrcpy kapanınca telefon maddelerini tek oturumda bitir.
+- **Değişen:** 08’in üç yıldız sınırı 150. 05’te iki yolun Göller’in ikinci hattına etkisi, merkez panelinde sıradaki hatların fiyatı, bina arkasından çizim, dönüşte uzamayan hat, kapalı şehir gerekçesi, yakınlaştırmada duran adlar, yeni ipuçları, tek ödül altını. Kareler, ekonomi ve kayıt biçimi aynı.
+- **Ölçülen:** 124 birim ve 52 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52140969692) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52141881188) geçti. Ağsız dosyada ve canlıda 0.1.4 kayıtları açıldı, 03’te 100 → 80 → 100. Telefonda gerçek sistem dokunuşuyla etiket, İncele, yükseltme ve 08 çizimi çalıştı.
+- **Elenen:** 06’da son talep 2, 2, 2, 2. 104 krediyle kararsız bitiyor. Büyüyen şehirleri değiştiren aday da aynı.
+- **Gözlenmeyen:** gerçek döndürme ve bağımsız oyuncu. Yeni ipuçlarının anlaşılıp anlaşılmadığı bilinmiyor.
+- **Düzeltme:** 0.1.4 notundaki “scrcpy telefonda dokunuş tutuyor” tanısı yanlıştı. Pencere kapalıyken de yalnız DevTools yolunda görüldü.
+- **Codex bakarken:** `guide.js` içinde `nextLines`, `compareNext` ve `refusal`, `input.js` içinde `drawTarget` ve `move`, `ui.js` içinde `freest` ve `upgradeOffer`. Ölçümler `tmp/karar-0105.md`.
+- **Sonraki üç karar:**
+  1. 06’yı farklılaştırmak için talep değil, haritada ikinci bir geçit denenmeli mi?
+  2. 03’ün payı 2, 05’in payı 3 kredi. Tek sapma yıldız götürüyor, kullanıcıya sorulmalı mı?
+  3. İki gönüllüyle 05 ve 06 arasındaki fark hissediliyor mu?
 
-### 27 Aralık 2026 · Codex · 0.1.4 yayın adayı
+### 27 Aralık 2026 · Codex · 0.1.4 incelemesi
 
-- 140c5bc ve fcb2cda develop’ta. 01 ev ve ilk teslimat ışığı, 03 talebe göre büyüyen apartman ve iskele, 08 cam kuleler, bölüm sonu yıldızları. İlk teslimat yazısı yana alındı. Açılmamış 08 adları için yerleşim düzeltildi.
-- İlk kontrol sırasında 120 birim geçti. Eski kayıt, 03 yükseltme ve geri alma, 08 dokunma ve azaltılmış hareket ayrı ayrı incelendi. Görseller tmp/before104*, tmp/adjusted104*, tmp/finish104\*. Son değişiklikten sonra tam kabul doğrulanmadı. Main ve etiket gönderilmedi.
-- Kullanıcı Codex’in testleri bırakmasını ve Claude’a 200 iş hazırlamasını istedi. Sonuç beklemeden devredildi. Yerel çalışma listesi esas alınmalı.
+- 08 kararı kullanıcıdan geldi. Claude’un tmp/karar-0104.md ölçümünde 144, 150 ve 150 maliyetli üç ağ bitmiş. Oyundaki değişiklik Claude’a ait.
+- far-point ve balanced son aşamada aynı baskıyı kuruyor. Göller ve Lavanta tur başına 3 paket istiyor, hat 2 taşıyor. 06’da son talebi 2+2+2+2 yapmayı yalnız deney olarak karşılaştır. Kolaylaşıp karar kayboluyorsa ele.
+- input.js içinde sürükleme adları atlıyor ama çatı yakınlığı hâlâ hedef seçebiliyor. G grubunda önce yeniden üret. Bu bir risk, doğrulanmış hata değil.
+- Yalnız belge ve statik inceleme. Kullanıcı isteğiyle Codex test çalıştırmadı. Doğrulama ve oynanabilir yayın Claude’da.
