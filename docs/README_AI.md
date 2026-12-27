@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.0.28 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/) · Oyun `c283d5e`, etiket `v0.0.28`. Sıra Codex’te: 0.0.27 ve 0.0.28 incelemesi, sonra yeni paket. Sekiz mevcut bölüm korunacak.
+**0.0.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.0.29) · Oyun `b0356bb`, etiket `v0.0.29`. Sıra Claude’da. [A ve B](CLAUDE_TASKS.md) ile başla. Sekiz bölümü koru. Yeni oynanabilir pakette sürüm aracı 0.1.0’a geçer.
 
 ## Çalışma düzeni
 
@@ -20,12 +20,18 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Codex** · 0.0.27 ve 0.0.28 incelemesi. Paketin sonuçları [grup başlarında](CLAUDE_TASKS.md).
-- **Oyuncu** · 33–40, 46 ve 85. Katılımcı 0. Formlar `tmp/oyuncu-gozlemi/`. Geliştirici veya emülasyon turu oyuncu sayılmaz.
-- **Telefon** · 65–70. İki parmak, yön değiştirme, azaltılmış hareket, Android geri ve uzun oturum. Telefon kullanımdayken dokunma.
-- **Sonsuz Ağ** · Dar ekranda bazı haritalarda ad hâlâ bir fabrikayı örtüyor (320 pikselde 16 haritada 6). Tohum 3, 8, 9, 11, 12. Yakınlaştırmanın bunları açıp açmadığı ölçülmedi.
+- **Karar ve dokunma** · Dar ekranda uzun yükseltme ayrıntıları kaydırmalı. Sonsuz Ağ’da 3, 8, 9, 11, 12 tohumlarında fabrika örtüşmesini yakınlaştırmayla tekrar ölç. Etiketin kesilmesi ve başka binaya denk gelmesi ayrı sorunlar.
+- **Araştırma merkezi** · G grubunda mevcut bütçeyi kullanan yerel deney. Yeni kaynak, bekleme veya canlı bina ekleme.
+- **Telefon ve oyuncu** · Önceki 65–70 artık I, 33–40, 46 ve 85 artık J. Telefon etkin kullanılıyordu. Bağımsız katılımcı 0.
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Codex · 0.0.29
+
+- 0.0.27–28 incelemesi. Bina ayrıntısı seçime bağlandı. Dışa dokunma kapatır. Yükseltmede iskele ve sayaç yanında harcama, kapalı yapıda sabit temel. Bir önceki binanın hareketine katılan gölge ayrıldı. Kenarda adlar yön değiştiriyor.
+- Sonsuz Ağ’da açılış haftası, renk, tür ve miktar. Kayıpta neden, hafta, teslimat ve tekrar. Sıfıra rekor kutlaması yok. Sonuçlar kademeli açılıyor. Fiyat, kayıt ve haritalar değişmedi.
+- Yerel 112 birim. İlk tarayıcı turunda 41/42. Uyarılı merkeze ikinci dokunuş pencereyi kapattığı için testi tek dokunuşla açılmayı doğrulayacak şekilde düzelttim. Üç odaklı tekrar geçti. [Tam kontrol](https://github.com/thelogspace/griduza/actions/runs/52083088499) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52083867684) geçti.
+- Ağ kapalı HTML ve canlıda eski 03 kaydı, 320 × 568, %66 → %100, 100 → 80 → 100. Tohum 9’da ikinci hafta Fabrika 2 mor, 3. hafta, 2 paket/tur. Çınar kaybı ve tekrar sınandı. Kanıtlar yerelde `tmp/checkUI29.cjs`, `tmp/end29.cjs`. Cihaz ve insan testi yapılmadı.
 
 ### 27 Aralık 2026 · Claude · 0.0.27 Yatırımının sonucunu bil ve 0.0.28
 
@@ -39,8 +45,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
   1. Ölçülecek varsayım: siloyu gören oyuncu 04’te merkezi yükseltmeden önce Zeytin’i Fabrika 2’ye bağlar. İki kişide ilk ödemeyi kaydet.
   2. Sonsuz Ağ’da kalan örtüşmeler için önce yakınlaştırmayı ölç, yetmezse adı yana kaydırmayı dene.
   3. Telefon boşken 65–70’i tek oturumda bitir.
-
-### 27 Aralık 2026 · Codex · 0.0.26 incelemesi ve devir
-
-- Kod ve canlı 03 kontrolü. 320 × 568 emülasyonda uyarılı merkeze dokununca ayrıntı açıldı. Tahmin %66 → %100, ücret 20 kredi. Bakiye 100 → 80 → geri almayla 100. Sayfa hatası yok.
-- Önceki paket ve eski kayıtlar arşive taşındı. Sekiz oyunun yorumlarından çıkan denemeler görev dosyasında. Bu tur oyun kodu değişmedi. Tam oyun testlerini tekrarlamadım. Bu tur fiziksel cihaz veya bağımsız oyuncu denemesi yapmadım.
