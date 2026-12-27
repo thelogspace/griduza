@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.5",
+    "title": "Yerini ve kredini hesapla",
+    "items": [
+      "Grid Ustası’nda 150 krediye kadar harcayan üç yıldız alır. Eski sonuçların da buna göre güncellendi.",
+      "Uzak Nokta’da aynı fiyatlı iki yolun, Göller’in ikinci hattını kaça getireceği yazıyor.",
+      "Merkezi yükseltmeden önce sıradaki hatların kaç kredi tutacağını görüyorsun.",
+      "Hat çizerken binaların hemen arkasındaki boş karelerden geçebilirsin. Aynı kareye dönünce hat uzamaz.",
+      "Hattı açılmamış bir şehre bırakırsan hangi aşamada açılacağı yazıyor.",
+      "Yakınlaştırırken şehir adları yerinde kalıyor. Bölüm ipuçları ilk adımı gösteriyor."
+    ]
+  },
+  {
     "version": "0.1.4",
     "title": "Kasabadan metropole",
     "items": [

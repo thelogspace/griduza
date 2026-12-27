@@ -1050,7 +1050,26 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
   await page.mouse.move(380, 300, { steps: 4 });
   await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  // Coming back to a cell costs what it did before the way out.
+  const price = page.locator("#instruction"),
+    free = await at("tile4,8");
+  await page.mouse.move(...(await at("p1")));
+  await page.mouse.move(...free, { steps: 12 });
+  const [before] = (await price.textContent()).split(" ");
+  await page.mouse.move(3, 300, { steps: 6 });
+  await page.mouse.move(...free);
+  await expect(price).toHaveText(before + " kredi · Hedefte bırak.");
+  // The free cells behind a roof belong to the line, not to the building.
+  for (const id of ["tile10,2", "tile11,1", "tile10,1"]) {
+    await page.mouse.move(...(await at(id)));
+    await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
+  }
+  // Dropped on a closed city, the line says when that city opens.
+  await page.mouse.move(...(await at("c6")), { steps: 4 });
   await page.mouse.up();
+  await expect(price).toHaveText(
+    "İnci henüz açılmadı. 3. aşamada bağlayabilirsin.",
+  );
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
@@ -1058,7 +1077,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();
-  await expect(page.locator("#purpose")).toContainText("Yedi şehir");
+  await expect(page.locator("#purpose")).toContainText("Bir merkez en çok");
   const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
@@ -1189,8 +1208,14 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   await cell("c1");
   await expect(step).toHaveText("Buraya kurulamaz");
   await expect(confirm).toBeHidden();
-  await tap(page, "c1");
+  await cell("c7");
+  await expect(page.locator("#instruction")).toHaveText(
+    "Koru için ayrıldı, 3. aşamada açılacak. Boş bir kare seç.",
+  );
+  await tap(page, "c2");
+  await expect(confirm).toBeVisible();
   await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
+  await expect(step).toHaveText("Dağıtım merkezi 1/2");
   await cell("tile10,2");
   await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
   await cell("tile9,9");
@@ -1496,6 +1521,24 @@ test("the price of the next line follows the shown way, the plan stays in reach"
   expect(errors).toEqual([]);
 });
 
+test("an upgrade in level 6 names the lines its credits are needed for", async ({
+  page,
+}) => {
+  const errors = await load(page, 5);
+  await page.getByText("Başla", { exact: true }).tap();
+  for (const id of ["p1", "h1"]) await tap(page, id);
+  await page.locator("#confirm").tap();
+  for (const id of ["h1", "c1"]) await tap(page, id);
+  await page.locator("#confirm").tap();
+  const before = await page.locator("#credits").textContent();
+  for (const id of ["h1", "h1"]) await tap(page, id);
+  const offer = page.locator("dialog .offer");
+  await expect(offer).toContainText(before + " → " + (before - 20));
+  await expect(offer).toContainText(/Sıradaki hatlar .*Lavanta \d+.* kredi/);
+  await page.locator("#actions").getByText("Kapat").tap();
+  await expect(page.locator("#credits")).toHaveText(before);
+  expect(errors).toEqual([]);
+});
 test("drag across a city name without spending or bending the line", async ({
   page,
 }) => {

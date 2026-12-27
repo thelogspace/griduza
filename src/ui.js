@@ -55,6 +55,7 @@ import {
   guidance,
   kindNames,
   arrived,
+  lineName,
   longWay,
   lossReason,
   nextLines,
@@ -67,21 +68,21 @@ import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
-// The one decision each level is about, shown until its first delivery.
+// The nearest step towards the decision of each level, until its first
+// delivery. The decision itself is told when the level opens.
 const decisions = {
   "short-path":
-    "Pınar ve Ada’ya da hat gerekecek. Bugünkü yolun onlara yer bıraksın.",
+    "“Diğer yol” çıkınca iki yolu karşılaştır. Fiyatları aynı, bıraktıkları yer farklı.",
   "double-demand":
-    "Defne büyüyünce tur başına 2 paket isteyecek. Kavak için de yer bırak.",
+    "Fabrikanın ikinci çıkışı boş kalsın. Kavak açılınca ona ihtiyacın olabilir.",
   "tight-network":
-    "Zeytin büyüyecek ama Fabrika 1 hızlanmayacak. Paketi kim gönderecek?",
+    "Fabrika 1 hızlanmayacak. Plan’ı aç, üretimle talebi karşılaştır.",
   "far-point":
-    "Göller 3 paket isteyecek, bir hat ise 2 taşır. İkinci hatta yer ayır.",
+    "Önce Ihlamur’u, sonra Bağlar’ı bağla. Bağlar’da iki yolu da karşılaştır.",
   balanced:
-    "Lavanta ve Badem birlikte açılacak. Onların hatları için kredi ayır.",
-  rewire: "Hazır hatların iadesi yok. Silmeden önce ücretsiz dene.",
-  master:
-    "Yedi şehir için iki merkez kurabilirsin. Sonradan açılacak şehirleri de hesaba kat.",
+    "Merkez yükseltmeden önce sıradaki hatların fiyatına bak. Kredin yetecek mi?",
+  rewire: "“Sil”e basıp bir hatta dokun. “Silmeden dene” ağını değiştirmez.",
+  master: "Bir merkez en çok iki şehre dağıtır. İkisine de yakın bir kare seç.",
 };
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
@@ -117,25 +118,30 @@ export function createUI(s, view, send, signal, save) {
           Math.abs(dx - dy) <= (o.type === "C" ? 4 : 3)
         );
       }));
-  const labels = new Map();
+  const labels = new Map(),
+    places = new Map();
   // Endless maps are large, so every place around a building is compared on the
   // screen: above or below it, and as far to the side as the arrow can follow.
+  // The place a name already has is a little cheaper, so it stays while zooming.
   function freest(n, x, half, h, rows, taken, width, sideRow) {
-    const body = Math.max(6, view.scale() / 2);
+    const last = places.get(n.id),
+      body = Math.max(6, view.scale() / 2),
+      others = s.nodes
+        .filter((o) => o !== n && o.active)
+        .map((o) => [o.type === "C", ...view.project(o.x, o.y, 0.65)]);
     let best;
-    function consider(left, row, cost, dir = 0) {
+    function consider(left, row, cost, place, dir = 0) {
+      if (place === last) cost -= 1;
       const hit = (u, v, w, z) =>
         Math.abs(u - left) < half + w && Math.abs(v - row - h / 2) < h / 2 + z;
 
-      for (const o of s.nodes) {
-        if (o === n || !o.active) continue;
-        const [u, v] = view.project(o.x, o.y, 0.65);
+      for (const [city, u, v] of others) {
         // Keep the tap target free even if every option grazes a roof.
-        if (o.type !== "C" && hit(u, v, 2, view.scale() * 0.2 + 1)) cost += 20;
-        else if (hit(u, v, body, body)) cost += o.type === "C" ? 1.5 : 4;
+        if (!city && hit(u, v, 2, view.scale() * 0.2 + 1)) cost += 20;
+        else if (hit(u, v, body, body)) cost += city ? 1.5 : 4;
       }
       for (const [u, v, w] of taken) if (hit(u, v, w - 2, h / 2 - 2)) cost += 8;
-      if (!best || cost < best.cost) best = { cost, left, row, dir };
+      if (!best || cost < best.cost) best = { cost, left, row, dir, place };
     }
     for (const [i, row] of rows.entries()) {
       for (const side of [0, -0.5, 0.5, -1, 1]) {
@@ -143,15 +149,16 @@ export function createUI(s, view, send, signal, save) {
           clamp(x + side * (half - 10), half + 5, width - half - 5),
           row,
           i * 0.2 + Math.abs(side) * 0.4,
+          i + ":" + side,
         );
-        if (!best.cost) return best;
+        if (best.cost <= (last ? -1 : 0)) return best;
       }
     }
-    if (best.cost > 1 && sideRow != null)
+    if ((best.cost > 1 || last?.startsWith("side")) && sideRow != null)
       for (const dir of [-1, 1]) {
         const left = x + dir * (half + body + 10);
         if (left >= half + 5 && left <= width - half - 5)
-          consider(left, sideRow, 1, dir);
+          consider(left, sideRow, 1, "side" + dir, dir);
       }
     return best;
   }
@@ -285,6 +292,7 @@ export function createUI(s, view, send, signal, save) {
             width,
             sideRow >= top + 5 && sideRow + h <= bottom - 5 ? sideRow : null,
           );
+      if (spot) places.set(n.id, spot.place);
       const below = spot
         ? spot.row > base
         : upper < top + 5 || (fits && covers(n));
@@ -423,7 +431,7 @@ export function createUI(s, view, send, signal, save) {
     if (needsRatio) {
       const percent = Math.floor(100 * s.ratio);
       set("goal", "Talebi karşıla");
-      set("progress", "%" + percent + " / %" + a.min);
+      set("progress", "Şu an %" + percent + " · hedef %" + a.min);
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
     if (endless) {
@@ -460,7 +468,7 @@ export function createUI(s, view, send, signal, save) {
     const teaching =
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
-      ? "Paketleri şehre ulaştır. Az kredi harca, daha çok yıldız kazan."
+      ? "Az kredi harca, daha çok yıldız kazan."
       : needsRatio
         ? "Paketler tamam! Son 10 turda karşılanan talep en az %" +
           a.min +
@@ -787,6 +795,17 @@ export function createUI(s, view, send, signal, save) {
       const stars = [s.spent, s.spent + cost].map((v) => starsFor(s.level, v));
       if (!endless && stars[0] !== stars[1])
         row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
+      // The credits spent here are the ones these lines will need.
+      const later = endless
+        ? []
+        : nextLines(s, { type: "UPGRADE_HUB", id: n.id });
+      if (later.length)
+        row(
+          "Sıradaki hatlar",
+          later
+            .map((l) => lineName(s, l) + " " + (l.cost ?? "yol yok"))
+            .join(", ") + " kredi",
+        );
     }
     row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
     row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
@@ -1060,7 +1079,10 @@ export function createUI(s, view, send, signal, save) {
             ? "Burada bir bina var."
             : endless
               ? name(n.id) + " · " + future(n)
-              : "Bu kare gelecek bir bina için ayrıldı."
+              : name(n.id) +
+                " için ayrıldı, " +
+                opensAt(s, n) +
+                ". aşamada açılacak."
           : s.edges.some((e) => e.path.some(at))
             ? "Buradan bir hat geçiyor."
             : s.level.obstacles.some(at)
@@ -1413,8 +1435,9 @@ export function createUI(s, view, send, signal, save) {
         "\nBu yolla sonraki hatlar: " +
           later
             .map(
-              ({ id, cost }) =>
-                name(id) + (cost === null ? " yol yok" : " " + cost + " kredi"),
+              (l) =>
+                lineName(s, l) +
+                (l.cost === null ? " yol yok" : " " + l.cost + " kredi"),
             )
             .join(", ") +
           ".\n",

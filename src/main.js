@@ -4,7 +4,7 @@ import { advance, applyCommand } from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
-import { errorText } from "./guide.js";
+import { refusal } from "./guide.js";
 import { openSave } from "./save.js";
 const save = openSave(level);
 const s = save.state;
@@ -46,7 +46,7 @@ function send(c) {
   const result = applyCommand(s, c);
   if (!result.ok) {
     if (!s.completed) {
-      ui.message(errorText(result.reasonKey));
+      ui.message(refusal(s, c, result.reasonKey));
       if (c.to) view.play(c.to, "invalid");
       effect(145);
     }
@@ -91,7 +91,7 @@ function report(c, change, path, node) {
     );
   else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
 }
-// The balance changes once in the simulation. These coins only celebrate it.
+// The balance changes once in the simulation. This coin only celebrates it.
 function celebrateCredit() {
   if (reduced.matches || save.settings.reduced) return;
   const counter = document.querySelector(".cash i"),
@@ -99,35 +99,34 @@ function celebrateCredit() {
     origin = document.querySelector("section > svg").getBoundingClientRect(),
     dx = origin.left + origin.width / 2 - to.left - to.width / 2,
     dy = origin.top + origin.height / 2 - to.top - to.height / 2;
-  for (let i = 0; i < 3; i++) {
-    const coin = counter.cloneNode(false);
-    coin.className = "bonus";
-    coin.ariaHidden = "true";
-    coin.style.left = to.left + "px";
-    coin.style.top = to.top + "px";
-    document.body.append(coin);
-    coin.animate(
-      [
-        {
-          transform: "translate(" + dx + "px," + dy + "px) scale(.55)",
-          opacity: 0,
-        },
-        {
-          transform:
-            "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.15)",
-          opacity: 1,
-          offset: 0.25,
-        },
-        {
-          transform: "translate(" + dx * 0.36 + "px,-12px) scale(.94)",
-          opacity: 1,
-          offset: 0.65,
-        },
-        { transform: "translate(0,0) scale(.78)", opacity: 1 },
-      ],
-      { duration: 540, delay: i * 100, easing: "ease-in-out" },
-    ).onfinish = () => coin.remove();
-  }
+  // One coin, because three of them read as an amount of three.
+  const coin = counter.cloneNode(false);
+  coin.className = "bonus";
+  coin.ariaHidden = "true";
+  coin.style.left = to.left + "px";
+  coin.style.top = to.top + "px";
+  document.body.append(coin);
+  coin.animate(
+    [
+      {
+        transform: "translate(" + dx + "px," + dy + "px) scale(.55)",
+        opacity: 0,
+      },
+      {
+        transform:
+          "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.5)",
+        opacity: 1,
+        offset: 0.25,
+      },
+      {
+        transform: "translate(" + dx * 0.36 + "px,-12px) scale(1.2)",
+        opacity: 1,
+        offset: 0.65,
+      },
+      { transform: "translate(0,0) scale(.78)", opacity: 1 },
+    ],
+    { duration: 640, easing: "ease-in-out" },
+  ).onfinish = () => coin.remove();
   counter.animate(
     [
       { transform: "scale(1)" },

@@ -18,12 +18,13 @@ export function bindInput(canvas, s, view, ui, signal) {
   };
   const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   // Names are tap shortcuts. A dragged line follows the board beneath them.
+  // The reach stays short of the free cells behind a roof, so a line can pass.
   function drawTarget(p) {
     const tile = String(view.pick(...p));
     const onTile = s.nodes.find((n) => String(cell(n)) === tile);
     if (onTile) return onTile;
     let best,
-      reach = Math.min(22, view.scale() * 0.85);
+      reach = Math.min(22, view.scale() * 0.6);
     for (const n of s.nodes) {
       const d = distance(p, view.project(n.x, n.y, 0.65));
       if (d < reach) {
@@ -189,8 +190,10 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (Math.abs(x - dest[0]) >= Math.abs(y - dest[1]))
         x += Math.sign(dest[0] - x);
       else y += Math.sign(dest[1] - y);
-      if (String(trail.at(-2)) === String([x, y])) trail.pop();
-      else trail.push([x, y]);
+      // Coming back to a cell drops the loop, which could never be built.
+      const seen = trail.findIndex((q) => String(q) === String([x, y]));
+      if (seen < 0) trail.push([x, y]);
+      else trail.length = seen + 1;
     }
     // A straight swipe between building roofs can cross an adjacent ground tile.
     // Snap only to a clear, collinear path. Preserve intentional bends.

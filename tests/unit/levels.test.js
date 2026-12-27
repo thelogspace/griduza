@@ -21,6 +21,7 @@ import {
   cutOff,
   explain,
   guidance,
+  refusal,
   spare,
   supplied,
   swing,
@@ -124,6 +125,18 @@ const solutions = {
       ["@8,2", "@10,9", "p1 b1", "b1 c1", "p2 b2", "b2 c3", "p3 c5"],
       ["b1 c2 8,5", "b2 c4 10,12", "+b1", "+b2"],
       ["p1 c6 1,5", "p2 c7 18,12"],
+    ],
+    // The second hub feeds the south east, a factory reaches Yasemin itself.
+    east: [
+      ["@11,3", "@13,12", "p2 c3", "p1 b1 10,2 10,3", "b1 c1", "p3 c5"],
+      ["b2 c4", "p2 b2 18,11 13,11", "b1 c2", "+b1"],
+      ["p1 c6 1,3 5,3", "b2 c7", "+b2"],
+    ],
+    // The first hub feeds the middle, a factory reaches Safran itself.
+    west: [
+      ["@5,4", "@9,9", "p2 b2", "p1 c1", "b2 c3", "p3 c5"],
+      ["b2 c4 9,12", "b1 c2 6,4 6,5", "p1 b1 1,4", "+b2"],
+      ["b1 c6", "p2 c7 18,12", "+b1"],
     ],
   },
 };
@@ -905,7 +918,7 @@ it("says which building has no room and how many credits are missing", () => {
       {
         source: at(from),
         target: at(to),
-        command: { path },
+        command: { from, to, path },
         result: { ok: false, reasonKey },
       },
       true,
@@ -917,7 +930,7 @@ it("says which building has no room and how many credits are missing", () => {
     2 * (path.length - 1) + " kredi gerekiyor",
   );
 });
-it("gives levels 2 and 4 more room for the third star only", () => {
+it("gives levels 2, 4 and 8 more room for the third star only", () => {
   const limits = Object.fromEntries(
     order.map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
   );
@@ -929,10 +942,16 @@ it("gives levels 2 and 4 more room for the third star only", () => {
     "far-point": [115, 125],
     balanced: [144, 154],
     rewire: [138, 148],
-    master: [144, 154],
+    master: [150, 154],
   });
   expect(starsFor(levels["short-path"], 66)).toBe(3);
   expect(starsFor(levels["short-path"], 74)).toBe(1);
+  // Three different pairs of hubs earn three stars in the last level.
+  const { near, east, west } = solutions.master;
+  expect(
+    [near, east, west].map((stages) => play(levels.master, stages).spent),
+  ).toEqual([144, 150, 150]);
+  expect([150, 151].map((v) => starsFor(levels.master, v))).toEqual([3, 2]);
   // Two different networks now earn three stars here.
   for (const stages of Object.values(solutions["tight-network"]))
     expect(
@@ -978,6 +997,36 @@ it("prices the next line of two equal offers without building anything", () => {
   }
   // A full source offers nothing.
   expect(nextLines(s, { ...offer[0], from: "c2" })).toEqual([]);
+});
+it("tells what the first line of level 5 leaves for the second one", () => {
+  const offer = (lines) => {
+    const s = createState(levels["far-point"]);
+    for (const line of lines) applyCommand(s, command(s, line));
+    const first = route(s, "p2", "c3");
+    return compareNext(
+      s,
+      [first, alternative(s, "p2", "c3", first)].map((path) => ({
+        type: "BUILD_EDGE",
+        from: "p2",
+        to: "c3",
+        path,
+      })),
+    );
+  };
+  expect(offer(["p1 h1", "h1 c1"])).toEqual([
+    "Bu yolla sonra Göller için 2. hat: 40 kredi.",
+    "Bu yolla sonra Göller için 2. hat: 28 kredi.",
+  ]);
+  // Too much is still open for a guess about the last stage.
+  expect(offer([])).toEqual([]);
+});
+it("says when a closed city opens instead of blaming the direction", () => {
+  const s = createState(levels["short-path"]);
+  const c = { type: "BUILD_EDGE", from: "p1", to: "c3", path: [] };
+  expect(refusal(s, c, "direction")).toBe(
+    "Ada henüz açılmadı. 3. aşamada bağlayabilirsin.",
+  );
+  expect(refusal(s, { type: "UNDO" }, "undo")).toBe("Bu işlem yapılamıyor.");
 });
 it("names the long line of a finished network, never a straight one", () => {
   const s = createState(levels["short-path"]);

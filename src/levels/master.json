@@ -5,6 +5,7 @@
   "brief": "Yedi şehir, üç fabrika, iki merkez hakkı. İnci ve Koru en son açılacak. Merkezlerini kurarken onlara da yol bırak.",
   "size": 20,
   "goldBudget": 154,
+  "starBudget": 150,
   "hubs": 2,
   "obstacles": [
     [6, 6],

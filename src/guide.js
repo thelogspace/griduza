@@ -69,7 +69,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const left = hubsLeft(s);
   if (command?.type === "PLACE_HUB")
     return {
-      title: "Dağıtım merkezi",
+      title:
+        "Dağıtım merkezi" +
+        (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
       text: result.cost
         ? "Kurarsan " + (s.credits - result.cost) + " kredin kalır."
         : left > 1
@@ -96,19 +98,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   if (command && target) {
     if (!result.ok)
-      return step(
-        "Hat kurulamadı",
-        target.active
-          ? refusal(s, source, target, command, result.reasonKey)
-          : name(target.id) +
-              " henüz açılmadı. " +
-              (intro
-                ? "Açılınca bağlayabilirsin."
-                : opensAt(s, target) +
-                  (endless
-                    ? ". haftada bağlayabilirsin."
-                    : ". aşamada bağlayabilirsin.")),
-      );
+      return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
     return {
       title:
         name(source.id) +
@@ -446,9 +436,23 @@ const errors = {
   turns: "En çok 6 dönüş yapabilirsin. Daha düz bir yol çiz.",
   path: "Açık yol yok. Yolu kesen bir hattı silebilirsin.",
 };
-export const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
+const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
 // The same refusal, with the building or the missing credits named.
-function refusal(s, source, target, command, key) {
+export function refusal(s, command, key) {
+  const [source, target] = [command.from, command.to].map((id) =>
+    s.nodes.find((n) => n.id === id),
+  );
+  if (!source || !target) return errorText(key);
+  if (!target.active)
+    return (
+      nodeName(s, target.id) +
+      " henüz açılmadı. " +
+      (s.levelId === "intro"
+        ? "Açılınca bağlayabilirsin."
+        : opensAt(s, target) +
+          (s.level.endless ? ". haftada" : ". aşamada") +
+          " bağlayabilirsin.")
+    );
   if (key === "ports")
     return s.edges.filter((e) => e.from === source.id).length > 1
       ? nodeName(s, source.id) +
@@ -477,8 +481,9 @@ export function supplied(s, edges = s.edges) {
 }
 // What the lines after this one would cost: first to the open cities that need
 // more, then to those of the next stage. Each is the cheapest allowed line and
-// is built on the copy, because it takes room from the one after it.
-export function nextLines(s, command) {
+// is built on the copy, because it takes room from the one after it. A city
+// that already has a line is marked, since this would be its second one.
+export function nextLines(s, command, span = 2) {
   const run = structuredClone(s);
   run.credits = Infinity;
   if (!applyCommand(run, command).ok) return [];
@@ -486,7 +491,7 @@ export function nextLines(s, command) {
     now = s.stage + Number(!!s.notice),
     lines = (key, id) => run.edges.filter((e) => e[key] === id),
     carried = (city) => lines("to", city.id).reduce((sum, e) => sum + e.cap, 0);
-  for (const stage of run.level.stages.slice(now, now + 2)) {
+  for (const stage of run.level.stages.slice(now, now + span)) {
     const { demand } = stage;
     // What a building already has to send in that stage.
     const load = (id) =>
@@ -508,7 +513,8 @@ export function nextLines(s, command) {
         // A hub that is full already would need an upgrade as well.
         able = free.filter(
           (n) =>
-            load(n.id) + Math.min(rules.branch, demand[city.id]) <=
+            load(n.id) +
+              Math.min(rules.branch, demand[city.id] - carried(city)) <=
             (n.type === "P" ? rateOf(stage, n) : output(n)),
         );
       let best;
@@ -522,29 +528,41 @@ export function nextLines(s, command) {
           { ok, cost } = validateCommand(run, c);
         if (ok && !(best?.cost <= cost)) best = { ...c, cost };
       }
+      const second = lines("to", city.id).length > 0;
       if (best) applyCommand(run, best);
-      if (!list.some((l) => l.id === city.id))
-        list.push({ id: city.id, cost: best?.cost ?? null });
+      if (!list.some((l) => l.id === city.id && l.second === second))
+        list.push({ id: city.id, cost: best?.cost ?? null, second });
     }
   }
   return list;
 }
-const nextText = (s, { id, cost }) =>
+export const lineName = (s, { id, second }) =>
+  nodeName(s, id) + (second ? " 2. hat" : "");
+const nextText = (s, line) =>
   "Bu yolla sonra " +
-  nodeName(s, id) +
-  (cost === null ? " için yol kalmıyor." : " hattı: " + cost + " kredi.");
+  nodeName(s, line.id) +
+  (line.second ? " için 2. hat" : " hattı") +
+  (line.cost === null ? " kurulamaz, yol yok." : ": " + line.cost + " kredi.");
 // Two lines at the same price can leave different room. Names the city whose
 // next line differs most, for each of them. It never says which one to take.
-export function compareNext(s, commands) {
-  const [a, b] = commands.map((c) => nextLines(s, c)),
+// A line that is only needed later counts when the nearer ones cost the same,
+// and only once every open city has its lines. Before that it is a wild guess.
+export function compareNext(s, commands, span = 2) {
+  const [a, b] = commands.map((c) => nextLines(s, c, span)),
+    twin = (city) =>
+      b.find((o) => o.id === city.id && o.second === city.second),
     gap = (city) => {
-      const other = b.find((o) => o.id === city.id)?.cost;
+      const other = twin(city)?.cost;
       if (other === undefined || other === city.cost) return 0;
       return Math.abs((city.cost ?? 999) - (other ?? 999));
     },
     [first] = [...a].sort((x, y) => gap(y) - gap(x));
-  if (!first || !gap(first)) return [];
-  return [first, b.find((o) => o.id === first.id)].map((n) => nextText(s, n));
+  if (!first || !gap(first))
+    return s.stage + span < s.level.stages.length &&
+      !nextLines(s, commands[0], 1).length
+      ? compareNext(s, commands, span + 1)
+      : [];
+  return [first, twin(first)].map((n) => nextText(s, n));
 }
 // The line that is longest compared with an empty map, once a level is over.
 export function longWay(s) {
