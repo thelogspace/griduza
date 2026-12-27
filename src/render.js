@@ -404,6 +404,9 @@ export function createView(canvas, s) {
       box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
       box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
     }
+    // The empty silo at the front corner. goods() fills it with the stock.
+    box(0.92, 0.35, 1.3, 0.35, navy, 0.42, 0.42);
+    box(1.6, 0.41, 0.09, 0.41, white, 0.42, 0.42);
   }
   // An open depot. The cubes in store lie on its roof, see goods().
   function depot({ box }, wall, upgraded, trim = white) {
@@ -540,7 +543,16 @@ export function createView(canvas, s) {
             0.34,
             cube,
           );
-      } else if (
+      } else if (n.type === "P" && n.active && n.stock) {
+        const h = (1.26 * n.stock) / n.cap;
+        // Two crossed boxes show on both faces inside the dark frame.
+        for (const [w, d] of [
+          [0.38, 0.21],
+          [0.21, 0.38],
+        ])
+          add(cargo, n.x + 0.42, 0.29 + h / 2, n.y + 0.42, w, h, d, 0xffe06b);
+      }
+      if (
         n.type === "P" &&
         n.active &&
         s.speed &&

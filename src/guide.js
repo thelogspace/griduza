@@ -3,6 +3,7 @@ import {
   diagnosis,
   hubsLeft,
   kindOf,
+  network,
   opensAt,
   opensNext,
   starsFor,
@@ -275,15 +276,47 @@ export function budget(s, cost = 0) {
         (s.level.goldBudget - (stars === 3 ? 10 : 0));
 }
 export const kindNames = ["Sarı", "Mor"];
-// Another producer that could take over a city from the short ones.
-export const spare = (s, { cause, joined }) =>
-  producer(s, kindOf(s, cause), joined);
+// Another producer with a free exit that could still reach a building behind the
+// shortage. Without one, no line from a factory can be offered.
+export function spare(s, { cause, joined }) {
+  const open = network(s, cause).filter(
+    (n) =>
+      n !== cause &&
+      n.active &&
+      (n.type === "C" || (n.type === "H" && cause.type === "P")) &&
+      s.edges.filter((e) => e.to === n.id).length < 2,
+  );
+  return s.nodes.find(
+    (p) =>
+      p.type === "P" &&
+      canSend(s, p, kindOf(s, cause)) &&
+      !joined?.includes(p) &&
+      open.some((n) => !s.edges.some((e) => e.from === p.id && e.to === n.id)),
+  );
+}
+// Which cities gain and which lose between two trials of the same stage. An
+// unchanged total can hide a loss, so the cities are always compared.
+export function swing(s, before, after) {
+  const list = (sign, end) => {
+    const names = after.cities
+      .map((c, i) => [c.id, sign * (c.delivered - before.cities[i].delivered)])
+      .filter(([, n]) => n > 0)
+      .map(([id, n]) => nodeName(s, id) + " " + n);
+    return names.length ? names.join(", ") + end : "";
+  };
+  const sum = (t) => t.cities.reduce((v, c) => v + c.delivered, 0),
+    parts = [list(1, " paket fazla"), list(-1, " paket az")].filter(Boolean);
+  return {
+    total: sum(after) - sum(before),
+    text: parts.length ? parts.join(", ") + " alır." : "",
+  };
+}
 // The same words for the hint and the inspection. Names the problem and leaves
 // the solution to the player.
 export function explain(s, short) {
   const { cause, gives, needs, joined, shared } = short,
     name = nodeName(s, cause.id),
-    amount = " · " + gives + "/" + needs + " paket",
+    amount = " yetmiyor · " + gives + "/" + needs,
     lack = name + " için " + (needs - gives) + " paket eksik";
   if (shared)
     return {
@@ -312,9 +345,9 @@ export function explain(s, short) {
     const hub = joined.some((n) => n.type === "H" && !n.upgraded);
     return {
       title:
-        (joined.filter((n) => n.type === "P").length > 1 ? "Üretim" : name) +
-        " yetişemiyor" +
-        amount,
+        (joined.filter((n) => n.type === "P").length > 1
+          ? "Toplam üretim"
+          : name + " üretimi") + amount,
       text: spare(s, short)
         ? "Başka bir fabrikadan hat çiz. Gerekirse eski bir hattı sil."
         : "Boşta uygun fabrika yok." +
@@ -322,10 +355,14 @@ export function explain(s, short) {
     };
   }
   return {
-    title: name + " yetişemiyor" + amount,
-    text: cause.upgraded
-      ? "Bir şehri başka merkezden veya fabrikadan besle."
-      : "Merkezi yükselt veya fabrikadan yeni hat çiz.",
+    title: name + " dağıtımı" + amount,
+    text: spare(s, short)
+      ? cause.upgraded
+        ? "Bir şehre doğrudan fabrikadan hat çiz."
+        : "Merkezi yükselt veya fabrikadan yeni hat çiz."
+      : cause.upgraded
+        ? "Boşta uygun fabrika yok. Bir şehri başka merkeze bağlayabilirsin."
+        : "Merkezi yükselt. Boşta uygun fabrika yok.",
   };
 }
 // What the next week brings, one line for each change.

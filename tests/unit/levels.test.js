@@ -15,7 +15,7 @@ import {
   trialLine,
   trialUpgrade,
 } from "../../src/game.js";
-import { budget, explain, guidance } from "../../src/guide.js";
+import { budget, explain, guidance, spare, swing } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 
@@ -224,7 +224,7 @@ it("explains a city that is short of production", () => {
     needs: 2,
   });
   // The other producer is only marked after a long wait, and never without the guide.
-  const title = "Fabrika 2 yetişemiyor · 1/2 paket";
+  const title = "Fabrika 2 üretimi yetmiyor · 1/2";
   const hint = (enabled, idle) => guidance(s, "build", {}, enabled, idle);
   expect(hint(true)).toMatchObject({ title, next: null, after: "p1" });
   expect(hint(true, true)).toMatchObject({ title, next: "p1" });
@@ -501,7 +501,7 @@ it("does not suggest upgrading a hub that already sends all it gets", () => {
     needs: 3,
   });
   const hint = guidance(s, "build", {}, true);
-  expect(hint.title).toBe("Fabrika 1 yetişemiyor · 2/3 paket");
+  expect(hint.title).toBe("Fabrika 1 üretimi yetmiyor · 2/3");
   expect(hint.upgrade).toBeUndefined();
   // The player may still upgrade. The guide only stops recommending it.
   expect(s.credits).toBeGreaterThanOrEqual(20);
@@ -514,7 +514,7 @@ it("still suggests upgrading a hub that receives more than it can send", () => {
   expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
   expect(shortage(s).cause.id).toBe("h1");
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "Merkez yetişemiyor · 2/3 paket",
+    title: "Merkez dağıtımı yetmiyor · 2/3",
     next: "h1",
     upgrade: "h1",
   });
@@ -798,4 +798,52 @@ it("announces the next stage from the level data", () => {
     title: "Aşama tamam · Ödül +20 kredi",
     text: "Gelecek aşamada tur başına Defne 2, Kavak 1 paket isteyecek. 5 sn",
   });
+});
+const link = (s, line) => {
+  const [from, to] = line.split(" "),
+    path = route(s, from, to);
+  expect(applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok).toBe(true);
+};
+it("names the city that loses when an upgrade makes things worse", () => {
+  const s = createState(levels["far-point"]);
+  for (const line of ["p1 h1", "p1 c1"]) link(s, line);
+  s.stage = 1;
+  const change = swing(s, trial(s, 1), trialUpgrade(s, "h1", 1));
+  expect(change.total).toBeLessThan(0);
+  expect(change.text).toBe("Ihlamur 1 paket az alır.");
+  // A loss that another city makes up for is still told.
+  const cities = (a, b) => ({
+    cities: [
+      { id: "c1", delivered: a },
+      { id: "c3", delivered: b },
+    ],
+  });
+  expect(swing(s, cities(5, 5), cities(8, 2))).toEqual({
+    total: 0,
+    text: "Ihlamur 3 paket fazla, Bağlar 3 paket az alır.",
+  });
+});
+it("forecasts exactly what the next ten ticks deliver", () => {
+  const s = createState(levels["double-demand"]);
+  for (const line of ["p1 h1", "h1 c1"]) link(s, line);
+  s.speed = 1;
+  for (let i = 0; i < 12; i++) tick(s);
+  const { cities } = trial(s, 0),
+    total = s.total;
+  for (let i = 0; i < 10; i++) tick(s);
+  expect(s.total - total).toBe(cities.reduce((v, c) => v + c.delivered, 0));
+});
+it("offers a line only from a factory that has an exit and a place to go", () => {
+  const s = createState(levels["double-demand"]);
+  for (const n of s.nodes) n.active = true;
+  for (const line of ["p1 h1", "h1 c1", "h1 c2"]) link(s, line);
+  const hub = s.nodes.find((n) => n.id === "h1"),
+    short = { cause: hub, gives: 2, needs: 3 };
+  expect(spare(s, short).id).toBe("p1");
+  expect(explain(s, short).text).toContain("fabrikadan yeni hat");
+  link(s, "p1 c3");
+  expect(spare(s, short)).toBeUndefined();
+  expect(explain(s, short).text).toBe(
+    "Merkezi yükselt. Boşta uygun fabrika yok.",
+  );
 });

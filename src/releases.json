@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.0.27",
+    "title": "Yatırımının sonucunu bil",
+    "items": [
+      "Fabrikanın köşesindeki silo deposunun ne kadar dolu olduğunu gösteriyor.",
+      "Merkezi yükseltmeden önce hangi şehrin kazanacağını, hangisinin kaybedeceğini görüyorsun.",
+      "Uyarı, sorunun üretimde mi dağıtımda mı olduğunu ve geç kalan şehri açıkça söylüyor.",
+      "Önerilen hattın hangi fabrikadan başlayacağı yazıyor. Boşta fabrika yoksa artık önerilmiyor."
+    ]
+  },
+  {
     "version": "0.0.26",
     "title": "Kur, gör, geliştir",
     "items": [

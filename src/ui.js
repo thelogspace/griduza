@@ -55,6 +55,7 @@ import {
   kindNames,
   nodeName,
   spare,
+  swing,
 } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
@@ -564,24 +565,30 @@ export function createUI(s, view, send, signal, save) {
         line.append(label + " ", b);
         box.append(line);
       };
-    let helps = true;
+    // Without a line out, a wider exit brings nothing yet.
+    let helps = s.edges.some((e) => e.from === n.id);
     box.className = "offer";
     row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
     row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
     if (!intro && !endless && s.edges.some((e) => e.from === n.id)) {
       const stage = s.stage + Number(!!s.notice),
-        change = (i) => [trial(s, i).percent, trialUpgrade(s, n.id, i).percent],
-        [now, then] = change(stage);
-      helps = then > now;
-      if (helps) row("10 turda teslimat", "%" + now + " → %" + then);
-      else {
-        const later =
-          stage + 1 < s.level.stages.length ? change(stage + 1) : [0, 0];
+        compare = (i) => {
+          const now = trial(s, i),
+            then = trialUpgrade(s, n.id, i);
+          return { now, then, ...swing(s, now, then) };
+        },
+        { now, then, total, text } = compare(stage);
+      helps = total > 0;
+      if (now.percent !== then.percent)
+        row("10 turda teslimat", "%" + now.percent + " → %" + then.percent);
+      if (text) box.append((total ? "" : "Toplam aynı kalır. ") + text);
+      else
         box.append(
           "Teslimat 10 turda değişmez." +
-            (later[1] > later[0] ? " Gelecek aşamada işe yarar." : ""),
+            (stage + 1 < s.level.stages.length && compare(stage + 1).total > 0
+              ? " Gelecek aşamada işe yarar."
+              : ""),
         );
-      }
     }
     if (cost > s.credits)
       box.append(
@@ -652,17 +659,12 @@ export function createUI(s, view, send, signal, save) {
     const actions = [],
       short = diagnosis(s),
       offer = n.type === "H" && !n.upgraded && upgradeOffer(n);
+    const exits = 2 - s.edges.filter((e) => e.from === n.id).length;
     if (n.active && n.type !== "C") {
       // A full hub is relieved by a factory, not by one more line of its own.
-      const from = short?.cause === n && spare(s, { joined: [], ...short });
-      actions.push(
-        !from
-          ? draw(n)
-          : draw(
-              from,
-              (n.type === "P" ? "Başka fabrikadan" : "Fabrikadan") + " hat çiz",
-            ),
-      );
+      const from = short?.cause === n && spare(s, short);
+      if (from) actions.push(draw(from, name(from.id) + " ile hat çiz"));
+      else if (exits > 0) actions.push(draw(n));
     }
     if (offer) {
       const upgrade = [
@@ -697,19 +699,23 @@ export function createUI(s, view, send, signal, save) {
           C: kind + " paket bekler.",
         }[n.type],
       );
+    const count = s.history.length,
+      arrived = (city) =>
+        s.edges
+          .filter((e) => e.to === city.id)
+          .reduce(
+            (sum, { id }) =>
+              s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
+            0,
+          );
     if (n.type === "C") {
-      const count = s.history.length;
       lines.push("Tur başına " + n.demand + " paket istiyor.");
       if (count && incoming.length)
         lines.push(
           "Son " +
             count +
             " turda " +
-            incoming.reduce(
-              (sum, { id }) =>
-                s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
-              0,
-            ) +
+            arrived(n) +
             " paket geldi, " +
             count * n.demand +
             " paket gerekiyordu.",
@@ -717,6 +723,20 @@ export function createUI(s, view, send, signal, save) {
     } else if (n.type === "P")
       lines.push("Tur başına " + n.rate + " paket üretebilir.");
     else lines.push("Gelen ortalama " + mean(incoming) + " paket/tur");
+    if (short?.cause === n)
+      for (const city of network(s, n))
+        if (city.unmet && arrived(city) < count * city.demand)
+          lines.unshift(
+            "Son " +
+              count +
+              " turda " +
+              name(city.id) +
+              " için gereken " +
+              count * city.demand +
+              " paketin " +
+              arrived(city) +
+              " tanesi geldi.",
+          );
     if (n.type !== "C")
       lines.push(
         outgoing.length
@@ -727,7 +747,18 @@ export function createUI(s, view, send, signal, save) {
           : "Çıkış hattı yok.",
       );
     if (n.type !== "P" && !incoming.length) lines.push("Giriş hattı yok.");
-    lines.push("Depoda " + n.stock + " / " + n.cap + " paket var.");
+    lines.push(
+      n.type === "P" && n.stock >= n.cap
+        ? "Depo dolu, üretim durdu: " + n.stock + " / " + n.cap + " paket"
+        : "Depoda " + n.stock + " / " + n.cap + " paket var.",
+    );
+    if (n.type === "P" && s.tick && outgoing.length) {
+      if (!n.stock) lines.push("Üretilen her paket hemen gidiyor.");
+      else if (n.stock < n.cap && n.stock + n.rate > n.cap)
+        lines.push("Yer azaldığı için üretim yavaşlıyor.");
+    }
+    if (short?.cause === n && exits > 0)
+      lines.push("Dokununca ayrıntı açılır, sürükleyince hat çizilir.");
     if (next && n.type !== "H") {
       const then = n.type === "P" ? rateOf(next, n) : next.demand[n.id];
       if (then !== (n.demand || n.rate))
@@ -1101,21 +1132,10 @@ export function createUI(s, view, send, signal, save) {
       );
       body.append(row);
     }
-    // Whole sentences about who wins and who loses, without case endings on names.
-    const list = (sign, end) =>
-      cities
-        .map((c, i) => [c.id, sign * (c.delivered - before(i))])
-        .filter(([, n]) => n > 0)
-        .map(([id, n]) => name(id) + " " + n)
-        .join(", ")
-        .replace(/$/, (_, i) => (i ? end : ""));
-    const more = list(1, " paket fazla"),
-      less = list(-1, " paket az");
-    if (more || less)
+    const { text } = swing(s, now, then);
+    if (text)
       body.append(
-        (cut ? "Bu hattı silersen " : "Bu hattı kurarsan ") +
-          [more, less].filter(Boolean).join(", ") +
-          " alır. ",
+        (cut ? "Bu hattı silersen " : "Bu hattı kurarsan ") + text + " ",
       );
     else if (line)
       body.append(

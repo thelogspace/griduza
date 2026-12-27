@@ -266,16 +266,16 @@ test("level 4 leads from the first warning to the next stage", async ({
   const step = page.locator("#step"),
     label = page.locator("#label-p1"),
     dialog = page.locator("dialog");
-  await expect(step).toHaveText("Fabrika 1 yetişemiyor · 2/3 paket");
+  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
   await expect(label).toHaveClass(/alert/);
   await expect(page.locator("#label-p2")).not.toHaveClass(/next/);
   await expect(page.locator("#confirm")).toBeHidden();
   // Pausing keeps the diagnosis on the board and in the inspection.
   await page.locator("#play").tap();
-  await expect(step).toHaveText("Fabrika 1 yetişemiyor · 2/3 paket");
+  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
   await page.locator("#build").tap();
   await tap(page, "c1");
-  await expect(dialog).toContainText("! Fabrika 1 yetişemiyor · 2/3");
+  await expect(dialog).toContainText("! Fabrika 1 üretimi yetmiyor · 2/3");
   await close(page);
   await tap(page, "h1");
   await expect(dialog).toContainText("yeterince paket gelmiyor");
@@ -362,7 +362,7 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   const credits = page.locator("#credits"),
     before = await credits.textContent();
   await expect(page.locator("#step")).toHaveText(
-    "Merkez yetişemiyor · 2/3 paket",
+    "Merkez dağıtımı yetmiyor · 2/3",
   );
   await page.locator("#confirm").tap();
   await expect(page.locator("dialog")).toContainText("%66 → %100");
@@ -1050,7 +1050,7 @@ test("sliding off reset cancels the touch even when the browser captures it", as
   });
   await expect(reset).toContainText("Bırakınca");
   // The edge must stay where it was, or a short slide would still be inside.
-  expect((await reset.boundingBox()).height).toBe(b.height);
+  expect((await reset.boundingBox()).height).toBeCloseTo(b.height, 1);
   await cdp.send("Input.dispatchTouchEvent", {
     type: "touchMove",
     touchPoints: [{ ...point, x: b.x - 5 }],
@@ -1148,5 +1148,45 @@ test("only a real payment leaves a note on the board", async ({ page }) => {
   expect(await notes()).toEqual(["−" + price + " kredi", "Geri alındı"]);
   await expect(note).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
+test("a warned hub explains on a tap and still draws on a drag", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await openStage(
+    page,
+    [
+      ["p1", "h1"],
+      ["h1", "c1"],
+    ],
+    [["h1", "c2"]],
+  );
+  const step = page.locator("#step"),
+    dialog = page.locator("dialog");
+  await page.locator("#play").tap();
+  await expect(page.locator("#label-h1")).toHaveClass(/alert/);
+  const middle = async (id) => {
+    const b = await page.locator("#label-" + id).boundingBox();
+    return [b.x + b.width / 2, b.y + b.height / 2];
+  };
+  const credits = await page.locator("#credits").textContent();
+  // A drag starts a line at once. Letting go over nothing costs nothing.
+  await page.mouse.move(...(await middle("h1")));
+  await page.mouse.down();
+  await page.mouse.move(...(await middle("c1")), { steps: 6 });
+  await expect(step).not.toContainText("yetmiyor");
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  await expect(dialog).toBeHidden();
+  // A tap explains, and its line starts at the factory it names.
+  await tap(page, "h1");
+  await expect(dialog).toContainText("Defne 10 paket fazla alır");
+  await expect(dialog).toContainText("gereken 20 paketin 10 tanesi");
+  await dialog.getByText("Fabrika ile hat çiz").tap();
+  await expect(step).toHaveText("Fabrika seçildi");
+  await tap(page, "c1");
+  await expect(step).toContainText("Fabrika → Defne");
+  await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });

@@ -98,9 +98,12 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   });
   for (const id of ["h", "c2", "c2"]) await tap(id);
   await page.locator("#play").tap();
-  await expect(page.locator("#hint")).toContainText("Merkez yetişemiyor", {
-    timeout: 45000,
-  });
+  await expect(page.locator("#hint")).toContainText(
+    "Merkez dağıtımı yetmiyor",
+    {
+      timeout: 45000,
+    },
+  );
   await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
   await expect(page.locator("#label-h")).toHaveClass(/alert/);
   await page.screenshot({ path: "test-results/bottleneck.png" });
