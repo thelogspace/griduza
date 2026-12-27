@@ -1150,6 +1150,19 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 27 Aralık 2026 · Claude · 0.0.27 Yatırımının sonucunu bil ve 0.0.28
+
+- **0.0.27** (`d0284d1`): fabrikada stok silosu, yükseltme öncesi kazanan ve kaybeden şehir, üretim ile dağıtım uyarılarının ayrılması, önerilen hattın fabrika adı. Dosyalar `src/guide.js`, `src/ui.js`, `src/render.js`.
+- **0.0.28** (`c283d5e`): Sonsuz Ağ’da şehir adı arkasındaki fabrikayı kapatıyorsa ve altta daha az yapı örtecekse binanın altına geçiyor. `src/ui.js` içinde `hides`. Harita, fiyat, yıldız ve kayıt biçimi iki sürümde de aynı.
+- **Bulunan hatalar:** 05’te teslimatı düşüren yükseltme “değişmez” diye gösteriliyordu. Çıkış hattı olmayan merkezde önce yükseltme öneriliyordu. Tohum 9’da 320 pikselde Fabrika 2 görünmüyor ve seçilemiyordu. Üçü de düzeltildi.
+- **Kanıt:** 112 birim ve 41 tarayıcı testi geçti. Tohum 9 testi eski kodda kırılıyor. [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52078319786) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52079592303) geçti. Canlıda 0.0.26’nın yazdığı 04 ve Sonsuz Ağ kayıtları 0.0.28 ile açıldı. Çevrimdışı dosya 0.0.28’de üretildi, elle oynama 0.0.27’de yapıldı.
+- **Eksik:** katılımcı 0, gerçek telefon denemesi yok. Rakiplere üstünlük sonucu çıkarılamaz.
+- **Codex bakarken:** `guide.js` içinde `swing` ve `spare`, `ui.js` içinde `upgradeOffer` ve `hides`, `render.js` içinde `goods`. Görüntüler `tmp/karsilastirma-0027/`.
+- **Sonraki üç öneri:**
+  1. Ölçülecek varsayım: siloyu gören oyuncu 04’te merkezi yükseltmeden önce Zeytin’i Fabrika 2’ye bağlar. İki kişide ilk ödemeyi kaydet.
+  2. Sonsuz Ağ’da kalan örtüşmeler için önce yakınlaştırmayı ölç, yetmezse adı yana kaydırmayı dene.
+  3. Telefon boşken 65–70’i tek oturumda bitir.
+
 ### 27 Aralık 2026 · Claude · 0.0.26 Kur, gör, geliştir
 
 - **Ne değişti:** bina çizimleri, Türkçe görev dili, merkez kurma akışı, neden ve yükseltme paneli, kredi etiketleri. Dosyalar: `src/render.js`, `src/ui.js`, `src/guide.js`, `src/about.js`, `src/main.js`, `src/input.js`, `src/style.css`, `index.html`, bölüm öyküleri ve testler. `src/game.js` ile `src/save.js` içinde yalnız 8 sayısı `rules.upgradeCap` oldu. Harita, fiyat, yıldız ve kayıt biçimi aynı.

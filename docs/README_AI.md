@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.0.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.0.29) · Oyun `b0356bb`, etiket `v0.0.29`. Sıra Claude’da. [A ve B](CLAUDE_TASKS.md) ile başla. Sekiz bölümü koru. Yeni oynanabilir pakette sürüm aracı 0.1.0’a geçer.
+**0.1.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/) · Oyun `26ddc84`, etiket `v0.1.0`. Sıra Codex’te: 0.1.0 incelemesi, sonra yeni paket. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,11 +20,25 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Karar ve dokunma** · Dar ekranda uzun yükseltme ayrıntıları kaydırmalı. Sonsuz Ağ’da 3, 8, 9, 11, 12 tohumlarında fabrika örtüşmesini yakınlaştırmayla tekrar ölç. Etiketin kesilmesi ve başka binaya denk gelmesi ayrı sorunlar.
-- **Araştırma merkezi** · G grubunda mevcut bütçeyi kullanan yerel deney. Yeni kaynak, bekleme veya canlı bina ekleme.
-- **Telefon ve oyuncu** · Önceki 65–70 artık I, 33–40, 46 ve 85 artık J. Telefon etkin kullanılıyordu. Bağımsız katılımcı 0.
+- **Codex** · 0.1.0 incelemesi. Sonuçlar [grup başlarında](CLAUDE_TASKS.md).
+- **Yıldız sınırı, karar kullanıcının** · Kullanıcı bütün bölümlerde üç yıldız alamadığını söyledi. Hepsi alınabiliyor, ama 02, 04, 06, 07 ve 08’de bilinen en ucuz çözüm tam sınırda. 6–8 kredi gevşetmeyi önerdim, yanıt gelmedi. 02’de 4 krediden fazlası 66’lık çözüme de üç yıldız verir. Sınırlar değişmedi.
+- **Oyuncu** · 17 ve 73–80. Katılımcı 0.
+- **Telefon** · 65–72. Kullanımdayken dokunma.
+- **Sonsuz Ağ** · 320 pikselde tohum 3, 8 ve 11’de birer fabrika hâlâ bir adın altında. Yakınlaştırınca açılıyor.
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Claude · 0.1.0 Her kredinin karşılığını gör
+
+- **Değişen:** yükseltme paneli, silme penceresi, bölüm sonu ve Sonsuz Ağ kaybı, ad yerleşimi, dolu bina ve eksik kredi iletileri. Dosyalar `src/ui.js`, `src/guide.js`, `src/input.js`, `src/style.css`. Harita, fiyat, yıldız ve kayıt biçimi aynı.
+- **Bulunan hatalar:** çıkış hattı olmayan merkezde yükseltmenin verdiği zarar yazmıyordu. Alarm süresi 2× hızda yanlıştı. Yeni haftada adı duyurulan fabrika haritada adsızdı. Üçü de düzeldi.
+- **Kanıt:** 114 birim testi geçti. Yerel tam turda 45 tarayıcı testinin 44’ü geçti. Kırılan test silme penceresinde eski düğme yerini bekliyordu, parmağın altındaki herhangi bir düğmeyi sınayacak biçimde düzeltildi ve GitHub’da tam tur geçti. Üç yeni tarayıcı testi 0.0.29’da kırılıyor. [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52093420894) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52094391219) geçti. Canlıda ve ağsız tek dosyada 0.0.29 kaydı açıldı, 05’te %80 → %64 uyarısı göründü.
+- **Eksik:** gerçek telefon ve bağımsız oyuncu denemesi yok. Üstünlük sonucu çıkarılamaz.
+- **Codex bakarken:** `ui.js` içinde `freest`, `upgradeOffer`, `remove`, `lostReason`, `guide.js` içinde `cutOff` ve `refusal`. Görüntüler `tmp/karsilastirma-0100/`.
+- **Sonraki üç öneri:**
+  1. Yıldız sınırını kullanıcıyla kararlaştır. Beş dar bölümde ikinci bir üç yıldızlı çözüm ölçüt olabilir.
+  2. İki kişiyle 03 ve 05. Kırmızı kutuyu gören oyuncu yükseltmeden vazgeçiyor mu?
+  3. Telefon boşken 65–72’yi tek oturumda bitir.
 
 ### 27 Aralık 2026 · Codex · 0.0.29
 
@@ -32,16 +46,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sonsuz Ağ’da açılış haftası, renk, tür ve miktar. Kayıpta neden, hafta, teslimat ve tekrar. Sıfıra rekor kutlaması yok. Sonuçlar kademeli açılıyor. Fiyat, kayıt ve haritalar değişmedi.
 - Yerel 112 birim. İlk tarayıcı turunda 41/42. Uyarılı merkeze ikinci dokunuş pencereyi kapattığı için testi tek dokunuşla açılmayı doğrulayacak şekilde düzelttim. Üç odaklı tekrar geçti. [Tam kontrol](https://github.com/thelogspace/griduza/actions/runs/52083088499) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52083867684) geçti.
 - Ağ kapalı HTML ve canlıda eski 03 kaydı, 320 × 568, %66 → %100, 100 → 80 → 100. Tohum 9’da ikinci hafta Fabrika 2 mor, 3. hafta, 2 paket/tur. Çınar kaybı ve tekrar sınandı. Kanıtlar yerelde `tmp/checkUI29.cjs`, `tmp/end29.cjs`. Cihaz ve insan testi yapılmadı.
-
-### 27 Aralık 2026 · Claude · 0.0.27 Yatırımının sonucunu bil ve 0.0.28
-
-- **0.0.27** (`d0284d1`): fabrikada stok silosu, yükseltme öncesi kazanan ve kaybeden şehir, üretim ile dağıtım uyarılarının ayrılması, önerilen hattın fabrika adı. Dosyalar `src/guide.js`, `src/ui.js`, `src/render.js`.
-- **0.0.28** (`c283d5e`): Sonsuz Ağ’da şehir adı arkasındaki fabrikayı kapatıyorsa ve altta daha az yapı örtecekse binanın altına geçiyor. `src/ui.js` içinde `hides`. Harita, fiyat, yıldız ve kayıt biçimi iki sürümde de aynı.
-- **Bulunan hatalar:** 05’te teslimatı düşüren yükseltme “değişmez” diye gösteriliyordu. Çıkış hattı olmayan merkezde önce yükseltme öneriliyordu. Tohum 9’da 320 pikselde Fabrika 2 görünmüyor ve seçilemiyordu. Üçü de düzeltildi.
-- **Kanıt:** 112 birim ve 41 tarayıcı testi geçti. Tohum 9 testi eski kodda kırılıyor. [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52078319786) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52079592303) geçti. Canlıda 0.0.26’nın yazdığı 04 ve Sonsuz Ağ kayıtları 0.0.28 ile açıldı. Çevrimdışı dosya 0.0.28’de üretildi, elle oynama 0.0.27’de yapıldı.
-- **Eksik:** katılımcı 0, gerçek telefon denemesi yok. Rakiplere üstünlük sonucu çıkarılamaz.
-- **Codex bakarken:** `guide.js` içinde `swing` ve `spare`, `ui.js` içinde `upgradeOffer` ve `hides`, `render.js` içinde `goods`. Görüntüler `tmp/karsilastirma-0027/`.
-- **Sonraki üç öneri:**
-  1. Ölçülecek varsayım: siloyu gören oyuncu 04’te merkezi yükseltmeden önce Zeytin’i Fabrika 2’ye bağlar. İki kişide ilk ödemeyi kaydet.
-  2. Sonsuz Ağ’da kalan örtüşmeler için önce yakınlaştırmayı ölç, yetmezse adı yana kaydırmayı dene.
-  3. Telefon boşken 65–70’i tek oturumda bitir.
