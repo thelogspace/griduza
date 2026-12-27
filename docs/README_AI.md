@@ -15,13 +15,50 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 
 **Güncel paket 01–96 · Başlangıç 0.0.25 · Uygulama Claude · İnceleme Codex**
 
-Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315cf/docs/README_AI.md) yerini alır. İki listeyi peş peşe uygulama. Önce 01 ve 03’te oyuncunun ne yaptığını, ne ödediğini ve neyin düzeldiğini görünür kıl. 08 ve Sonsuz Ağ’da yerleştirmeyi tamamla. Rota deneyini daha sonra G grubunda yap. Sadece rapor yazıp bırakma. İlk çalışır örneği derlenmiş tek HTML’de oyna, işe yaramayan ayrıntıları çıkar ve bağımsız işlere devam et.
+Önceki görev listesinin güncel hâli budur. Yalnız bu 96 görevi uygula. Önce yerel GDD §13 ve ana şartnamenin sonundaki Ek A’yı oku. İlk teslim çalışan bir HTML olmalı.
 
 **Oyuncuya verdiğimiz söz.** Kadraja bakınca hangi bina üretiyor, hangisi dağıtıyor, hangi mahalle bekliyor anlaşılmalı. Kurmadan bedeli, yükseltmeden beklenen etkiyi, müdahaleden sonra gerçek sonucu görmeli. Aynı şehir, iyi bir ağ kurulduğunda gözle görülür biçimde canlanmalı. İyi bir karar bazen hiç para harcamamak olabilir.
 
-**Karşılaştırma.** [Package Inc. resmî mağaza açıklaması](https://play.google.com/store/apps/details?id=com.infinitygames.packageinc) büyüyen şehirde yerleşimi, hızı ve depolamayı birlikte ele alıyor. Ürün sahibinin öne çıkardığı özellikler açık yerleştirme onayı, bedelli seçenekler, bina üstü kazanç, anlaşılır uyarı ve yaşayan şehir. Griduza’nın ayırt edici fırsatı bir hattı kurmadan veya sökmeden önce hangi şehrin ne kazanıp kaybedeceğini göstermek, ardından sonucu aynı yerde doğrulamak. Özgün bina biçimleri, Türkçe ve hareket kullan. Başarı iddiasını oyuncu sonuçlarına dayandır.
+### Önce çekirdek deneyim
 
-**İlk teslimin örnek akışı.** 01’de şehrin ilk ihtiyacını öğren → hattın fiyatını gör → kur → küpün yolculuğunu izle → ilk teslimatın hedefe yazıldığını gör. 03’te Kavak’a ulaşmaya çalışırken Defne’nin kaybını fark et → ilgili yapıya dokun → bedel ve etkiyi karşılaştır → bir çözüm seç → akışın nasıl değiştiğini gör. 08’de bir merkez seç → konumu değiştir → vazgeç veya kur. Bunların üçü de gerçek komutlarla çalışmalı.
+Başarıyı oyuncunun verdiği kararlarla değerlendir. Mevcut ilerlemeyi ve sekiz bölümü koru. Önce 01’de yardım almadan ilk teslimat, sonra 03’te iki geçerli çözüm arasında bilinçli seçim. 07’yi güvenli vazgeçme, 08’i yerleştirme sınaması için kullan. Yeni harita üretme. Bir oyuncunun ilk dakikada ne yaptığını, ikinci denemede neyi farklı yaptığını ayrı değerlendir.
+
+**Çalışma sırası.** Önce A, C, D, E ve F’nin 01 ve 03 için gerekli en küçük kısmını aynı HTML’de birleştir. H’deki ilk turu burada dene. Sonra B’de yerleştirme ve 07’de silme akışını tamamla. G’deki 08 deneyi bundan sonra gelir. Diğer bölümlere yalnız doğrulanan dili ve davranışı taşı. Aynı anda bütün haritalara süs ekleme. Oyuncu yoksa geliştirme ve teknik testlere devam et, oyuncu sonucunu açık bırak.
+
+**Karar ölçütü.** İlk iki kişi sorun keşfi için. İlk değerlendirme 10–20 yeni oyuncuyla yapılır. En az %80’i yardım almadan ilk bağlantıyı kursun, yarısından fazlası tıkanmanın nedenini açıklasın ve en az yarısı kendi isteğiyle yeniden denesin. Pay ve paydayı yaz. Yeniden oynamayı teklif etmeden önce gönüllü dönüşü ölç. Bir ölçüt zayıfsa aynı örnekte sorunu düzelt. Yeni içerik, zorunlu bekleme veya sürekli ipucu ekleyerek sonucu maskeleme.
+
+### Sekiz oyundan sekiz deneyim
+
+Grafikte sağ üst köşe bir tasarım hedefi. Aşağıdaki örnekler geliştirici ve mağaza açıklamalarına dayanır. Son sütun Griduza’da sınanacak davranıştır. Rakip oyuncularının memnuniyeti ölçülmedi.
+
+| Referans                                                                                   | Örnek aldığımız deneyim                                    | Griduza’da bakılacak davranış                                                                           |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [Mini Metro](https://dinopoloclub.com/games/mini-metro/)                                   | Bir çizgiyle işe başlamak, ağ büyüdükçe yeniden bağlamak   | 01’de ilk kez oynayan kişi yardım almadan hattını kurup ilk paketi takip ediyor.                        |
+| [Mini Motorways](https://dinopoloclub.com/games/mini-motorways/)                           | Şehir büyürken kıt yükseltme hakkını doğru yerde kullanmak | 03’te oyuncu yeni hat ile merkez yükseltmesi arasında seçim yapıyor ve yatırımını gerekçelendiriyor.    |
+| [Builderment](https://store.steampowered.com/app/2414110/Builderment/)                     | Üretim zincirinde birikimin kaynağını bulmak               | 03’te arz yetersizken oyuncu işe yaramayacak yükseltmeyi fark edip beslemeyi değiştiriyor.              |
+| [shapez](https://store.steampowered.com/app/1318690/shapez/)                               | Artan ihtiyaca göre mevcut düzeni yeniden tasarlamak       | 04’te aynı hedefi farklı bağlantı sırasıyla karşılaştırıyor, iki düzenin farkını açıklıyor.             |
+| [Package Inc.](https://play.google.com/store/apps/details?id=com.infinitygames.packageinc) | Yapı konumu, depolama ve dağıtımın sonucunu görmek         | 08’de oyuncu merkezi yerleştirmeden fiyatı ve kalan hakkı söylüyor, onaylıyor veya vazgeçiyor.          |
+| [Transit King](https://play.google.com/store/apps/details?id=fi.bongames.transitking)      | Teslimatla büyüyen bölgelerin birbirine bağlanması         | İlk teslimatın nereye gittiğini ve sonraki talebin hangi bölgede doğduğunu oyuncu haritadan gösteriyor. |
+| [Transport Tycoon](https://www.chrissawyergames.com/info.htm)                              | Bugünkü ağ yatırımının ilerideki karşılığını düşünmek      | 06 veya Sonsuz Ağ’da oyuncu bugünkü harcamayla ileride açılacak bağlantı arasında seçim yapıyor.        |
+| [Railbound](https://store.steampowered.com/app/1967510/Railbound/)                         | Az kuralla farklı çözümler bulmak ve yeniden denemek       | 02 veya 07’de oyuncu ikinci turu kendisi seçiyor ve önceki bağlantısını bilinçli değiştiriyor.          |
+
+### Oyuncuya nasıl anlatıyoruz?
+
+| Durum          | Türkçe örnek                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| İlk görev      | “Şehir ilk paketlerini bekliyor. Fabrikadan dağıtım merkezine bir hat çiz.” İkinci adımı ilk bağlantıdan sonra göster.                        |
+| Sıradaki adım  | “Şimdi merkezi şehre bağla.” Doğrudan geçerli bağlantı kurulduysa bu adımı atla.                                                              |
+| Harcama        | “Hat kur · 14 kredi” ve “Kurarsan 102 kredin kalır.”                                                                                          |
+| Yerleştirme    | “Merkez kur · Ücretsiz” veya “Merkez kur · 50 kredi” ve “Vazgeç”.                                                                             |
+| İhtiyaç        | “Defne’ye son 10 turda 20 paketin 18’i ulaştı.”                                                                                               |
+| Neden ve sonuç | “Merkeze yeterince paket gelmiyor. Dağıtım kapasitesini artırmak şu anda işe yaramaz.” Yalnız ölçüm doğruluyorsa göster.                      |
+| Karşılaştırma  | “Bu hattı kurarsan Kavak 10 paket alır. Defne’ye 2 paket daha az ulaşır.” Altında “Mevcut stokla 10 turluk tahmin.”                           |
+| Kazanç         | “1 paket teslim edildi”, “Aşama ödülü +20 kredi”, “İade +19 kredi”, “Bu hafta 24 kredi kazandın.” Örnek tutarları sabit yazma.                |
+| Başarı         | “İlk teslimat tamam!” ve “Önceki denemenden 12 kredi daha az harcadın.” Rekor karşılaştırması yapılıyorsa “Önceki en iyi sonucundan…” kullan. |
+
+İlk kullanımda “dağıtım merkezi”, devamında “merkez”. Birim “paket”, eylem “teslim et”, sonuç “teslimat”. “Depodaki paket” ile “depo kapasitesi”, “teslim edilen” ile “dağıtım kapasitesi” farklı değerler. “Tur”u yardımda bir kez açıkla. “Hız” yalnız 1×/2× için. Kazanç, iade, ödül, tahmini gelir ve tasarrufu ayır. “Fabrika” oyuncu metnindeki üreticidir. “Küp” görsel ve teknik tanımlarda kalabilir. Kod kimliklerini, kayıt anahtarlarını ve birimleri değiştirme. Sayıdan sonra tekil ad kullan. Şehir adının ekini yanlış üretmek yerine “Defne için 2 paket eksik” gibi doğal kalıplar kullan.
+
+**İlk teslimin örnek akışı.** 01’de şehrin ilk ihtiyacını öğren → hattın fiyatını gör → kur → paketin yolculuğunu izle → ilk teslimatın hedefe yazıldığını gör. 03’te Kavak’a ulaşmaya çalışırken Defne’nin kaybını fark et → ilgili yapıya dokun → bedel ve etkiyi karşılaştır → bir çözüm seç → akışın nasıl değiştiğini gör. 08’de bir merkez seç → konumu değiştir → vazgeç veya kur. Bunların üçü de gerçek komutlarla çalışmalı.
 
 ### 0.9’a doğru ürün kararları
 
@@ -38,11 +75,11 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 ### A · İlk dakika, Türkçe ve bölüm öyküsü
 
 - [ ] **01** Önce `git status -sb`, son devir, yerel GDD ve şartnameyi kontrol et. Özel belgeleri açık depoya taşıma. Mevcut 01, 03 ve 08’in başlangıç görüntülerini karşılaştırma için yerelde sakla.
-- [ ] **02** 01’in ilk cümlesi oyuncunun görevini anlatsın. Örnek “Şehrin ilk mahallesi malzeme bekliyor. Sarı üreticiyi yeşil şehre bağla.” Gerçek hedefi ve tur bilgisini canlı veriden al.
+- [ ] **02** 01’de “Şehir ilk paketlerini bekliyor. Fabrikadan dağıtım merkezine bir hat çiz.” ile başla. Seçili binayı hem şekli hem adıyla tanıt. Hedefi bölümden al.
 - [ ] **03** İlk dokunuştan sonra yalnız sıradaki eylemi söyle. Kaynağı seçince hedefi, hedefi seçince fiyatı ve onayı, ilk teslimatta neyin sayıldığını göster. Mevcut öğreticiyi uzatma.
-- [ ] **04** 01–08’e birer özgün görev cümlesi yaz ve mevcut bölüm tanıtımlarına yerleştir. Örneğin 07’de liman bağlantısının neden hazır olduğunu, 08’de büyüyecek mahalleleri anlat. Çözümü söyleme.
-- [ ] **05** Bir sonraki aşamada kimin neye ihtiyaç duyacağını şehir adıyla bildir. Örneğin “Lavanta artık tur başına 3 küp istiyor.” Sayıları, adı ve açılışı bölüm verisinden üret.
-- [ ] **06** `src/about.js`, `src/guide.js`, `src/ui.js` ve bölüm metinlerini birlikte denetle. Üretici, merkez, şehir, teslimat, küp, kredi ve tur sözcüklerini tek anlamda kullan. Teknik iç adları ve yapay çevirileri temizle.
+- [ ] **04** Önce 01 ve 03’e birer doğal görev cümlesi yaz. Şehrin neye ihtiyaç duyduğunu ve neyin değiştiğini anlat. Sonra aynı üslubu mevcut 02–08’e uyarla. Sahte aciliyet ve çözümü veren metin kullanma.
+- [ ] **05** Bir sonraki aşamayı önceden bildir. Örneğin “Lavanta gelecek aşamada tur başına 3 paket isteyecek.” Sayıları, adı ve açılışı bölüm verisinden üret.
+- [ ] **06** Yukarıdaki Türkçe sözlüğü açılış, yardım, bölüm öyküleri, bina etiketleri, Plan, uyarı, sonuç, Sonsuz Ağ, erişilebilir adlar ve ilgili testlere birlikte uygula. Kod kimliği, tarihî sürüm notu, kayıt ve hesapları değiştirme. Kelime değişimini cümle cümle denetle.
 - [ ] **07** Geçersiz hat, dolu çıkış, düşük bakiye ve kapalı şehir mesajlarının her biri nedeni ve mümkün bir sonraki hareketi anlatsın. Gereksiz ünlem, tekrar ve uzun komut dizilerini çıkar.
 - [ ] **08** Rehber kapalıyken de amaç, ücret, vazgeçme ve kritik uyarılar okunmalı. 320 pikselde sığmayan metni kısalt. Aynı açıklamayı her yüklemede yeniden verme.
 
@@ -60,9 +97,9 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 ### C · Önce sorunu göster, sonra doğru seçenekleri sun
 
 - [ ] **17** 03’te eksik teslimatın, dolu merkezin ve yetersiz üretimin ayrı kayıtlarını hazırla. Her örneğe gerçek giriş, çıkış, talep ve stok değerlerini yaz.
-- [ ] **18** Sıkışan binanın yakınında tek bir anlaşılır işaret göster. Örnek “Defne 3 küp bekliyor, 2 alıyor.” Anlık değerle ortalamayı karıştırma. Kırmızı tek ipucu olmasın.
+- [ ] **18** Uyarı ilgili yapıda çıksın. Örneğin “Defne için 2 paket eksik.” Ayrıntıda hangi dönemde kaç paket ulaştığını göster. Anlık değer ile ortalama karışmasın. Renk tek ipucu olmasın.
 - [ ] **19** Uyarıya dokununca doğru bina ya da ilgili hat ayrıntısı açılsın. Sebebi, mevcut durumu ve anlamlı eylemi aynı panelde göster. Boş bir dokunuş hat kurmasın.
-- [ ] **20** Üretim yetmiyorsa merkez yükseltmeyi çözüm gibi öne çıkarma. Örneğin “Merkeze yeterli küp gelmiyor. Başka bir üreticiden hat çek.” Gerçekte uygun kaynak yoksa öneriyi değiştir.
+- [ ] **20** Üretim yetmiyorsa merkez yükseltmeyi çözüm gibi öne çıkarma. Örneğin “Merkeze yeterince paket gelmiyor. Başka bir fabrikadan hat çek.” Gerçekte uygun kaynak yoksa öneriyi değiştir.
 - [ ] **21** Merkez çıkışı sınırlıysa yükseltme ile alternatif hat kurmayı mevcut eylemler üzerinden karşılaştır. Fiyatı henüz bilinmeyen hattı “Hat çiz” ile önizlemeye götür.
 - [ ] **22** Ücretli eyleme para yetmediğinde düğmeyi açıklamasız kaybetme. Fiyatı, eksik tutarı ve kullanılabilir başka adımı göster. Kilitli veya henüz olmayan araştırmayı seçenek diye sunma.
 - [ ] **23** Birden fazla şehir etkileniyorsa en acil sorunu işaretle. Aynı uyarının her tur tekrar etmesini ve haritanın yazıyla dolmasını engelle. Önceki sorun düzeldiğinde eski işareti temizle.
@@ -71,7 +108,7 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 ### D · Yükseltmeye para vermeden etkisini anla
 
 - [ ] **25** Merkez ayrıntılarında mevcut stok ile depo üst sınırını, gerçek dağıtım ile çıkış sınırını ayrı satırlarda sun. “Hız” sözcüğünü yalnız gerçek zaman hızını değiştiriyorsan kullan.
-- [ ] **26** Mevcut tek merkez yükseltmesinin iki etkisini birlikte göster. Örneğin “Depo 12 → 20 küp” ve “Dağıtım 2 → 4 küp/tur”. Değerleri mevcut kurallardan al. Fiyat 20 kredi yalnız bir kez tahsil edilsin.
+- [ ] **26** Mevcut tek merkez yükseltmesinin iki etkisini birlikte göster. Örneğin “Depo 12 → 20 paket” ve “Dağıtım 2 → 4 paket/tur”. Değerleri mevcut kurallardan al. Fiyat 20 kredi yalnız bir kez tahsil edilsin.
 - [ ] **27** Mevcut 10 turluk karşılaştırmayı koru. Kapasite artıyor ama teslimat değişmiyorsa bunu ödeme öncesinde açıkça söyle. Yaklaşan talep varsa ne zaman işe yarayabileceğini göster.
 - [ ] **28** Yükseltme öncesi ücret, kalan kredi ve kampanyadaki yıldız etkisi birbirleriyle tutarlı olsun. Onaydan önce hiçbir değer değişmesin. Aynı yükseltme iki kez satın alınamasın.
 - [ ] **29** Sonsuz Ağ’da hat genişletmenin mevcut kapasitesi, beklenen kapasitesi ve bedeli görünür olsun. Üretim sınırlıysa gerçek akışın hemen iki katına çıkacağını vaat etme.
@@ -81,13 +118,13 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 
 ### E · Yaşayan şehir ve özgün bina siluetleri
 
-- [ ] **33** 01’deki üretici, merkez ve şehrin etiketsiz görüntülerini aynı kameradan karşılaştır. Renk olmadan da ayırt edilsinler. Önce bu üçünü tamamla.
+- [ ] **33** 01’deki fabrika, merkez ve şehrin etiketsiz görüntülerini aynı kameradan karşılaştır. Renk olmadan da ayırt edilsinler. Önce bu üçünü tamamla.
 - [ ] **34** Üreticide malzemenin çıktığı bir yükleme noktası ve yalnız üretim olduğunda çalışan küçük bir hareket kullan. Dolu ve durmuş tesiste sahte üretim gösterme.
 - [ ] **35** Merkezde stok seviyesini okunur bir fiziksel ayrıntıyla hissettir. Boş, kısmen dolu ve dolu hâller seçilebilsin. Her birim için yeni çizim nesnesi yaratma.
 - [ ] **36** Şehirde ilk teslimatı pencere ışığı, kısa bir yerleşme hareketi veya küçük bir karşılama işaretiyle görünür kıl. Teslimat tekrarlandığında sürekli parlamasın.
 - [ ] **37** Talebi kalıcı artan bir mahallede bir yapı katının yükselmesini veya yeni bir blok eklenmesini dene. Siluet kaydı yeniden açınca mevcut aşamadan doğru kurulsun.
 - [ ] **38** 07’de Liman’a özgü bir yapı ve 08’de yüksek şehir silueti için birer örnek üret. Aynı bina ailesinden gelsinler. Yüksek yapı komşu hattı, kavşağı veya şehir adını örtmesin.
-- [ ] **39** Hat girişleri ve çıkışları bina gövdesinde okunabilsin. Hareketli küpler kapıya girerken kaybolsun. Çatının içinden çıkan, havada duran veya ters akan küpleri düzelt.
+- [ ] **39** Hat girişleri ve çıkışları bina gövdesinde okunabilsin. Hareketli paketler kapıya girerken kaybolsun. Çatının içinden çıkan, havada duran veya ters akan paketleri düzelt.
 - [ ] **40** 320 pikselde uzak kamera ve yakın görünümle önce/sonra al. Hareket azaltıldığında, akış durduğunda ve uygulama arka plandayken görsel davranışı ayrı ayrı denetle.
 
 ### F · Kazanç, harcama ve oyuncuya geri bildirim
@@ -95,7 +132,7 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 - [ ] **41** Gerçek kredi değişimlerini belirle. Hat, yükseltme, ücretli merkez, iade, aşama ödülü ve hafta geliri ayrı örnekler olsun. Mevcut ekonomik kuralları değiştirme.
 - [ ] **42** İlk teslimatta ilgili şehrin yanında kısa bir “+1 teslimat” veya gerçek teslim edilen miktarı göster. Üretim, depoya giriş ve tüketim aynı şeyi üç kez saymasın.
 - [ ] **43** Kampanya aşama ödülü ödenince kredi sayacına bağlı bir “+20 kredi” örneği uygula. Tutarı olaydan al. Duyuru, yenileme veya sonraki aşama aynı ödülü bir kez daha göstermesin.
-- [ ] **44** Sonsuz Ağ’da haftalık gerçek kazanç ile seçilen ödülü ayrı göster. Tahmini kazancı ödeme gibi canlandırma. Fabrika bir küp ürettiğinde kredi verilmediği için üzerinde sahte gelir gösterme.
+- [ ] **44** Sonsuz Ağ’da haftalık gerçek kazanç ile seçilen ödülü ayrı göster. Tahmini kazancı ödeme gibi canlandırma. Fabrika bir paket ürettiğinde kredi verilmediği için üzerinde sahte gelir gösterme.
 - [ ] **45** Harcama yapıldığında ilgili yapıya veya hatta bağlı kısa bir “−20 kredi” gibi gerçek fiyat etiketi kullan. Önizleme, vazgeçme, yetersiz kredi ve deneme sırasında ödeme efekti çalışmasın.
 - [ ] **46** Ücretli hattın satışında gerçek iade görünsün. Hazır hattın sıfır iadesinde kazanç animasyonu olmasın. Geri almada “Geri alındı” bilgisi ödülle karışmasın.
 - [ ] **47** Aynı noktada hızla gelen teslimatları toplulaştır veya yalnız önemli anı göster. 2× hızda, yedi şehir aktifken haritada rakam yağmuru oluşmasın. Renk dışında işaret ve birim kullan.
@@ -114,13 +151,13 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 
 ### H · Oyuncu testi ve rakip karşılaştırması
 
-- [ ] **57** İlk kez oynayan iki kişiye mümkünse yalnız “Bu şehre malzeme ulaştır” de. İlk dakikada ne ürettiğini, nereye gönderdiğini ve neden kredi harcadığını anlatabiliyor mu kaydet.
+- [ ] **57** Yeni oyuncuya “İlk görevi tamamlamayı dene” de. İlk doğru bağlantı ve ilk teslimata kadar geçen zamanı, yanlış dokunuşu ve yardım anını ayrı kaydet. Bir dakika sonunda hedefi ve harcamasını kendi sözleriyle açıklayabiliyor mu?
 - [ ] **58** 08’de kimseye hücre tarifi vermeden bir merkez yerleştirmesini ve onaydan önce vazgeçmesini iste. Ücretsiz hak ve ücretli ek merkezi ayırt ediyor mu gözle.
 - [ ] **59** 03’te “Hattı dene” ve 07’de “Silmeden dene” yardımsız bulunuyor mu? Oyuncunun kararını hangi şehirdeki hangi sonuç değiştirdi? İlk müdahaleden sonraki bulguyu ayrı yaz.
-- [ ] **60** Bir binanın dolduğu ve bir üreticinin yetmediği iki örneği göster. Oyuncu hangi durumda yükseltmeyi seçiyor? Gerekçesi anlaşılmıyorsa önce metin ve görseli düzelt.
-- [ ] **61** İlk teslimat, ilk kredi ödülü ve iade sonrasında “Ne kazandın?” diye sor. Küp ile krediyi karıştıran oyuncunun ilk yanıldığı anı kaydet.
+- [ ] **60** Bir binanın dolduğu ve bir fabrikanın yetmediği iki örneği göster. Oyuncu hangi durumda yükseltmeyi seçiyor? Gerekçesi anlaşılmıyorsa önce metin ve görseli düzelt.
+- [ ] **61** İlk teslimat, ilk kredi ödülü ve iade sonrasında “Ne kazandın?” diye sor. Paketle krediyi karıştıran oyuncunun ilk yanıldığı anı kaydet.
 - [ ] **62** Önceki 03–08 katılımcı işlerini sürdür. 02–08’de bölüm başına en az iki kişi hedefle. 06-D0 ve 08 kontrol/G1 sırasını değiştir. Kişisel veri toplama veya kullanıcı adına mesaj gönderme.
-- [ ] **63** Package Inc. ile yerleştirme, bedelin anlaşılması, uyarıdan çözüme ulaşma, şehir gelişimi ve tekrar oynama açısından yan yana değerlendirme yaz. Oyuncu anlatımı, resmî açıklama ve doğrudan gözlemi ayrı tut. Denemediğin oyuna puan uydurma.
+- [ ] **63** Sekiz rakip satırının her biri için Griduza’dan bir oynanmış örnek, açık kalan fark, kanıt türü ve tek iyileştirme kararı yaz. Aynı oyuncuyla doğrudan karşılaştırma yoksa üstünlük puanı üretme. Deneme verisiyle mağaza açıklamasını karıştırma.
 - [ ] **64** Katılımcı yoksa sıfır yaz. Kendi turun ve otomasyon gözlem yerine geçmez. Sorun bulduğun bağımsız akışları yine de düzelt. Her öneriyi bir sonraki oyuncu denemesinde gözlenebilir davranışla ilişkilendir.
 
 ### I · Kayıt ve sıfırlama güvenliği
@@ -158,7 +195,7 @@ Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315
 
 ### L · Karar, sürüm ve teslim
 
-- [ ] **89** 01, 03, 08 ve Sonsuz Ağ için önce/sonra kanıtı bırak. İlk görev, yerleştirme, sorun, fiyat, yükseltme ve gerçek kazanç tek HTML’de çalışmalı. Tamamlanmayan kısmı açık yaz.
+- [ ] **89** Önce 01 ve 03 için çekirdek karar tablosunu teslim et. İlk bağlantı, ilk teslimat, teşhis, doğru müdahale ve gönüllü tekrar sonuçlarını yaz. Katılımcı yoksa “ölçülmedi” de. Ardından 07 ve 08 etkileşimlerini ve sekiz rakip değerlendirmesini ekle.
 - [ ] **90** Ayrı yatırım ve rota deneylerini bağımsız değerlendir. Sadece deneyde çalışan davranışları yayımlanan sürümden ayır. Başarısız taslağı üretime taşıma.
 - [ ] **91** Türkçe metinleri oyun ekranında son kez oku. Gereksiz teknik terimi, bozuk karakteri, kesilen satırı, yanıltıcı kazancı ve uygulanamayan uyarıyı düzelt. Oyun dışı açıklamaya gerek kalmasın.
 - [ ] **92** Gerçek oyun, geçici yerleşim, analiz ve test dosyalarını ayır. `git diff --check` çalıştır. Yalnız kendi kalıcı dosyalarını tek tek ekle. Taslaklar, kişisel bilgiler ve özel şartname Git’e girmesin.
@@ -1052,11 +1089,16 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                   | Durum                                                                                                                               |
 | ------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Claude | 0.0.25 sonrası 01–96 | İlk dakika, Türkçe, yapı yerleştirme, yükseltme ve kazanç. Rota deneyi G grubunda.                                                  |
+| Claude | 0.0.25 sonrası 01–96 | Önce 01 ve 03 temel deneyimi, güncel Türkçe ve sekiz rakibe göre değerlendirme. Sonra 07, 08 ve diğer kontroller.                   |
 | Herkes | Oyuncu denemesi      | Önceki 03–08 açık. Yeni H grubu. Şu an 0 katılımcı. Formlar `tmp/oyuncu-gozlemi/`, örnekler `tmp/taslak-0024/` altında.             |
 | Claude | Gerçek telefon       | Önceki 81–84 ve 87 açık. Yeni J grubu. İki parmak, döndürme, azaltılmış hareket, Android geri hareketi ve uzun oturum. Sadece HTML. |
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Codex · Ürün hedefi ve Türkçe
+
+- GDD §13 ve ana şartname Ek A yerelde güncellendi. 96 görev korunarak çekirdek deneyim, sekiz rakiple karşılaştırma ve Türkçe yazım görevleri öne alındı. Kamuya yalnız uygulama planı gidiyor.
+- Oyun kodu ve sürüm değişmedi. Yeni oyuncu ölçümü veya oyun testi yapılmadı. Güncel metinleri oyuna uygulama görevi Claude’da.
 
 ### 27 Aralık 2026 · Codex · 0.0.25 sonrası paket güncellendi
 
