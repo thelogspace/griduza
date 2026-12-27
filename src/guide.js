@@ -326,9 +326,12 @@ export function swing(s, before, after) {
     return names.length ? names.join(", ") + end : "";
   };
   const sum = (t) => t.cities.reduce((v, c) => v + c.delivered, 0),
+    total = sum(after) - sum(before),
     parts = [list(1, " paket fazla"), list(-1, " paket az")].filter(Boolean);
+  // A change for the worse names the city that pays for it first.
+  if (total < 0) parts.reverse();
   return {
-    total: sum(after) - sum(before),
+    total,
     text: parts.length ? parts.join(", ") + " alır." : "",
   };
 }

@@ -1309,7 +1309,7 @@ dialog.up::before {
 @media (max-height: 480px) {
   dialog.sale {
     width: min(94%, 460px);
-    padding: 16px 20px;
+    padding: 14px 20px;
   }
   .sale #actions {
     grid-template-columns: 1fr 1fr;
@@ -1326,12 +1326,24 @@ dialog.up::before {
     margin: 4px 0 10px;
     line-height: 1.3;
   }
+  .earned {
+    font-size: 26px;
+  }
   .ending #actions {
     display: flex;
     gap: 10px;
   }
   .ending #actions button {
     flex: 1 1 auto;
+  }
+  /* A taller font makes the text scroll, never the answers. */
+  :is(.sale, .ending) #actions {
+    position: sticky;
+    z-index: 1;
+    bottom: -14px;
+    margin: 0 -20px -14px;
+    padding: 8px 20px 16px;
+    background: #fff8ec;
   }
   :is(.sale, .ending) #actions button {
     padding-inline: 6px;

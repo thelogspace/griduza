@@ -67,6 +67,22 @@ import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
+// The one decision each level is about, shown until its first delivery.
+const decisions = {
+  "short-path":
+    "Pınar ve Ada’ya da hat gerekecek. Bugünkü yolun onlara yer bıraksın.",
+  "double-demand":
+    "Defne büyüyünce tur başına 2 paket isteyecek. Kavak için de yer bırak.",
+  "tight-network":
+    "Zeytin büyüyecek ama Fabrika 1 hızlanmayacak. Paketi kim gönderecek?",
+  "far-point":
+    "Göller 3 paket isteyecek, bir hat ise 2 taşır. İkinci hatta yer ayır.",
+  balanced:
+    "Lavanta ve Badem birlikte açılacak. Onların hatları için kredi ayır.",
+  rewire: "Hazır hatların iadesi yok. Silmeden önce ücretsiz dene.",
+  master:
+    "Yedi şehir için iki merkez kurabilirsin. Sonradan açılacak şehirleri de hesaba kat.",
+};
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
@@ -450,12 +466,7 @@ export function createUI(s, view, send, signal, save) {
           a.min +
           " olmalı."
         : budget(s);
-    if (teaching && s.levelId === "double-demand")
-      purpose =
-        "Defne büyüyünce tur başına 2 paket isteyecek. Kavak için de yer bırak.";
-    if (teaching && s.levelId === "master")
-      purpose =
-        "Yedi şehir için iki merkez kurabilirsin. Sonradan açılacak şehirleri de hesaba kat.";
+    if (teaching) purpose = decisions[s.levelId] ?? purpose;
     // Before paying, show what this line does to the stars.
     if (selection.target && selection.result.ok && !endless && !intro)
       purpose = budget(s, selection.result.cost);

@@ -140,6 +140,29 @@ export function createView(canvas, s) {
       : [0x25b798, 0x276680];
   add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, base);
   add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, rim);
+  // A lower, uneven shelf outside the grid gives some maps their own outline.
+  // It has no cells and lies below the board, so it never looks buildable.
+  const shelf = {
+    "far-point": [0xf6d590, 0x8fe6ee],
+    balanced: [0x9080c4, 0x6f5da8],
+    rewire: [0xbf7347, 0x984c31],
+  }[s.level.id];
+  if (shelf)
+    for (let side = 0; side < 4; side++)
+      for (let i = 1; i < size - 1; i++) {
+        const near = Math.min(i, size - 1 - i, 3) / 3,
+          deep =
+            near * (0.55 + 0.4 * Math.sin(i * 0.9 + side * 2.1 + size)) + 0.12;
+        for (const [layer, reach, y] of [
+          [0, deep, -0.4],
+          [1, deep + 0.3, -0.56],
+        ]) {
+          const out = side < 2 ? -0.5 - reach / 2 : size - 0.5 + reach / 2,
+            [x, z] = side % 2 ? [i, out] : [out, i],
+            [w, d] = side % 2 ? [1, reach] : [reach, 1];
+          add(land, x, y, z, w, 0.3, d, shelf[layer]);
+        }
+      }
   // Every level gets its own ground pattern and scenery, the same on each visit.
   let seed = [...s.level.id].reduce(
     (h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647,
@@ -218,6 +241,18 @@ export function createView(canvas, s) {
       coast ? 1.15 : 1.52,
       red,
     );
+    fx.end();
+  }
+  if (s.level.id === "far-point") {
+    // A sailing boat on its own patch of water, off the board like the light.
+    const [x, z] = [size + 1.15, size * 0.36];
+    fx.group("boat", "tree", x, z, 1.4);
+    add(round, x, -0.5, z, 2, 0.12, 2, 0x8fe6ee);
+    add(round, x, -0.43, z, 1.7, 0.1, 1.7, 0x35bfe0);
+    add(detail, x, -0.25, z, 0.42, 0.26, 1.05, 0xe44332);
+    add(detail, x, -0.1, z, 0.5, 0.07, 1.16, white);
+    add(detail, x, 0.45, z, 0.06, 1.1, 0.06, 0x975026);
+    add(pine, x, 0.5, z + 0.05, 0.12, 0.9, 0.8, white);
     fx.end();
   }
   const spots = [];

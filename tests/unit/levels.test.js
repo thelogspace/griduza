@@ -849,6 +849,10 @@ it("names the city that loses when an upgrade makes things worse", () => {
     total: 0,
     text: "Ihlamur 3 paket fazla, Bağlar 3 paket az alır.",
   });
+  // If fewer packages arrive in all, the city that pays comes first.
+  expect(swing(s, cities(5, 5), cities(6, 1)).text).toBe(
+    "Bağlar 4 paket az, Ihlamur 1 paket fazla alır.",
+  );
 });
 it("forecasts exactly what the next ten ticks deliver", () => {
   const s = createState(levels["double-demand"]);
