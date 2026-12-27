@@ -107,8 +107,10 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
   await expect(page.locator("#label-h")).toHaveClass(/alert/);
   await page.screenshot({ path: "test-results/bottleneck.png" });
+  // A single tap on a warning opens the pinned choices. A second tap
+  // on the board outside them now dismisses the panel.
   await tap("h");
-  await tap("h");
+  await expect(page.locator("dialog.pinned")).toBeVisible();
   await page.getByText(/Merkezi yükselt ·/).tap();
   await expect(page.locator("#credits")).toHaveText("92");
   await page.locator("#play").tap();
