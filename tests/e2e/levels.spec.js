@@ -1190,3 +1190,37 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });
+test("endless names leave the factory behind them free to tap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  // On this map two city names used to cover the second factory.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { createState } = await import("/src/game.js");
+    const { makeEndless } = await import("/src/endless.js");
+    let save = openSave();
+    if (!save.select("endless", save.state)) throw Error("select");
+    save = openSave();
+    const s = createState(makeEndless(9));
+    s.stage = 15;
+    const { rate, demand } = s.level.stages[15];
+    for (const n of s.nodes) {
+      n.rate = (n.type === "P" && rate[n.id]) || 0;
+      n.demand = demand[n.id] ?? 0;
+      n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
+    }
+    s.tick = 1;
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  const factory = await page.evaluate(() => window.__stats().spots.p2);
+  await page.touchscreen.tap(...factory);
+  await expect(page.locator("#step")).toHaveText("Fabrika 2 seçildi");
+  await tap(page, "c10");
+  await expect(page.locator("#step")).toHaveText("Fabrika 2 → Sedir");
+  expect(errors).toEqual([]);
+});

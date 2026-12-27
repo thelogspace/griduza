@@ -96,6 +96,25 @@ export function createUI(s, view, send, signal, save) {
         );
       }));
   const labels = new Map();
+  // Endless maps are large, so their labels are compared on the screen itself.
+  function hides(n) {
+    if (n.type !== "C") return false;
+    const reach = labels.get(n.id).offsetWidth / 2 + 9,
+      top = view.project(n.x, n.y, 2.05)[1],
+      [x, y] = view.project(n.x, n.y);
+    let above = 0,
+      below = 0;
+    for (const o of s.nodes) {
+      if (o === n || !o.active) continue;
+      const [u, v] = view.project(o.x, o.y, 0.65);
+      if (Math.abs(u - x) > reach) continue;
+      // A hidden factory or hub is worse than a hidden city, which has a name.
+      const cost = o.type === "C" ? 1 : 3;
+      if (v < top - 5 && v > top - 37) above += cost;
+      if (v > y + 16 && v < y + 48) below += cost;
+    }
+    return below < above;
+  }
   function createLabel(n) {
     const el = document.createElement("span");
     el.className = "label";
@@ -118,7 +137,7 @@ export function createUI(s, view, send, signal, save) {
       }
     for (const n of s.nodes) {
       if (!labels.has(n.id)) createLabel(n);
-      labels.get(n.id).classList.toggle("below", covers(n));
+      if (!endless) labels.get(n.id).classList.toggle("below", covers(n));
     }
   }
   let rate = 1,
@@ -414,6 +433,7 @@ export function createUI(s, view, send, signal, save) {
             ? " · yakında"
             : " · " + opensAt(s, n) + ".");
       if (el.textContent !== text) el.textContent = text;
+      if (endless) el.classList.toggle("below", hides(n));
       el.classList.toggle(
         "alert",
         cause || waiting || (!!short && n.unmet > 0),
