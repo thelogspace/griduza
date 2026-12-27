@@ -508,7 +508,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   };
   await compare();
   await expect(page.locator("#instruction")).toHaveText(
-    "Fiyat aynı. Bu yolla sonra Ada hattı: 14 kredi.",
+    "Fiyat aynı. Bu yolla 3. aşamada Ada hattı 14 kredi.",
   );
   // The board must not move under the finger.
   expect(await page.locator("main").boundingBox()).toEqual(board);
@@ -558,7 +558,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
     await compare();
     // The explanation belongs to the first pair, the next price to every pair.
     await expect(page.locator("#instruction")).toHaveText(
-      "Bu yolla sonra Ada hattı: 14 kredi.",
+      "Bu yolla 3. aşamada Ada hattı 14 kredi.",
     );
     await leave();
     await expect(other).toBeHidden();
@@ -1498,10 +1498,10 @@ test("the price of the next line follows the shown way, the plan stays in reach"
   await tap(page, "p1");
   await tap(page, "h2");
   const first = await note.textContent();
-  expect(first).toMatch(/Bu yolla sonra Ada hattı: (14|26) kredi/);
+  expect(first).toMatch(/Bu yolla 3. aşamada Ada hattı (14|26) kredi/);
   await page.locator("#other").tap();
   await expect(note).toContainText(
-    first.includes("26") ? "hattı: 14 kredi" : "hattı: 26 kredi",
+    first.includes("26") ? "hattı 14 kredi" : "hattı 26 kredi",
   );
   await page.locator("#other").tap();
   await expect(note).toHaveText(first);
@@ -1534,7 +1534,9 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
   for (const id of ["h1", "h1"]) await tap(page, id);
   const offer = page.locator("dialog .offer");
   await expect(offer).toContainText(before + " → " + (before - 20));
-  await expect(offer).toContainText(/Sıradaki hatlar .*Lavanta \d+.* kredi/);
+  await expect(offer).toContainText(
+    /Tahmini sıradaki hatlar .*Lavanta\s\d+\skredi/,
+  );
   await page.locator("#actions").getByText("Kapat").tap();
   await expect(page.locator("#credits")).toHaveText(before);
   expect(errors).toEqual([]);

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.6",
+    "title": "Geri al, yeniden düşün",
+    "items": [
+      "Merkez yükseltmesini geri alınca merkez de eski hâline dönüyor. Oyun bundan sonra da kaydediliyor.",
+      "Sıradaki hattın fiyatında hangi aşamada gerekeceği yazıyor. Uygun hat bulunamazsa oyun artık yol yok demiyor.",
+      "Grid Ustası’nda kurduğun merkezlerin adı, ilk hattı çekilene kadar görünüyor.",
+      "Kalabalık haritalarda hedefe dokununca bekleme azaldı.",
+      "Çizgiyi başladığı yere geri getirince hata yazısı çıkmıyor."
+    ]
+  },
+  {
     "version": "0.1.5",
     "title": "Yerini ve kredini hesapla",
     "items": [

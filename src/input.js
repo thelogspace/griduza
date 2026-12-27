@@ -195,11 +195,15 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (seen < 0) trail.push([x, y]);
       else trail.length = seen + 1;
     }
+    // Back at the start nothing is drawn, so there is nothing to refuse either.
+    if (target === source) {
+      preview(null, trail);
+      return;
+    }
     // A straight swipe between building roofs can cross an adjacent ground tile.
     // Snap only to a clear, collinear path. Preserve intentional bends.
     if (
       target &&
-      target !== source &&
       start.travel <= distance(start.p, p) * 1.05 + 2 &&
       (source.x === target.x || source.y === target.y)
     ) {

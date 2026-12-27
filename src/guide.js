@@ -479,10 +479,11 @@ export function supplied(s, edges = s.edges) {
     for (const e of edges) if (found.has(e.from)) found.add(e.to);
   return found;
 }
-// What the lines after this one would cost: first to the open cities that need
-// more, then to those of the next stage. Each is the cheapest allowed line and
-// is built on the copy, because it takes room from the one after it. A city
-// that already has a line is marked, since this would be its second one.
+// What the lines after this one would cost: first to the open buildings that
+// need more, then to those of the next stage. Each is the cheapest line of this
+// plan and is built on the copy, because it takes room from the one after it.
+// No cost means that this plan found no line, not that there is none: every exit
+// may be taken, or an earlier line may be in the way.
 export function nextLines(s, command, span = 2) {
   const run = structuredClone(s);
   run.credits = Infinity;
@@ -490,59 +491,78 @@ export function nextLines(s, command, span = 2) {
   const list = [],
     now = s.stage + Number(!!s.notice),
     lines = (key, id) => run.edges.filter((e) => e[key] === id),
-    carried = (city) => lines("to", city.id).reduce((sum, e) => sum + e.cap, 0);
-  for (const stage of run.level.stages.slice(now, now + span)) {
-    const { demand } = stage;
-    // What a building already has to send in that stage.
-    const load = (id) =>
-      lines("from", id).reduce(
-        (sum, e) => sum + Math.min(e.cap, demand[e.to] ?? load(e.to)),
-        0,
-      );
-    for (const city of run.nodes) {
-      if (!(demand[city.id] > carried(city))) continue;
-      city.active = true;
+    sum = (edges) => edges.reduce((total, e) => total + e.cap, 0);
+  for (const [i, stage] of run.level.stages.slice(now, now + span).entries()) {
+    // What a building needs in that stage. A hub needs what its lines take.
+    const need = (n) => stage.demand[n.id] ?? load(n.id),
+      // The second line to a building only carries what the first one leaves.
+      load = (id) =>
+        lines("from", id).reduce((total, e) => {
+          const both = lines("to", e.to),
+            rest =
+              need(run.nodes.find((n) => n.id === e.to)) -
+              sum(both.slice(0, both.indexOf(e)));
+          return total + Math.max(0, Math.min(e.cap, rest));
+        }, 0);
+    // A hub without a line in delivers nothing, so that line comes first.
+    const targets = [
+      ...run.nodes.filter((n) => n.type === "H"),
+      ...run.nodes.filter((n) => n.type === "C"),
+    ];
+    for (const target of targets) {
+      const { id } = target,
+        into = lines("to", id),
+        missing = need(target) - sum(into);
+      if (missing <= 0 || (target.type === "H" && into.length)) continue;
+      target.active = true;
       const fed = supplied(run),
         free = run.nodes.filter(
           (n) =>
-            n.type !== "C" &&
+            (n.type === "P" || (n.type === "H" && target.type === "C")) &&
             fed.has(n.id) &&
             lines("from", n.id).length < 2 &&
-            !lines("to", city.id).some((e) => e.from === n.id),
+            !into.some((e) => e.from === n.id),
         ),
         // A hub that is full already would need an upgrade as well.
         able = free.filter(
           (n) =>
-            load(n.id) +
-              Math.min(rules.branch, demand[city.id] - carried(city)) <=
+            load(n.id) + Math.min(rules.branch, missing) <=
             (n.type === "P" ? rateOf(stage, n) : output(n)),
-        );
-      let best;
-      for (const { id } of able.length ? able : free) {
-        const c = {
-            type: "BUILD_EDGE",
-            from: id,
-            to: city.id,
-            path: route(run, id, city.id),
-          },
-          { ok, cost } = validateCommand(run, c);
-        if (ok && !(best?.cost <= cost)) best = { ...c, cost };
-      }
-      const second = lines("to", city.id).length > 0;
+        ),
+        cheapest = (sources) => {
+          let best;
+          for (const from of sources) {
+            const c = {
+                type: "BUILD_EDGE",
+                from: from.id,
+                to: id,
+                path: route(run, from.id, id),
+              },
+              { ok, cost } = validateCommand(run, c);
+            if (ok && !(best?.cost <= cost)) best = { ...c, cost };
+          }
+          return best;
+        },
+        best = cheapest(able) ?? cheapest(free),
+        second = into.length > 0;
       if (best) applyCommand(run, best);
-      if (!list.some((l) => l.id === city.id && l.second === second))
-        list.push({ id: city.id, cost: best?.cost ?? null, second });
+      if (!list.some((l) => l.id === id && l.second === second))
+        list.push({ id, cost: best?.cost ?? null, second, stage: now + i });
     }
   }
   return list;
 }
-export const lineName = (s, { id, second }) =>
-  nodeName(s, id) + (second ? " 2. hat" : "");
+// The same words in the hint, the plan and the panel of a hub.
+export const lineText = (s, { id, cost, second }, word = " ") =>
+  nodeName(s, id) +
+  (cost !== null && !second ? word : " için ") +
+  (second ? "ikinci " : "") +
+  (cost === null ? "hat bulunamadı" : (second ? "hat " : "") + cost + " kredi");
 const nextText = (s, line) =>
-  "Bu yolla sonra " +
-  nodeName(s, line.id) +
-  (line.second ? " için 2. hat" : " hattı") +
-  (line.cost === null ? " kurulamaz, yol yok." : ": " + line.cost + " kredi.");
+  "Bu yolla " +
+  (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "sonra ") +
+  lineText(s, line, " hattı ") +
+  ".";
 // Two lines at the same price can leave different room. Names the city whose
 // next line differs most, for each of them. It never says which one to take.
 // A line that is only needed later counts when the nearer ones cost the same,

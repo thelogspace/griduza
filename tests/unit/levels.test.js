@@ -26,6 +26,7 @@ import {
   supplied,
   swing,
   compareNext,
+  lineText,
   longWay,
   nextLines,
 } from "../../src/guide.js";
@@ -977,8 +978,8 @@ it("prices the next line of two equal offers without building anything", () => {
     })),
     before = JSON.stringify(s);
   expect(compareNext(s, offer)).toEqual([
-    "Bu yolla sonra Ada hattı: 26 kredi.",
-    "Bu yolla sonra Ada hattı: 14 kredi.",
+    "Bu yolla 3. aşamada Ada hattı 26 kredi.",
+    "Bu yolla 3. aşamada Ada hattı 14 kredi.",
   ]);
   expect(JSON.stringify(s)).toBe(before);
   // The price is the one the game really asks later.
@@ -1014,11 +1015,41 @@ it("tells what the first line of level 5 leaves for the second one", () => {
     );
   };
   expect(offer(["p1 h1", "h1 c1"])).toEqual([
-    "Bu yolla sonra Göller için 2. hat: 40 kredi.",
-    "Bu yolla sonra Göller için 2. hat: 28 kredi.",
+    "Bu yolla 3. aşamada Göller için ikinci hat 40 kredi.",
+    "Bu yolla 3. aşamada Göller için ikinci hat 28 kredi.",
   ]);
   // Too much is still open for a guess about the last stage.
   expect(offer([])).toEqual([]);
+});
+it("only prices lines this plan can build and never calls a city unreachable", () => {
+  const next = (level, lines, last) => {
+    const s = createState(level),
+      direct = (line) => {
+        const [from, to] = line.split(" ");
+        return { type: "BUILD_EDGE", from, to, path: route(s, from, to) };
+      };
+    for (const line of lines)
+      expect(applyCommand(s, direct(line)).ok).toBe(true);
+    const list = nextLines(s, direct(last));
+    // The estimate leaves the live network alone.
+    expect(s.nodes.map((n) => n.active)).toEqual(
+      createState(level).nodes.map((n) => n.active),
+    );
+    return list.map((l) => lineText(s, l));
+  };
+  // Every exit is taken, though the map itself is open.
+  expect(
+    next(levels["tight-network"], ["p1 c1", "p1 c2", "p2 c1"], "p2 c2"),
+  ).toEqual(["Kumsal için hat bulunamadı"]);
+  // The stronger source is walled in, so the other one is tried as well.
+  expect(next(levels["tight-network"], ["p1 c2", "p2 c2"], "p1 h1")).toEqual([
+    "Yayla 14 kredi",
+    "Kumsal 24 kredi",
+  ]);
+  // A hub without a line in delivers nothing yet.
+  expect(next(levels["short-path"], ["p1 h2"], "h1 c1")[0]).toBe(
+    "Merkez 1 14 kredi",
+  );
 });
 it("says when a closed city opens instead of blaming the direction", () => {
   const s = createState(levels["short-path"]);

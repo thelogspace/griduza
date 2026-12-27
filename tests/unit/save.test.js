@@ -47,6 +47,16 @@ it("keeps a valid backup and rejects damaged data", () => {
   storage.setItem("griduza.intro", "{");
   expect(openSave(level, storage).state.tick).toBe(1);
 });
+it("takes an upgrade back completely and still saves the game", () => {
+  const save = openSave(level, memory()),
+    s = sample(),
+    before = structuredClone(s.nodes);
+  applyCommand(s, { type: "UPGRADE_HUB", id: "h" });
+  applyCommand(s, { type: "UNDO" });
+  expect(s.nodes).toEqual(before);
+  expect(save.write(s)).toBe(true);
+  expect(applyCommand(s, { type: "UPGRADE_HUB", id: "h" }).ok).toBe(true);
+});
 it("does not overwrite future or unreadable saves", () => {
   for (const raw of ['{"schemaVersion":2}', "{"]) {
     const storage = memory();

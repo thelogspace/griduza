@@ -236,7 +236,7 @@ function upgrade(hub) {
 export function route(s, from, to) {
   const plain = search(s, from, to, new Map()),
     cross = crossings(s);
-  if (!cross.size) return plain;
+  if (!cross.size || !bridgesLeft(s)) return plain;
   const over = search(s, from, to, cross);
   return !plain.length || over.length + 6 <= plain.length ? over : plain;
 }
@@ -256,34 +256,44 @@ function search(s, from, to, cross) {
   const a = node(s, from),
     b = node(s, to);
   if (!a || !b || a === b) return [];
-  const wall = blocked(s),
+  // Cells are plain numbers here. The search runs many times for one offer.
+  const { size } = s.level,
+    at = (p) => p[1] * size + p[0],
+    out = (path) => path.map((v) => [v % size, Math.floor(v / size)]),
+    wall = new Set(s.level.obstacles.map(at)),
+    over = new Map(),
+    end = at(cell(b)),
     left = bridgesLeft(s),
-    q = [{ path: [cell(a)], dir: -1, turns: 0, bridges: 0 }],
-    seen = new Map();
+    q = [{ path: [at(cell(a))], dir: -1, turns: 0, bridges: 0 }],
+    seen = [];
+  for (const n of s.nodes) wall.add(at(cell(n)));
+  for (const e of s.edges) for (const p of e.path.slice(1, -1)) wall.add(at(p));
+  for (const [p, axis] of cross) over.set(at(p.split(",").map(Number)), axis);
   for (let i = 0; i < q.length; i++) {
     const { path, dir, turns, bridges } = q[i],
-      [x, y] = path.at(-1),
-      straight = path.length > 1 && cross.get(String(path.at(-1)));
-    for (const [d, [dx, dy]] of dirs.entries()) {
-      const p = [x + dx, y + dy],
-        t = turns + Number(dir !== -1 && dir !== d),
-        key = p + ":" + d;
-      if (t > r.maxTurns || !inside(s, p) || (straight && d !== dir)) continue;
-      if (same(p, cell(b))) return [...path, p];
-      const axis = cross.get(String(p)),
-        over = !!axis && axis !== (dx ? "x" : "y") && bridges < left;
-      if (
-        (wall.has(String(p)) && !over) ||
-        seen.get(key) <= t ||
-        path.some((v) => same(v, p))
-      )
+      last = path.at(-1),
+      x = last % size,
+      y = Math.floor(last / size),
+      straight = path.length > 1 && over.get(last);
+    for (let d = 0; d < 4; d++) {
+      const [dx, dy] = dirs[d],
+        t = turns + Number(dir !== -1 && dir !== d);
+      if (t > r.maxTurns || (straight && d !== dir)) continue;
+      if (x + dx < 0 || x + dx >= size || y + dy < 0 || y + dy >= size)
         continue;
-      seen.set(key, t);
+      const p = last + dx + dy * size;
+      if (p === end) return out([...path, p]);
+      const axis = over.get(p),
+        bridge = !!axis && axis !== (dx ? "x" : "y") && bridges < left,
+        key = 4 * p + d;
+      if ((wall.has(p) && !bridge) || seen[key] <= t || path.includes(p))
+        continue;
+      seen[key] = t;
       q.push({
         path: [...path, p],
         dir: d,
         turns: t,
-        bridges: bridges + Number(over),
+        bridges: bridges + Number(bridge),
       });
     }
   }
@@ -421,7 +431,12 @@ export function applyCommand(s, c) {
     s.nextId = u.nextId;
     s.credits += u.cost;
     s.spent -= u.cost;
-    if (u.hub) Object.assign(node(s, u.hub.id), u.hub);
+    if (u.hub) {
+      const hub = node(s, u.hub.id);
+      // The stored copy has no such mark when the hub was not upgraded before.
+      delete hub.upgraded;
+      Object.assign(hub, u.hub);
+    }
     s.edited = u.edited;
     s.undo = null;
   } else {

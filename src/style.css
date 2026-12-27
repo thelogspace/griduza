@@ -506,6 +506,9 @@ p {
   flex: 1;
   min-height: 44px;
 }
+#instruction {
+  text-wrap: balance;
+}
 #skip {
   background: #ffffff10;
   color: white;

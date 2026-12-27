@@ -55,7 +55,7 @@ import {
   guidance,
   kindNames,
   arrived,
-  lineName,
+  lineText,
   longWay,
   lossReason,
   nextLines,
@@ -475,6 +475,9 @@ export function createUI(s, view, send, signal, save) {
           " olmalı."
         : budget(s);
     if (teaching) purpose = decisions[s.levelId] ?? purpose;
+    // With both hubs in place the next question is where the lines go.
+    if (teaching && s.level.hubs && !hubsLeft(s))
+      purpose = "Merkezleri fabrikalara bağla. İnci ve Koru’ya da yol bırak.";
     // Before paying, show what this line does to the stars.
     if (selection.target && selection.result.ok && !endless && !intro)
       purpose = budget(s, selection.result.cost);
@@ -581,10 +584,13 @@ export function createUI(s, view, send, signal, save) {
     }
   }
   // The week before announced this factory by name, so show it until it is used.
+  // A hub placed in the campaign keeps its name until its first line as well.
   const fresh = (n) =>
-    n.type === "P" &&
-    s.stage > 0 &&
-    !rateOf(s.level.stages[s.stage - 1], n) &&
+    (n.type === "H"
+      ? !endless && !s.edges.some((e) => e.to === n.id)
+      : n.type === "P" &&
+        s.stage > 0 &&
+        !rateOf(s.level.stages[s.stage - 1], n)) &&
     !s.edges.some((e) => e.from === n.id);
   // Real seconds left before a waiting city ends the game.
   function patienceOf(n) {
@@ -738,6 +744,9 @@ export function createUI(s, view, send, signal, save) {
         (spare(s, short) ? "" : " Boşta uygun fabrika yok.");
     return "! " + title + "\n" + why + "\n";
   }
+  // A name stays on one line with its price on a narrow screen.
+  const lineList = (lines) =>
+    lines.map((l) => lineText(s, l).replaceAll(" ", "\u00a0")).join(", ");
   // What upgrading this hub changes, before anything is paid. The last value
   // tells whether more cubes arrive within the next ten ticks.
   function upgradeOffer(n) {
@@ -799,13 +808,7 @@ export function createUI(s, view, send, signal, save) {
       const later = endless
         ? []
         : nextLines(s, { type: "UPGRADE_HUB", id: n.id });
-      if (later.length)
-        row(
-          "Sıradaki hatlar",
-          later
-            .map((l) => lineName(s, l) + " " + (l.cost ?? "yol yok"))
-            .join(", ") + " kredi",
-        );
+      if (later.length) row("Tahmini sıradaki hatlar", lineList(later));
     }
     row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
     row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
@@ -1432,15 +1435,7 @@ export function createUI(s, view, send, signal, save) {
     const later = line ? nextLines(s, line) : [];
     if (later.length)
       body.append(
-        "\nBu yolla sonraki hatlar: " +
-          later
-            .map(
-              (l) =>
-                lineName(s, l) +
-                (l.cost === null ? " yol yok" : " " + l.cost + " kredi"),
-            )
-            .join(", ") +
-          ".\n",
+        "\nBu yolla tahmini sıradaki hatlar: " + lineList(later) + ".\n",
       );
     body.append(
       "Mevcut stokla 10 turluk tahmin. " +
