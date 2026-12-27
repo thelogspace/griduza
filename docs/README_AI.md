@@ -11,105 +11,117 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 5. Test çalışmadıysa bunu açıkça yaz.
 6. Üçgen hedefi ideal 75 bin, gerekirse en çok 150 bin. Bu katı bir sınır değil, hedeftir. Sahne örneğin 160 bin çıkarsa öyle bırak, sırf sayı için görüntüyü bozma. Ürün sahibinin kararı, şartnamedeki 50 bin hedefinin yerine geçer.
 
-## Claude’a görev · Aynı fiyata başka bir geçit
+## Claude’a görev · Şehri kur, sorunu gör, sonucu hisset
 
-**Etkin paket 01–96 · Başlangıç 0.0.25 · Uygulama Claude · İnceleme Codex**
+**Güncel paket 01–96 · Başlangıç 0.0.25 · Uygulama Claude · İnceleme Codex**
 
-**İlk oynanabilir hedef** 08’de eşit maliyetli iki hat gerçekten farklı girişleri kullanabiliyorsa oyuncuya bu seçimi sunmak. İkinci hedef ilk merkez kararında İnci ve Koru’nun geleceğini haritadan anlayabilmek. Yeni bir menü açma. Mevcut “Diğer yol”, önizleme ve Plan’ı kullan. Kararı oyuncuya bırak.
+Bu paket [önceki 96 görevin](https://github.com/thelogspace/griduza/blob/85315cf/docs/README_AI.md) yerini alır. İki listeyi peş peşe uygulama. Önce 01 ve 03’te oyuncunun ne yaptığını, ne ödediğini ve neyin düzeldiğini görünür kıl. 08 ve Sonsuz Ağ’da yerleştirmeyi tamamla. Rota deneyini daha sonra G grubunda yap. Sadece rapor yazıp bırakma. İlk çalışır örneği derlenmiş tek HTML’de oyna, işe yaramayan ayrıntıları çıkar ve bağımsız işlere devam et.
 
-**Codex’in karşı örneği.** 0.0.24 motorunda 08’in yerel G1 taslağını (7,2) engeliyle sınadım. Merkezler (10,2) ve (9,9). p1 → b1 için `route` ve `alternative` farklı yerlerden başlıyor ama ikisi de (10,3) üzerinden bitiyor. İkisi de 22 kredi. b1 → Safran, p2 → b2, b2 → Yasemin ve p3 → Poyraz kurulduğunda Mercan’a kalan en kısa yol 16 kredi. İlk hattı (6,1) ve (10,1) üzerinden elle çizince yine 22 ödüyorsun, Mercan yolu 8’e iniyor. İki mevcut önerinin sırasını değiştirmek sorunu çözmez. Bu bir motor ölçümü. G1 yayında yok.
+**Oyuncuya verdiğimiz söz.** Kadraja bakınca hangi bina üretiyor, hangisi dağıtıyor, hangi mahalle bekliyor anlaşılmalı. Kurmadan bedeli, yükseltmeden beklenen etkiyi, müdahaleden sonra gerçek sonucu görmeli. Aynı şehir, iyi bir ağ kurulduğunda gözle görülür biçimde canlanmalı. İyi bir karar bazen hiç para harcamamak olabilir.
 
-**İş sırası.** A’daki hazırlığı yap. B–E’de örneği yeniden üret, küçük bir çözüm uygula, ölç ve gerekirse geri çek. F–H’de gelecekteki şehirleri ve oynanabilirliği sınayıp karar ver. I–L’de güvenlik, telefon, gerileme kontrolleri ve yayını tamamla. Katılımcı veya telefon yoksa bağımsız işlere devam et. Yalnız plan bırakma. Her gruba sonuç, kanıt ve açık kodları yaz.
+**Karşılaştırma.** [Package Inc. resmî mağaza açıklaması](https://play.google.com/store/apps/details?id=com.infinitygames.packageinc) büyüyen şehirde yerleşimi, hızı ve depolamayı birlikte ele alıyor. Ürün sahibinin öne çıkardığı özellikler açık yerleştirme onayı, bedelli seçenekler, bina üstü kazanç, anlaşılır uyarı ve yaşayan şehir. Griduza’nın ayırt edici fırsatı bir hattı kurmadan veya sökmeden önce hangi şehrin ne kazanıp kaybedeceğini göstermek, ardından sonucu aynı yerde doğrulamak. Özgün bina biçimleri, Türkçe ve hareket kullan. Başarı iddiasını oyuncu sonuçlarına dayandır.
 
-**Sınırlar.** 06’da elenen engel ve Badem taramalarını tekrarlama. Çözüm arayan yapay zekâ, bütün geleceği oynatan rota puanı, yeni para, kayıt şeması veya sürekli çalışan tarama ekleme. 08-G1 yalnız ölçüm için. Canlı haritaların yerleşimi ve ekonomisi bu tur sabit. GDD ve şartnameyi yerelde tut. Rakip kıyasındaki iki ölçütü kullan. Oyuncu Mini Metro’daki gibi ağına yeni bağlantı için alan bırakabiliyor mu? Railbound’daki gibi ikinci denemede farklı bir çözüm bulabiliyor mu? Rakiplerde birebir aynı kural olduğunu varsayma.
+**İlk teslimin örnek akışı.** 01’de şehrin ilk ihtiyacını öğren → hattın fiyatını gör → kur → küpün yolculuğunu izle → ilk teslimatın hedefe yazıldığını gör. 03’te Kavak’a ulaşmaya çalışırken Defne’nin kaybını fark et → ilgili yapıya dokun → bedel ve etkiyi karşılaştır → bir çözüm seç → akışın nasıl değiştiğini gör. 08’de bir merkez seç → konumu değiştir → vazgeç veya kur. Bunların üçü de gerçek komutlarla çalışmalı.
 
-### A · İlk kullanıcı turu ve önceki altı açık madde
+### 0.9’a doğru ürün kararları
 
-- [ ] **01** `git status -sb`, son oyun etiketi, devir kaydı ve yerel belgeleri karşılaştır. Harita sınırı, dönüş sayısı, ücret, elle çizim, silme ve geri alma kurallarını doğrula. Başkasının değişikliğini koru.
-- [ ] **02** `tmp/taslak-0024/` içindeki 08 kontrol, G1 ve 06-D0 dosyalarını doğrula. Eski çıktıları sakla. Yeni karşılaştırma HTML’lerini ayrı klasörde ve farklı deneme kayıtlarıyla üret.
-- [ ] **03** Önceki 03–08 için bölüm başına iki bağımsız oyuncu hedefini koru. Öncelik 03, 06 ve 08. Formdaki anonim oturum, cihaz, sürüm, ilk yardım ve ikinci çözüm alanlarını kullan. Kimseye kullanıcı adına mesaj gönderme.
-- [ ] **04** 03’te oyuncuya yalnız ağı kurma hedefini ver. Hat önerisini görmesi, “Hattı dene”yi açması ve Defne’nin kaybını anlamasını ayrı kaydet. Adını söyleyerek aracı öğretme.
-- [ ] **05** 07’de hazır hattı tutma veya kaldırma tercihini gözle. “Silmeden dene”yi yardımsız açtı mı ve ilk 10 turun sınırlı olduğunu anladı mı? Sonucun satış kararını nasıl etkilediğini sor.
-- [ ] **06** 06-D0’da oyuncu Badem’in doğrudan bağlantısını hangi aşamada keşfetti? Kendi tercihiyle bulduğu 128’lik yolu, tarif edilen çözümü ve tesadüfi çizimi ayır.
-- [ ] **07** 08’de ilk merkezi yerleştirmeden önce hangi şehirleri hesaba kattığını sonradan sor. G1 ve kontrol sırasını ikinci oyuncuda değiştir. İlk tur bitmeden en iyi kareyi söyleme.
-- [ ] **08** Her oturumda ilk ve ikinci bitiş, net kredi, söküm, vazgeçme ve yardım anını kaydet. Katılımcı yoksa sayıyı sıfır yaz. Geliştirici ve emülasyon sonucuyla oyuncu maddesini kapatma.
+| Öncelik                    | Deneyim                                                                                       | Karar ölçütü                                                                                                                                                                                                    |
+| -------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Şimdi                      | Yerleştirme, yükseltme, Türkçe görev, teşhis, teslimat ve gerçek kredi hareketi               | Mevcut kurallar ve tek para birimiyle A–F’de uygula. Oyuncu ilk dakikada hedefi ve ilk harcamayı açıklayabilsin.                                                                                                |
+| Sonraki oynanabilir deneme | Depo ile dağıtım yatırımı arasında seçim, farklı yapı siluetleri                              | Önce ayrı yerel senaryoda dene. Birikim sorunu ile sürekli çıkış sorununda doğru seçim farklı olmalı. Fark yoksa iki ayrı ücretli seçenek yayımlama.                                                            |
+| İçerik ve dünya            | Talep arttıkça mahallelerin ve yüksek binaların değişmesi, yeni bölgelere kısa görev öyküleri | Her görünüm gerçek işlev veya ilerlemeye bağlı olsun. Şehirlerin uzaktan ayırt edilmesini ve hatların okunmasını koru.                                                                                          |
+| Araştırılacak fikirler     | Araştırma merkezi, demir yolu ve özel binalar                                                 | Araştırma bugün harcama ile ileride verim arasında, demir yolu az duraklı yüksek hacim ile esnek dağıtım arasında karar yaratabiliyorsa ayrı prototip öner. Bu sürümde teknoloji ağacı veya tren sistemi kurma. |
+| 0.9 değerlendirmesi        | İlk oturumdan tekrar oynama isteğine kadar deneyim                                            | Tüm bölümlerde anlamlı karar, anlaşılır uyarı, geri dönüş, görsel gelişim, doğal Türkçe ve telefon deneyimi incelensin. Oyuncu testi olmadan rakip üstünlüğü ilan etme.                                         |
 
-### B · G1 sorununu oyunun motorunda sınırla
+**Sınırlar.** Ürün sahibi vizyonu netleştirdi. Genel bina düzenleyicisi, yeni ekonomi, yeni taşıma türü ve ayrı yükseltme dalları için canlı kapsam onayı verilmedi. Ana haritaları, simülasyon hızını, fiyatları, kayıt biçimini ve mevcut yerleştirme izinlerini koru. Yeni menü, kalıcı analiz servisi, APK veya gereksiz altyapı ekleme. Erişilemeyen kişi ve cihaz işlerini açık bırakıp diğer işlere geç.
 
-- [ ] **09** 0.0.25 kaynaklarıyla `master` kopyasına yalnız (7,2) engelini ekle. İki merkezi sırayla (10,2) ve (9,9)’a koy. Kalıcı harita JSON’unun değişmediğini kontrol et.
-- [ ] **10** `route` ve `alternative` ile p1 → b1 hatlarını üret. Yolun tamamını, sondan ikinci hücreyi, dönüş sayısını ve fiyatı yaz. İki çıktının aynı (10,3) girişinde birleştiğini doğrula.
-- [ ] **11** Üçüncü örneği p1’den (6,2), (6,1), (10,1) üzerinden b1’e çiz. Komut doğrulaması, uzunluk ve 22 kredi şartlarını aynı motorla denetle. Testte rakamları motora geri besleme.
-- [ ] **12** Her üç kopyada b1 → c1, p2 → b2, b2 → c3 ve p3 → c5 bağlantılarını aynı sırayla kur. İlk aşamayı geçirip b1 → c2 ücretini ölç. Beklenen sıra 16, 16, 8.
-- [ ] **13** Üç kopyayı sonuna kadar oyna. Önceki G1 ölçümünde öneri 156, elle çizim 148 tutmuştu. Farklı sonuç varsa bağlantı sırası, yükseltme veya seçilen hattı tek tek ayır.
-- [ ] **14** İlk merkezi (9,2)’ye alıp aynı deneyi tekrarla. Safran hattı kurulmadan önce Mercan geometrisi yanıltıcı olabilir. Tüm ilk aşama bağlantılarından önce ve sonra kalan yolu ayrı yaz.
-- [ ] **15** (11,3) merkezli kontrolü kur. 144’lük çözüm korunmalı. Pahalı örneği düzeltmek için ucuz çözümün kalitesini düşüren değişikliği ele.
-- [ ] **16** Engelsiz canlı 08’de aynı sorunu taşıyan gerçek bir yerleşim ara. İki mevcut teklif aynı girişten geçiyor, eşit fiyatlı elle çizim başka giriş açıyorsa koordinatları sakla. Bulamazsan G1 etkisini canlı oyun kazancı diye raporlama.
+### A · İlk dakika, Türkçe ve bölüm öyküsü
 
-### C · İkinci rota için küçük bir uygulama
+- [ ] **01** Önce `git status -sb`, son devir, yerel GDD ve şartnameyi kontrol et. Özel belgeleri açık depoya taşıma. Mevcut 01, 03 ve 08’in başlangıç görüntülerini karşılaştırma için yerelde sakla.
+- [ ] **02** 01’in ilk cümlesi oyuncunun görevini anlatsın. Örnek “Şehrin ilk mahallesi malzeme bekliyor. Sarı üreticiyi yeşil şehre bağla.” Gerçek hedefi ve tur bilgisini canlı veriden al.
+- [ ] **03** İlk dokunuştan sonra yalnız sıradaki eylemi söyle. Kaynağı seçince hedefi, hedefi seçince fiyatı ve onayı, ilk teslimatta neyin sayıldığını göster. Mevcut öğreticiyi uzatma.
+- [ ] **04** 01–08’e birer özgün görev cümlesi yaz ve mevcut bölüm tanıtımlarına yerleştir. Örneğin 07’de liman bağlantısının neden hazır olduğunu, 08’de büyüyecek mahalleleri anlat. Çözümü söyleme.
+- [ ] **05** Bir sonraki aşamada kimin neye ihtiyaç duyacağını şehir adıyla bildir. Örneğin “Lavanta artık tur başına 3 küp istiyor.” Sayıları, adı ve açılışı bölüm verisinden üret.
+- [ ] **06** `src/about.js`, `src/guide.js`, `src/ui.js` ve bölüm metinlerini birlikte denetle. Üretici, merkez, şehir, teslimat, küp, kredi ve tur sözcüklerini tek anlamda kullan. Teknik iç adları ve yapay çevirileri temizle.
+- [ ] **07** Geçersiz hat, dolu çıkış, düşük bakiye ve kapalı şehir mesajlarının her biri nedeni ve mümkün bir sonraki hareketi anlatsın. Gereksiz ünlem, tekrar ve uzun komut dizilerini çıkar.
+- [ ] **08** Rehber kapalıyken de amaç, ücret, vazgeçme ve kritik uyarılar okunmalı. 320 pikselde sığmayan metni kısalt. Aynı açıklamayı her yüklemede yeniden verme.
 
-- [ ] **17** `src/game.js` içinde arama yönünün, `seen` anahtarının ve dönüş sınırının ikinci rotayı neden aynı girişe taşıdığını örnekle açıkla. Önce hangi kararı değiştirmek gerektiğini belirle.
-- [ ] **18** Birinci yolu sabit tut. İkinci yolun merkezde farklı komşu kare kullanmasını önce mevcut ters aramayla kontrol et. Zaten farklıysa üçüncü bir arama çalıştırma.
-- [ ] **19** İki teklif merkezde aynı girişte birleşiyorsa ilk yolun merkez komşusunu yalnız geçici aramada devre dışı bırakmayı dene. Mevcut `search` ve engel kümesini kullan. Seviye verisine engel yazma.
-- [ ] **20** Ek aramayı merkez bağlantısı, geçerli ilk yol ve gerçekten farklı giriş bulunabilecek koşullarla sınırla. Bir öneri açılışında en fazla bir ek kısa yol araması hedefle. Kamera ve kare güncellemesinde çağırma.
-- [ ] **21** Yeni aday yalnız aynı ücrette, aynı uçlarda ve kurallara uygunsa kabul edilsin. Çapraz, döngü, fazla dönüş, başka yapıdan geçiş veya daha pahalı zorunlu seçenek çıkmasın.
-- [ ] **22** Uygun aday bulunamazsa önceki geçerli ikinci yol korunsun. O da yoksa tek yol ve mevcut ipucu kalsın. Engel yüzünden kilitlenen hedef için sahte alternatif üretme.
-- [ ] **23** Önce oyuncunun kurduğu merkezlere uygula. Hazır merkezlerde davranışı yalnız D ölçümleri açık yarar gösterirse genişlet. Harita kimliği, sabit koordinat veya şehir adıyla özel kural yazma.
-- [ ] **24** İkinci yolun seçimini hedef için iki yol hazırlandığında yap. “Diğer yol”a tekrar dokunmak yalnız iki hazır yol arasında geçsin. Elle çizilen güzergâhı yeni öneriyle değiştirme.
+### B · Yapıyı seç, yerini gör, onayla veya vazgeç
 
-### D · Rota seçiminin yan etkilerini ölç
+- [ ] **09** 08 ile Sonsuz Ağ’da mevcut İnşa et aracından merkez kurma seçeneği keşfedilebilsin. Boş hücreye dokunma kısayolunu koru. Tek seçenek için tam ekran katalog açma.
+- [ ] **10** Yerleştirilecek yapının küçük özgün simgesini, adını ve işlevini göster. Hakkı varsa ücretsiz olduğunu ve kalan adedi, ücretliyse gerçek fiyatını yaz. 01–07’de yerleştirme vaat etme.
+- [ ] **11** Yerleştirme önizlemesinde merkez siluetini ve kaplayacağı kareyi aynı yerde göster. Konum değiştirildiğinde eski hayaleti kaldır. Bir seferde yalnız bir yapı önizlensin.
+- [ ] **12** Önizlemede belirgin çarpı ve onay işaretini metinle birlikte sun. “Vazgeç” ve “Merkez kur” erişilebilir adları, en az 44 piksel dokunma alanı ve tek elle erişimi koru.
+- [ ] **13** Ödeme öncesi bedeli ve kurulum sonrası bakiyeyi göster. Ücretsiz hakkı para gibi sunma. Örneğin 70 krediyle 50’lik ek merkez kurulunca 20 kalmalı. Fiyatı doğrulama sonucundan al.
+- [ ] **14** Kapalı hücre, dolu yer, hat üstü ve yetersiz kredi durumlarında gerçek nedeni göster. Mevcut binayı incelemeyi ve harita kaydırmayı bozma. Geçersiz konumda onay ödeme yapamasın.
+- [ ] **15** Vazgeç, Escape, konum değiştirme, yakınlaştırma ve arka plana geçiş sonrası ücret, hak, kayıt veya geri alma değişmesin. Çift dokunuşla iki yapı kurulmasın.
+- [ ] **16** Onayda yapı yerine otursun, tek bir kısa ses ve görsel tepki versin. Hareket azaltıldığında sabit bir vurgu yeterli. Geri alındığında gerçek ücret ve hak eksiksiz dönsün.
 
-- [ ] **25** Başarısız bir davranış testiyle başla. G1’de aynı fiyatlı ikinci yol farklı komşudan giriş yapabilmeli. Testi tek bir tam koordinat dizisine kilitleme. Mercan’a kalan maliyeti de denetle.
-- [ ] **26** Merkezin tek serbest komşusu olan bir tahta kur. Daha uzakta ayrışan eski alternatif kaybolmasın. Geçerli tek yol örneğinde ikinci seçenek görünmesin.
-- [ ] **27** Köşede ve kenarda kurulu bir merkez dene. Tahta dışı hücreleri açık çıkış sayma. Bitişik iki yapıda iç hücre yokken aramanın hata vermediğini göster.
-- [ ] **28** Kaynak merkez olduğunda ilk iç hücre, hedef merkez olduğunda son iç hücre anlamlı. İki yönü ayrı test et. İki yapı seçili değilken gereksiz arama başlatma.
-- [ ] **29** Kurulu bir hattı sil, aynı yolu yeniden öner, geri al. Eski engel veya önizleme kalmamalı. Aynı ağ ve aynı uçlar her seferinde aynı sıralı önerileri vermeli.
-- [ ] **30** 02’de 74 ve 62, 05’te 124 ve 112, 07’de 142 ve 134 referanslarını yeniden oyna. Alternatif değişiyorsa eski iyi yolu hâlâ kurabildiğini kanıtla veya kapsamı daralt.
-- [ ] **31** 08’de `near` ve `early` çözümlerinin yanı sıra merkezi ikinci aşamaya saklayan düzeni dene. Birinci teklif, manuel hat doğrulaması, kredi ve yıldız sonuçlarını önceki sürümle karşılaştır.
-- [ ] **32** 01’de ikinci öneri olmaması ve Sonsuz Ağ’da köprü aramasının aynı kalmasını doğrula. Tohum 1’de 24 kredilik köprü ile 40 kredilik dolaşma örneklerini kullan.
+### C · Önce sorunu göster, sonra doğru seçenekleri sun
 
-### E · Haritada yol farkını okunur kıl
+- [ ] **17** 03’te eksik teslimatın, dolu merkezin ve yetersiz üretimin ayrı kayıtlarını hazırla. Her örneğe gerçek giriş, çıkış, talep ve stok değerlerini yaz.
+- [ ] **18** Sıkışan binanın yakınında tek bir anlaşılır işaret göster. Örnek “Defne 3 küp bekliyor, 2 alıyor.” Anlık değerle ortalamayı karıştırma. Kırmızı tek ipucu olmasın.
+- [ ] **19** Uyarıya dokununca doğru bina ya da ilgili hat ayrıntısı açılsın. Sebebi, mevcut durumu ve anlamlı eylemi aynı panelde göster. Boş bir dokunuş hat kurmasın.
+- [ ] **20** Üretim yetmiyorsa merkez yükseltmeyi çözüm gibi öne çıkarma. Örneğin “Merkeze yeterli küp gelmiyor. Başka bir üreticiden hat çek.” Gerçekte uygun kaynak yoksa öneriyi değiştir.
+- [ ] **21** Merkez çıkışı sınırlıysa yükseltme ile alternatif hat kurmayı mevcut eylemler üzerinden karşılaştır. Fiyatı henüz bilinmeyen hattı “Hat çiz” ile önizlemeye götür.
+- [ ] **22** Ücretli eyleme para yetmediğinde düğmeyi açıklamasız kaybetme. Fiyatı, eksik tutarı ve kullanılabilir başka adımı göster. Kilitli veya henüz olmayan araştırmayı seçenek diye sunma.
+- [ ] **23** Birden fazla şehir etkileniyorsa en acil sorunu işaretle. Aynı uyarının her tur tekrar etmesini ve haritanın yazıyla dolmasını engelle. Önceki sorun düzeldiğinde eski işareti temizle.
+- [ ] **24** Çözümden sonra gerçek teslimat penceresini bekle. Bir şehir stoktan tüketirken diğerinin fazlası başarı sayılmasın. Doğrulanınca iyileşmeyi ilgili şehirde kısa süre göster.
 
-- [ ] **33** G1’de yeni iki rotayı 320 ve 390 pikselde aynı kameradan kaydet. Oyuncu merkezi kapatan son hücreyi yapının gölgesi altında görebiliyor mu? Eski ve yeni görüntüyü karşılaştır.
-- [ ] **34** Yalnız farklı hücrelerdeki kehribar işareti doğrula. Ortak başlangıçlar ve bina uçları boyanmasın. Özellikle merkeze giren son parçanın görünürlüğünü incele.
-- [ ] **35** İki eşit yol farklı giriş kullanıyorsa mevcut kısa açıklamayı dene. Oyuncu hangi girişin dolacağını göremiyorsa tek küçük görsel vurgu veya tek cümle seç. Ek pencere kurma.
-- [ ] **36** Fiyat aynıyken rota değişiminin işe yaramadığı sanılıyorsa yön ve Yol 1/2 bilgisinin yeterliliğini kontrol et. Gelecekte kaç kredi kazandıracağını garanti eden bir metin yazma.
-- [ ] **37** “Hattı dene” ile iki yolun ilk 10 turdaki akışı aynı çıkabilir. Denemeden seçilen yola dönülünce girişin ve önizleme hücrelerinin eksiksiz korunduğunu göster.
-- [ ] **38** Alternatifi seçtikten sonra hedefe ikinci kez dokunarak ve ayrı turda “Hat kur” ile onayla. Kayda giren yol ekrandakiyle aynı ve ücret tek olmalı.
-- [ ] **39** Sürükleme, iki parmak, menü, boş hücre, arka plana alma ve kaynak değiştirme ile önizlemeyi iptal et. Eski giriş vurgusu kalmamalı, onay görünmemeli.
-- [ ] **40** G1 ile gerçek 08’in aynı başlangıçlarında rota başına arama sayısı ve dokunmadan önizlemeye gecikmeyi karşılaştır. Üretim değişikliğini canlıda işe yarayan örnekle gerekçelendir.
+### D · Yükseltmeye para vermeden etkisini anla
 
-### F · İlk merkezden önce İnci ve Koru
+- [ ] **25** Merkez ayrıntılarında mevcut stok ile depo üst sınırını, gerçek dağıtım ile çıkış sınırını ayrı satırlarda sun. “Hız” sözcüğünü yalnız gerçek zaman hızını değiştiriyorsan kullan.
+- [ ] **26** Mevcut tek merkez yükseltmesinin iki etkisini birlikte göster. Örneğin “Depo 12 → 20 küp” ve “Dağıtım 2 → 4 küp/tur”. Değerleri mevcut kurallardan al. Fiyat 20 kredi yalnız bir kez tahsil edilsin.
+- [ ] **27** Mevcut 10 turluk karşılaştırmayı koru. Kapasite artıyor ama teslimat değişmiyorsa bunu ödeme öncesinde açıkça söyle. Yaklaşan talep varsa ne zaman işe yarayabileceğini göster.
+- [ ] **28** Yükseltme öncesi ücret, kalan kredi ve kampanyadaki yıldız etkisi birbirleriyle tutarlı olsun. Onaydan önce hiçbir değer değişmesin. Aynı yükseltme iki kez satın alınamasın.
+- [ ] **29** Sonsuz Ağ’da hat genişletmenin mevcut kapasitesi, beklenen kapasitesi ve bedeli görünür olsun. Üretim sınırlıysa gerçek akışın hemen iki katına çıkacağını vaat etme.
+- [ ] **30** Alternatif bir yatırım örneği için yerel kayıtta kısa süreli stok ihtiyacıyla sürekli dağıtım yetersizliğini karşılaştır. Depo artışı mevcut motorla hiçbir fayda sağlamıyorsa bunu açıkça raporla.
+- [ ] **31** Yalnız iki farklı fayda gösterilebiliyorsa depo ve dağıtımın ayrı seçildiği küçük, bağımsız HTML denemesi hazırla. Deney ücretlerini varsayım diye işaretle. Canlı ekonomiyi, kaydı ve mevcut yükseltmeyi değiştirme.
+- [ ] **32** Yükseltilen merkez görünüşünden ayırt edilsin. Ek depo bölmesi veya belirgin bir dağıtım kolu gibi işleve bağlı tek ayrıntı kullan. Sonucu geri alınca görünüm de eskiye dönsün.
 
-- [ ] **41** 08’de ilk aşamada görünen binaları ve adları haritada, Plan’da ve deneme sonucunda ayrı listele. İnci ile Koru’nun hangi aşamada adlandırıldığını kod ve görüntü üzerinden doğrula.
-- [ ] **42** Gelecekteki şehrin adına, açılacağı aşamaya ve yerine oyuncunun kaç eylemde ulaşabildiğini ölç. Aynı akışı rehber kapalıyken tekrarla.
-- [ ] **43** Yerel A örneğinde merkez yerleştirme öncesi İnci ve Koru’nun adını ve açılış aşamasını geçici göster. Mevcut isim kaynağıyla çalış. Kapalı yapıları etkinleştirme.
-- [ ] **44** Yerel B örneğinde Plan’daki gelecekteki şehirden mevcut harita odağına gitmeyi dene. Tek dokunuşla şehir bulunabilsin. Plan tablosuna ayrı bir yönetim paneli ekleme.
-- [ ] **45** A örneğinde ilk merkez konduğunda, geri alındığında ve iki hak bitince etiket davranışını sına. B örneğinde işaret açıkken sonraki dokunuş kendiliğinden merkez kurmasın.
-- [ ] **46** 08’de Mercan ve Kardelen’in mevcut ikinci aşama işaretleri kaybolmasın. Üçüncü aşama adı ikinci aşama hedefi gibi görünmesin. Yakından ve uzak kameradan kontrol et.
-- [ ] **47** Üçüncü aşamadan bir şehri incelemek gerçek aşamayı, hızı, krediyi veya deneme kaydını değiştirmesin. Bir hat önizlemesi açıksa dönüş ya da iptal davranışını açıkça sınayıp yaz.
-- [ ] **48** Kontrol, A ve B’yi aynı kayıtla karşılaştır. Ek dokunuş, kaç tane üst üste binen isim ve yanlış hedef seçimi olduğunu say. İki yöntemi aynı anda yayımlama.
+### E · Yaşayan şehir ve özgün bina siluetleri
 
-### G · 08’de dokunma ve yerleşim adaleti
+- [ ] **33** 01’deki üretici, merkez ve şehrin etiketsiz görüntülerini aynı kameradan karşılaştır. Renk olmadan da ayırt edilsinler. Önce bu üçünü tamamla.
+- [ ] **34** Üreticide malzemenin çıktığı bir yükleme noktası ve yalnız üretim olduğunda çalışan küçük bir hareket kullan. Dolu ve durmuş tesiste sahte üretim gösterme.
+- [ ] **35** Merkezde stok seviyesini okunur bir fiziksel ayrıntıyla hissettir. Boş, kısmen dolu ve dolu hâller seçilebilsin. Her birim için yeni çizim nesnesi yaratma.
+- [ ] **36** Şehirde ilk teslimatı pencere ışığı, kısa bir yerleşme hareketi veya küçük bir karşılama işaretiyle görünür kıl. Teslimat tekrarlandığında sürekli parlamasın.
+- [ ] **37** Talebi kalıcı artan bir mahallede bir yapı katının yükselmesini veya yeni bir blok eklenmesini dene. Siluet kaydı yeniden açınca mevcut aşamadan doğru kurulsun.
+- [ ] **38** 07’de Liman’a özgü bir yapı ve 08’de yüksek şehir silueti için birer örnek üret. Aynı bina ailesinden gelsinler. Yüksek yapı komşu hattı, kavşağı veya şehir adını örtmesin.
+- [ ] **39** Hat girişleri ve çıkışları bina gövdesinde okunabilsin. Hareketli küpler kapıya girerken kaybolsun. Çatının içinden çıkan, havada duran veya ters akan küpleri düzelt.
+- [ ] **40** 320 pikselde uzak kamera ve yakın görünümle önce/sonra al. Hareket azaltıldığında, akış durduğunda ve uygulama arka plandayken görsel davranışı ayrı ayrı denetle.
 
-- [ ] **49** `master` merkezlerini (8,8) ve (9,9) örneklerinde ayrı ayrı kur. Küçük ekranda Poyraz ile Yasemin’in etiket merkezlerine sırayla dokun. Her seferinde beklenen şehir seçilsin.
-- [ ] **50** İnci ve Koru işaretinin altında kalabilecek boş bir kare bul. Etiket ile harita arasındaki temas alanını kontrol et. Oyuncu göremediği bir hücreye ücretli veya ücretsiz yapı kurmasın.
-- [ ] **51** Yapı adı, çatı ve komşu boş hücreyi üç ayrı hedef olarak dene. Kapalı şehirden hat başlayamamalı. Mevcut etkin üreticiyi seçmek için ek dokunuş gerekmemeli.
-- [ ] **52** Merkez hayaletini açık tutarken yakınlaştır, kaydır, haritayı sığdır ve ekranı döndür. Görünen kare ile onaylanan koordinat eşleşsin. İptalde hak eksilmesin.
-- [ ] **53** Alternatif giriş değişikliğini ve yeni şehir bilgisini ayrı ayrı açarak yerel karşılaştır. Aynı turda ikisini değiştirip maliyet farkının sebebini belirsizleştirme. Kalıcı deney bayrağı bırakma.
-- [ ] **54** G1’de ilk merkezi (10,2)’de tutarak 148’lik bitişe yalnız öneri ve dokunuşla ulaşmayı dene. Başarısızsa hangi seçimde elle çizim gerektiğini belirt.
-- [ ] **55** Aynı haritada (11,3) ile 144, (10,3) ile 146 örneklerini yeniden oyna. Bir merkezin yerini iyi seçmenin hâlâ bir getirisi olduğunu göster.
-- [ ] **56** İki yerleşim de bitiyorsa farkın görülebilirliğini yaz. Sonuç bir hata, otomatik öneri veya oyuncu seçimine bağlı olabilir. Oyuncu gözlemi olmayan kısmı yalnız teknik sonuç olarak bırak.
+### F · Kazanç, harcama ve oyuncuya geri bildirim
 
-### H · Bölümlerde yeni karar ve tekrar oynama
+- [ ] **41** Gerçek kredi değişimlerini belirle. Hat, yükseltme, ücretli merkez, iade, aşama ödülü ve hafta geliri ayrı örnekler olsun. Mevcut ekonomik kuralları değiştirme.
+- [ ] **42** İlk teslimatta ilgili şehrin yanında kısa bir “+1 teslimat” veya gerçek teslim edilen miktarı göster. Üretim, depoya giriş ve tüketim aynı şeyi üç kez saymasın.
+- [ ] **43** Kampanya aşama ödülü ödenince kredi sayacına bağlı bir “+20 kredi” örneği uygula. Tutarı olaydan al. Duyuru, yenileme veya sonraki aşama aynı ödülü bir kez daha göstermesin.
+- [ ] **44** Sonsuz Ağ’da haftalık gerçek kazanç ile seçilen ödülü ayrı göster. Tahmini kazancı ödeme gibi canlandırma. Fabrika bir küp ürettiğinde kredi verilmediği için üzerinde sahte gelir gösterme.
+- [ ] **45** Harcama yapıldığında ilgili yapıya veya hatta bağlı kısa bir “−20 kredi” gibi gerçek fiyat etiketi kullan. Önizleme, vazgeçme, yetersiz kredi ve deneme sırasında ödeme efekti çalışmasın.
+- [ ] **46** Ücretli hattın satışında gerçek iade görünsün. Hazır hattın sıfır iadesinde kazanç animasyonu olmasın. Geri almada “Geri alındı” bilgisi ödülle karışmasın.
+- [ ] **47** Aynı noktada hızla gelen teslimatları toplulaştır veya yalnız önemli anı göster. 2× hızda, yedi şehir aktifken haritada rakam yağmuru oluşmasın. Renk dışında işaret ve birim kullan.
+- [ ] **48** Ses kapalı ve hareket azaltılmış hâlde olayın anlamı kaybolmasın. Bölüm değişimi, yeniden başlama ve kayıt yüklemede eski ödeme etiketi kalmasın. Görsel efekt hiçbir oyun komutu göndermesin.
 
-- [ ] **57** 01’den 02’ye yardımsız geçişte ilk alternatifin ne zaman çıktığını gör. 01’de gereksiz yeni kavram gösterme. 02 açıklaması ikinci seçenekle aynı anda görünmeli.
-- [ ] **58** 02’de ilk öneriyle tek yıldız, ikinci denemede üç yıldız al. Rekor ve tasarruf metninin 12 krediyi doğru yansıttığını, daha pahalı tekrarda rekorun korunmasını doğrula.
-- [ ] **59** 03’te akışa katkı yapan bir kurma ve bir silme denemesini arka arkaya aç. “Hatla” ve “Silinirse” yönleri karışmasın. Gerçek ağ ve önizlenen durum birbirinden ayırt edilsin.
-- [ ] **60** 04’te ilk iki bağlantıyı farklı sırada kurarak 104 ve 108 farkını yeniden üret. Yeni öneri yönteminin hazır merkezleri etkileyip etkilemediğini ölç. Akış kısıtını geometrik kısıt gibi anlatma.
-- [ ] **61** 05’te aynı iki şeridi koru. Önceki 124, 119 ve 112’lik sonuçlardan birini alternatif, diğerini elle kur. Farklı giriş seçimi eski en iyi yolu erişilmez yapmasın.
-- [ ] **62** 06’da test motoru yerine canlı kontrol haritasını ve D0’ı ayrı oyna. Kısa yol için yeni engel arama. Oyuncunun doğrudan Badem’i seçmesini sağlayan bilgi ve zamanlamayı yaz.
-- [ ] **63** 07’de hazır hat üzerinde deneme, sonuçtan vazgeçme, tekrar seçme, silme ve geri alma sırasını tamamla. İlk ağı birebir geri al ve 134’lük en iyi bilinen yola hâlâ erişildiğini göster.
-- [ ] **64** 01–08’de alternatifin sadece şekli, geçidi, maliyeti veya sonraki bağlantının kurulabilirliğini değiştirdiği yerleri sınıflandır. Daha sonra tasarım gerektiren tek bölümü somut gözlemle seç.
+### G · Rota ve gelecek şehirler · Önceki ölçümleri koru
+
+- [ ] **49** Önceki paket B–G ayrıntılarını bağlantıdan veya yerel `85315cf` commit’inden incele. 08-G1 yalnız ölçüm taslağı. Canlı harita verisini değiştirme.
+- [ ] **50** Engel (7,2), merkezler (10,2) ve (9,9) iken p1 → b1’in iki önerisi de 22 tutuyor ve (10,3)’ten giriyor. İlk aşamayı aynı sırayla kurup Mercan yolunun 16 tuttuğunu doğrula.
+- [ ] **51** Elle (6,1) ve (10,1) üzerinden aynı bedelle gir. Mercan yolu 8’e iniyor mu? İki eski öneriyi yer değiştirmekle bunun neden çözülemediğini testle göster.
+- [ ] **52** Birinci öneriyi sabit tut. Oyuncunun yerleştirdiği merkezde iki yol aynı komşuyu kullanıyorsa en fazla bir ek aramayla farklı giriş dene. Eşit ücret, geçerli yol ve eski alternatife dönüş koşullarını koru.
+- [ ] **53** Canlı 08’de de oyuncuya fayda var mı araştır. 02, 05, 07, köprüler, elle çizim ve tek yol durumlarını bozma. Kazanç yalnız G1’deyse taslakta tut.
+- [ ] **54** İnci ve Koru için ilk merkez öncesi geçici isim ile Plan’dan haritada göster seçeneklerini yerelde karşılaştır. Gelecek şehri erkenden etkinleştirme.
+- [ ] **55** Merkez (8,8)’de Poyraz ve Yasemin, komşu boş hücre ve yeni yüksek yapıların dokunma alanını birlikte dene. Harita altındaki hücreye yanlış ödeme olmamalı.
+- [ ] **56** 06’da elenen engel ve Badem taramalarını tekrarlama. D0’ın 128’lik kısa yolunu yaratıcı bir tercih olarak oyuncu denemesine bırak. 06 ve 08 taslaklarını canlıya taşıma.
+
+### H · Oyuncu testi ve rakip karşılaştırması
+
+- [ ] **57** İlk kez oynayan iki kişiye mümkünse yalnız “Bu şehre malzeme ulaştır” de. İlk dakikada ne ürettiğini, nereye gönderdiğini ve neden kredi harcadığını anlatabiliyor mu kaydet.
+- [ ] **58** 08’de kimseye hücre tarifi vermeden bir merkez yerleştirmesini ve onaydan önce vazgeçmesini iste. Ücretsiz hak ve ücretli ek merkezi ayırt ediyor mu gözle.
+- [ ] **59** 03’te “Hattı dene” ve 07’de “Silmeden dene” yardımsız bulunuyor mu? Oyuncunun kararını hangi şehirdeki hangi sonuç değiştirdi? İlk müdahaleden sonraki bulguyu ayrı yaz.
+- [ ] **60** Bir binanın dolduğu ve bir üreticinin yetmediği iki örneği göster. Oyuncu hangi durumda yükseltmeyi seçiyor? Gerekçesi anlaşılmıyorsa önce metin ve görseli düzelt.
+- [ ] **61** İlk teslimat, ilk kredi ödülü ve iade sonrasında “Ne kazandın?” diye sor. Küp ile krediyi karıştıran oyuncunun ilk yanıldığı anı kaydet.
+- [ ] **62** Önceki 03–08 katılımcı işlerini sürdür. 02–08’de bölüm başına en az iki kişi hedefle. 06-D0 ve 08 kontrol/G1 sırasını değiştir. Kişisel veri toplama veya kullanıcı adına mesaj gönderme.
+- [ ] **63** Package Inc. ile yerleştirme, bedelin anlaşılması, uyarıdan çözüme ulaşma, şehir gelişimi ve tekrar oynama açısından yan yana değerlendirme yaz. Oyuncu anlatımı, resmî açıklama ve doğrudan gözlemi ayrı tut. Denemediğin oyuna puan uydurma.
+- [ ] **64** Katılımcı yoksa sıfır yaz. Kendi turun ve otomasyon gözlem yerine geçmez. Sorun bulduğun bağımsız akışları yine de düzelt. Her öneriyi bir sonraki oyuncu denemesinde gözlenebilir davranışla ilişkilendir.
 
 ### I · Kayıt ve sıfırlama güvenliği
 
@@ -140,15 +152,15 @@ Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını
 - [ ] **83** Sonsuz Ağ’da köprü ve genişletilmiş hattı ayrı kopyalarda silip geri al. Bedel, genişlik ve köprü hakkı başlangıçla eşleşsin. Kampanyaya özgü giriş araması bu moda sızmasın.
 - [ ] **84** Hafta ödülü ekranını arka plana alıp geri getir. Ödül, tahmin ve hafta numarası tutarlı olsun. Tek seçim ikinci kez gelir sağlamasın. Önceki rekorla yeniden başlama akışını da doğrula.
 - [ ] **85** 0.0.25’teki sıkıştırılmış JS 155.877 bayt. Aynı araçla yeni değeri al. 08’de aynı kamera ve çözünürlükte üçgen ve çizim çağrısını ölç. Önceki 11 çağrı ve 45.294 üçgeni yeni ölçüm gibi kopyalama.
-- [ ] **86** İlk öneri, ikinci aday araması, yalnız yol değiştirme ve elle sürüklemeyi ayrı ölç. 02, 08 ve G1’de ortak cihazla ısınma sonrası tekrarlı örnek al. Ortancayı ve yavaş örneği ayrı yaz.
-- [ ] **87** 20 kez öneri aç, dene, dön, değiştir ve iptal et. Bellek, dinleyici, çizim ve kredi takibini karşılaştır. Aynı anda ikinci ağır tarayıcı turu başlatma. Gereksiz tekrar aramasını çıkar.
+- [ ] **86** Aynı cihazda önce ve sonra 01 ilk teslimat, 08 yoğun şehir ve Sonsuz Ağ 2× akışta kare süresi, çizim çağrısı ve tepki gecikmesini ölç. Varsa ek aramayı yalnız öneri açılırken çalıştır.
+- [ ] **87** 20 yerleştirme, iptal, yükseltme, geri alma ve bölüm değiştirme döngüsü yap. Etiket, olay dinleyicisi, ses ve çizim nesnesi birikmesin. Eşzamanlı ağır testlerle sonuçları bozma.
 - [ ] **88** Yeni testleri iki GitHub grubunda adlarıyla karşılaştır. Birleşim tam, kesişim boş olmalı. Kırılan testi atlama veya beklemeyi körlemesine uzatma. Sayfa geçişini ya da görünür durumu bekle.
 
 ### L · Karar, sürüm ve teslim
 
-- [ ] **89** Rota karşılaştırmasını tabloyla teslim et. Her örnekte ilk ücret, iki giriş karesi, sonraki bağlantı, bitiş toplamı ve yıldızı göster. Yalnız G1’de görülen faydayı ayrıca işaretle.
-- [ ] **90** Yeni rota yaklaşımı canlıda anlamlı bir ikinci seçenek üretmiyorsa veya eski ucuz yolu kaybettiriyorsa yalnız taslakta bırak. Hangi karşı örnek nedeniyle elendiğini yaz. Başarısız deneyi yayımlamak zorunda değilsin.
-- [ ] **91** İnci/Koru A ve B karşılaştırmasında en küçük anlaşılır çözümü seç. Oyuncu gözlemi yoksa bulunabilirliğin arttığı iddiasında bulunma. Etiket kalabalıklaşıyorsa mevcut haritayı koru.
+- [ ] **89** 01, 03, 08 ve Sonsuz Ağ için önce/sonra kanıtı bırak. İlk görev, yerleştirme, sorun, fiyat, yükseltme ve gerçek kazanç tek HTML’de çalışmalı. Tamamlanmayan kısmı açık yaz.
+- [ ] **90** Ayrı yatırım ve rota deneylerini bağımsız değerlendir. Sadece deneyde çalışan davranışları yayımlanan sürümden ayır. Başarısız taslağı üretime taşıma.
+- [ ] **91** Türkçe metinleri oyun ekranında son kez oku. Gereksiz teknik terimi, bozuk karakteri, kesilen satırı, yanıltıcı kazancı ve uygulanamayan uyarıyı düzelt. Oyun dışı açıklamaya gerek kalmasın.
 - [ ] **92** Gerçek oyun, geçici yerleşim, analiz ve test dosyalarını ayır. `git diff --check` çalıştır. Yalnız kendi kalıcı dosyalarını tek tek ekle. Taslaklar, kişisel bilgiler ve özel şartname Git’e girmesin.
 - [ ] **93** Yayımlanabilir değişiklik varsa başlangıç sürümü aynı kaldığında sürüm aracıyla bir kere 0.0.26’ya geç. Yalnız rapor veya taslak için sürüm yükseltme. Sürüm notuna yalnız oyuncunun erişebileceği değişiklikleri yaz.
 - [ ] **94** Son hâlde `pnpm check` çalıştır. Tek HTML’yi çevrimdışı aç. 01 başlangıç, 02 ikinci yol, 03 deneme, 07 satış iptali, 08 iki merkez ve Sonsuz Ağ hafta geçişini doğrula. Yerel ile CI sonuçlarını karıştırma.
@@ -1040,11 +1052,17 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 | Kim    | İş                   | Durum                                                                                                                               |
 | ------ | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Claude | 0.0.25 sonrası 01–96 | 08’de aynı fiyata farklı merkez girişi ve gelecekteki şehirlerin görünürlüğü.                                                       |
-| Herkes | Oyuncu denemesi      | Önceki 03–08 açık. Yeni A grubu. Şu an 0 katılımcı. Formlar `tmp/oyuncu-gozlemi/`, örnekler `tmp/taslak-0024/` altında.             |
+| Claude | 0.0.25 sonrası 01–96 | İlk dakika, Türkçe, yapı yerleştirme, yükseltme ve kazanç. Rota deneyi G grubunda.                                                  |
+| Herkes | Oyuncu denemesi      | Önceki 03–08 açık. Yeni H grubu. Şu an 0 katılımcı. Formlar `tmp/oyuncu-gozlemi/`, örnekler `tmp/taslak-0024/` altında.             |
 | Claude | Gerçek telefon       | Önceki 81–84 ve 87 açık. Yeni J grubu. İki parmak, döndürme, azaltılmış hareket, Android geri hareketi ve uzun oturum. Sadece HTML. |
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Codex · 0.0.25 sonrası paket güncellendi
+
+- Ürün sahibinin Package Inc. örneğinden sonra ilk önceliği değiştirdim. Önce 01 ve 03’te anlaşılır görev, görsel geri bildirim ve anlamlı yükseltme, 08 ve Sonsuz Ağ’da açık yerleştirme. Önceki 08 rota çalışması G grubunda korunuyor. Önceki görev metni 85315cf commit’inde.
+- Ayrı depo ve dağıtım yatırımı yerel deney. Araştırma, demir yolu ve yeni bina türleri ürün adayları. Mevcut oyunun ekonomisi ve sürümü değişmedi. Oyuncu ve cihaz işleri H ve J gruplarında açık.
+- Yalnız görev planı değişti. 12 grup ve 01–96 numaraları denetlendi. Oyun testleri bu belge değişikliği için tekrarlanmadı. Sıra Claude’da.
 
 ### 27 Aralık 2026 · Codex · 0.0.24 incelemesi ve 0.0.25 Sıfırlamadan önce vazgeç
 
