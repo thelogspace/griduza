@@ -467,6 +467,9 @@ for (const [name, swap, total, stars, spent] of [
     await expect(dialog.locator("#content")).toHaveText(
       new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
     );
+    // Only a missing star names the difference.
+    const gap = dialog.getByText("★★ için 2 kredi daha az harca");
+    await expect(gap).toHaveCount(swap ? 0 : 1);
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();
@@ -1196,27 +1199,7 @@ test("endless names leave the factory behind them free to tap", async ({
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
   // On this map two city names used to cover the second factory.
-  await page.evaluate(async () => {
-    const { openSave } = await import("/src/save.js");
-    const { createState } = await import("/src/game.js");
-    const { makeEndless } = await import("/src/endless.js");
-    let save = openSave();
-    if (!save.select("endless", save.state)) throw Error("select");
-    save = openSave();
-    const s = createState(makeEndless(9));
-    s.stage = 15;
-    const { rate, demand } = s.level.stages[15];
-    for (const n of s.nodes) {
-      n.rate = (n.type === "P" && rate[n.id]) || 0;
-      n.demand = demand[n.id] ?? 0;
-      n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
-    }
-    s.tick = 1;
-    if (!save.write(s)) throw Error("write");
-  });
-  await page.reload();
-  await ready(page);
-  await page.locator("#actions button").first().tap();
+  await openWeek(page, 9, 15);
   const factory = await page.evaluate(() => window.__stats().spots.p2);
   await page.touchscreen.tap(...factory);
   await expect(page.locator("#step")).toHaveText("Fabrika 2 seçildi");
@@ -1261,3 +1244,113 @@ test("future buildings agree with the week and a loss explains the retry", async
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
 });
+// Open one level with these lines already drawn and some ticks played.
+async function openWith(page, index, lines, ticks) {
+  const errors = await load(page, index);
+  await page.evaluate(
+    async ({ lines, ticks }) => {
+      const { openSave } = await import("/src/save.js");
+      const { applyCommand, advance, route, tick } =
+        await import("/src/game.js");
+      const save = openSave(),
+        s = save.state;
+      for (const [from, to] of lines) {
+        const path = route(s, from, to);
+        if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
+          throw Error(from + to);
+      }
+      s.speed = 1;
+      for (let i = 0; i < 500 && ticks && !s.notice; i++) tick(s);
+      while (s.notice) advance(s, 100);
+      for (let i = 0; i < ticks; i++) tick(s);
+      s.speed = 0;
+      if (!save.write(s)) throw Error("write");
+    },
+    { lines, ticks },
+  );
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  return errors;
+}
+test("an upgrade that costs a city cubes says so first", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const lines = [
+    ["p1", "c1"],
+    ["p2", "h1"],
+    ["p2", "c3"],
+  ];
+  const errors = await openWith(page, 4, lines, 8);
+  await tap(page, "h1");
+  if (!(await page.locator("dialog").evaluate((d) => d.open)))
+    await tap(page, "h1");
+  const offer = page.locator("dialog .offer.loss");
+  await expect(offer).toContainText("Yükseltirsen Bağlar");
+  await expect(offer).toContainText("paket az alır");
+  await expect(page.locator("#actions .primary")).toHaveText("Hat çiz");
+  // The warning is readable without scrolling, and the rest is announced.
+  const box = await offer.boundingBox(),
+    first = await page.locator("#actions .primary").boundingBox();
+  expect(box.y + 40).toBeLessThan(first.y);
+  await expect(page.locator("dialog")).toHaveClass(/more/);
+  expect(errors).toEqual([]);
+});
+test("deleting names the city it cuts off and a new line is fully refunded", async ({
+  page,
+}) => {
+  const errors = await openWith(page, 1, [["p1", "h1"]], 0);
+  const credits = page.locator("#credits"),
+    before = await credits.textContent();
+  await tap(page, "h1");
+  await tap(page, "c1");
+  await page.locator("#confirm").tap();
+  await expect(credits).not.toHaveText(before);
+  await page.locator("#remove").tap();
+  const spot = await page.evaluate(() => window.__stats().spots["tile9,3"]),
+    board = await page.locator("canvas").boundingBox();
+  await page.touchscreen.tap(board.x + spot[0], board.y + spot[1]);
+  const dialog = page.locator("dialog");
+  await expect(dialog).toContainText("Hiç paket alamayacak: Çınar");
+  await dialog.getByText("Geri al · İade +10 kredi").tap();
+  await expect(credits).toHaveText(before);
+  expect(errors).toEqual([]);
+});
+test("a crowded endless map keeps every factory in reach", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  await openWeek(page, 3, 15);
+  // Another city's name covered this factory before labels could move aside.
+  const spot = await page.evaluate(() => window.__stats().spots.p4),
+    board = await page.locator("canvas").boundingBox();
+  await page.touchscreen.tap(board.x + spot[0], board.y + spot[1]);
+  await expect(page.locator("#step")).toHaveText("Fabrika 4 seçildi");
+  expect(errors).toEqual([]);
+});
+async function openWeek(page, seed, stage) {
+  await page.evaluate(
+    async ([seed, stage]) => {
+      const { openSave } = await import("/src/save.js");
+      const { createState } = await import("/src/game.js");
+      const { makeEndless } = await import("/src/endless.js");
+      let save = openSave();
+      if (!save.select("endless", save.state)) throw Error("select");
+      save = openSave();
+      const s = createState(makeEndless(seed));
+      s.stage = stage;
+      const { rate, demand } = s.level.stages[stage];
+      for (const n of s.nodes) {
+        n.rate = (n.type === "P" && rate[n.id]) || 0;
+        n.demand = demand[n.id] ?? 0;
+        n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
+      }
+      s.tick = 1;
+      if (!save.write(s)) throw Error("write");
+    },
+    [seed, stage],
+  );
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+}

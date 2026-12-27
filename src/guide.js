@@ -91,7 +91,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       return step(
         "Hat kurulamadı",
         target.active
-          ? errorText(result.reasonKey)
+          ? refusal(s, source, target, command, result.reasonKey)
           : name(target.id) +
               " henüz açılmadı. " +
               (intro
@@ -426,3 +426,42 @@ const errors = {
   path: "Açık yol yok. Yolu kesen bir hattı silebilirsin.",
 };
 export const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
+// The same refusal, with the building or the missing credits named.
+function refusal(s, source, target, command, key) {
+  if (key === "ports")
+    return s.edges.filter((e) => e.from === source.id).length > 1
+      ? nodeName(s, source.id) +
+          " iki hat çıkarıyor, yer kalmadı. Birini sil veya başka yerden başla."
+      : nodeName(s, target.id) +
+          " iki hattan besleniyor, yer kalmadı. Önce birini sil.";
+  const cost = (command.path?.length - 1) * rules.step;
+  if (key === "funds" && cost > s.credits)
+    return (
+      cost +
+      " kredi gerekiyor, " +
+      (cost - s.credits) +
+      " kredi eksik. Daha kısa bir yol dene."
+    );
+  return errorText(key);
+}
+// Every building that cubes can reach with these lines.
+export function supplied(s, edges = s.edges) {
+  const found = new Set(
+    s.nodes.filter((n) => n.type === "P" && n.active).map((n) => n.id),
+  );
+  // From a factory to a hub, then from the hub to a city.
+  for (let i = 0; i < 2; i++)
+    for (const e of edges) if (found.has(e.from)) found.add(e.to);
+  return found;
+}
+// Open cities that would be left without any line from a factory.
+export function cutOff(s, edge) {
+  const before = supplied(s),
+    after = supplied(
+      s,
+      s.edges.filter((e) => e !== edge),
+    );
+  return s.nodes.filter(
+    (n) => n.type === "C" && n.active && before.has(n.id) && !after.has(n.id),
+  );
+}

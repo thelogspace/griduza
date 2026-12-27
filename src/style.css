@@ -1273,11 +1273,22 @@ dialog.up::before {
     animation: arrive 0.45s ease-out;
   }
 }
-/* Keep the purchase forecast above the scrolling detail on short phones. */
-.pinned #content > div:has(.offer) {
-  display: flex;
-  flex-direction: column;
+.offer.loss {
+  background: #ffe1d6;
+  color: #9a2f16;
 }
-.pinned .offer {
-  order: -1;
+.more #actions::before {
+  content: "Devamı ↓";
+  position: absolute;
+  inset: auto 0 100%;
+  padding-top: 14px;
+  background: linear-gradient(#fff8ec00, #fff8ec 60%);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #00695f;
+  pointer-events: none;
+}
+.label.round:before {
+  border-radius: 50%;
 }

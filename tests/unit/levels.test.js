@@ -15,7 +15,15 @@ import {
   trialLine,
   trialUpgrade,
 } from "../../src/game.js";
-import { budget, explain, guidance, spare, swing } from "../../src/guide.js";
+import {
+  budget,
+  cutOff,
+  explain,
+  guidance,
+  spare,
+  supplied,
+  swing,
+} from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 
@@ -845,5 +853,44 @@ it("offers a line only from a factory that has an exit and a place to go", () =>
   expect(spare(s, short)).toBeUndefined();
   expect(explain(s, short).text).toBe(
     "Merkezi yükselt. Boşta uygun fabrika yok.",
+  );
+});
+it("names the cities a deletion would leave without a factory", () => {
+  const s = createState(levels["short-path"]);
+  s.nodes.forEach((n) => (n.active = true));
+  for (const line of ["p1 h1 2,3", "h1 c1", "p1 h2 2,9", "h2 c2"])
+    expect(applyCommand(s, command(s, line)).ok).toBe(true);
+  const cities = (from, to) =>
+    cutOff(
+      s,
+      s.edges.find((e) => e.from === from && e.to === to),
+    ).map((n) => n.id);
+  expect(cities("p1", "h1")).toEqual(["c1"]);
+  expect(cities("h2", "c2")).toEqual(["c2"]);
+  expect([...supplied(s)].sort()).toEqual(["c1", "c2", "h1", "h2", "p1"]);
+});
+it("says which building has no room and how many credits are missing", () => {
+  const s = createState(levels["double-demand"]);
+  s.nodes.forEach((n) => (n.active = true));
+  for (const line of ["p1 h1", "p1 c2 1,12 10,12"])
+    applyCommand(s, command(s, line));
+  const at = (id) => s.nodes.find((n) => n.id === id);
+  const say = (from, to, path, reasonKey) =>
+    guidance(
+      s,
+      "build",
+      {
+        source: at(from),
+        target: at(to),
+        command: { path },
+        result: { ok: false, reasonKey },
+      },
+      true,
+    ).text;
+  expect(say("p1", "c1", [], "ports")).toContain("Fabrika iki hat çıkarıyor");
+  s.credits = 5;
+  const path = route(s, "h1", "c1");
+  expect(say("h1", "c1", path, "funds")).toContain(
+    2 * (path.length - 1) + " kredi gerekiyor",
   );
 });

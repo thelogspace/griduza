@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.0",
+    "title": "Her kredinin karşılığını gör",
+    "items": [
+      "Merkezi yükseltmek bir şehre zarar verecekse bunu ödemeden önce kırmızı kutuda görüyorsun.",
+      "Bölüm sonunda bir sonraki yıldız için kaç kredi daha az harcaman gerektiği yazıyor.",
+      "Hat silmeden önce kaç kredinin döneceğini ve hangi şehrin paketsiz kalacağını görüyorsun. Az önce kurduğun hattı tam iadeyle geri alabilirsin.",
+      "Sonsuz Ağ’da adlar fabrikaları daha az örtüyor. Mor şehir ve fabrikaların işareti artık yuvarlak.",
+      "Sonsuz Ağ’da kaybedince hangi şehrin neden paket alamadığını öğreniyorsun. Uyarıdaki süre 2× hızda da doğru."
+    ]
+  },
+  {
     "version": "0.0.29",
     "title": "Ağın gözü önünde değişsin",
     "items": [

@@ -19,6 +19,7 @@ import {
   output,
   rateOf,
   recovered,
+  shortage,
   starsFor,
   started,
   trial,
@@ -56,6 +57,8 @@ import {
   nodeName,
   spare,
   swing,
+  cutOff,
+  supplied,
 } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
 const set = (id, text) => {
@@ -96,24 +99,31 @@ export function createUI(s, view, send, signal, save) {
         );
       }));
   const labels = new Map();
-  // Endless maps are large, so their labels are compared on the screen itself.
-  function hides(n) {
-    if (n.type !== "C") return false;
-    const reach = labels.get(n.id).offsetWidth / 2 + 9,
-      top = view.project(n.x, n.y, 2.05)[1],
-      [x, y] = view.project(n.x, n.y);
-    let above = 0,
-      below = 0;
-    for (const o of s.nodes) {
-      if (o === n || !o.active) continue;
-      const [u, v] = view.project(o.x, o.y, 0.65);
-      if (Math.abs(u - x) > reach) continue;
-      // A hidden factory or hub is worse than a hidden city, which has a name.
-      const cost = o.type === "C" ? 1 : 3;
-      if (v < top - 5 && v > top - 37) above += cost;
-      if (v > y + 16 && v < y + 48) below += cost;
-    }
-    return below < above;
+  // Endless maps are large, so every place around a building is compared on the
+  // screen: above or below it, and as far to the side as the arrow can follow.
+  function freest(n, x, half, h, rows, taken) {
+    const body = Math.max(6, view.scale() / 2);
+    let best;
+    for (const [i, row] of rows.entries())
+      for (const side of [0, -0.5, 0.5, -1, 1]) {
+        const left = x + side * (half - 10),
+          hit = (u, v, w, z) =>
+            Math.abs(u - left) < half + w &&
+            Math.abs(v - row - h / 2) < h / 2 + z;
+        let cost = i * 0.2 + Math.abs(side) * 0.4;
+        for (const o of s.nodes)
+          // A hidden factory or hub is worse than a hidden city, which has a name.
+          if (
+            o !== n &&
+            o.active &&
+            hit(...view.project(o.x, o.y, 0.65), body, body)
+          )
+            cost += o.type === "C" ? 1.5 : 4;
+        for (const [u, v, w] of taken)
+          if (hit(u, v, w - 3, h / 2 - 3)) cost += 2;
+        if (!best || cost < best.cost) best = { cost, left, below: i > 0 };
+      }
+    return best;
   }
   function createLabel(n) {
     const el = document.createElement("span");
@@ -125,6 +135,8 @@ export function createUI(s, view, send, signal, save) {
         ? ["#ffc321", "#b48cff"][n.kind]
         : { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
     );
+    // Purple also gets a round mark, so the colour is not the only difference.
+    el.classList.toggle("round", endless && n.kind === 1);
     get("markers").append(el);
     labels.set(n.id, el);
   }
@@ -209,6 +221,7 @@ export function createUI(s, view, send, signal, save) {
 
     const { top, bottom, width } =
       get("markers").parentElement.getBoundingClientRect();
+    const taken = [];
     for (const n of s.nodes) {
       const el = labels.get(n.id);
       if (el.classList.contains("hidden")) continue;
@@ -218,12 +231,18 @@ export function createUI(s, view, send, signal, save) {
         half = el.offsetWidth / 2,
         upper = y - 11 - h,
         lower = base + 22;
+      const fits = lower + h <= bottom - 5,
+        rows = upper < top + 5 ? [lower] : fits ? [upper, lower] : [upper],
+        spot = endless && freest(n, x, half, h, rows, taken);
       const below =
-        upper < top + 5 ||
-        (lower + h <= bottom - 5 && (endless ? hides(n) : covers(n)));
+        upper < top + 5 || (endless ? spot.below : fits && covers(n));
       el.classList.toggle("below", below);
       const offset = n.id === "p" ? -14 : n.id === "c1" ? 12 : 0;
-      const left = clamp(x + offset, half + 5, width - half - 5),
+      const left = clamp(
+          endless ? spot.left : x + offset,
+          half + 5,
+          width - half - 5,
+        ),
         row = clamp(below ? lower : upper, top + 5, bottom - h - 5);
       el.style.visibility =
         x < 0 || x > width || base < top || y > bottom || bottom - top < h + 10
@@ -233,6 +252,7 @@ export function createUI(s, view, send, signal, save) {
         "--tip",
         Math.round(clamp(x - left, 10 - half, half - 10)) + "px",
       );
+      taken.push([left, row + h / 2, half]);
       const transform =
         "translate(" +
         Math.round(left - half) +
@@ -470,6 +490,7 @@ export function createUI(s, view, send, signal, save) {
         n.active
           ? (endless || (!!n.built && manyHubs)) &&
               n.type !== "C" &&
+              !fresh(n) &&
               !cause &&
               selection.source !== n &&
               n.id !== suggestion.next
@@ -490,9 +511,15 @@ export function createUI(s, view, send, signal, save) {
       el.classList.toggle("next", n.id === suggestion.next);
     }
   }
-  // Seconds left at normal speed before a waiting city ends the game.
+  // The week before announced this factory by name, so show it until it is used.
+  const fresh = (n) =>
+    n.type === "P" &&
+    s.stage > 0 &&
+    !rateOf(s.level.stages[s.stage - 1], n) &&
+    !s.edges.some((e) => e.from === n.id);
+  // Real seconds left before a waiting city ends the game.
   function patienceOf(n) {
-    const pace = n.unmet < n.demand ? 1 : 2;
+    const pace = (n.unmet < n.demand ? 1 : 2) * (s.speed || 1);
     return Math.ceil(((rules.patience - n.wait) / pace / 1000) * rules.tickMs);
   }
   const hubPrice = () =>
@@ -528,7 +555,16 @@ export function createUI(s, view, send, signal, save) {
     }
     dialog.showModal();
     dialog.scrollTop = 0;
+    more();
   }
+  // Says that a panel goes on below its buttons.
+  function more() {
+    dialog.classList.toggle(
+      "more",
+      dialog.scrollHeight - dialog.clientHeight - dialog.scrollTop > 10,
+    );
+  }
+  dialog.addEventListener("scroll", more, { signal });
   function resume() {
     if (previous) send({ type: "SET_SPEED", speed: previous });
     // Back from the plan, the line that was being considered is still there.
@@ -541,13 +577,34 @@ export function createUI(s, view, send, signal, save) {
     send({ type: "RESET_LEVEL" });
   }
   function remove(e) {
-    const c = { type: "DELETE_EDGE", id: e.id };
+    const c = { type: "DELETE_EDGE", id: e.id },
+      refund = -validateCommand(s, c).cost,
+      cities = cutOff(s, e).map((n) => name(n.id)),
+      // The last thing built can still be taken back at its full price.
+      fresh =
+        e.cost > 0 &&
+        s.undo?.cost === e.cost &&
+        !s.undo.edges.some((o) => o.id === e.id);
     const text =
       name(e.from) +
       " → " +
       name(e.to) +
-      (e.cost ? "" : "\nBu hat hazır geldi, iadesi yok.");
+      (e.cost
+        ? "\nBedeli " + e.cost + " kredi, silersen " + refund + " kredi döner."
+        : "\nBu hat hazır geldi, iadesi yok.") +
+      (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "");
     modal("Hat silinsin mi?", text, [
+      ...(fresh
+        ? [
+            [
+              "Geri al · İade +" + e.cost + " kredi",
+              () => {
+                ui.mode = "build";
+                send({ type: "UNDO" });
+              },
+            ],
+          ]
+        : []),
       // First, so the opening focus is never on the sale.
       ...(intro || endless
         ? []
@@ -555,9 +612,7 @@ export function createUI(s, view, send, signal, save) {
             ["Silmeden dene", () => showTrial(s.stage + Number(!!s.notice), e)],
           ]),
       [
-        e.cost
-          ? "Sil · İade +" + -validateCommand(s, c).cost + " kredi"
-          : "Sil",
+        e.cost ? "Sil · İade +" + refund + " kredi" : "Sil",
         () => {
           ui.mode = "build";
           send(c);
@@ -577,6 +632,15 @@ export function createUI(s, view, send, signal, save) {
         ).toLocaleString("tr-TR", { maximumFractionDigits: 1 })
       : "—";
   }
+  // Cubes that reached a city in the last ten ticks.
+  const arrived = (city) =>
+    s.edges
+      .filter((e) => e.to === city.id)
+      .reduce(
+        (sum, { id }) =>
+          s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
+        0,
+      );
   // Why this building, or a line to it, is part of the current shortage.
   function reason(n, line) {
     const short = diagnosis(s);
@@ -591,10 +655,19 @@ export function createUI(s, view, send, signal, save) {
           ? n.unmet > 0 && network(s, cause).includes(n)
           : joined?.includes(n));
     if (!involved) return "";
-    const why =
+    let why =
       n.type === "H" && joined
         ? "Merkeze yeterince paket gelmiyor. Dağıtım kapasitesini artırmak şu anda işe yaramaz."
         : text;
+    // The buttons below already offer the way out, so say what the numbers mean.
+    if (n === cause && n.type !== "C" && (spare(s, short) || !n.upgraded))
+      why =
+        "Tur başına " +
+        short.needs +
+        " paket gerekiyor, " +
+        short.gives +
+        (n.type === "H" ? " dağıtabiliyor." : " üretiliyor.") +
+        (spare(s, short) ? "" : " Boşta uygun fabrika yok.");
     return "! " + title + "\n" + why + "\n";
   }
   // What upgrading this hub changes, before anything is paid. The last value
@@ -615,9 +688,12 @@ export function createUI(s, view, send, signal, save) {
     // Without a line out, a wider exit brings nothing yet.
     let helps = s.edges.some((e) => e.from === n.id);
     box.className = "offer";
-    row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
-    row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
-    if (!intro && !endless && s.edges.some((e) => e.from === n.id)) {
+    // A bigger store without a line out only swallows cubes, so try that too.
+    if (
+      !intro &&
+      !endless &&
+      s.edges.some((e) => e.from === n.id || e.to === n.id)
+    ) {
       const stage = s.stage + Number(!!s.notice),
         compare = (i) => {
           const now = trial(s, i),
@@ -628,7 +704,12 @@ export function createUI(s, view, send, signal, save) {
       helps = total > 0;
       if (now.percent !== then.percent)
         row("10 turda teslimat", "%" + now.percent + " → %" + then.percent);
-      if (text) box.append((total ? "" : "Toplam aynı kalır. ") + text);
+      box.classList.toggle("loss", total < 0);
+      if (text)
+        box.append(
+          (total < 0 ? "Yükseltirsen " : total ? "" : "Toplam aynı kalır. ") +
+            text,
+        );
       else
         box.append(
           "Teslimat 10 turda değişmez." +
@@ -647,6 +728,8 @@ export function createUI(s, view, send, signal, save) {
       if (!endless && stars[0] !== stars[1])
         row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
     }
+    row("Dağıtım", output(n) + " → " + 2 * output(n) + " paket/tur");
+    row("Depo", n.cap + " → " + (n.cap + rules.upgradeCap) + " paket");
     return { box, cost, helps };
   }
   // Leave the panel with a line already started from this building.
@@ -748,6 +831,9 @@ export function createUI(s, view, send, signal, save) {
         () => send({ type: "REMOVE_HUB", id: n.id }),
       ]);
     actions.push(["Kapat", resume]);
+    // An upgrade that brings nothing is never the highlighted choice.
+    if (offer && !offer.helps && actions[0][0].startsWith("Merkezi yükselt"))
+      actions.push(actions.shift());
     const incoming = s.edges.filter((edge) => edge.to === n.id),
       outgoing = s.edges.filter((edge) => edge.from === n.id),
       kind = kindNames[kindOf(s, n)],
@@ -761,15 +847,7 @@ export function createUI(s, view, send, signal, save) {
           C: kind + " paket bekler.",
         }[n.type],
       );
-    const count = s.history.length,
-      arrived = (city) =>
-        s.edges
-          .filter((e) => e.to === city.id)
-          .reduce(
-            (sum, { id }) =>
-              s.history.reduce((v, h) => v + (h.flows?.[id] ?? 0), sum),
-            0,
-          );
+    const count = s.history.length;
     if (n.type === "C") {
       lines.push("Tur başına " + n.demand + " paket istiyor.");
       if (count && incoming.length)
@@ -827,9 +905,9 @@ export function createUI(s, view, send, signal, save) {
         lines.push("Gelecek aşamada tur başına " + then + " paket.");
     }
     const body = document.createElement("div");
-    // The reason and the offer come first, the figures behind them last.
-    body.append(n.active ? reason(n) : "");
+    // The marked name above already warns, so the outcome of paying comes first.
     if (offer) body.append(offer.box);
+    body.append(n.active ? reason(n) : "");
     body.append(
       n.active
         ? lines.join("\n")
@@ -865,6 +943,7 @@ export function createUI(s, view, send, signal, save) {
       Math.round(clamp(x, left + 28, left + w - 28)) + "px",
     );
     dialog.style.setProperty("--edge", Math.round(up ? top + h : top) + "px");
+    more();
   }
   dialog.addEventListener(
     "click",
@@ -955,6 +1034,36 @@ export function createUI(s, view, send, signal, save) {
       "gift",
     );
   }
+  // Why the run ended, from what really reached the city.
+  function lostReason() {
+    const city = s.nodes.find((n) => n.id === s.lost),
+      colour = kindNames[city.kind].toLowerCase();
+    if (!supplied(s).has(city.id))
+      return (
+        name(city.id) +
+        " bir fabrikaya bağlı değildi.\nBir dahaki sefere önce ona " +
+        colour +
+        " bir fabrikadan hat çek."
+      );
+    const short = shortage(s);
+    return (
+      name(city.id) +
+      " son " +
+      s.history.length +
+      " turda " +
+      s.history.length * city.demand +
+      " paket istedi, " +
+      arrived(city) +
+      " paket aldı." +
+      (!short
+        ? ""
+        : short.cause === city
+          ? "\nGelen hatlar tur başına en çok " +
+            short.gives +
+            " paket taşıyordu."
+          : "\n" + explain(s, short).title)
+    );
+  }
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
@@ -965,15 +1074,13 @@ export function createUI(s, view, send, signal, save) {
     const count = (n) => n.toLocaleString("tr-TR") + " paket";
     modal(
       s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
-      (s.lost
-        ? name(s.lost) + " çok uzun süre yeterli paket alamadı.\n\n"
-        : "") +
+      (s.lost ? lostReason() + "\n\n" : "") +
         (s.stage + 1) +
         ". haftaya ulaştın\n" +
         count(s.total) +
         " teslim edildi\n" +
         (!s.total && !best?.total
-          ? "Bir sonraki denemende önce aynı renkteki fabrika ve şehri bağla."
+          ? "İlk teslimatını yapınca rekorun burada görünecek."
           : record
             ? "Yeni rekor!" +
               (best ? " Önceki rekorun " + count(best.total) + "." : "")
@@ -1011,7 +1118,7 @@ export function createUI(s, view, send, signal, save) {
       "★".repeat(stars) +
         "\n" +
         s.total +
-        " paket teslim edildi · %" +
+        " paket teslim edildi\nSon 10 turda karşılanan talep %" +
         Math.floor(100 * s.ratio) +
         "\n" +
         s.spent +
@@ -1025,6 +1132,13 @@ export function createUI(s, view, send, signal, save) {
               (best.spent - s.spent) +
               " kredi daha az harcadın."
             : "En iyi sonucunda " + best.spent + " kredi harcamıştın.") +
+        (stars < 3
+          ? "\n" +
+            "★".repeat(stars + 1) +
+            " için " +
+            (s.spent - s.level.goldBudget + (stars > 1 ? 10 : 0)) +
+            " kredi daha az harca."
+          : "") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
       actions,
       "ending",

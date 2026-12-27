@@ -41,10 +41,12 @@ export function bindInput(canvas, s, view, ui, signal) {
         near = d;
       }
     }
-    if (label) return label;
     const closest = s.nodes
       .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
       .sort((a, b) => a[1] - b[1])[0];
+    // The name of a building that is not open yet must not cover one that is.
+    if (label && (label.active || !closest[0].active || closest[1] > 12))
+      return label;
     // Next to a building the wide finger tolerance would swallow a free hub cell.
     const reach =
       !source && ui.canPlace(view.pick(...p))
