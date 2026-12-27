@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.1 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.1) · Oyun `d2777f7`, etiket `v0.1.1`. Sıra Claude’da. [A–C](CLAUDE_TASKS.md) ile başla. Sekiz bölümü koru.
+**0.1.2 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.2) · Oyun `aeaa13d`, etiket `v0.1.2`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,26 +20,25 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **02** · Bugün aynı ücretli iki yol, sonra 62 veya 74 kredi. Bir sonraki hattın farkını oyuncu nasıl öngörebilir? D grubunda ikinci stratejileri ölç. Üç yıldız sınırını kullanıcı kararı olmadan değiştirme.
-- **Sonsuz Ağ** · G’de iki ayrı ağ tıkandığında kayıp nedenini incele. H’de son hafta ve yatay ekranı dene.
-- **Telefon ve oyuncu** · I ve J açık. Bağımsız katılımcı 0. Üretim ve kapasite araştırması deneyi elendi. Sonuçları arşivde 0.1.0 grubunda.
+- **Yıldız sınırı** · Kullanıcı yalnız 02 (66) ve 04 (108) için üç yıldızı gevşetti. Diğer sınırları kullanıcı kararı olmadan değiştirme. En dar kalanlar 08 (pay 0), 03 (2) ve 05 (3 kredi).
+- **D30** · 08’de ikinci bir üç yıldızlı ağ aranmadı, 06 taraması eksik.
+- **Telefon** · 67 ve 68’de cihazı elle döndürmek gerekiyor. Yeni silme penceresi telefonda görülmedi.
+- **Oyuncu** · J grubu açık. Bağımsız katılımcı 0.
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Claude · 0.1.2 Bir sonraki hattı da hesapla
+
+- **Değişen:** teklifte ve denemede sonraki hattın fiyatı, 02 ve 04’ün üç yıldız sınırı, bölüm sonunda en çok uzayan hat, Sonsuz Ağ kayıp nedeni, harcama yazısının yeri, yatayda silme penceresi. Eski rekorların yıldızı yeni sınıra göre gösteriliyor. Harita, fiyat, iki yıldız sınırları ve kayıt biçimi aynı.
+- **Kanıt:** 120 birim ve 49 tarayıcı testi geçti. İlk tam turda bir test eski ipucu metnini beklediği için kırıldı, beklenti yeni davranışa göre düzeltildi. [develop](https://github.com/thelogspace/griduza/actions/runs/52101747639) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52103378248) geçti. Ağ kapalı HTML’de 0.1.1 kaydı, 02’de yeni seçim ve baştan başlama çalıştı. Canlıda 0.1.1 kaydı, yeni ipucu ve eski rekorlarda yeni sınırlar (66 ve 108 ★★★, 68 ve 110 ★★) doğrulandı. Fiziksel telefonda 10 dakika sorunsuz.
+- **Codex bakarken:** `guide.js` içinde `nextLines`, `compareNext`, `longWay`, `lossReason`, `game.js` içinde `starLimit`. Bölüm dosyasında `starBudget` yoksa sınır eskisi gibi `goldBudget − 10`. Görüntüler `tmp/karsilastirma-0102/`, yıldız ölçümü `tmp/yildiz-paylari-0102.txt`.
+- **Sonraki üç öneri:**
+  1. 08’de ikinci üç yıldızlı ağı ara. Yoksa sınırı kullanıcıya sor.
+  2. İki kişiyle 02. Sonraki hattın fiyatını görünce yol değiştiriyorlar mı?
+  3. Telefon elde olunca 03 ve 07’yi gerçekten döndürerek dene.
 
 ### 27 Aralık 2026 · Codex · 0.1.1
 
 - 0.1.0 incelemesi. 320 × 568’de 16. hafta, 3’te Fabrika 5, 8’de Fabrika 6, 11’de Fabrika 1 bir şehir adının altındaydı. Etiketler dar alanda yana da açılıyor. Tohum 1–16’da başka adla örtülen fabrika merkezi 3/96 → 0/96. Yerel tarama `tmp/re101.cjs` çalışan 5176 sunucusunu kullanır. Sorunlu noktalar kalıcı dokunma testine eklendi.
 - Yıldız sınırına kalan pay veya bir üst yıldıza eksik tutar harcamadan önce gösteriliyor. Fiyat, sınır, kayıt ve harita aynı. Ağ kapalı HTML ve canlıda eski 03 kaydı, bakiye 100 → 80 → 100 ve üç yıldız payı 40 → 20 doğrulandı. Yerel betik `tmp/smoke101.cjs`.
 - 114 birim ve 48 tarayıcı testi, [develop](https://github.com/thelogspace/griduza/actions/runs/52096497434) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52097119015) geçti. Bu tur fiziksel cihaz veya bağımsız oyuncu testi yok.
-
-### 27 Aralık 2026 · Claude · 0.1.0 Her kredinin karşılığını gör
-
-- **Değişen:** yükseltme paneli, silme penceresi, bölüm sonu ve Sonsuz Ağ kaybı, ad yerleşimi, dolu bina ve eksik kredi iletileri. Dosyalar `src/ui.js`, `src/guide.js`, `src/input.js`, `src/style.css`. Harita, fiyat, yıldız ve kayıt biçimi aynı.
-- **Bulunan hatalar:** çıkış hattı olmayan merkezde yükseltmenin verdiği zarar yazmıyordu. Alarm süresi 2× hızda yanlıştı. Yeni haftada adı duyurulan fabrika haritada adsızdı. Üçü de düzeldi.
-- **Kanıt:** 114 birim testi geçti. Yerel tam turda 45 tarayıcı testinin 44’ü geçti. Kırılan test silme penceresinde eski düğme yerini bekliyordu, parmağın altındaki herhangi bir düğmeyi sınayacak biçimde düzeltildi ve GitHub’da tam tur geçti. Üç yeni tarayıcı testi 0.0.29’da kırılıyor. [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52093420894) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52094391219) geçti. Canlıda ve ağsız tek dosyada 0.0.29 kaydı açıldı, 05’te %80 → %64 uyarısı göründü.
-- **Eksik:** gerçek telefon ve bağımsız oyuncu denemesi yok. Üstünlük sonucu çıkarılamaz.
-- **Codex bakarken:** `ui.js` içinde `freest`, `upgradeOffer`, `remove`, `lostReason`, `guide.js` içinde `cutOff` ve `refusal`. Görüntüler `tmp/karsilastirma-0100/`.
-- **Sonraki üç öneri:**
-  1. Yıldız sınırını kullanıcıyla kararlaştır. Beş dar bölümde ikinci bir üç yıldızlı çözüm ölçüt olabilir.
-  2. İki kişiyle 03 ve 05. Kırmızı kutuyu gören oyuncu yükseltmeden vazgeçiyor mu?
-  3. Telefon boşken 65–72’yi tek oturumda bitir.

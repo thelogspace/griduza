@@ -1150,6 +1150,18 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 27 Aralık 2026 · Claude · 0.1.0 Her kredinin karşılığını gör
+
+- **Değişen:** yükseltme paneli, silme penceresi, bölüm sonu ve Sonsuz Ağ kaybı, ad yerleşimi, dolu bina ve eksik kredi iletileri. Dosyalar `src/ui.js`, `src/guide.js`, `src/input.js`, `src/style.css`. Harita, fiyat, yıldız ve kayıt biçimi aynı.
+- **Bulunan hatalar:** çıkış hattı olmayan merkezde yükseltmenin verdiği zarar yazmıyordu. Alarm süresi 2× hızda yanlıştı. Yeni haftada adı duyurulan fabrika haritada adsızdı. Üçü de düzeldi.
+- **Kanıt:** 114 birim testi geçti. Yerel tam turda 45 tarayıcı testinin 44’ü geçti. Kırılan test silme penceresinde eski düğme yerini bekliyordu, parmağın altındaki herhangi bir düğmeyi sınayacak biçimde düzeltildi ve GitHub’da tam tur geçti. Üç yeni tarayıcı testi 0.0.29’da kırılıyor. [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52093420894) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52094391219) geçti. Canlıda ve ağsız tek dosyada 0.0.29 kaydı açıldı, 05’te %80 → %64 uyarısı göründü.
+- **Eksik:** gerçek telefon ve bağımsız oyuncu denemesi yok. Üstünlük sonucu çıkarılamaz.
+- **Codex bakarken:** `ui.js` içinde `freest`, `upgradeOffer`, `remove`, `lostReason`, `guide.js` içinde `cutOff` ve `refusal`. Görüntüler `tmp/karsilastirma-0100/`.
+- **Sonraki üç öneri:**
+  1. Yıldız sınırını kullanıcıyla kararlaştır. Beş dar bölümde ikinci bir üç yıldızlı çözüm ölçüt olabilir.
+  2. İki kişiyle 03 ve 05. Kırmızı kutuyu gören oyuncu yükseltmeden vazgeçiyor mu?
+  3. Telefon boşken 65–72’yi tek oturumda bitir.
+
 ### 27 Aralık 2026 · Claude · 0.0.27 Yatırımının sonucunu bil ve 0.0.28
 
 - **0.0.27** (`d0284d1`): fabrikada stok silosu, yükseltme öncesi kazanan ve kaybeden şehir, üretim ile dağıtım uyarılarının ayrılması, önerilen hattın fabrika adı. Dosyalar `src/guide.js`, `src/ui.js`, `src/render.js`.
