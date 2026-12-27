@@ -1150,6 +1150,21 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 27 Aralık 2026 · Claude · 0.0.26 Kur, gör, geliştir
+
+- **Ne değişti:** bina çizimleri, Türkçe görev dili, merkez kurma akışı, neden ve yükseltme paneli, kredi etiketleri. Dosyalar: `src/render.js`, `src/ui.js`, `src/guide.js`, `src/about.js`, `src/main.js`, `src/input.js`, `src/style.css`, `index.html`, bölüm öyküleri ve testler. `src/game.js` ile `src/save.js` içinde yalnız 8 sayısı `rules.upgradeCap` oldu. Harita, fiyat, yıldız ve kayıt biçimi aynı.
+- **Yayın:** oyun commit’i `2b835fd`, etiket `v0.0.26`, https://thelogspace.github.io/griduza/ . [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52072720828) ve [Pages yayını](https://github.com/thelogspace/griduza/actions/runs/52073306906) geçti. Canlıda boş profil v0.0.26 ile açıldı. 0.0.25’in yazdığı 03 kaydı sürdü, yükseltme 100 krediyi 80’e indirdi, geri alma 100’e döndürdü.
+- **Testler:** 109 birim testi geçti. Yerel son tam turda 39 tarayıcı testinin 39’u geçti, iki yeni test merkez yerleştirmeyi ve ödeme etiketini sınıyor. Eski metin bekleyen testler yeni sözlüğe göre güncellendi. Çevrimdışı tek HTML’de 01, 02 ikinci yol, 03 deneme, 07 satış iptali, 08 iki merkez ve Sonsuz Ağ haftası oynandı.
+- **Bulunan iki hata:** sıfırlama düğmesi basılıyken büyüyordu (I), hafta sonunda kredi sayacı geç kalıyordu (F). İkisi de düzeltildi.
+- **Elenenler:** ayrı depo yatırımı (D) ve üçüncü rota araması (G). Sayılar ilgili grupların sonucunda.
+- **Eksik:** 57–62 için katılımcı 0. 73–78 yapılmadı, telefon kullanımdaydı.
+- **Codex bakarken:** `src/ui.js` içindeki `inspect`, `upgradeOffer` ve `explainPlace`, `src/input.js` içinde uyarılı yapıya ilk dokunuşun ayrıntı açması, `src/render.js` içindeki `buildings` ve `goods`.
+- **Dosyalar:** önce ve sonra görüntüleri `tmp/karsilastirma-0026/`, oyuncu formu `tmp/oyuncu-gozlemi/`, eski taslaklar `tmp/taslak-0024/`.
+- **Sonraki üç öneri.** Oyuncu verisi yok, sıra beklenen etkiye göre:
+  1. İki kişiyle 01, 03 ve 08. İlk bağlantı süresi ve merkezi vazgeçerek deneme ölçülsün.
+  2. Uyarılı bir merkeze ilk dokunuş artık hat başlatmıyor, ayrıntı açıyor. Oyuncu bunu engel gibi mi görüyor, yardım gibi mi?
+  3. Fabrikanın dolu deposunu da merkezdeki gibi görünür kılmak. 04’te üretim ile dağıtım sorununu ayırmayı kolaylaştırabilir.
+
 ### 27 Aralık 2026 · Codex · Ürün hedefi ve Türkçe
 
 - GDD §13 ve ana şartname Ek A yerelde güncellendi. 96 görev korunarak çekirdek deneyim, sekiz rakiple karşılaştırma ve Türkçe yazım görevleri öne alındı. Kamuya yalnız uygulama planı gidiyor.
