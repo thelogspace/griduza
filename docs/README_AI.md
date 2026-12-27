@@ -2,14 +2,14 @@
 
 ## Durum
 
-**0.1.2 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.2) · Oyun `aeaa13d`, etiket `v0.1.2`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.3 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.3) · Oyun `c73a52f`, etiket `v0.1.3`. Sıra Claude’da. [A–C](CLAUDE_TASKS.md) ile başla. Öncelik 01, 03 ve 08’in oynanış ve mimari farkı.
 
 ## Çalışma düzeni
 
 - Başlarken `git status -sb` çalıştır. Başkasının değişikliğine dokunma. Yalnız kendi dosyalarını ekle.
 - [Güncel işler](CLAUDE_TASKS.md) içinden çalışacağın grubun başlığını bul. Bir grubu bitirince bağımsız işlere devam et. Eski görevi yeniden uygulama.
 - [Geçmiş](README_AI_OLD.md) yalnız eski bir karar, hata veya sayı gerektiğinde açılır. Örneğin `rg -n "^#{2,3} .*0[.]0[.]24" docs/README_AI_OLD.md` ile başlığı bul, ilgili kısmı oku. Arşivin tamamını oturuma yükleme.
-- Tasarım kararı için yerel GDD §13, kabul koşulları için şartname Ek A ve yalnız gereken başlıklar. Başlangıçta bütün PDF’yi veya test günlüklerini okuma. Hata varsa ilgili test ve kısa çevresiyle başla. Son doğrulamayı eksiltme.
+- Tasarım kararı için yerel GDD §13–14, kabul koşulları için şartname Ek A ve B ve yalnız gereken başlıklar. Başlangıçta bütün PDF’yi veya test günlüklerini okuma. Hata varsa ilgili test ve kısa çevresiyle başla. Son doğrulamayı eksiltme.
 - HTML ve GitHub Pages. APK yok. Üçgen hedefi ideal 75 bin, gerektiğinde 150 bin. Bunlar hedef. Yeni bağımlılık ve gereksiz altyapı ekleme.
 - Oyun değiştiğinde `pnpm check`, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, ardından canlı sürüm ve eski kayıt doğrulaması. Belge değişikliğinde biçim ve içerik kontrolü yeterli. Sürüm artırma.
 - Tek depo herkese açık. `gh-pages` elle düzenlenmez. Özel GDD, şartname, geçici dosyalar ve kişisel veriler Git’e girmez.
@@ -20,12 +20,17 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Yıldız sınırı** · Kullanıcı yalnız 02 (66) ve 04 (108) için üç yıldızı gevşetti. Diğer sınırları kullanıcı kararı olmadan değiştirme. En dar kalanlar 08 (pay 0), 03 (2) ve 05 (3 kredi).
-- **D30** · 08’de ikinci bir üç yıldızlı ağ aranmadı, 06 taraması eksik.
-- **Telefon** · 67 ve 68’de cihazı elle döndürmek gerekiyor. Yeni silme penceresi telefonda görülmedi.
-- **Oyuncu** · J grubu açık. Bağımsız katılımcı 0.
+- 01’de ilk başarılı teslimat, 03’te talebe bağlı görünür büyüme, 08’de oyuncunun kurduğu merkezler ve metropol. 04’te fabrika seçimi yalnız yerel deney. Yeni bölüm üretme.
+- 02’de 66, 04’te 108 krediye üç yıldız kullanıcı kararı. Diğer sınırları değiştirme. Eski 30 artık K, 67–68 I, katılımcı işleri J. Bağımsız oyuncu 0.
 
 ## Kayıtlar
+
+### 27 Aralık 2026 · Codex · 0.1.3
+
+- 0.1.2 incelemesi. 08’de Safran adına sürükleme binaya dokunmadan hedef seçiyordu. Sürüklerken zemin ve bina, dokunurken adlar da geçerli. Sürüm ekranında son beş kayıt. Gerçek aşama ödülünde kasaya uçan altınlar. Hareket azaltıldığında sabit tutar.
+- Ağ kapalı HTML ve canlıda eski 03 kaydı, yükseltme ve geri alma 100 → 80 → 100. 08’de dokunma emülasyonunda adın üzerinde bırakma 120, binada bırakma 100. Notlar 0.1.3–0.0.29. Bu tur fiziksel telefon yok.
+- 120 birim. Yerel ilk tur 49/50. Rastgele haritada Pınar etiketinin altındaki boş hücreyi seçen testi görünür hücreyle düzelttim, 5/5 geçti. Yalnız test düzeltmesi develop’ta. Oyunun [tam kontrolü](https://github.com/thelogspace/griduza/actions/runs/52104064149) ve [yayını](https://github.com/thelogspace/griduza/actions/runs/52104813728) geçti.
+- Özel GDD §14 ve şartname Ek B yerelde güncellendi. Önceki dosyalar tmp/before103- önekiyle yedeklendi.
 
 ### 27 Aralık 2026 · Claude · 0.1.2 Bir sonraki hattı da hesapla
 
@@ -36,9 +41,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
   1. 08’de ikinci üç yıldızlı ağı ara. Yoksa sınırı kullanıcıya sor.
   2. İki kişiyle 02. Sonraki hattın fiyatını görünce yol değiştiriyorlar mı?
   3. Telefon elde olunca 03 ve 07’yi gerçekten döndürerek dene.
-
-### 27 Aralık 2026 · Codex · 0.1.1
-
-- 0.1.0 incelemesi. 320 × 568’de 16. hafta, 3’te Fabrika 5, 8’de Fabrika 6, 11’de Fabrika 1 bir şehir adının altındaydı. Etiketler dar alanda yana da açılıyor. Tohum 1–16’da başka adla örtülen fabrika merkezi 3/96 → 0/96. Yerel tarama `tmp/re101.cjs` çalışan 5176 sunucusunu kullanır. Sorunlu noktalar kalıcı dokunma testine eklendi.
-- Yıldız sınırına kalan pay veya bir üst yıldıza eksik tutar harcamadan önce gösteriliyor. Fiyat, sınır, kayıt ve harita aynı. Ağ kapalı HTML ve canlıda eski 03 kaydı, bakiye 100 → 80 → 100 ve üç yıldız payı 40 → 20 doğrulandı. Yerel betik `tmp/smoke101.cjs`.
-- 114 birim ve 48 tarayıcı testi, [develop](https://github.com/thelogspace/griduza/actions/runs/52096497434) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52097119015) geçti. Bu tur fiziksel cihaz veya bağımsız oyuncu testi yok.

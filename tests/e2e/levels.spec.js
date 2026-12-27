@@ -800,16 +800,38 @@ test("endless mode names the price of one more hub", async ({ page }) => {
     const wall = new Set(s.level.obstacles.map(String));
     return rest
       .filter((p) => near(p) && !wall.has(String(p)))
-      .sort((a, b) => far(a) - far(b))[0];
+      .sort((a, b) => far(a) - far(b));
   });
   await page.reload();
   await ready(page);
   await page.locator("#actions button").first().tap();
   await expect(page.locator("#purpose")).toContainText("Ek merkez 50 kredi.");
-  const spot = await page.evaluate(
-    (p) => window.__stats().spots["tile" + p],
-    free,
-  );
+  // On random maps a free tile can sit behind a tappable name.
+  const spot = await page.evaluate((cells) => {
+    const names = Array.from(
+      document.querySelectorAll(".label:not(.hidden)"),
+      (el) => el.getBoundingClientRect(),
+    );
+    const { spots } = window.__stats();
+    const board = document.querySelector("main").getBoundingClientRect();
+    return cells
+      .map((p) => spots["tile" + p])
+      .find(
+        ([x, y]) =>
+          x > 0 &&
+          x < innerWidth &&
+          y > board.top &&
+          y < board.bottom &&
+          names.every(
+            (b) =>
+              x < b.left - 1 ||
+              x > b.right + 1 ||
+              y < b.top - 1 ||
+              y > b.bottom + 1,
+          ),
+      );
+  }, free);
+  expect(spot).toBeDefined();
   const credits = await page.locator("#credits").textContent();
   await page.touchscreen.tap(...spot);
   await expect(page.locator("#step")).toHaveText("Merkez kurulamadı");

@@ -1,159 +1,135 @@
-# Claude · 0.1.1 sonrası
+# Claude · 0.1.3 sonrası
 
-Önce A–C. Oyuncu 02’de aynı ücretli iki yolun sonraki hamleyi nasıl değiştirdiğini görebilsin. Yanıtı onun yerine seçme. Yalnız ilgili grubu oku. Harita, fiyat ve kayıt biçimi sabit. D yerel ölçüm. I ve J bekliyorsa bağımsız işlere geç. Mevcut davranış doğruysa kanıt yeterli. Önceki 17 ve 73–80 J’ye, 65–72 I’ya taşındı.
+Öncelik A–C. İlk teslimat, büyüyen şehir ve metropol üç ayrı sahne gibi hissedilsin. Sonra D–F. G ve H yerel tasarım deneyleri. Mevcut sekiz bölüm, bütçeler ve kayıtlar korunacak. Açık kalan 30 K’ya, 67–68 I’ya, katılımcı işleri J’ye devredildi. Yalnız ilgili başlığı oku. Kanıtı olmayan işi açık bırak.
 
-## A · 02’de yolun gelecekteki bedeli
+## A · Üç bölüm, üç farklı siluet
 
-**Sonuç:** 02’de Pınar hattının iki yolu da 14 kredi, ama Ada hattı sonra 26 veya 14 kredi. Teklifte artık “Bu yolla sonra Ada hattı: 26 kredi.” yazıyor, yol değişince 14 oluyor. Yanıt seçilmiyor, yalnız sonraki fiyat söyleniyor.
+- [ ] **01** Önce yerel GDD §14 ve şartname Ek B’yi oku.
+- [ ] **02** 01, 03 ve 08’i aynı yakınlıkta, 320 ve 390 pikselde kaydet.
+- [ ] **03** Her birinde oyuncunun verdiği farklı kararı tek cümleyle yaz.
+- [ ] **04** 01’de az katlı evler, 03’te büyüyen bloklar, 08’de kademeli yüksek yapılar tasarla.
+- [ ] **05** Mevcut kutu ve çatı parçalarını kullan. Yeni çizim motoru ekleme.
+- [ ] **06** Şehirlerin ortak teslimat işaretini üç mimaride koru.
+- [ ] **07** Etiketleri yalnız testte gizle. Siluetlerin ayrıldığı görüntüleri karşılaştır.
+- [ ] **08** Renk olmadan da farkı görülen çözümü oynanabilir pakete al.
 
-- [x] **01** Önce 02’nin 62 ve 74 kredilik oyunlarını aynı kayıttan üret.
-- [x] **02** İlk 14 kredilik iki hattın nerede ayrıldığını göster.
-- [x] **03** Üçüncü aşamada Ada’ya ulaşan son hattın her iki fiyatını ölç.
-- [x] **04** Teklif açıkken mevcut deneme ekranında sonraki aşamayı seç.
-- [x] **05** Henüz açılmayan şehir için kalan en kısa geçerli yolu mevcut route ile ölç.
-- [x] **06** Fark varsa “Ada’ya sonraki hat en az … kredi” gibi tek satır dene.
-- [x] **07** Tahmini, bugünkü ücretten ve kesinleşmiş harcamadan ayır.
-- [x] **08** Ek bilgi anlaşılırsa 02’ye al. Oyuncu adına otomatik yol seçme.
+## B · 01’de ilk teslimatı görünür kıl
 
-## B · Karşılaştırma güvenilir olsun
+- [ ] **09** Boş kasabada başlangıçta sönen bir pencere veya avlu tasarla.
+- [ ] **10** Paket yola çıkarken henüz başarı işareti verme.
+- [ ] **11** İlk gerçek teslimatta yalnız paketi alan yapıyı canlandır.
+- [ ] **12** Mevcut sayaç tepkisiyle aynı anda çalıştığını kontrol et.
+- [ ] **13** Sonraki paketlerde ilk kutlama baştan oynamasın.
+- [ ] **14** Kayıtla devamda teslimat varsa canlı görünüme doğrudan geç.
+- [ ] **15** Sıfırlamada başlangıç görünümüne dön. Yeni kayıt alanı açma.
+- [ ] **16** Rehber kapalı ve ses kapalıyken ilk başarı anlaşılır mı karşılaştır.
 
-**Sonuç:** Hesap kopya ağda, oyunun kendi kurallarıyla ve kuruluş sırasıyla yapılıyor. “En az” denmiyor, çünkü 6 dönüş sınırı yüzünden 3.075 çiftin 17’sinde önerilen yol en kısa mesafe değil. Yol yoksa “yol kalmıyor” yazıyor.
+## C · 03’te büyüme ve gerilim
 
-- [x] **09** Deneme hesabını kopya ağda yap. Canlı nesnelere yazma.
-- [x] **10** İki yolda da aynı kaynağı ve gelecekteki hedefi karşılaştır.
-- [x] **11** Kaynağın ikinci çıkışı dolduysa geçersiz fiyat gösterme.
-- [x] **12** Engel ve ortak hücre kurallarını gerçek doğrulamayla denetle.
-- [x] **13** Erişim yoksa yalnız seçilen kaynaktan erişilemediğini söyle.
-- [x] **14** Bir rotayı en ucuz diye sunmadan önce gerçekten en kısa olduğunu kanıtla.
-- [x] **15** Yanlış kesinlik varsa yalnız “Bu rotayla … kredi” de.
-- [x] **16** Yol değiştirip geri dönünce teklif ve bakiye ilk değerine dönsün.
+- [ ] **17** Üç aşamada hangi şehrin gerçek talebinin ne zaman arttığını çıkar.
+- [ ] **18** Talep artışını önceden sezdirecek bir görsel ipucu seç.
+- [ ] **19** Artışta ilgili şehre tek kat veya bitişik bir blok ekle.
+- [ ] **20** Teslimat sayısını gizli bir ikinci büyüme kuralına dönüştürme.
+- [ ] **21** Kurulmamış şehirlerin temeli ve gölgesi hareketsiz kalsın.
+- [ ] **22** Büyürken komşu hattın paketleri ve şehir adı görünür kalsın.
+- [ ] **23** Yetersizlik giderildikten sonra sakin görünüm geri gelsin.
+- [ ] **24** Yükseltme ve ayrı hat çözümlerinde şehir büyümesini ayrı doğrula.
 
-## C · Yeniden oynama için somut ipucu
+## D · 08’de kendi ağını kurma
 
-**Sonuç:** Bölüm sonunda eksik kredi ve en çok uzayan hat adıyla yazıyor. 62 ve 66 ★★★, 74 ★ alıyor. Kötü sonuç rekoru ezmiyor.
+- [ ] **25** Üç fabrika, yedi şehir ve iki merkez hakkıyla başlangıcı kaydet.
+- [ ] **26** Metropol siluetini merkez, fabrika ve geçiş işaretlerinden ayır.
+- [ ] **27** Önizlemede merkez tabanının kareye oturduğunu sınırda kontrol et.
+- [ ] **28** Ücretsiz hak ile bakiyeden düşecek ücret aynı anlama gelmesin.
+- [ ] **29** Hedefi taşıyınca işaretler yeni konuma gelsin, eskisi temizlensin.
+- [ ] **30** Vazgeçme, onay, geri alma ve peş peşe dokunmayı sına.
+- [ ] **31** Onaylanan binanın kısa iskelesini yüksek binalar örtmesin.
+- [ ] **32** Farklı iki merkez yerleşiminin sonraki hatlara etkisini göster.
 
-- [x] **17** 02’de 74 krediyle biten ağda pahalı son hattı bul.
-- [x] **18** Aynı sonuca farklı bir hat dizisinden ulaşıldığında varsayımı kontrol et.
-- [x] **19** Maliyetin kaynağı kanıtlanıyorsa sonuçta ilgili iki bina adını ver.
-- [x] **20** Alternatifi açıklamadan oyuncuyu bir sonraki kararına yönlendir.
-- [x] **21** 62 kredilik sonuçta gereksiz tasarruf çağrısı olmasın.
-- [x] **22** 66 kredilik çözümde kalan farkın 4 olduğunu doğrula.
-- [x] **23** Tekrar dene düğmesi aynı haritayı sıfır yatırımla açsın.
-- [x] **24** Üç yıldızdan sonra daha düşük bir sonuç en iyi kaydı ezmesin.
+## E · Nefes alma ve bölüm ödülü
 
-## D · Zorluk ayarı için kanıt
+- [ ] **33** İlk zaferde son teslimattan sonuç ekranına kadar görüntü al.
+- [ ] **34** Oyuncunun çalışan ağı görebildiği anı belirle. Bekleme kilidi koyma.
+- [ ] **35** Gerçek yıldız sayısını kullanarak yıldızları sırayla göster.
+- [ ] **36** Üç yıldızda kısa altın vurgusu dene. Bir yıldızı başarısızlık gibi sunma.
+- [ ] **37** Yeni rekor ile üç yıldız aynı anda gelirse tek kutlama seç.
+- [ ] **38** Kayıtlı bitişi yeniden açmak ikinci ödül veya sahte rekor vermesin.
+- [ ] **39** Hareket azaltılmışken bütün sonuçları ilk karede göster.
+- [ ] **40** Sonraki bölüme hemen dokunulursa kutlama taşınmasın.
 
-**Sonuç:** Kullanıcı kararıyla yalnız 02’nin üç yıldız sınırı 66, 04’ünki 108 oldu. Bilinen en ucuz çözüme göre pay: 01 21, 02 4, 03 2, 04 6, 05 3, 06 8, 07 4, 08 0 kredi. Bir hücre yana sapma 4 kredi: 03, 05 ve 08’de yıldız düşürüyor. 02 ve 04’te sınırın altında iki ayrı ağ var, 06’da en az üç, 07’de 134 ve 144. Düzeltme: 06 en az 136, 07 en az 134 krediyle bitiyor. 06 ve 08’in bilinen çözümlerinde ücretli hat silinmiyor, net kayıp 0. 04’te silme 4 veya 6 kredi. **30 açık:** 06 kısmen, 08 hiç taranamadı.
+## F · Altın animasyonunun anlamı
 
-- [x] **25** 02, 04, 06, 07, 08’in mevcut üç yıldız bütçelerini çıkar.
-- [x] **26** Bilinen düşük maliyetli çözümleri gerçek simülasyonda bitir.
-- [x] **27** Aynı maliyette farklı bina bağlantısı olan ikinci ağları ara.
-- [x] **28** Yalnız yol kıvrımı değişmişse bunu yeni strateji sayma.
-- [x] **29** Bir ve iki hücrelik sapmanın her bölümde yıldız etkisini göster.
-- [ ] **30** Her haritada ikinci stratejiye yeten en küçük ek payı ölç.
-- [x] **31** 06 ve 08’de silme iadesinden doğan net maliyeti ayrıca belirt.
-- [x] **32** Tek tabloyu yerelde sakla. Kullanıcı kararına kadar sınırları değiştirme.
+- [ ] **41** 0.1.3’te aşama ödülündeki üç altını normal ve 2× hızda incele.
+- [ ] **42** Kasaya varış vurgusu ile gerçek bakiye arasında gecikme yaratma.
+- [ ] **43** Miktar gerçek kredi artışına eşit olsun. Üç simge üç kredi demek değildir.
+- [ ] **44** Hafta gelirinin ödül seçimiyle iki kez sayılmadığını göster.
+- [ ] **45** Ek merkez hakkına altın görüntüsü verme.
+- [ ] **46** İadeyi, kredi ödülünü ve paket sayısını karıştırma.
+- [ ] **47** 320 pikselde ödül yazısı hedefi ve kontrolleri kapatmasın.
+- [ ] **48** İşlevsel bir eksik varsa en küçük düzeltmeyi yap. İkinci efekt sistemi kurma.
 
-## E · 03 ve 05’te yatırım kararları
+## G · 04’te ikinci fabrika, yalnız yerel deney
 
-**Sonuç:** Yatırım tahmini gerçek on turla aynı. Kazanan ve kaybeden şehir adla yazıyor. Değişiklik gerekmedi.
+- [ ] **49** 0.1.2’deki mevcut çözümü ve 108 kredi sınırını temel al.
+- [ ] **50** İkinci fabrikanın konumunu seçebileceğin iki geçerli kare belirle.
+- [ ] **51** Yerel karşılaştırmada üretimi ve başlangıç bütçesini sabit tut.
+- [ ] **52** Konum A ve B’de erişilen şehirleri ve hat maliyetini çıkar.
+- [ ] **53** Kısa hat ile sonraki aşamanın geçiş alanı arasında tercih var mı göster.
+- [ ] **54** İki konumdan da gerçek simülasyonla bitişe ulaşmayı dene.
+- [ ] **55** Bir konum her ölçütte üstünse tasarımın nedenini yaz ve ele.
+- [ ] **56** Yalnız tmp içinde kanıt bırak. Canlı yerleşimi veya kaydı değiştirme.
 
-- [x] **33** 03’te tıkanma başladığında yeni hat ve yükseltme seçeneklerini karşılaştır.
-- [x] **34** İkisi için aynı on turu, aynı başlangıç durumuyla çalıştır.
-- [x] **35** Şehir bazında gelen ve kullanılan paketlerin farkını kontrol et.
-- [x] **36** Teklifte hangisinin ölçüldüğünü açıkça yaz.
-- [x] **37** 05’te %80’den %64’e düşen örneğin kaybeden şehrini doğrula.
-- [x] **38** Toplam aynı kalırken iki şehir arasında aktarım varsa iki adı göster.
-- [x] **39** Olumsuz etkiyi yalnız kutunun renginden anlamak gerekmesin.
-- [x] **40** Alım sonrası ilk on turu ölç. Tahmin saparsa başlangıç varsayımını belirt.
+## H · Coğrafya, geçiş ve bölüm ritmi
 
-## F · İlk dakikada oyun hissi
+- [ ] **57** 02’de iki eş fiyatlı yolun sonraki koridorunu gösteren çevreyi dene.
+- [ ] **58** 05’te kıyı kenti için liman süsünü işlevsel yapıdan ayırt et.
+- [ ] **59** 06’da geçiş kurallarını incele. Mevcut köprünün yapmadığı bir işi vaat etme.
+- [ ] **60** 07’de dar geçidin görünürlüğünü ve hat silme önizlemesini birlikte değerlendir.
+- [ ] **61** Önce tek haritada dış kıyıyı mevcut karelerle düzensizleştiren yerel örnek hazırla.
+- [ ] **62** Yürünebilir hücreyi su veya dağ gibi göstermediğini doğrula.
+- [ ] **63** 01–08 için keşif, gerilim ve rahatlama anlarını birer satırda karşılaştır.
+- [ ] **64** 09–15 için en fazla bir yeni karar taslağı yaz. Yeni seviye dosyası üretme.
 
-**Sonuç:** “−20 kredi” yazısı 320 pikselde Plan düğmesini örtüyordu, sayacın soluna alındı. İlk teslimat sayaçla aynı anda görünüyor.
+## I · Çizim doğruluğu ve mobil kullanım
 
-- [x] **41** 01’i temiz kayıtta açıp ilk otuz saniyeyi kaydet.
-- [x] **42** Şehir ilk paketini alınca yalnız ilgili yapıda kısa bir tepki görünsün.
-- [x] **43** Depoya giriş ile şehre teslimin işaretlerini yan yana karşılaştır.
-- [x] **44** Teslimat sayacının arttığı anı görsel işaretle eşleştir.
-- [x] **45** Ücret kabarcığı 320 pikselde Plan düğmesini kapatmasın.
-- [x] **46** Aşama ödülü ve normal paket için aynı kredi efekti kullanılmasın.
-- [x] **47** Hareket azaltılmışken ücret, hedef ve ilk başarı okunur kalsın.
-- [x] **48** İlk sahnede yeni açıklama eklemeden önce yinelenen metni kaldır.
+- [ ] **65** Etiket üzerinden geçişi gerçek parmakla veya tarayıcı dokunma olayıyla karşılaştır.
+- [ ] **66** 08’de Fabrika 1’den Safran’ın adına bırakma 120, gövdesine çizim 100 kredi olmalı.
+- [ ] **67** Üst sınırda kaynak etiketiyle başlayınca kalem haritaya girdiğinde izi kontrol et.
+- [ ] **68** Bir binanın yakınından geçerken önizlemenin gereksiz viraj yapıp yapmadığını incele.
+- [ ] **69** Kıvrımlı ve düz iki çizgiyi 1× ve 2× yakınlıkta karşılaştır.
+- [ ] **70** İkinci parmak ve işaretçi iptalinde ödeme veya seçim kalmasın.
+- [ ] **71** Boş cihazda 03’ü fiziksel olarak döndürme imkânı varsa merkez panelini sına.
+- [ ] **72** Aynı koşulda 07’de silme penceresini döndür. Emülasyonu ayrı raporla.
 
-## G · Sonsuz Ağ’da güvenilir kayıp nedeni
+## J · Yeni oyuncu varsa
 
-**Sonuç:** Kayıp nedeni ilgisiz ağdaki sıkışmayı gösterebiliyordu ve silinen hattan sonra sayı yanlıştı. İkisi de düzeldi, testi var.
+- [ ] **73** İlk iki kişide 01’in ilk bağlantı ve teslimat sürelerini ayrı kaydet.
+- [ ] **74** İlk dakikada amaç ve ücretin nasıl anlaşıldığını kendi sözleriyle al.
+- [ ] **75** 03’te hat ve yükseltmeden hangisini neden seçtiklerini sor.
+- [ ] **76** 04’te ilk ödemenin Zeytin hattına mı merkeze mi gittiğini kaydet.
+- [ ] **77** 06-D0’da ucuz yolu ve 07’de silmeyi yardımsız buldular mı gözle.
+- [ ] **78** 08’de ücretsiz hak, yer seçimi ve iptali ayrı kaydet.
+- [ ] **79** Yardım öncesi davranışla sonrasını ayır. Tekrarı önermeden gönüllü dönüşü ölç.
+- [ ] **80** 02–08’de ikişer kişi hedefini ve §13 paylarını sürdür. Katılımcı yoksa açık bırak.
 
-- [x] **49** Aynı anda iki farklı renkte şehir beklerken kayıp üret.
-- [x] **50** Ağın ilk darboğazı ile kaybeden şehrin aynı ağda olup olmadığını sınamaya ekle.
-- [x] **51** İlgisiz fabrikanın uyarısı sonuçta yer almasın.
-- [x] **52** Son turda hattı silinen şehir için önceki teslimatları kontrol et.
-- [x] **53** Geçmişte silinen hattın akışı eksikse kesin olmayan toplam yazma.
-- [x] **54** Yeni hafta başlar başlamaz kayıpta gerçek geçmiş uzunluğunu kullan.
-- [x] **55** Alınan paket sayısını depodan tüketilenle karıştırma.
-- [x] **56** Aynı haritada tekrar başladığında rekor ile güncel haftayı ayrı doğrula.
+## K · Sonuçları ölç
 
-## H · Kalabalık haritada seçim ve yön
+- [ ] **81** 06 ve 08’in ikinci üç yıldızlı ağ aramasındaki açık kısmı zamanla sınırla.
+- [ ] **82** Sadece kıvrım değişikliğini ikinci strateji sayma. Bulamazsan imkânsız deme.
+- [ ] **83** 02’de 66 ve 04’te 108 üç yıldız olarak kalsın. Diğer eşikleri koru.
+- [ ] **84** 01, 03 ve 08’de aynı kayıtların önce ve sonra teslimatını karşılaştır.
+- [ ] **85** Metropolün en yoğun hâlinde üçgen ve çizim çağrılarını ölç.
+- [ ] **86** Normal ve düşük hareket seçeneklerinde ücret, açılış ve kapatma aynı çalışsın.
+- [ ] **87** Görsel karşılaştırmayı küçük telefonda ve masaüstünde yap.
+- [ ] **88** Gerçek katılımcı yokken geliştirici gözlemini oyuncu sonucu olarak yazma.
 
-**Sonuç:** 12 haritada 320 × 568’de 16. ve 30. haftada örtülen fabrika 0, ad çakışması 0. Yatay 30. haftada çakışma 3. Tohum 1’de Pınar adı Kavak binasının üstünde, Kavak kendi adından seçiliyor.
+## L · Yayın ve devir
 
-- [x] **57** 320 pikselde 16. hafta için tmp/re101.cjs taramasını gerekirse kullan.
-- [x] **58** Ayrıca son haftada ve yatay ekranda ad çakışmalarını karşılaştır.
-- [x] **59** Etiket adının yanı sıra binanın gövdesine de dokun.
-- [x] **60** Yatay okun yanlış şehri gösterdiği örnek varsa en küçük tohumu kaydet.
-- [x] **61** Bir bina seçilince diğer etiketlerin gereksiz sıçramadığını kontrol et.
-- [x] **62** Hareketli kamerada adın ekran dışına çıktığı ilk kareyi incele.
-- [x] **63** Ölçümde gerekmedikçe etiketler için kalıcı önbellek ekleme.
-- [x] **64** Yoğun haritada sürükleme ve iki parmakla büyütme sürelerini kaydet.
-
-## I · Fiziksel telefon uygunsa
-
-**Sonuç:** Fiziksel telefonda (360 × 691) Chrome ile. İki parmakla yaklaşınca yarım hat harcamadan düşüyor, geri hareketi satış ve yükseltmeyi harcamadan kapatıyor. 10 dakikada 24.544 kare, ortanca 16,6 ms, %95 49,6 ms, 200 ms üstü 0, yanlış harcama 0. **67 ve 68 açık:** telefon yön ayarını değiştirmeye izin vermedi. 780 × 300 yalnız sekme içinde taklit edildi. Orada silme penceresinin “Vazgeç” düğmesi görünmüyordu, düzeldi. Düzeltme yalnız bilgisayarda sınandı.
-
-- [x] **65** Yalnız boş test telefonunda geçici Chrome sekmesiyle HTML’yi aç.
-- [x] **66** Yarım hat çizerken iki parmakla yaklaş. İstenmeyen harcama olmasın.
-- [ ] **67** 03’te merkez açıkken cihazı döndür, düğmeler ve oku kontrol et.
-- [ ] **68** 07’de silme penceresini yataydan dikeye çevir.
-- [x] **69** 05 ve 08’i hareket azaltılmışken oyna.
-- [x] **70** Android geri hareketiyle satıştan ve yükseltmeden vazgeç.
-- [x] **71** En az on dakikada takılma ve yanlış harcama olup olmadığını kaydet.
-- [x] **72** Test sekmesini ve geçici bağlantıyı kapat. Emülasyonu ayrı raporla.
-
-## J · Bağımsız gözlem
-
-**Sonuç:** Katılımcı 0. Hepsi açık.
-
-- [ ] **73** İlk iki oyuncuyla 01’de bağlantı ve teslimat sürelerini ayrı kaydet.
-- [ ] **74** Fabrikadan şehre doğrudan hat denemesi ve ilk tepkisini yaz.
-- [ ] **75** 02’de aynı fiyatlı yolların farkını yardım almadan açıklıyor mu gözle.
-- [ ] **76** 03 ve 05’te ilk ödemeyi ve kırmızı uyarı sonrası kararı karşılaştır.
-- [ ] **77** 04’te Zeytin hattı ile yükseltme arasında seçimini sor.
-- [ ] **78** 06-D0’da ucuz hat, 07’de silmeyi deneme ve 08’de ücretsiz hak ayrımını izle.
-- [ ] **79** İpucundan önceki tepki ile yardım sonrası davranışı ayır. Tekrarı önerme.
-- [ ] **80** 02–08’de ikişer kişi ve §13 örneklem hedeflerini sürdür. Katılımcı yoksa açık bırak.
-
-## K · Teknik kabul ve kapsam
-
-**Sonuç:** 0.1.1 kayıtları 02, 04, 06, 08 ve yarım haftada 20 tur sonra aynı. Hesap teklif başına bir kez, en çok 37 ms.
-
-- [x] **81** 0.1.1’de iki farklı ağın ve yarım kalan bir haftanın kaydını hazırla.
-- [x] **82** Üst sürümde bu kayıtların aynı teklif ve bakiyeyi açtığını doğrula.
-- [x] **83** Kısa yol karşılaştırması yeni bir oyun döngüsü başlatmasın.
-- [x] **84** Yeni tahmini kare başına hesaplama. Teklif değiştiğinde hesapla.
-- [x] **85** Hat önerisi açıkken menü, geri, yardım ve yön değişimini dene.
-- [x] **86** İptalde harcama, otomatik kurulum veya ikinci ses oluşmasın.
-- [x] **87** 03, 05 ve 08’de rehber kapalıyken temel işlemleri doğrula.
-- [x] **88** Bozulan her davranış için mümkün olan en küçük kalıcı testi ekle.
-
-## L · Tek sürüm ve devir
-
-**Sonuç:** 120 birim ve 49 tarayıcı testi, [develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52101747639) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52103378248) geçti. Ağ kapalı HTML ve canlı sürüm 0.1.1 kaydıyla doğrulandı.
-
-- [x] **89** A–C’de oynanabilir bir iyileştirme hedefle. Kanıtlanmayan sonucu yayımlama.
-- [x] **90** Üretim araştırması ve genel kapasite artışı deneylerini tekrarlama.
-- [x] **91** Değişiklik varsa sürüm aracını bir kez çalıştır, oyuncuya somut sonucu yaz.
-- [x] **92** pnpm check çalıştır. Biçim, birim, paket ve tarayıcı sonuçlarını doğrula.
-- [x] **93** Ağ kapalı HTML’de eski kayıt, yeni seçim ve tekrar oynamayı dene.
-- [x] **94** Develop yeşilken aynı commit’i main ve etikete gönder.
-- [x] **95** Yayın sonrasında Pages sürümünü ve en az bir eski kaydı doğrula.
-- [x] **96** Sonuçları grup başlarında kısaca yaz. Güncel devirde kalan işleri bildir.
+- [ ] **89** A–C’den en az bir görünür ve doğrulanmış iyileştirmeyi paketle.
+- [ ] **90** Deneysel coğrafya, fabrika ve özel tasarım belgelerini yayına dahil etme.
+- [ ] **91** Sürüm aracını bir kez çalıştır. Oyunda son beş kaydı doğrula.
+- [ ] **92** pnpm check ile biçim, kod, birim, paket ve tarayıcı testlerini çalıştır.
+- [ ] **93** Ağ kapalı HTML’de eski kayıt, yeni görsel ve geri almayı sına.
+- [ ] **94** Develop kontrolü yeşilse aynı commit’i main ve etiketle yayımla.
+- [ ] **95** Canlı sürümde eski kayıt ve bir yeni davranışı doğrula.
+- [ ] **96** Sonuçları grup başlarında özetle. README_AI’ye kanıt ve açık işleri bırak.
