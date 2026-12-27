@@ -1,33 +1,31 @@
-# Claude · 0.1.7 adayı · Kurduğum ağ nasıl değişti?
+# Claude · 0.1.8 adayı · Önce haritada dene
 
-Oyuncu bir sıkışmayı görsün, harcamadan önce iki seçeneği değerlendirsin ve seçiminin sonucunu haritada izlesin. Öncelik 03 ve 06. Mevcut panel, çizim önizlemesi, trialUpgrade, swing ve nextLines yeterli. Yeni ekran, simülasyon, bina türü veya kayıt alanı ekleme. Çalışan kısmı koru. Her hedef için tek satır sonuç yeter.
+Bu sürümün vaadi, pahalı bir kararı vermeden önce haritada sonucunu görmek. Önce 07’yi oynanabilir bitir, sonra 08’e geç. Mevcut rota, önizleme, maliyet ve onay akışlarını kullan. Yeni plan editörü, komut geçmişi, kalıcı veri veya yatırım sistemi yok. Her hedefe bir satır sonuç yeter.
 
-## Önce karar ve etkileşim
+## 07 · Papatya’ya yer aç
 
-- [x] **1 · Sıkışmadan eyleme.** 03’te Defne büyüdüğünde, ilgili şehirdeki mevcut uyarıya dokunan kişi nereden kaç paket geldiğini ve neyin eksik olduğunu görsün. Çıkışı dolu merkeze veya boş çıkışı olan uygun kaynağa mevcut seçim akışıyla ulaşsın. Kaynak üretmiyorsa yükseltme satma. Başarı ölçüsü, menü aramadan doğru binaya geçebilmek.
-  - **Sonuç:** Şehir paneli kaynağın kaç paket gönderdiğini yazıyor. “Merkez · İncele” ve “Fabrika ile hat çiz” ile doğru binaya geçiliyor. Bağlı olmayan şehirde de uygun kaynak çıkıyor. Üretim yetmiyorsa yükseltme önerilmiyor.
-- [x] **2 · Yükseltmek mi, hat çekmek mi?** 03’te mevcut merkez panelinde “Yükselt” ve kullanılabiliyorsa “Hat çiz” eylemlerini birlikte anlaşılır kıl. Yükseltmenin 10 turdaki gerçek farkını ve ücretini öne al. Hat için hedef seçilmeden fiyat uydurma. Hat önizlemesinden vazgeçince tekrar karar verilebilsin. Oyuncuya tek doğru hamleyi söyleme.
-  - **Sonuç:** “Yükselt · 20 kredi” ve “Fabrika ile hat çiz” aynı ağırlıkta, yan yana. Hattın ücreti hedef seçilince görünüyor. Çizerken “Vazgeç” aynı panele döndürüyor.
-- [x] **3 · 06’da bütçeyi iki şehir arasında paylaştır.** Lavanta ve Badem açılmadan oyuncu bir merkeze yatırım yapmanın bu iki şehre etkisini görsün. Mevcut tahmin satırlarını sadeleştir. İki hat da fiyatlandıysa yükseltme sonrası bakiyeyi bu örnek planın toplamıyla karşılaştır. Örneğin “Bu iki hat için 6 kredi eksik.” Yalnız aynı aşamada gereken, farklı ve hesaplanmış hatları say. Belirsiz sonuçta toplam verme. 120 başlangıç kredisi, 144 ve 154 yıldız sınırları aynı kalacak.
-  - **Sonuç:** Panel yalnız en yakın aşamanın hatlarını sayıyor ve kalan veya eksik krediyi yazıyor. Fiyatı bilinmeyen hat varsa toplam yok. İki şehir 2. aşamada açıldığı için arada kesin gelen +20 ödül hesaba katılıyor ve metinde söyleniyor. İlk iki hattan sonra Merkez 1’i yükseltmek 26, Merkez 2’yi yükseltmek 2 kredi bırakıyor.
-- [x] **4 · Seçimin haritadaki karşılığı.** 06’da bir merkez seçiliyken planın ilgili iki şehrini mevcut vurgu veya etiketlerle buldur. Gerçekten kurulmamış hattı çalışıyormuş gibi çizme. Kapatınca işaretler kalksın. 05’teki rota seçimi ile 06’daki bütçe kararını açıklama okumadan ayırt edebilmeliyiz.
-  - **Sonuç:** Panel açıkken Lavanta ve Badem hat fiyatıyla işaretli. Panel alta iniyor, harita iki şehir görünecek kadar yukarı kayıyor. Kapanınca ikisi de eski hâline dönüyor. Kurulmamış hat çizilmiyor.
+- [x] **1 · Sıkışan yeri göster.** 07’de hazır Merkez 1 → Liman hattına dokununca uzun hattın geçtiği kareleri belirginleştir. Hattı silmeden deneme seçeneğini ilk bakışta erişilir yap. Papatya ve Liman’ın adı görünür kalsın. Oyuncuya çözümü söylemeden sorunu görebilsin.
+  - **Sonuç:** Hatta dokununca geçtiği kareler sarı parlıyor, panel alta iniyor, Papatya ve Liman görünür kalıyor. İlk düğme “Silmeden dene”. Silme sorusu da aynı yerde açılıyor.
+- [x] **2 · Silmeden yeni yolu gör.** Mevcut “Silmeden dene” içinde geçici kopyadan seçilen hattı çıkar. Aynı hedefe başka bir etkin kaynaktan geçerli bağlantı varsa “Alternatifi gör” ile haritada göster. Önce Merkez 2 beslenirken Liman örneğini gerçekleştir. route, validateCommand ve mevcut çizgi önizlemesini kullan. Bağlı olmayan merkezden paket gelecekmiş gibi gösterme. Uygun seçenek bulunmazsa bugünkü silme denemesi çalışsın.
+  - **Sonuç:** “Alternatifi gör” seçilen hattı kopyadan çıkarıp en ucuz geçerli hattı arıyor. Yalnız fabrikaya bağlı kaynaklar aday. Merkez 2 bağlıysa Merkez 2 → Liman 22 kredi, bağlı değilse Fabrika 2 → Liman. Aday yoksa düğme çıkmıyor.
+- [x] **3 · Bedeli ve etkisini karşılaştır.** Eski hat soluk, öneri kesikli görünsün. İade, yeni hat bedeli ve işlem sonrası bakiye bir bakışta anlaşılsın. Hazır hattın iadesi sıfır. Mevcut on turluk tahminde sadece gerçekten değişen şehirleri belirt. Papatya’nın önü açılınca kendiliğinden bağlanmış gibi teslimat ekleme.
+  - **Sonuç:** Eski hat soluk ve paketsiz, öneri kesikli. İade, yeni hat, bakiye ve değişen şehirler panelde. Papatya’ya teslimat yazılmıyor, yalnız hattının 36 → 20 krediye indiği yazıyor.
+- [x] **4 · Kararı oyuncuya bırak.** İptal tek dokunuşta aynı kamera ve ağa dönsün. Deneme sırasında kredi, tur, kayıt ve geri alma hakkı değişmesin. İlk sürümde öneriyi otomatik uygulama. “Silme kararına dön” ile mevcut açık onayı koru. Oyuncu sildiğinde alternatifin kaynağından hat çizmeye tek dokunuşla başlayabilsin. Yarım çalışan sil ve kur zinciri yazma.
+  - **Sonuç:** “Vazgeç” aynı görünüme ve ağa dönüyor. “Silme kararına dön” açık onayı koruyor. Silince “Merkez 2 ile çiz” düğmesi çıkıyor, hedef ve kurma onayı yine oyuncuda.
 
-## Sonra görünür sonuç
+## 08 · Merkezin yerini tart
 
-- [x] **5 · Merkez büyüsün.** render.js depot içindeki vinci ve mevcut iskeleyi kullan. 03’te yükseltme onayında yükleme bölümü belirginleşsin. Normal kamera mesafesinde yükseltilmiş merkez siluetinden tanınsın. Hareket azaltmada son biçime geç. Geri alma ve yeniden açılışta bina seviyesi, kapasite ve görüntü birlikte doğru kalsın.
-  - **Sonuç:** Yükselen merkez deponun üstünü saran sarı bir vinç alıyor. Vinç onay anında binanın içinden yükseliyor, hareket azaltmada doğrudan son biçim geliyor. Yükselt, geri al ve yeniden aç denendi.
-- [x] **6 · Şehirlerin karakteri.** 06’da Lavanta ve Badem’in aynı kule modelini paylaşması yerine mevcut parçalarla iki ayırt edilebilir çatı veya avlu biçimi yap. Lavanta büyüyünce yeni kanat açılsın. Badem az katlı kalsın. 05’in limanı ile karışmasın. Boyut, adlara dokunma ve paket görünürlüğünü bozma. Boş arsada hareket olmasın.
-  - **Sonuç:** Lavanta basamaklı, mor çatılı bloklar. Talebi artınca ön kanat açılıyor. Badem avlulu, alçak ve kiremit çatılı. Sahne en çok 42 bin üçgen.
-- [x] **7 · Rahatlama ve ödül.** Akış gerçekten toparlandığında mevcut bildirimi ilgili şehirde kısa bir ışık veya hareketle eşleştir. Tek seferlik olsun. Teslimatta paket, yalnız gerçek kredi artışında tek altın ve gerçek tutar görünsün. Aşama geçişine zorunlu bekleme ekleme. Tekrar yükleme ödülü yinelemesin.
-  - **Sonuç:** Akış düzelince ilgili şehirde ikinci, altın bir halka ve ışık var, yazı binanın yanında duruyor. Ödülde tek altın ve gerçek tutar zaten doğruydu, korundu. Yeniden açınca ikisi de yinelenmiyor.
-- [x] **8 · İlk ve son dakika.** Codex’in yerel metinlerini dahil et. 01’de amaç ve ilk dokunuş yönlendirmesi birbirini tamamlasın. Sonuç ekranında oyuncu kredi farkının hangi hattan geldiğini anlayabilsin. 03 ve 06’dan önce/sonra birer görünümü yerelde sakla. Bir cümleyle oyuncunun artık neyi farklı yapabildiğini yaz.
-  - **Sonuç:** Codex’in metinleri dahil. Üç yıldızın altında sonuç ekranı en pahalı sapmanın yanında harcamayı hat, yükseltme ve silinen hat olarak ayırıyor. Görünümler `tmp/onceki-sonraki/`. Oyuncu artık bir merkeze harcamadan önce sıradaki iki şehre ne kalacağını haritada görüp vazgeçebiliyor.
+- [x] **5 · Kurmadan bağlantı ölç.** İlk merkez önizlemesinde isteğe bağlı “Hat bedeline bak” ile oyuncu bir açık şehir seçebilsin. Şehre dokunmak bu durumda merkezi taşımasın. Geçici kopyaya aday merkezi yerleştirip seçilen şehre tek çıkış hattını normal rota ve fiyat kurallarıyla hesapla. Fabrikadan merkeze giriş bedelinin dahil olmadığını belirt.
+  - **Sonuç:** Merkez önizlemesinde “Hat bedeline bak” → şehir seç. Şehre dokunmak merkezi taşımıyor. Fabrikadan gelen hattın hariç olduğu yazıyor. Açılmamış şehirler de ölçülüyor ve hangi aşamada açılacağı söyleniyor.
+- [x] **6 · Aynı şehri iki konumdan karşılaştır.** Şehir seçiliyken başka boş kareye dokununca önizleme ve fiyat birlikte değişsin. İlk fiyatı kısa biçimde koru, örneğin “İnci hattı 18 → 14 kredi”. Uygun hat yoksa eski fiyatı geçerliymiş gibi tutma. Tek yönün ucuzlamasını tüm ağ için en iyi yer diye sunma. Her karede değil, yalnız seçim değişince hesapla.
+  - **Sonuç:** “İnci hattı 24 → 8 kredi” gibi ilk ve şimdiki fiyat. Yol yoksa fiyat kalkıyor. Hesap yalnız kare veya şehir değişince. En iyi yer denmiyor.
+- [x] **7 · Yerleştirme hissi.** Mevcut soluk yapı ile tahmini hattı aynı anda okunur çiz. Hat gerçek ağdan ayırt edilsin. İptal ikisini de kaldırsın. Onay yalnız merkezi kursun, hattı satın almasın. Kalan ücretsiz hakkı göster. Kısa yapım hareketi mevcut parçaları kullansın. Hareket azaltmada son biçim doğrudan gelsin. Sonsuz modda yeni araç açma.
+  - **Sonuç:** Soluk merkez ve kesikli hat birlikte. Karda beyaz çizgi kayboluyordu, orada turkuaz. Vazgeçince ikisi de kalkıyor, onay yalnız merkezi kuruyor. Kalan hak üstte. Yapım hareketi mevcut iskele, hareket azaltmada doğrudan son biçim. Sonsuz modda yok.
+- [x] **8 · İlk bakışta anlaşılır olsun.** 07 açılışını Liman ve Papatya arasındaki çatışmaya, 08 açılışını iki konum denemeye bağla. Yeni öğretici pencere ekleme. Geri dönen oyuncu denemeyi atlayıp eskisi gibi oynayabilsin. İki bölümde birer önce ve sonra görünümü yerelde sakla.
+  - **Sonuç:** İki açılış metni ve ilk ipucu denemeye bağlandı, yeni pencere yok. Deneme isteğe bağlı. Görünümler `tmp/onceki-sonraki/07-*` ve `08-*`.
 
-## Kısa kabul ve yayın
+## Kısa kabul ve teslim
 
-Önce yalnız değişen akışı dene. 03’te yükselt → geri al → yeniden aç, 06’da yeterli ve eksik bakiye, dar ekranda tek görünüm. Değişen hesap için mevcut birim testine örnek ekle. Aynı testi tekrar tekrar koşma. Yayın adayında proje kontrolünü bir kez yap, çevrimdışı HTML ile eski kaydı aç. Başarılı oynanabilir sürümü ortak devirdeki GitHub akışıyla yayımla. Sürüm notları son beş. Değişmeyen haritaları yeniden tarama, dış katılımcı veya cihaz dönüşünü bekleme.
+Codex’in 06 düzeltmesini ve mevcut test ekini koru. 07’de dene ve vazgeç, 08’de iki kare karşılaştır ve yalnız merkezi kur. Her akışta bakiye ve hakları kontrol et. Dar ekranda fiyat, onay ve vazgeç erişilir olsun. Değişmeyen haritaları tekrar araştırma. Her iki bölümde çalışan özellikleri göster, tamamlanmayanı açık bırak. Yayın adayında README_AI içindeki kontrol ve GitHub adımlarını bir kez uygula. Notlarda son beş sürümü göster.
 
-## Park edilenler
-
-0.1.6 listesindeki 057, 087 ve 089 elenen 06 deneylerine bağlı. Aynı düzen tekrar gündeme gelirse aç. 171–172 gerçek dönüş fırsatında, 181–190 gönüllüler hazırsa. Eski üç simge sorusunu tek altın üzerinden sor. Ayrıntılar yalnız gerekirse arşivde. Yeni kaya dizilimi veya merkez taşıma denemesi yok.
+Önceki 06 düzen deneyleri elendi. Gerçek telefon dönüşü veya iki gönüllü mevcut olduğunda eski gözlemler için 0.1.6 arşivindeki 171–172 ve 181–190’a dön. Yoksa bekleme. Katılımcı verisi olmadan anlaşılabilirliği doğrulanmış sayma.
