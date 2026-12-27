@@ -1292,3 +1292,15 @@ dialog.up::before {
 .label.round:before {
   border-radius: 50%;
 }
+
+.label.west:after,
+.label.east:after {
+  top: calc(50% - 3px);
+  bottom: auto;
+  left: calc(100% - 1px);
+  transform: rotate(-90deg);
+}
+.label.east:after {
+  left: -11px;
+  transform: rotate(90deg);
+}

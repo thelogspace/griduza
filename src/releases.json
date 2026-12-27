@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.1.1",
+    "title": "Yıldız hesabı ve daha rahat seçim",
+    "items": [
+      "Hat kurmadan önce yıldız için kaç kredi payın kaldığını veya sınırı ne kadar aştığını gör.",
+      "Sonsuz Ağ’da yer daraldığında şehir adları fabrikanın önünden yana kayar."
+    ]
+  },
+  {
     "version": "0.1.0",
     "title": "Her kredinin karşılığını gör",
     "items": [

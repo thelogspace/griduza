@@ -459,6 +459,9 @@ for (const [name, swap, total, stars, spent] of [
     await expect(page.locator("#purpose")).toContainText(
       "Kurarsan toplam " + spent + " kredi",
     );
+    await expect(page.locator("#purpose")).toContainText(
+      swap ? "★★★ için tam sınırda" : "★★ için 2 kredi fazla",
+    );
     await confirm.tap();
     await page.locator("#play").tap();
     await expect(dialog).toContainText("Kısa Yol tamamlandı", {
@@ -1315,17 +1318,31 @@ test("deleting names the city it cuts off and a new line is fully refunded", asy
   await expect(credits).toHaveText(before);
   expect(errors).toEqual([]);
 });
-test("a crowded endless map keeps every factory in reach", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  const errors = await load(page, 3);
-  await openWeek(page, 3, 15);
-  // Another city's name covered this factory before labels could move aside.
-  const spot = await page.evaluate(() => window.__stats().spots.p4),
-    board = await page.locator("canvas").boundingBox();
-  await page.touchscreen.tap(board.x + spot[0], board.y + spot[1]);
-  await expect(page.locator("#step")).toHaveText("Fabrika 4 seçildi");
-  expect(errors).toEqual([]);
-});
+for (const [seed, factory] of [
+  [3, 4],
+  [3, 5],
+  [8, 6],
+  [11, 1],
+])
+  test(
+    "endless map " + seed + " keeps factory " + factory + " in reach",
+    async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      const errors = await load(page, 3);
+      await openWeek(page, seed, 15);
+      // Another city's name covered this factory before labels could move aside.
+      const spot = await page.evaluate(
+          (id) => window.__stats().spots["p" + id],
+          factory,
+        ),
+        board = await page.locator("canvas").boundingBox();
+      await page.touchscreen.tap(board.x + spot[0], board.y + spot[1]);
+      await expect(page.locator("#step")).toHaveText(
+        "Fabrika " + factory + " seçildi",
+      );
+      expect(errors).toEqual([]);
+    },
+  );
 async function openWeek(page, seed, stage) {
   await page.evaluate(
     async ([seed, stage]) => {

@@ -101,27 +101,38 @@ export function createUI(s, view, send, signal, save) {
   const labels = new Map();
   // Endless maps are large, so every place around a building is compared on the
   // screen: above or below it, and as far to the side as the arrow can follow.
-  function freest(n, x, half, h, rows, taken) {
+  function freest(n, x, half, h, rows, taken, width, sideRow) {
     const body = Math.max(6, view.scale() / 2);
     let best;
-    for (const [i, row] of rows.entries())
+    function consider(left, row, cost, dir = 0) {
+      const hit = (u, v, w, z) =>
+        Math.abs(u - left) < half + w && Math.abs(v - row - h / 2) < h / 2 + z;
+
+      for (const o of s.nodes) {
+        if (o === n || !o.active) continue;
+        const [u, v] = view.project(o.x, o.y, 0.65);
+        // Keep the tap target free even if every option grazes a roof.
+        if (o.type !== "C" && hit(u, v, 2, view.scale() * 0.2 + 1)) cost += 20;
+        else if (hit(u, v, body, body)) cost += o.type === "C" ? 1.5 : 4;
+      }
+      for (const [u, v, w] of taken) if (hit(u, v, w - 2, h / 2 - 2)) cost += 8;
+      if (!best || cost < best.cost) best = { cost, left, row, dir };
+    }
+    for (const [i, row] of rows.entries()) {
       for (const side of [0, -0.5, 0.5, -1, 1]) {
-        const left = x + side * (half - 10),
-          hit = (u, v, w, z) =>
-            Math.abs(u - left) < half + w &&
-            Math.abs(v - row - h / 2) < h / 2 + z;
-        let cost = i * 0.2 + Math.abs(side) * 0.4;
-        for (const o of s.nodes)
-          // A hidden factory or hub is worse than a hidden city, which has a name.
-          if (
-            o !== n &&
-            o.active &&
-            hit(...view.project(o.x, o.y, 0.65), body, body)
-          )
-            cost += o.type === "C" ? 1.5 : 4;
-        for (const [u, v, w] of taken)
-          if (hit(u, v, w - 3, h / 2 - 3)) cost += 2;
-        if (!best || cost < best.cost) best = { cost, left, below: i > 0 };
+        consider(
+          clamp(x + side * (half - 10), half + 5, width - half - 5),
+          row,
+          i * 0.2 + Math.abs(side) * 0.4,
+        );
+        if (!best.cost) return best;
+      }
+    }
+    if (best.cost >= 2 && sideRow != null)
+      for (const dir of [-1, 1]) {
+        const left = x + dir * (half + body + 10);
+        if (left >= half + 5 && left <= width - half - 5)
+          consider(left, sideRow, 1, dir);
       }
     return best;
   }
@@ -232,18 +243,38 @@ export function createUI(s, view, send, signal, save) {
         upper = y - 11 - h,
         lower = base + 22;
       const fits = lower + h <= bottom - 5,
-        rows = upper < top + 5 ? [lower] : fits ? [upper, lower] : [upper],
-        spot = endless && freest(n, x, half, h, rows, taken);
-      const below =
-        upper < top + 5 || (endless ? spot.below : fits && covers(n));
+        rows = [upper, lower, upper + 9, lower - 10].filter(
+          (y) => y >= top + 5 && y + h <= bottom - 5,
+        ),
+        sideRow = base - view.scale() / 2 - h / 2,
+        spot =
+          endless &&
+          rows.length &&
+          freest(
+            n,
+            x,
+            half,
+            h,
+            rows,
+            taken,
+            width,
+            sideRow >= top + 5 && sideRow + h <= bottom - 5 ? sideRow : null,
+          );
+      const below = spot
+        ? spot.row > base
+        : upper < top + 5 || (fits && covers(n));
       el.classList.toggle("below", below);
+      el.classList.toggle("west", spot?.dir === -1);
+      el.classList.toggle("east", spot?.dir === 1);
       const offset = n.id === "p" ? -14 : n.id === "c1" ? 12 : 0;
       const left = clamp(
-          endless ? spot.left : x + offset,
+          spot ? spot.left : x + offset,
           half + 5,
           width - half - 5,
         ),
-        row = clamp(below ? lower : upper, top + 5, bottom - h - 5);
+        row = spot
+          ? spot.row
+          : clamp(below ? lower : upper, top + 5, bottom - h - 5);
       el.style.visibility =
         x < 0 || x > width || base < top || y > bottom || bottom - top < h + 10
           ? "hidden"

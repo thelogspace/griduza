@@ -269,14 +269,22 @@ export function budget(s, cost = 0) {
   const spent = s.spent + cost,
     stars = starsFor(s.level, spent),
     text = (cost ? "Kurarsan toplam " : "Harcanan ") + spent + " kredi · ";
-  if (stars < starsFor(s.level, s.spent))
-    return text + "şimdilik " + "★".repeat(stars);
-  return stars === 1
-    ? text + "★"
-    : text +
-        "★".repeat(stars) +
-        " için en çok " +
-        (s.level.goldBudget - (stars === 3 ? 10 : 0));
+  const limit = s.level.goldBudget - (stars === 1 ? 0 : 10);
+  if (stars < 3)
+    return (
+      text +
+      "★".repeat(stars) +
+      " · " +
+      "★".repeat(stars + 1) +
+      " için " +
+      (spent - limit) +
+      " kredi fazla"
+    );
+  return (
+    text +
+    "★★★ için " +
+    (limit === spent ? "tam sınırda" : limit - spent + " kredi pay var")
+  );
 }
 export const kindNames = ["Sarı", "Mor"];
 // Another producer with a free exit that could still reach a building behind the

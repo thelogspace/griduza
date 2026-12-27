@@ -726,10 +726,14 @@ it("finds no second line in a closed or single passage", () => {
 it("shows the stars a line would leave, without calling it final", () => {
   const s = createState(levels["short-path"]);
   s.spent = 48;
-  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için en çok 62");
-  expect(budget(s, 14)).toBe("Kurarsan toplam 62 kredi · ★★★ için en çok 62");
-  expect(budget(s, 16)).toBe("Kurarsan toplam 64 kredi · şimdilik ★★");
-  expect(budget(s, 26)).toBe("Kurarsan toplam 74 kredi · şimdilik ★");
+  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için 14 kredi pay var");
+  expect(budget(s, 14)).toBe("Kurarsan toplam 62 kredi · ★★★ için tam sınırda");
+  expect(budget(s, 16)).toBe(
+    "Kurarsan toplam 64 kredi · ★★ · ★★★ için 2 kredi fazla",
+  );
+  expect(budget(s, 26)).toBe(
+    "Kurarsan toplam 74 kredi · ★ · ★★ için 2 kredi fazla",
+  );
   // A refund brings the third star back within reach.
   Object.assign(s, createState(levels["short-path"]));
   for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
