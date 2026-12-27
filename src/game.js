@@ -223,10 +223,11 @@ export function trialUpgrade(s, id, stage) {
   upgrade(node(run, id));
   return trial(run, stage);
 }
-// The same try with one line built or deleted first. The real game gets no command.
-export function trialLine(s, command, stage) {
+// The same try with lines built or deleted first. The real game gets no command.
+export function trialLine(s, commands, stage) {
   const run = structuredClone(s);
-  if (applyCommand(run, command).ok) return trial(run, stage);
+  if ([commands].flat().every((c) => applyCommand(run, c).ok))
+    return trial(run, stage);
 }
 function upgrade(hub) {
   hub.cap += r.upgradeCap;

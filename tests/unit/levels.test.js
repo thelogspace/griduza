@@ -28,8 +28,11 @@ import {
   compareNext,
   linePlan,
   lineText,
+  hubLine,
   longWay,
   nextLines,
+  pricesAfter,
+  reroute,
   spending,
   supplier,
 } from "../../src/guide.js";
@@ -1118,4 +1121,44 @@ it("adds up the next lines of one stage, with its reward, only when all are pric
   expect(unknown.lines.length).toBeGreaterThan(0);
   expect(unknown.left).toBe(null);
   expect(unknown.text).toBe("");
+});
+it("shows another way for a line without selling it", () => {
+  const s = createState(levels.rewire),
+    long = s.edges.find((e) => e.from === "h1" && e.to === "c4");
+  // Merkez 2 has no line in, so only the factory can send something.
+  expect(reroute(s, long).line.from).toBe("p2");
+  expect(applyCommand(s, command(s, "p2 h2")).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 5; i++) tick(s);
+  s.speed = 0;
+  const before = structuredClone(s),
+    { sale, line, cost, refund } = reroute(s, long);
+  expect([line.from, line.to, cost, refund]).toEqual(["h2", "c4", 22, 0]);
+  // Papatya is closer afterwards, but it gets no cubes without its own line.
+  expect(
+    pricesAfter(s, [sale, line]).map((l) => [l.id, l.was, l.cost]),
+  ).toEqual([["c3", 36, 20]]);
+  const papatya = trialLine(s, [sale, line], 0).cities.find(
+    (c) => c.id === "c3",
+  );
+  expect(papatya.delivered).toBe(0);
+  expect(s).toEqual(before);
+  // The same two commands in the real game cost what was shown.
+  applyCommand(s, sale);
+  applyCommand(s, line);
+  expect(s.credits).toBe(before.credits + refund - cost);
+  expect(reroute({ ...before, credits: 5 }, long)).toBeUndefined();
+});
+it("measures one line from a hub that is not built", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    far = hubLine(s, [13, 9], "c6");
+  expect(far.cost).toBe(24);
+  expect(hubLine(s, [6, 8], "c6").cost).toBe(8);
+  // No hub on a rock, and no price without a way.
+  expect(hubLine(s, [6, 6], "c6")).toBeUndefined();
+  expect(s).toEqual(before);
+  applyCommand(s, { type: "PLACE_HUB", x: 11, y: 9 });
+  const shown = hubLine(before, [11, 9], "c3");
+  expect(route(s, "b1", "c3")).toEqual(shown.path);
 });

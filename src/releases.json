@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.8",
+    "title": "Önce haritada dene",
+    "items": [
+      "Yeniden Bağla’da bir hatta dokununca geçtiği kareler parlar. Silmeden önce başka bir yolu haritada görebilirsin.",
+      "Yeni yolun bedeli, kalan kredin ve önü açılan şehrin yeni hat fiyatı tek panelde.",
+      "Hattı silersen baktığın yolu çizmeye tek dokunuşla başlarsın.",
+      "Grid Ustası’nda merkezi kurmadan bir şehre çekilecek hattın bedelini görür, iki kareyi karşılaştırırsın.",
+      "Önizleme çizgisi karlı haritada artık seçiliyor. 6. bölümde fiyat etiketi merkezin adını örtmüyor."
+    ]
+  },
+  {
     "version": "0.1.7",
     "title": "Kurduğun ağ değişiyor",
     "items": [

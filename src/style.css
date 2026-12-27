@@ -506,6 +506,41 @@ p {
   flex: 1;
   min-height: 44px;
 }
+/* The optional question stands beside the text, above the no and the yes. */
+@media (min-height: 481px) {
+  #hint.choice.ask {
+    display: grid;
+    grid: "text text ask" "no yes yes" auto / 1fr 1fr auto;
+    align-items: center;
+  }
+  .ask > div {
+    grid-area: text;
+  }
+  .ask > #other {
+    grid-area: ask;
+    max-width: 8.8em;
+    padding-inline: 9px;
+    white-space: normal;
+    font-size: 13px;
+    line-height: 1.15;
+  }
+  .ask > #cancel {
+    grid-area: no;
+  }
+  .ask > #confirm {
+    grid-area: yes;
+  }
+}
+@media (max-width: 360px) {
+  .ask #shape {
+    display: none;
+  }
+  #hint.ask > #other {
+    max-width: 9.4em;
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}
 #instruction {
   text-wrap: balance;
 }

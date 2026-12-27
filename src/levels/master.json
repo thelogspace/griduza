@@ -2,7 +2,7 @@
   "id": "master",
   "version": 2,
   "name": "Grid Ustası",
-  "brief": "Yedi şehir, üç fabrika, iki merkez hakkı. İnci ve Koru en son açılacak. Merkezlerini kurarken onlara da yol bırak.",
+  "brief": "Yedi şehir, üç fabrika, iki merkez hakkı. Kurmadan önce iki kare dene, hat bedellerini karşılaştır. En son açılacak İnci ve Koru’ya da yol bırak.",
   "size": 20,
   "goldBudget": 154,
   "starBudget": 150,

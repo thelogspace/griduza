@@ -47,7 +47,7 @@ const canSend = (s, n, kind) =>
   s.edges.filter((e) => e.from === n.id).length < 2 &&
   kindOf(s, n) === kind;
 export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command, focus, choice, tip, after } =
+  const { source, target, result, command, focus, choice, tip, after, weigh } =
     selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
@@ -80,8 +80,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   }
   const left = hubsLeft(s);
+  if (command?.type === "PLACE_HUB" && weigh)
+    return {
+      ...weighed(s, weigh),
+      confirm: command,
+      cost: result.cost,
+      hub: true,
+    };
   if (command?.type === "PLACE_HUB")
     return {
+      ask: endless ? "" : "Hat bedeline bak",
       title:
         "Dağıtım merkezi" +
         (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
@@ -500,7 +508,7 @@ export function supplied(s, edges = s.edges) {
 export function nextLines(s, command, span = 2) {
   const run = structuredClone(s);
   run.credits = Infinity;
-  if (!applyCommand(run, command).ok) return [];
+  if (![command].flat().every((c) => applyCommand(run, c).ok)) return [];
   const list = [],
     now = s.stage + Number(!!s.notice),
     lines = (key, id) => run.edges.filter((e) => e[key] === id),
@@ -564,6 +572,78 @@ export function nextLines(s, command, span = 2) {
     }
   }
   return list;
+}
+// Another way to supply the end of this line once it is gone: the cheapest line
+// from a building that has cubes to send. Everything happens on a copy.
+export function reroute(s, edge) {
+  const sale = { type: "DELETE_EDGE", id: edge.id },
+    run = structuredClone(s);
+  if (!applyCommand(run, sale).ok) return;
+  const fed = supplied(run);
+  let best;
+  for (const { id, type } of run.nodes) {
+    if (type === "C" || id === edge.from || !fed.has(id)) continue;
+    const line = {
+        type: "BUILD_EDGE",
+        from: id,
+        to: edge.to,
+        path: route(run, id, edge.to),
+      },
+      { ok, cost } = validateCommand(run, line);
+    if (ok && !(best?.cost <= cost)) best = { line, cost };
+  }
+  return best && { ...best, sale, refund: run.credits - s.credits };
+}
+// Open cities whose first line gets another price after these commands.
+export function pricesAfter(s, commands) {
+  const now = nextLines(s, [], 1);
+  return nextLines(s, commands, 1)
+    .map((l) => ({
+      ...l,
+      was: now.find((o) => o.id === l.id && !o.second)?.cost,
+    }))
+    .filter((l) => !l.second && l.cost && l.was && l.was !== l.cost);
+}
+// The line to one city from a hub that is only being considered. A city that
+// opens later can be measured too, because hubs are placed before it does.
+export function hubLine(s, [x, y], city) {
+  const run = structuredClone(s);
+  run.credits = Infinity;
+  if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return;
+  const { id } = run.nodes.at(-1),
+    path = route(run, id, city);
+  run.nodes.find((n) => n.id === city).active = true;
+  const { ok, cost } = validateCommand(run, {
+    type: "BUILD_EDGE",
+    from: id,
+    to: city,
+    path,
+  });
+  return ok ? { cost, path } : undefined;
+}
+// One price only. It never says that a cell is the best one for the network.
+function weighed(s, { city, line, first, moved }) {
+  if (!city)
+    return {
+      title: "Hangi şehre?",
+      text: "Şehre dokun, buradan hattın bedelini gör.",
+    };
+  const n = s.nodes.find((n) => n.id === city),
+    later = n.active ? "" : " Şehir " + opensAt(s, n) + ". aşamada açılır.";
+  return {
+    title:
+      nodeName(s, city) +
+      (line
+        ? " hattı " + (moved ? first + " → " : "") + line.cost + " kredi"
+        : " için yol bulunamadı"),
+    text: !line
+      ? "Başka bir boş kare dene."
+      : (moved
+          ? "Fabrikadan merkeze hat hariç."
+          : "Fabrikadan merkeze hat hariç. Başka kareyi de dene.") + later,
+    next: city,
+    ask: "Başka şehir",
+  };
 }
 // The lines of the nearest stage that needs any, and the credits left once this
 // command and all of them are paid. A stage that is still ahead pays its reward

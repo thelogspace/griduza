@@ -866,12 +866,12 @@ test("one tap opens the delete question and never answers it", async ({
     ...(await page.evaluate(() => window.__stats().spots["tile6,10"])),
   );
   await expect(dialog).toContainText("Hat silinsin mi?");
-  // A button appeared under the finger, whichever it is.
+  // The panel stands clear of the finger, so the line stays in sight.
   const under = await page.evaluate(() => {
     const at = document.elementFromPoint(...window.__stats().spots["tile6,10"]);
-    return at.closest("#actions button")?.textContent;
+    return at.tagName;
   });
-  expect(under).toBeTruthy();
+  expect(under).toBe("DIALOG");
   await page.waitForTimeout(400);
   await expect(dialog).toBeVisible();
   await expect(credits).toHaveText("94");
@@ -1077,7 +1077,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();
-  await expect(page.locator("#purpose")).toContainText("Bir merkez en çok");
+  await expect(page.locator("#purpose")).toContainText("iki yeri karşılaştır");
   const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
@@ -1559,6 +1559,21 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
       return badem.y + badem.height <= panel.y;
     })
     .toBe(true);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect
+    .poll(async () => {
+      const hub = await page.locator("#label-h1").boundingBox(),
+        tag = await price.boundingBox();
+      return (
+        !!hub &&
+        !!tag &&
+        (hub.x + hub.width <= tag.x ||
+          tag.x + tag.width <= hub.x ||
+          hub.y + hub.height <= tag.y ||
+          tag.y + tag.height <= hub.y)
+      );
+    })
+    .toBe(true);
   await page.locator("#actions").getByText("Kapat").tap();
   await expect(price).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText(before);
@@ -1599,5 +1614,92 @@ test("drag across a city name without spending or bending the line", async ({
   await page.mouse.move(...end, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator("#credits")).toHaveText("100");
+  expect(errors).toEqual([]);
+});
+test("level 7 shows another way before the long line is deleted", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(page, 6, [["p2", "h2"]], 0),
+    dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    before = await credits.textContent(),
+    lines = await savedLines(page, "rewire"),
+    spot = () => page.evaluate(() => window.__stats().spots["tile9,5"]),
+    place = await spot();
+  await page.touchscreen.tap(...place);
+  await dialog.getByText("Silmeden dene").tap();
+  await dialog.getByText("Alternatifi gör").tap();
+  await expect(page.locator("#title")).toHaveText("Merkez 2 → Liman");
+  await expect(dialog).toContainText("Papatya hattı 36 → 20 kredi");
+  // Both cities and both answers stay in sight on a small phone.
+  await expect
+    .poll(async () => {
+      const panel = await dialog.boundingBox(),
+        names = await Promise.all(
+          ["c3", "c4"].map((id) => page.locator("#label-" + id).boundingBox()),
+        );
+      return names.every((n) => n && n.y + n.height <= panel.y);
+    })
+    .toBe(true);
+  for (const answer of await dialog.locator("#actions button").all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/other-way.png" });
+  await dialog.getByText("Vazgeç").tap();
+  await expect(dialog).toBeHidden();
+  expect(await spot()).toEqual(place);
+  await expect(credits).toHaveText(before);
+  expect(await savedLines(page, "rewire")).toEqual(lines);
+  // Deleting stays a decision of its own. The new line starts with one tap.
+  await page.touchscreen.tap(...place);
+  await dialog.getByText("Silmeden dene").tap();
+  await dialog.getByText("Alternatifi gör").tap();
+  await dialog.getByText("Silme kararına dön").tap();
+  await dialog.getByText("Sil", { exact: true }).tap();
+  await expect(credits).toHaveText(before);
+  await expect(page.locator("#confirm")).toHaveText("Merkez 2 ile çiz");
+  await page.locator("#confirm").tap();
+  await tap(page, "c4");
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 22 kredi");
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 22));
+  expect(errors).toEqual([]);
+});
+test("level 8 compares the line to one city from two cells", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    ask = page.locator("#other"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await cell("tile13,9");
+  await ask.tap();
+  await expect(step).toHaveText("Hangi şehre?");
+  await tap(page, "c6");
+  await expect(step).toHaveText("İnci hattı 24 kredi");
+  await cell("tile6,8");
+  await expect(step).toHaveText("İnci hattı 24 → 8 kredi");
+  for (const id of ["#cancel", "#confirm", "#other"])
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/two-cells.png" });
+  await page.locator("#cancel").tap();
+  await expect(ask).toBeHidden();
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  // Only the hub is built, on the cell that was shown last.
+  await cell("tile13,9");
+  await ask.tap();
+  await tap(page, "c6");
+  await cell("tile6,8");
+  await confirm.tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(page.locator("#credits")).toHaveText("120");
+  await expect(page.locator("#instruction")).toContainText("1 hakkın var");
+  expect(await savedLines(page, "master")).toEqual([]);
   expect(errors).toEqual([]);
 });

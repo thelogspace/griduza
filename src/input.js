@@ -38,6 +38,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     // Labels can overlap on small screens. Take the one centred nearest.
     const a = canvas.getBoundingClientRect(),
       q = [p[0] + a.left, p[1] + a.top];
+    // While a line is measured, only the question for a city makes names count.
+    const weighing = ui.asking();
     let label,
       near = Infinity;
     for (const n of s.nodes) {
@@ -47,7 +49,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
         // A hub goes on the ground, so a name must not hide a free cell.
-        ui.mode !== "hub" &&
+        (weighing ?? ui.mode !== "hub") &&
         (n.active || !source) &&
         document.getElementById("label-" + n.id).style.visibility !==
           "hidden" &&
@@ -69,7 +71,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       return label;
     // Next to a building the wide finger tolerance would swallow a free hub cell.
     const reach =
-      !source && (ui.mode === "hub" || ui.canPlace(view.pick(...p)))
+      !source &&
+      !weighing &&
+      (ui.mode === "hub" || ui.canPlace(view.pick(...p)))
         ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
         : 22;
     return closest[1] <= reach
@@ -219,10 +223,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     preview(target, trail);
   }
 
-  // In delete mode, pick the nearest visible segment with a finger-sized tolerance.
-  function nearestEdge(p) {
-    let nearest,
-      limit = 22;
+  // Pick the nearest visible segment with a finger-sized tolerance.
+  function nearestEdge(p, limit = 22) {
+    let nearest;
     for (const edge of s.edges) {
       for (let i = 1; i < edge.path.length; i++) {
         const [x, z] = edge.path[i - 1],
@@ -252,9 +255,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     const edge =
       ui.mode === "remove"
         ? nearestEdge(p)
-        : s.edges.find((e) =>
+        : (s.edges.find((e) =>
             e.path.slice(1, -1).some((q) => String(q) === String(loc)),
-          );
+          ) ?? (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
@@ -262,6 +265,8 @@ export function bindInput(canvas, s, view, ui, signal) {
         clear();
         ui.command(c);
       } else clear();
+    } else if (ui.weigh(n)) {
+      // The city is measured from the shown hub, which stays where it is.
     } else if (ui.mode === "build" && source) {
       if (start.fresh && ui.troubled(n)) {
         clear();
@@ -283,8 +288,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (edge) ui.remove(edge);
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
-    else if (!n && ui.place(loc)) view.rebuild({ hub: loc });
-    else {
+    else if (n || !ui.place(loc)) {
       clear();
       ui.explainPlace(n ? cell(n) : loc);
     }

@@ -778,6 +778,7 @@ export function createView(canvas, s) {
     ok = true,
     wide = false,
     tint = 0x186483,
+    pale = false,
   ) {
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1],
@@ -794,13 +795,14 @@ export function createView(canvas, s) {
             dx ? 0.17 : 0.3,
             0.08,
             dz ? 0.17 : 0.3,
-            ok ? 0xffffff : 0xeb492e,
+            // White dashes would be lost on snow.
+            ok ? (snow ? 0x007f8c : 0xffffff) : 0xeb492e,
           );
       } else {
         for (const [w, h, col] of [
-          [wide ? 0.78 : 0.55, 0.12, navy],
-          [wide ? 0.6 : 0.36, 0.155, mint],
-          [wide ? 0.36 : 0.18, 0.18, tint],
+          [wide ? 0.78 : 0.55, 0.12, pale ? 0xb9a8a0 : navy],
+          [wide ? 0.6 : 0.36, 0.155, pale ? 0xd8cec6 : mint],
+          [wide ? 0.36 : 0.18, 0.18, pale ? 0xc8bbb3 : tint],
         ]) {
           add(
             belt,
@@ -823,6 +825,8 @@ export function createView(canvas, s) {
     ) ?? 0;
   let needsFrame = true;
   let framed = s.stage;
+  // A line shown as if it were gone. Only the picture changes.
+  let faded;
   function rebuild(preview) {
     needsFrame = true;
     if (framed !== s.stage) {
@@ -831,10 +835,11 @@ export function createView(canvas, s) {
     }
     buildings();
     belt.count = glow.count = 0;
+    faded = preview?.fade;
     findBridges();
     for (const e of s.edges) {
       const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined;
-      network(e.path, false, true, e.wide, tint);
+      network(e.path, false, true, e.wide, tint, e.id === faded);
       deck(e);
     }
     if (preview?.hub) {
@@ -843,9 +848,10 @@ export function createView(canvas, s) {
       add(glow, x, 0.03, z, 1.3, 0.08, 1.3, amber);
       add(glow, x, 0.05, z, 1.16, 0.08, 1.16, 0xffffff);
       depot(at(x, z), 0x9cf0e2, false, 0xffffff);
+      if (preview.path) network(preview.path, true);
     } else if (preview) {
       network(preview.path, true, preview.ok);
-      for (const [x, z] of preview.own)
+      for (const [x, z] of preview.own ?? [])
         add(glow, x, 0.05, z, 0.9, 0.08, 0.9, amber);
     }
   }
@@ -940,7 +946,7 @@ export function createView(canvas, s) {
     cargo.count = 0;
     goods(time, reduce);
     for (const e of s.edges) {
-      if (!e.flow) continue;
+      if (!e.flow || e.id === faded) continue;
       const length = e.path.length - 1,
         count = Math.min(4, Math.ceil(length / 1.4));
       for (let j = 0; j < count; j++) {
