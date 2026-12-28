@@ -493,6 +493,12 @@ export function spare(s, { cause, joined }) {
       open.some((n) => !s.edges.some((e) => e.from === p.id && e.to === n.id)),
   );
 }
+// The narrow shore of level 5, between the lake and the stones: the two rows of
+// free cells that Muş and Bitlis have to share.
+export const narrows = (s) =>
+  s.levelId === "far-point"
+    ? [10, 11].flatMap((y) => [6, 7, 8, 9, 10].map((x) => [x, y]))
+    : [];
 // Which cities gain and which lose between two trials of the same stage. An
 // unchanged total can hide a loss, so the cities are always compared.
 export function swing(s, before, after) {
@@ -972,20 +978,30 @@ export function openPair(s) {
   );
   return open.length === 2 ? open : [];
 }
+// Lines are planned in the order of the buildings. Only the copy is sorted.
+const before = (s, id) => ({
+  ...s,
+  nodes: [...s.nodes].sort((a, b) => (b.id === id) - (a.id === id)),
+});
 // The lines to both, the chosen city first. The second one is measured on a copy
 // in which the first one stands, so no exit and no cell is counted twice.
 export function pairPlan(s, first) {
   const ids = openPair(s).map((n) => n.id),
-    // The copy is only sorted, because lines are planned in this order.
-    nodes = [...s.nodes].sort((a, b) => (b.id === first) - (a.id === first)),
-    lines = nextLines({ ...s, nodes }, [], 1)
-      .filter((l) => ids.includes(l.id) && !l.second)
-      .map((l) => ({
-        ...l,
-        from: s.nodes.find((n) => String([n.x, n.y]) === String(l.path?.[0]))
-          ?.id,
-      })),
-    bare = lines.find((l) => l.cost === null);
+    plan = (id) =>
+      nextLines(before(s, id), [], 1)
+        .filter((l) => ids.includes(l.id) && !l.second)
+        .map((l) => ({
+          ...l,
+          from: s.nodes.find((n) => String([n.x, n.y]) === String(l.path?.[0]))
+            ?.id,
+        })),
+    price = (lines) => lines.reduce((sum, l) => sum + (l.cost ?? Infinity), 0),
+    other = plan(ids.find((id) => id !== first)).reverse();
+  // A near source for one city can leave only a dear one for the other. The
+  // cheaper pair counts, and its lines can be built in either order.
+  let lines = plan(first);
+  if (price(other) < price(lines)) lines = other;
+  const bare = lines.find((l) => l.cost === null);
   if (lines.length < 2 || !bare) {
     const total = lines.reduce((sum, l) => sum + l.cost, 0);
     return { lines, total, left: s.credits - total };
@@ -999,6 +1015,67 @@ export function pairPlan(s, first) {
       path: lines[0].path,
     });
   return { lines, bare, why: blockade(run, bare)?.key };
+}
+// Can a hub take the smaller city and leave its factory a route to the growing one?
+export function pairViaHub(s, plan) {
+  if (plan.bare || plan.lines.length !== 2 || plan.left < 0) return;
+  const grows = plan.lines.find(
+    (l) =>
+      growsTo(
+        s,
+        s.nodes.find((n) => n.id === l.id),
+      ) > rules.branch,
+  );
+  if (!grows) return;
+  const other = plan.lines.find((l) => l !== grows);
+  for (const { from, to } of s.edges) {
+    if (
+      from !== other.from ||
+      !s.nodes.some((n) => n.id === to && n.type === "H")
+    )
+      continue;
+    const run = structuredClone(s),
+      command = { type: "UPGRADE_HUB", id: to },
+      { ok, cost } = applyCommand(run, command);
+    if (!ok) continue;
+    // Reserve the hub's last exit before planning the growing city's line.
+    const alt = pairPlan(run, other.id);
+    if (
+      alt.left < 0 ||
+      alt.bare ||
+      !alt.lines.some((l) => l.id === other.id && l.from === to) ||
+      !alt.lines.some((l) => l.id === grows.id && l.from === grows.from)
+    )
+      continue;
+    if (
+      !alt.lines.every(
+        (l) =>
+          applyCommand(run, {
+            type: "BUILD_EDGE",
+            from: l.from,
+            to: l.id,
+            path: l.path,
+          }).ok,
+      )
+    )
+      continue;
+    const path = route(run, from, grows.id);
+    if (
+      !validateCommand(
+        { ...run, credits: Infinity },
+        { type: "BUILD_EDGE", from, to: grows.id, path },
+      ).ok
+    )
+      continue;
+    return {
+      ...alt,
+      total: alt.total + cost,
+      command,
+      cost,
+      from,
+      city: other.id,
+    };
+  }
 }
 // What the network of level 6 keeps up once no store helps any more: sixty turns
 // on a copy, then the usual ten. Cubes in store hide a thin line for a while, and
@@ -1367,9 +1444,18 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
 // command and all of them are paid. A stage that is still ahead pays its reward
 // first. Nothing is added up when the price of one of them is not known.
 export function linePlan(s, command) {
-  const all = nextLines(s, command),
-    lines = all.filter((l) => l.stage === all[0].stage),
-    now = s.stage + Number(!!s.notice),
+  const near = (state) => {
+      const all = nextLines(state, command);
+      return all.filter((l) => l.stage === all[0].stage);
+    },
+    price = (list) => list.reduce((sum, l) => sum + (l.cost ?? Infinity), 0);
+  let lines = near(s);
+  // The two cities of level 6 again, as in the plan for both.
+  if (s.levelId === "balanced" && lines.length === 2) {
+    const other = near(before(s, lines[1].id)).reverse();
+    if (price(other) < price(lines)) lines = other;
+  }
+  const now = s.stage + Number(!!s.notice),
     reward = lines.length ? rules.reward * (lines[0].stage - now) : 0,
     known = lines.length > 0 && lines.every((l) => l.cost !== null);
   if (!known) return { lines, left: null, text: "" };

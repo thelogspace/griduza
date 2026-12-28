@@ -21,7 +21,7 @@ import {
 } from "three";
 import { bridgeCells, kindOf, opensNext, rateOf } from "./game.js";
 import { reachOf } from "./endless.js";
-import { growsTo } from "./guide.js";
+import { growsTo, narrows } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
 // everything that faces away on all three axes. Boxes are scaled but never turned.
@@ -173,10 +173,19 @@ export function createView(canvas, s) {
     48,
   );
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const sand = new Set(narrows(s).map(String));
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
       const patch = Math.sin(x * 0.7) + Math.cos(z * 0.9) + random() * 0.35;
-      const tint = patch > 1.78 ? accent : (x + z) % 2 ? light : dark;
+      const tint = sand.has(x + "," + z)
+        ? (x + z) % 2
+          ? 0xf6d590
+          : 0xecc67c
+        : patch > 1.78
+          ? accent
+          : (x + z) % 2
+            ? light
+            : dark;
       fx.group("tile" + x + "," + z, "tile", x, z);
       add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
       if (random() < 0.32) {
@@ -471,11 +480,52 @@ export function createView(canvas, s) {
       fx.end();
       continue;
     }
+    if (s.levelId === "far-point" && z > 6 && z < 10) {
+      // The lake fills exactly its nine blocked cells, so its shore is the edge of
+      // the first free one. A boat and reeds, and nothing a line could stand on.
+      if (x === 8 && z === 8) {
+        add(land, x, 0.01, z, 2.98, 0.08, 2.98, 0x8fe6ee);
+        add(land, x, 0.03, z, 2.66, 0.08, 2.66, 0x35bfe0);
+        add(land, x, 0.05, z, 2.1, 0.08, 2.1, 0x168fce);
+      }
+      fx.group("block" + i, "rock", x, z, 0.18);
+      add(
+        detail,
+        x + (i % 2 ? 0.2 : -0.16),
+        0.1,
+        z + (i % 3 ? 0.18 : -0.2),
+        0.34,
+        0.02,
+        0.05,
+        0xb4ffff,
+        0.78,
+      );
+      if (x === 8 && z === 8) {
+        add(detail, x, 0.17, z, 0.7, 0.16, 0.28, 0xe44332);
+        add(detail, x, 0.26, z, 0.78, 0.05, 0.34, white);
+        add(detail, x, 0.6, z, 0.05, 0.7, 0.05, 0x975026);
+        add(pine, x + 0.05, 0.62, z, 0.5, 0.56, 0.1, white);
+      } else if (x !== 8 && z !== 8)
+        for (let k = 0; k < 3; k++)
+          add(
+            detail,
+            x + (x - 8) * (0.2 + 0.09 * k),
+            0.24,
+            z + (z - 8) * (0.36 - 0.1 * k),
+            0.055,
+            0.46 - k * 0.09,
+            0.05,
+            0x538946,
+            0,
+            (k - 1) * 0.3,
+          );
+      fx.end();
+      continue;
+    }
     add(land, x, 0.03, z, 0.98, 0.1, 0.98, shadowTint);
     if (s.levelId === "far-point") {
       // The high ridge stays behind the pass. Low foothills keep both exits visible.
-      const height =
-        (z < 9 && (x === 7 || x === 8) ? 1.18 : 0.56) + (i % 4) * 0.14;
+      const height = (z < 7 ? 1.18 : 0.5) + (i % 4) * 0.14;
       fx.group("block" + i, "rock", x, z, height);
       add(crown, x, 0.19, z, 1.14, 0.68, 1.1, 0x827a77, i);
       add(
@@ -1575,6 +1625,11 @@ export function createView(canvas, s) {
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);
+      // Where the other offered line runs apart, for a finger that wants it.
+      for (const [x, z] of preview.other ?? []) {
+        add(glow, x, 0.1, z, 0.42, 0.06, 0.42, 0x263952);
+        add(glow, x, 0.14, z, 0.26, 0.06, 0.26, 0xffffff);
+      }
       gates(preview.gate, preview.shut);
     } else underline(flash?.own ?? watched?.());
   }

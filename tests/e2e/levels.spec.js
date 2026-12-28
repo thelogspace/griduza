@@ -1709,6 +1709,14 @@ test("level 6 plans both new lines and pays them one by one", async ({
   await expect(page.locator("#label-c2")).toHaveText("1. Ordu");
   await expect(page.locator("#label-c4")).toHaveText("2. Rize");
   await expect(pay).toHaveText(/^Ordu hattı 26\skredi$/);
+  await expect(dialog.getByText("Rize için merkez planını gör")).toBeInViewport(
+    { ratio: 1 },
+  );
+  await dialog.getByText("Rize için merkez planını gör").tap();
+  await expect(offer).toContainText("Toplam 66 kredi");
+  await expect(offer).toContainText("Kredin 92 → 26");
+  await expect(credits).toHaveText("92");
+  await dialog.getByText("Geri", { exact: true }).tap();
   // The other order is a new plan. Closing it leaves no trace.
   await dialog.getByText("Önce Rize").tap();
   await expect(page.locator("#label-c4")).toHaveText("1. Rize");
@@ -1746,6 +1754,49 @@ const pauseFlow = async (page) => {
   const play = page.locator("#play");
   if ((await play.textContent()) === "Duraklat") await play.tap();
 };
+test("level 6 reserves the factory exit with three separate payments", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 5),
+    credits = page.locator("#credits"),
+    pay = page.locator("#actions .primary"),
+    confirm = page.locator("#confirm");
+  await openStage(page, firstLines, [], 2);
+  await pauseFlow(page);
+  await confirm.tap();
+  await page.getByText("Rize için merkez planını gör").tap();
+  await pay.tap();
+  await expect(credits).toHaveText("72");
+  await expect(pay).toHaveText(/^Rize hattı 20\skredi$/);
+  // Closing here keeps the cheap pair, and one undo gives the hub back.
+  const dialog = page.locator("dialog"),
+    offer = dialog.locator(".offer");
+  await dialog.getByText("Kapat").tap();
+  await confirm.tap();
+  await expect(offer).toContainText("Toplam 46 kredi");
+  await expect(offer).toContainText("Kredin 72 → 26");
+  await dialog.getByText("Kapat").tap();
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText("92");
+  await confirm.tap();
+  await expect(offer).toContainText("Toplam 56 kredi");
+  await page.getByText("Rize için merkez planını gör").tap();
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect(dialog).toHaveClass(/beside/);
+  for (const el of await dialog.locator(".offer, #actions button").all())
+    await expect(el).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await pay.tap();
+  await expect(credits).toHaveText("72");
+  await pay.tap();
+  await expect(credits).toHaveText("52");
+  await expect(page.locator("#step")).toContainText("Fabrika 1 → Ordu");
+  await confirm.tap();
+  await expect(credits).toHaveText("26");
+  expect(errors).toEqual([]);
+});
 test("level 6 lets the player choose who feeds the grown city", async ({
   page,
 }) => {
@@ -2306,12 +2357,17 @@ test("level 2 draws what each line leaves for Aydın and pays for one line", asy
   await tap(page, "p1");
   await tap(page, "h2");
   await expect(ahead).toHaveCount(0);
+  // The board carries the price that the note tells for the shown line.
+  const told = async () => {
+    const text = await note.textContent(),
+      [, price] = text.match(/hattı (\d+)/);
+    await expect(ahead).toHaveText("Aydın · " + price + "\u00a0kredi");
+    return text;
+  };
   await page.locator("#other").tap();
-  await expect(ahead).toHaveText("Aydın · 3. aşama");
-  const second = await note.textContent();
+  const second = await told();
   await page.locator("#other").tap();
-  await expect(ahead).toHaveText("Aydın · 3. aşama");
-  const first = await note.textContent();
+  const first = await told();
   expect([first, second].map((t) => t.match(/hattı (\d+)/)[1]).sort()).toEqual([
     "14",
     "26",
@@ -2509,6 +2565,76 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(before));
   expect(await savedLines(page, "far-point")).toEqual(lines);
+  expect(errors).toEqual([]);
+});
+test("level 5 lets a finger choose the way through the narrow shore", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      4,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+      ],
+      0,
+    ),
+    dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    step = page.locator("#step"),
+    bitlis = page.locator("#label-c2"),
+    before = Number(await credits.textContent()),
+    spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
+    touch = async (id) => page.touchscreen.tap(...(await spot(id)));
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await expect(step).toContainText("Yol 1/2");
+  await expect(bitlis).toHaveText(/^Bitlis · 40\skredi$/);
+  await touch("tile8,11");
+  await expect(step).toContainText("Yol 2/2");
+  await expect(bitlis).toHaveText(/^Bitlis · 28\skredi$/);
+  // The way that is shown already and the button of the panel stay as they are.
+  await touch("tile8,11");
+  await expect(step).toContainText("Yol 2/2");
+  await page.locator("#other").tap();
+  await expect(step).toContainText("Yol 1/2");
+  // Moving the map over the other way chooses nothing and pays nothing.
+  const [x, y] = await spot("tile8,11");
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 40, y - 30, { steps: 5 });
+  await page.mouse.up();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "far-point")).toHaveLength(2);
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await expect(step).toContainText("Yol 1/2");
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 26));
+  // The same touch on a standing line does what its button does.
+  await touch("tile6,10");
+  await expect(dialog).toContainText("Fabrika 2 → Muş");
+  await touch("tile8,11");
+  await expect(dialog).toContainText("Bugünkü fark");
+  await expect(dialog).toContainText("40 → 28");
+  await touch("tile8,10");
+  await expect(dialog.getByText("Yolu değiştir")).toBeVisible();
+  await expect(dialog).not.toContainText("Bugünkü fark");
+  await touch("tile8,11");
+  await dialog.getByText("Vazgeç").tap();
+  await expect(credits).toHaveText(String(before - 26));
+  expect((await savedLines(page, "far-point"))[2][2]).toContain("8,10");
+  // One light with the first cube on the shore.
+  await page.locator("#play").tap();
+  await page.waitForFunction(
+    () => window.__stats().lastEffect === "glow",
+    null,
+    {
+      polling: "raf",
+    },
+  );
   expect(errors).toEqual([]);
 });
 test("level 5 offers the measured second line once and never builds it", async ({

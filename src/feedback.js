@@ -83,6 +83,7 @@ export function createFeedback(batch, add, project) {
     produce: 100,
     connect: 150,
     edge: 245,
+    glow: 620,
   };
   // The direction is only for cubes that come in from one side.
   function play(id, kind, from) {
@@ -178,8 +179,16 @@ export function createFeedback(batch, add, project) {
         active.delete(g.id);
         continue;
       }
-      const wave = Math.sin(Math.PI * t),
-        spring = Math.sin(t * 2 * Math.PI) * (1 - t);
+      const wave = Math.sin(Math.PI * t);
+      // Only light runs over the line. The ground under it does not move.
+      if (kind === "glow") {
+        moving = true;
+        const k = 0.95 * wave;
+        add(sparks, g.x, 0.36, g.z, k, 0.05, k, 0xfff39f);
+        add(sparks, g.x, 0.42, g.z, k * 0.5, 0.06, k * 0.5, 0xffffff);
+        continue;
+      }
+      const spring = Math.sin(t * 2 * Math.PI) * (1 - t);
       const tree = kind === "tree",
         tile = kind === "tile",
         blocked = kind === "locked" || kind === "invalid";

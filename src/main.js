@@ -4,7 +4,7 @@ import { advance, applyCommand } from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
-import { refusal } from "./guide.js";
+import { narrows, refusal } from "./guide.js";
 import { openSave } from "./save.js";
 import { rules } from "./config.js";
 const save = openSave(level);
@@ -16,7 +16,9 @@ const view = createView(canvas, s);
 let audio,
   // A second line into a city that has not brought anything yet. Kept only
   // while the page is open, so loading a save never repeats the unloading.
-  second = null;
+  second = null,
+  // A new line through the shore of level 5 whose first cube is still to come.
+  pass = null;
 document.addEventListener(
   "pointerdown",
   () => {
@@ -81,7 +83,14 @@ function send(c) {
     setTimeout(() => el.classList.remove("gained"), 1600);
     if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
   }
+  if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = null;
   if (c.type === "RESET_LEVEL") second = null;
+  if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
+    const shore = narrows(s).map(String),
+      cells = c.path.filter((p) => shore.includes(String(p)));
+    if (cells.length)
+      pass = { id: c.id ?? s.edges.at(-1).id, cells, from: s.tick };
+  }
   if (c.type === "BUILD_EDGE") {
     if (
       !s.level.endless &&
@@ -232,6 +241,23 @@ function frame(now) {
           ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
       }
     }
+    // One light along the shore with the first cube that really takes this way.
+    if (pass && !s.edges.some((e) => e.id === pass.id)) pass = null;
+    else if (
+      pass &&
+      s.tick > pass.from &&
+      s.edges.find((e) => e.id === pass.id).flow
+    ) {
+      const { cells } = pass;
+      pass = null;
+      if (still()) {
+        view.flash({ own: cells });
+        view.rebuild();
+      } else
+        cells.forEach((p, i) =>
+          setTimeout(() => view.play("tile" + p, "glow"), 110 * i),
+        );
+    }
     // The second line into a city really brought its first cubes. Says nothing
     // about the shortage, which the depot can still be hiding.
     const line = second && s.edges.find((e) => e.id === second);
@@ -242,6 +268,7 @@ function frame(now) {
         [a, b] = line.path.at(-2);
       if (!still()) view.play(line.to, "unload", [a - x, b - y]);
       ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
+      ui.count(line.to);
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);

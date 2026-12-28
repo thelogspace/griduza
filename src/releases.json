@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.22",
+    "title": "Geçitte yolunu seç",
+    "items": [
+      "Uzak Nokta’da Van Gölü ile taşlar arasındaki geçit artık dar bir kıyı şeridi. Hattın nereden geçebileceğini ilk bakışta görürsün.",
+      "Muş’a giden iki yoldan birini haritada parmağınla seç. Dokunmak yalnız gösterir, krediyi son onayda ödersin.",
+      "Seçtiğin yolun Bitlis’e bıraktığı ikinci hat, fiyatıyla haritada çizilir. Kurulu bir hatta da öbür yola dokunup farkı görürsün.",
+      "Geçitten ilk paket geçince kıyıda kısa bir ışık yanar. Bitlis’in ikinci hattı çalışınca gelen paket adının yanında yazar.",
+      "Dengeli Dağıtım’da Rize’yi merkeze bağlayıp fabrikanın çıkışını Ordu’ya ayırabilirsin. Planı kapatıp açınca ucuz eşleşme korunur."
+    ]
+  },
+  {
     "version": "0.1.21",
     "title": "Ordu büyürken",
     "items": [

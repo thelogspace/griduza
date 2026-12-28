@@ -26,6 +26,7 @@ import {
   rescue,
   openPair,
   pairPlan,
+  pairViaHub,
   sourcesFor,
   strain,
   explain,
@@ -48,6 +49,7 @@ import {
   hubLine,
   afterHub,
   longWay,
+  narrows,
   nextLines,
   pricesAfter,
   reroute,
@@ -959,6 +961,28 @@ it("plans two lines in either order without using a cell or exit twice", () => {
     expect(run).toEqual(s);
     expect(plan.lines[0].id).toBe(first);
     expect([plan.total, plan.left]).toEqual([56, 36]);
+    const via = pairViaHub(run, plan);
+    expect(via).toMatchObject({
+      total: 66,
+      left: 26,
+      cost: 20,
+      from: "p2",
+      city: "c4",
+      command: { id: "h2" },
+    });
+    expect(via.lines[0].id).toBe("c4");
+    expect(pairViaHub({ ...run, credits: 65 }, plan)).toBeUndefined();
+    expect(run).toEqual(s);
+    // Once the hub is paid, the plan opened again keeps the cheap pair.
+    const wide = structuredClone(s);
+    expect(applyCommand(wide, via.command).ok).toBe(true);
+    const again = pairPlan(wide, first);
+    expect(again.lines[0].id).toBe(first);
+    expect([again.total, again.left]).toEqual([46, 26]);
+    expect(again.lines.map((l) => l.from + l.id).sort()).toEqual([
+      "h2c4",
+      "p1c2",
+    ]);
     for (const { from, id: to, path, cost } of plan.lines) {
       const built = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
       expect(built).toMatchObject({ ok: true, cost });
@@ -1038,6 +1062,31 @@ it("keeps up all cities when the factory still has its exit", () => {
     spent: 144,
   });
   expect(best.steps).toHaveLength(1);
+  // The other way to the end costs the same, so both keep the three stars.
+  expect(applyCommand(s, best.steps[0])).toMatchObject({ ok: true, cost: 30 });
+  s.speed = 1;
+  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
+  expect([s.completed, s.spent, starsFor(s.level, 144)]).toEqual([
+    true,
+    144,
+    3,
+  ]);
+});
+it("draws the narrow shore of level 5 only where a line can go", () => {
+  const s = createState(levels["far-point"]),
+    shore = narrows(s),
+    closed = s.level.obstacles.map(String);
+  expect(shore).toHaveLength(10);
+  for (const [x, y] of shore) {
+    expect(closed).not.toContain(String([x, y]));
+    expect(s.nodes.some((n) => n.x === x && n.y === y)).toBe(false);
+  }
+  // Between the lake and the stones exactly these two rows are open.
+  for (const x of [7, 8, 9])
+    for (const y of [9, 12]) expect(closed).toContain(String([x, y]));
+  for (const level of order)
+    if (level.id !== "far-point")
+      expect(narrows(createState(level))).toEqual([]);
 });
 it("leads out of level 6 after the wrong source", () => {
   const s = grownOrdu(),

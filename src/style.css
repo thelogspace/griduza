@@ -1364,6 +1364,11 @@ dialog.dock:has(.outlet, .totals) {
   display: block;
   font-size: 12px;
 }
+.offer .try-hub {
+  margin: 0;
+  color: #18436b;
+  background: #fff;
+}
 button.diagnosis {
   display: block;
   width: 100%;

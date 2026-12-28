@@ -21,7 +21,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     // An offer set aside while the plan is open.
     held,
     // The player has asked for the other line, so what comes later is drawn too.
-    comparing = false,
+    // Level 5 is about that, so there it is drawn from the start.
+    comparing = s.levelId === "far-point",
     // The two lines shown last, and the cells that the chosen one left free for
     // a later city. Only kept while the page is open.
     seen,
@@ -48,8 +49,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     return best;
   }
-  function hit(p) {
-    // Labels can overlap on small screens. Take the one centred nearest.
+  // The building whose name is under the finger. Names can overlap on small
+  // screens, so the one centred nearest counts.
+  function named(p) {
     const a = canvas.getBoundingClientRect(),
       q = [p[0] + a.left, p[1] + a.top];
     // While a line is measured, only the question for a city makes names count.
@@ -77,6 +79,28 @@ export function bindInput(canvas, s, view, ui, signal) {
         near = d;
       }
     }
+    return label;
+  }
+  // Which of two lines the finger means, where they run apart: that path, null on
+  // cells that both use, and nothing beside them or on a building or its name.
+  function pickWay(p, paths) {
+    const tile = String(view.pick(...p));
+    if (named(p) || s.nodes.some((n) => String(cell(n)) === tile)) return;
+    const [a, b] = paths.map((path) => path.map(String));
+    let best,
+      reach = 22;
+    for (const [i, path] of paths.entries())
+      for (const q of path.slice(1, -1)) {
+        const d = distance(p, view.project(...q, 0.2));
+        if (d >= reach) continue;
+        reach = d;
+        best = (i ? a : b).includes(String(q)) ? null : path;
+      }
+    return best;
+  }
+  function hit(p) {
+    const weighing = ui.asking(),
+      label = named(p);
     const closest = s.nodes
       .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
       .sort((a, b) => a[1] - b[1])[0];
@@ -125,10 +149,15 @@ export function bindInput(canvas, s, view, ui, signal) {
     proposal = c;
     const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
     // The two lines can be one cell apart, so mark the cells only this one uses.
-    let own = [];
+    let own = [],
+      other = [];
     if (choice) {
-      const other = new Set(offer.paths[2 - choice].map(String));
-      own = path.filter((q) => !other.has(String(q)));
+      const apart = (path, from) => {
+        const taken = from.map(String);
+        return path.filter((q) => !taken.includes(String(q)));
+      };
+      own = apart(path, offer.paths[2 - choice]);
+      other = apart(offer.paths[2 - choice], path);
     }
     const later = comparing && choice ? offer.later[choice - 1] : undefined,
       cells = choice ? offer.gate : [];
@@ -136,6 +165,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       ok: !target || result.ok,
       path,
       own,
+      other,
       later: later?.path,
       solid: !!later,
       gate: cells,
@@ -218,13 +248,12 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   // Show the other offered line. Only the preview changes.
   function swap() {
-    if (!offer?.paths[1]) return;
+    if (offer?.paths[1])
+      choose(offer.paths.find((path) => path !== proposal.path));
+  }
+  function choose(path) {
     comparing = true;
-    const { target, paths } = offer;
-    preview(
-      target,
-      paths.find((path) => path !== proposal.path),
-    );
+    if (path !== proposal.path) preview(offer.target, path);
   }
   function startLine(n, target) {
     source = n;
@@ -381,6 +410,16 @@ export function bindInput(canvas, s, view, ui, signal) {
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
+    // A tap on one of the two offered lines shows it. Paying stays with the button.
+    const way =
+      !drag && !start.fresh && ui.mode === "build" && offer?.paths[1]
+        ? pickWay(p, offer.paths)
+        : undefined;
+    if (way !== undefined) {
+      if (way) choose(way);
+      start = null;
+      return;
+    }
     const edge =
       ui.mode === "remove"
         ? nearestEdge(p)
@@ -472,5 +511,18 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return { cancel, swap, corridor, startLine, ready, hold, pending, restore };
+  // The same question from an open panel, where the page has the finger.
+  const wayAt = ({ clientX, clientY }, paths) =>
+    pickWay(pos({ clientX, clientY }), paths);
+  return {
+    cancel,
+    swap,
+    wayAt,
+    corridor,
+    startLine,
+    ready,
+    hold,
+    pending,
+    restore,
+  };
 }
