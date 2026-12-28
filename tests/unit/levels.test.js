@@ -36,6 +36,7 @@ import {
   linePlan,
   lineText,
   detour,
+  gate,
   hubLine,
   longWay,
   nextLines,
@@ -141,13 +142,13 @@ const solutions = {
       ["b1 c2 8,5", "b2 c4 10,12", "+b1", "+b2"],
       ["p1 c6 1,5", "p2 c7 18,12"],
     ],
-    // The second hub feeds the south east, a factory reaches Yasemin itself.
+    // The second hub feeds the south east, a factory reaches Roma itself.
     east: [
       ["@11,3", "@13,12", "p2 c3", "p1 b1 10,2 10,3", "b1 c1", "p3 c5"],
       ["b2 c4", "p2 b2 18,11 13,11", "b1 c2", "+b1"],
       ["p1 c6 1,3 5,3", "b2 c7", "+b2"],
     ],
-    // The first hub feeds the middle, a factory reaches Safran itself.
+    // The first hub feeds the middle, a factory reaches Paris itself.
     west: [
       ["@5,4", "@9,9", "p2 b2", "p1 c1", "b2 c3", "p3 c5"],
       ["b2 c4 9,12", "b1 c2 6,4 6,5", "p1 b1 1,4", "+b2"],
@@ -396,7 +397,7 @@ it.each(order.slice(1).map((l) => l.id))(
     }
   },
 );
-it("identifies stranded supply after a second producer joins Zeytin", () => {
+it("identifies stranded supply after a second producer joins Konya", () => {
   const s = play(levels["tight-network"], [
     solutions["tight-network"].shared[0],
   ]);
@@ -465,7 +466,7 @@ it("tries a deletion for ten ticks and matches the real sale", () => {
   };
   const start = solutions.balanced.direct[0];
   for (const [s, line, refund, was, then] of [
-    // The line that comes with level 7 is worth nothing, but Liman lives on it.
+    // The line that comes with level 7 is worth nothing, but İstanbul lives on it.
     [run("rewire", [], 20), "-h1 c4", 0, [10, 0, 10], [10, 0, 0]],
     [run("balanced", start, 20), "-h1 c1", 10, [10, 10], [9, 10]],
     // The hub and the city still hold enough for these ten ticks.
@@ -590,8 +591,8 @@ it("solves level 4 only after the doubled line is gone", () => {
     shared: { id: "c2" },
   });
   const { title, text } = explain(s, diagnosis(s));
-  expect(title).toBe("Yayla için 1 paket eksik");
-  expect(text).toContain("Zeytin iki hattan");
+  expect(title).toBe("Ankara için 1 paket eksik");
+  expect(text).toContain("Konya iki hattan");
   applyCommand(s, command(s, "-h1 c2"));
   // The edit makes the old diagnosis out of date. Undo brings it back.
   expect(diagnosis(s)).toBeUndefined();
@@ -858,7 +859,7 @@ it("announces the next stage from the level data", () => {
   s.speed = 1;
   expect(guidance(s, "build", {}, true)).toMatchObject({
     title: "Aşama tamam · Ödül +20 kredi",
-    text: "Gelecek aşamada tur başına Defne 2, Kavak 1 paket isteyecek. 5 sn",
+    text: "Gelecek aşamada tur başına Adana 2, Mersin 1 paket isteyecek. 5 sn",
   });
 });
 const link = (s, line) => {
@@ -872,7 +873,7 @@ it("names the city that loses when an upgrade makes things worse", () => {
   s.stage = 1;
   const change = swing(s, trial(s, 1), trialUpgrade(s, "h1", 1));
   expect(change.total).toBeLessThan(0);
-  expect(change.text).toBe("Ihlamur 1 paket az alır.");
+  expect(change.text).toBe("Van 1 paket az alır.");
   // A loss that another city makes up for is still told.
   const cities = (a, b) => ({
     cities: [
@@ -882,11 +883,11 @@ it("names the city that loses when an upgrade makes things worse", () => {
   });
   expect(swing(s, cities(5, 5), cities(8, 2))).toEqual({
     total: 0,
-    text: "Ihlamur 3 paket fazla, Bağlar 3 paket az alır.",
+    text: "Van 3 paket fazla, Muş 3 paket az alır.",
   });
   // If fewer packages arrive in all, the city that pays comes first.
   expect(swing(s, cities(5, 5), cities(6, 1)).text).toBe(
-    "Bağlar 4 paket az, Ihlamur 1 paket fazla alır.",
+    "Muş 4 paket az, Van 1 paket fazla alır.",
   );
 });
 it("forecasts exactly what the next ten ticks deliver", () => {
@@ -999,8 +1000,8 @@ it("prices the next line of two equal offers without building anything", () => {
     })),
     before = JSON.stringify(s);
   expect(compareNext(s, offer)).toEqual([
-    "Bu yolla 3. aşamada Ada hattı 26 kredi.",
-    "Bu yolla 3. aşamada Ada hattı 14 kredi.",
+    "Bu yolla 3. aşamada Aydın hattı 26 kredi.",
+    "Bu yolla 3. aşamada Aydın hattı 14 kredi.",
   ]);
   expect(JSON.stringify(s)).toBe(before);
   // The price is the one the game really asks later.
@@ -1036,8 +1037,8 @@ it("tells what the first line of level 5 leaves for the second one", () => {
     );
   };
   expect(offer(["p1 h1", "h1 c1"])).toEqual([
-    "Bu yolla 3. aşamada Göller için ikinci hat 40 kredi.",
-    "Bu yolla 3. aşamada Göller için ikinci hat 28 kredi.",
+    "Bu yolla 3. aşamada Bitlis için ikinci hat 40 kredi.",
+    "Bu yolla 3. aşamada Bitlis için ikinci hat 28 kredi.",
   ]);
   // Too much is still open for a guess about the last stage.
   expect(offer([])).toEqual([]);
@@ -1061,11 +1062,11 @@ it("only prices lines this plan can build and never calls a city unreachable", (
   // Every exit is taken, though the map itself is open.
   expect(
     next(levels["tight-network"], ["p1 c1", "p1 c2", "p2 c1"], "p2 c2"),
-  ).toEqual(["Kumsal için hat bulunamadı"]);
+  ).toEqual(["Niğde için hat bulunamadı"]);
   // The stronger source is walled in, so the other one is tried as well.
   expect(next(levels["tight-network"], ["p1 c2", "p2 c2"], "p1 h1")).toEqual([
-    "Yayla 14 kredi",
-    "Kumsal 24 kredi",
+    "Ankara 14 kredi",
+    "Niğde 24 kredi",
   ]);
   // A hub without a line in delivers nothing yet.
   expect(next(levels["short-path"], ["p1 h2"], "h1 c1")[0]).toBe(
@@ -1076,7 +1077,7 @@ it("says when a closed city opens instead of blaming the direction", () => {
   const s = createState(levels["short-path"]);
   const c = { type: "BUILD_EDGE", from: "p1", to: "c3", path: [] };
   expect(refusal(s, c, "direction")).toBe(
-    "Ada henüz açılmadı. 3. aşamada bağlayabilirsin.",
+    "Aydın henüz açılmadı. 3. aşamada bağlayabilirsin.",
   );
   expect(refusal(s, { type: "UNDO" }, "undo")).toBe("Bu işlem yapılamıyor.");
 });
@@ -1089,7 +1090,7 @@ it("names the long line of a finished network, never a straight one", () => {
   const ada = s.edges.at(-1),
     direct = route({ ...s, edges: s.edges.slice(0, -1) }, "h2", "c3");
   expect(longWay(s)).toBe(
-    "Tekrar oynarsan Merkez 2 → Ada hattını, diğer hatlar aynıyken " +
+    "Tekrar oynarsan Merkez 2 → Aydın hattını, diğer hatlar aynıyken " +
       (ada.cost - 2 * (direct.length - 1)) +
       " kredi daha ucuza kurabilirsin.",
   );
@@ -1127,8 +1128,8 @@ it("adds up the next lines of one stage, with its reward, only when all are pric
   // 72 - 20 + 20 for the stage - 16 - 30.
   const plan = linePlan(s, upgrade("h1"));
   expect(plan.lines.map((l) => lineText(s, l))).toEqual([
-    "Lavanta 16 kredi",
-    "Badem 30 kredi",
+    "Ordu 16 kredi",
+    "Rize 30 kredi",
   ]);
   expect(plan.text).toBe("+20 ödülle bu iki hattan sonra 26 kredi kalır.");
   const poor = { ...structuredClone(s), credits: 40 };
@@ -1172,7 +1173,7 @@ it("shows another way for a line without selling it", () => {
   const before = structuredClone(s),
     { sale, line, cost, refund } = reroute(s, long);
   expect([line.from, line.to, cost, refund]).toEqual(["h2", "c4", 22, 0]);
-  // Papatya is closer afterwards, but it gets no cubes without its own line.
+  // Yalova is closer afterwards, but it gets no cubes without its own line.
   expect(
     pricesAfter(s, [sale, line]).map((l) => [l.id, l.was, l.cost]),
   ).toEqual([["c3", 36, 20]]);
@@ -1236,9 +1237,9 @@ it("tells a second line that takes cubes from another city from one that does no
   // The hub shares what it has. The factory still has cubes to spare.
   expect(second("h1")).toEqual([
     30,
-    "Göller 10 paket fazla, Ihlamur 2 paket az alır.",
+    "Bitlis 10 paket fazla, Van 2 paket az alır.",
   ]);
-  expect(second("p2")).toEqual([28, "Göller 10 paket fazla alır."]);
+  expect(second("p2")).toEqual([28, "Bitlis 10 paket fazla alır."]);
   expect(s).toEqual(before);
 });
 it("measures one line from a hub that is not built", () => {
@@ -1291,7 +1292,7 @@ it("moves a line to its other way in one step that one undo takes back", () => {
     before = structuredClone(s),
     way = detour(s, edge);
   expect(s).toEqual(before);
-  // Paid today, and apart from it what Göller asks in the last stage.
+  // Paid today, and apart from it what Bitlis asks in the last stage.
   expect(way).toMatchObject({ cost: 26, refund: 19, net: 7 });
   expect(way.later).toMatchObject({
     id: "c2",
@@ -1319,7 +1320,7 @@ it("moves a line to its other way in one step that one undo takes back", () => {
   // The way back is offered from the new line, at the same difference.
   const back = detour(s, s.edges.at(-1));
   expect(back.net).toBe(7);
-  // Göller pays more then, so both steps together cost more, not less.
+  // Bitlis pays more then, so both steps together cost more, not less.
   expect(back.later.total).toBe(7 + 40 - 28);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
   expect({ ...s, speed: 1 }).toEqual({ ...before, undo: null });
@@ -1344,6 +1345,76 @@ it("moves a line to its other way in one step that one undo takes back", () => {
       type: "REROUTE_EDGE",
       id: other.edges[0].id,
       path: [],
+    }).reasonKey,
+  ).toBe("edge");
+});
+it("finds the cells of the pass that decide about the later line", () => {
+  const s = createState(levels["far-point"]);
+  for (const line of ["p1 h1", "h1 c1"]) link(s, line);
+  const first = route(s, "p2", "c3"),
+    ways = [first, alternative(s, "p2", "c3", first)].map((path) => ({
+      type: "BUILD_EDGE",
+      from: "p2",
+      to: "c3",
+      path,
+    })),
+    lines = compareLines(s, ways),
+    cells = gate(s, ways, lines).map(String);
+  // Between the rocks only, not the whole way that both would share.
+  expect(cells).toEqual(["6,10", "7,10", "8,10", "9,10", "10,10"]);
+  const [dear, cheap] = lines.map((l) => l.cost);
+  expect([dear, cheap]).toEqual([40, 28]);
+  // The order of the two ways does not matter, and equal ways show nothing.
+  expect(
+    gate(s, [...ways].reverse(), [...lines].reverse()).map(String),
+  ).toEqual(cells);
+  expect(gate(s, ways, [lines[0], lines[0]])).toEqual([]);
+  // The same cells when the standing line is moved, and moved back.
+  applyCommand(s, ways[0]);
+  const open = detour(s, s.edges.at(-1));
+  expect([open.gate.map(String), open.shut]).toEqual([cells, false]);
+  applyCommand(s, open.command);
+  const back = detour(s, s.edges.at(-1));
+  expect([back.gate.map(String), back.shut]).toEqual([cells, true]);
+});
+it("gives a city of level 7 another source in one step", () => {
+  const s = createState(levels.rewire),
+    old = s.edges.find((e) => e.to === "c4"),
+    { line, cost } = reroute(s, old),
+    change = {
+      type: "REROUTE_EDGE",
+      id: old.id,
+      from: line.from,
+      path: line.path,
+    },
+    before = structuredClone(s),
+    hand = structuredClone(s);
+  applyCommand(hand, { type: "DELETE_EDGE", id: old.id });
+  applyCommand(hand, line);
+  expect(applyCommand(s, change)).toMatchObject({ ok: true, cost });
+  // Selling and building by hand ends in the same game, in two steps.
+  expect({ ...s, undo: null }).toEqual({ ...hand, undo: null });
+  expect(reload(s).edges).toEqual(s.edges);
+  applyCommand(s, { type: "UNDO" });
+  expect(s).toEqual({ ...before, undo: null });
+  // Nothing changes without the credits, for the same source or for a hub.
+  s.credits = cost - 1;
+  const poor = structuredClone(s),
+    trunk = s.edges.find((e) => e.to === "h1");
+  expect(applyCommand(s, change).reasonKey).toBe("funds");
+  expect(applyCommand(s, { ...change, from: old.from }).reasonKey).toBe("edge");
+  expect(applyCommand(s, { ...change, path: [] }).reasonKey).toBe("path");
+  expect(applyCommand(s, { ...change, id: trunk.id }).reasonKey).toBe("edge");
+  expect(s).toEqual(poor);
+  // Level 5 keeps both ends of its line.
+  const five = createState(levels["far-point"]);
+  link(five, "p2 c3");
+  expect(
+    applyCommand(five, {
+      type: "REROUTE_EDGE",
+      id: five.edges[0].id,
+      from: "p1",
+      path: route({ ...five, edges: [] }, "p1", "c3"),
     }).reasonKey,
   ).toBe("edge");
 });
@@ -1384,7 +1455,7 @@ it("says how an optional goal stands before the level ends", () => {
   link(s, "p1 h1");
   expect(mastery(s)).toMatchObject({ met: true, nodes: ["c2", "h1"] });
   link(s, "p2 c2");
-  expect(mastery(s).now).toBe("Zeytin’e fabrikadan hat geliyor");
+  expect(mastery(s).now).toBe("Konya’ya fabrikadan hat geliyor");
 });
 it("shows what the next stage does to the network that stands now", () => {
   const four = createState(levels["tight-network"]);
@@ -1394,7 +1465,7 @@ it("shows what the next stage does to the network that stands now", () => {
     ["p2", 3],
   ]);
   expect(strained(four)).toEqual({ id: "p1", rate: 2, asked: 3 });
-  // With Zeytin on the other side nothing is too much for the first factory.
+  // With Konya on the other side nothing is too much for the first factory.
   applyCommand(four, {
     type: "DELETE_EDGE",
     id: four.edges.find((e) => e.to === "c2").id,

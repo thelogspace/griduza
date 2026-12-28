@@ -2,7 +2,7 @@
   "id": "balanced",
   "version": 3,
   "name": "Dengeli Dağıtım",
-  "brief": "Lavanta ve Badem aynı anda açılacak. Bugün merkezlere harcadığın kredi, yarın onlara ulaşacak hatlardan eksilir.",
+  "brief": "Ordu ve Rize aynı anda paket istemeye başlayacak. Merkezleri yükseltirsen iki şehre de hat çekecek kredin kalır mı?",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [
@@ -41,28 +41,28 @@
       "type": "C",
       "x": 13,
       "y": 3,
-      "name": "Sedir"
+      "name": "Samsun"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 11,
       "y": 6,
-      "name": "Lavanta"
+      "name": "Ordu"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 13,
       "y": 11,
-      "name": "Yakamoz"
+      "name": "Trabzon"
     },
     {
       "id": "c4",
       "type": "C",
       "x": 13,
       "y": 14,
-      "name": "Badem"
+      "name": "Rize"
     }
   ],
   "stages": [

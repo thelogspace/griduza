@@ -68,7 +68,7 @@ function send(c) {
   if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
   if (c.type === "REROUTE_EDGE") {
     const old = edge.path.map(String);
-    for (const p of c.path)
+    for (const p of c.path.slice(1, -1))
       if (!old.includes(String(p))) view.play("tile" + p, "connect");
   }
   // The counter of what was chosen answers, the credits have their own.
@@ -102,7 +102,7 @@ function moved({ type, path, x, y }, edge, node) {
   if (type !== "REROUTE_EDGE") return null;
   const without = (a, b) => {
     const taken = b.map(String);
-    return a.filter((p) => !taken.includes(String(p)));
+    return a.slice(1, -1).filter((p) => !taken.includes(String(p)));
   };
   return { own: without(path, edge.path), free: without(edge.path, path) };
 }

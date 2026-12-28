@@ -43,9 +43,9 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await expect(dialog).toContainText("2. Kısa Yol");
   await page.getByText("Başla", { exact: true }).tap();
   await page.locator("#plan").tap();
-  await expect(dialog).toContainText("Ada");
+  await expect(dialog).toContainText("Aydın");
   await expect(
-    dialog.locator("tr").filter({ hasText: "Ada" }).locator("td"),
+    dialog.locator("tr").filter({ hasText: "Aydın" }).locator("td"),
   ).toHaveText(["—", "—", "1"]);
   await dialog.getByText("Kapat").tap();
   for (const id of ["p1", "h1", "h1"]) await tap(page, id);
@@ -292,18 +292,18 @@ test("level 4 leads from the first warning to the next stage", async ({
   await tap(page, "c2");
   await page.locator("#confirm").tap();
   await page.locator("#play").tap();
-  // The first warning is gone, but Yayla still waits.
-  await expect(step).toHaveText("Yayla için 1 paket eksik", {
+  // The first warning is gone, but Ankara still waits.
+  await expect(step).toHaveText("Ankara için 1 paket eksik", {
     timeout: 20000,
   });
-  await expect(page.locator("#instruction")).toContainText("Zeytin iki hattan");
+  await expect(page.locator("#instruction")).toContainText("Konya iki hattan");
   await page.locator("#remove").tap();
   const path = paths.h1c2,
     [x, y] = path[Math.floor(path.length / 2)];
   await page.touchscreen.tap(
     ...(await page.evaluate((k) => window.__stats().spots[k], "tile" + [x, y])),
   );
-  await expect(dialog).toContainText("Merkez 1 → Zeytin");
+  await expect(dialog).toContainText("Merkez 1 → Konya");
   await dialog.getByText("Sil · ").tap();
   await page.locator("#plan").tap();
   await page.getByText("10 tur dene").tap();
@@ -328,10 +328,10 @@ test("a trial leads to the short city and changes nothing", async ({
   await expect(page.locator("#speed")).toHaveText("2×");
   await page.locator("#plan").tap();
   await page.getByText("10 tur dene").tap();
-  await page.locator(".result.short").filter({ hasText: "Yayla" }).tap();
+  await page.locator(".result.short").filter({ hasText: "Ankara" }).tap();
   await expect(dialog).toBeHidden();
   await expect(page.locator("#label-c1")).toHaveClass(/next/);
-  await expect(step).toHaveText("Yayla");
+  await expect(step).toHaveText("Ankara");
   await expect(speed).toHaveText("Duraklat");
   await expect(page.locator("#speed")).toHaveText("2×");
   // A city that opens later shows its stage and cannot be built to.
@@ -339,7 +339,7 @@ test("a trial leads to the short city and changes nothing", async ({
   await page.locator("#plan").tap();
   await page.getByText("10 tur dene").tap();
   await page.getByText("Sonraki aşama").tap();
-  await page.locator(".result.short").filter({ hasText: "Kıyı" }).tap();
+  await page.locator(".result.short").filter({ hasText: "Kayseri" }).tap();
   await expect(speed).toHaveText("Başlat");
   await expect(page.locator("#instruction")).toContainText(
     "3. aşamada açılacak",
@@ -502,9 +502,9 @@ for (const [name, swap, total, stars, spent] of [
     // The other lines leave no shorter way here, so none is promised.
     await expect(dialog).not.toContainText("daha ucuza kurabilirsin");
     await expect(dialog).toContainText("ilk kez bitirdin");
-    // Both networks lead Çınar through a hub, so this is only a suggestion.
+    // Both networks lead İzmir through a hub, so this is only a suggestion.
     await expect(dialog.locator(".mastery")).toHaveText(
-      "Ustalık hedefi · Çınar’a sadece fabrikadan hat çek.",
+      "Ustalık hedefi · İzmir’e yalnızca fabrikadan hat çek.",
     );
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
@@ -537,7 +537,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   };
   await compare();
   await expect(page.locator("#instruction")).toHaveText(
-    "Fiyat aynı. Bu yolla 3. aşamada Ada hattı 14 kredi.",
+    "Maliyet aynı. Bu yolla 3. aşamada Aydın hattı 14 kredi.",
   );
   // The board must not move under the finger.
   expect(await page.locator("main").boundingBox()).toEqual(board);
@@ -587,7 +587,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
     await compare();
     // The explanation belongs to the first pair, the next price to every pair.
     await expect(page.locator("#instruction")).toHaveText(
-      "Bu yolla 3. aşamada Ada hattı 14 kredi.",
+      "Bu yolla 3. aşamada Aydın hattı 14 kredi.",
     );
     await leave();
     await expect(other).toBeHidden();
@@ -597,7 +597,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   // Another target starts with its own first line.
   await compare();
   await tap(page, "c2");
-  await expect(step).toContainText("Pınar");
+  await expect(step).toContainText("Manisa");
   await expect(step).not.toContainText("Yol 2/2");
   await page.touchscreen.tap(...free);
   // The second tap on the target builds the line on screen, once.
@@ -779,7 +779,7 @@ test("a line that starves another city can be dropped after its trial", async ({
   await expect(dialog.locator("strong")).toHaveText(
     "Hatsız %66 → Hatla %93 · hedef %90",
   );
-  await expect(dialog).toContainText("Defne 2 paket az alır");
+  await expect(dialog).toContainText("Adana 2 paket az alır");
   // The network without the line stays one tap away.
   await dialog.getByText("Plana dön").tap();
   await dialog.getByText("Hatsız dene").tap();
@@ -966,26 +966,26 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   };
   // The line the level starts with. Trying and leaving keeps line and speed.
   await ask("h1", "c4");
-  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await expect(dialog).toContainText("Merkez 1 → İstanbul");
   await expect(dialog).toContainText("Bu hat hazır geldi, iadesi yok");
   await expect(dialog.getByText("Silmeden dene")).toBeFocused();
   const before = await lines();
   await dialog.getByText("Silmeden dene").tap();
-  await expect(dialog).toContainText("Merkez 1 → Liman · silinmedi");
+  await expect(dialog).toContainText("Merkez 1 → İstanbul · silinmedi");
   await expect(dialog.locator("strong")).toContainText(
     /Hat varken %.+ → Silinirse %/,
   );
-  const liman = dialog.locator(".result").filter({ hasText: "Liman" });
+  const liman = dialog.locator(".result").filter({ hasText: "İstanbul" });
   await expect(liman).toContainText("10 → 0 / 10");
   await expect(dialog).toContainText(
-    "Bu hattı silersen Liman 10 paket az alır",
+    "Bu hattı silersen İstanbul 10 paket az alır",
   );
   await expect(dialog.getByText("Sil", { exact: true })).toHaveCount(0);
   for (const row of await dialog.locator(".result").all())
     await row.scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/deletion.png" });
   await dialog.getByText("Soruya dön").tap();
-  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await expect(dialog).toContainText("Merkez 1 → İstanbul");
   await dialog.getByText("Vazgeç").tap();
   await expect(speed).toHaveText("Duraklat");
   await expect(credits).toHaveText(String(start));
@@ -1004,7 +1004,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   await dialog.locator("button.result").first().tap();
   await expect(dialog).toBeHidden();
   await ask("h1", "c4");
-  await expect(dialog).toContainText("Merkez 1 → Liman");
+  await expect(dialog).toContainText("Merkez 1 → İstanbul");
   await expect(dialog.getByText("Sil", { exact: true })).toBeVisible();
   await dialog.getByText("Vazgeç").tap();
   await ask("p2", "c3");
@@ -1066,17 +1066,17 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await page.mouse.down();
   const to = await page.locator("#label-c1").boundingBox();
   await page.mouse.move(to.x + 10, to.y + 5, { steps: 8 });
-  // Crossing the name leaves the pen on the board, not on Safran.
+  // Crossing the name leaves the pen on the board, not on Paris.
   await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
   await page.mouse.move(...(await at("c1")), { steps: 4 });
-  await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
+  await expect(page.locator("#step")).toContainText("Fabrika 1 → Paris");
   await expect(stage).toHaveText("Plan 1/3");
   // Off the board nothing is chosen. Back on it the same line goes on.
   await page.mouse.move(...(await at("tile10,0")), { steps: 4 });
   await page.mouse.move(380, 300, { steps: 4 });
   await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
   await page.mouse.move(...(await at("c1")), { steps: 4 });
-  await expect(page.locator("#step")).toContainText("Fabrika 1 → Safran");
+  await expect(page.locator("#step")).toContainText("Fabrika 1 → Paris");
   await page.mouse.move(380, 300, { steps: 4 });
   await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
   // Coming back to a cell costs what it did before the way out.
@@ -1097,7 +1097,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await page.mouse.move(...(await at("c6")), { steps: 4 });
   await page.mouse.up();
   await expect(price).toHaveText(
-    "İnci henüz açılmadı. 3. aşamada bağlayabilirsin.",
+    "Viyana henüz açılmadı. 3. aşamada bağlayabilirsin.",
   );
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
@@ -1110,7 +1110,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
-  // Names keep clear of each other now, so push Poyraz onto Yasemin by hand.
+  // Names keep clear of each other now, so push Prag onto Roma by hand.
   const [from, to] = [await box("c5"), await box("c3")];
   await page.locator("#label-c5").evaluate(
     (el, [x, y]) => {
@@ -1121,13 +1121,13 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   const [a, b] = [await box("c3"), await box("c5")];
   const x = b.x + b.width / 2,
     y = b.y + b.height / 2;
-  // The middle of Poyraz's label lies inside Yasemin's label as well.
+  // The middle of Prag's label lies inside Roma's label as well.
   expect(x).toBeGreaterThan(a.x);
   expect(y).toBeGreaterThan(a.y);
   await page.touchscreen.tap(x, y);
-  await expect(page.locator("#step")).toContainText("Fabrika 3 → Poyraz");
+  await expect(page.locator("#step")).toContainText("Fabrika 3 → Prag");
   await page.touchscreen.tap(a.x + a.width / 2, a.y + a.height / 2);
-  await expect(page.locator("#step")).toContainText("Fabrika 3 → Yasemin");
+  await expect(page.locator("#step")).toContainText("Fabrika 3 → Roma");
   expect(errors).toEqual([]);
 });
 test("names in level 8 stay readable on a sideways phone", async ({ page }) => {
@@ -1239,7 +1239,7 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   await expect(confirm).toBeHidden();
   await cell("c7");
   await expect(page.locator("#instruction")).toHaveText(
-    "Koru için ayrıldı, 3. aşamada açılacak. Boş bir kare seç.",
+    "Londra için ayrıldı, 3. aşamada açılacak. Boş bir kare seç.",
   );
   await tap(page, "c2");
   await expect(confirm).toBeVisible();
@@ -1332,17 +1332,17 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
     "Merkez 10 paket gönderdi, 20 paket gerekiyordu",
   );
   await dialog.getByText("Merkez · İncele").tap();
-  await expect(dialog).toContainText("Defne 10 paket fazla alır");
+  await expect(dialog).toContainText("Adana 10 paket fazla alır");
   // A line given up leads back to the same choice.
   await dialog.getByText("Fabrika ile hat çiz").tap();
   await tap(page, "c1");
   await page.locator("#cancel").tap();
-  await expect(dialog).toContainText("Defne 10 paket fazla alır");
+  await expect(dialog).toContainText("Adana 10 paket fazla alır");
   await expect(page.locator("#credits")).toHaveText(credits);
   await dialog.getByText("Fabrika ile hat çiz").tap();
   await expect(step).toHaveText("Fabrika seçildi");
   await tap(page, "c1");
-  await expect(step).toContainText("Fabrika → Defne");
+  await expect(step).toContainText("Fabrika → Adana");
   await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });
@@ -1357,7 +1357,7 @@ test("endless names leave the factory behind them free to tap", async ({
   await page.touchscreen.tap(...factory);
   await expect(page.locator("#step")).toHaveText("Fabrika 2 seçildi");
   await tap(page, "c10");
-  await expect(page.locator("#step")).toHaveText("Fabrika 2 → Sedir");
+  await expect(page.locator("#step")).toHaveText("Fabrika 2 → Pekin");
   expect(errors).toEqual([]);
 });
 
@@ -1390,7 +1390,7 @@ test("future buildings agree with the week and a loss explains the retry", async
   await expect(dialog).toBeHidden();
   await page.locator("#play").tap();
   await expect(dialog).toContainText("Ağ durdu");
-  await expect(dialog).toContainText("Çınar");
+  await expect(dialog).toContainText("Tokyo");
   await expect(dialog.locator(".figures dd").first()).toHaveText("1");
   await expect(dialog).not.toContainText("Yeni rekor");
   await dialog.getByText("Aynı haritayı dene").tap();
@@ -1440,7 +1440,7 @@ test("an upgrade that costs a city cubes says so first", async ({ page }) => {
   if (!(await page.locator("dialog").evaluate((d) => d.open)))
     await tap(page, "h1");
   const offer = page.locator("dialog .offer.loss");
-  await expect(offer).toContainText("Yükseltirsen Bağlar");
+  await expect(offer).toContainText("Yükseltirsen Muş");
   await expect(offer).toContainText("paket az alır");
   await expect(page.locator("#actions .primary")).toHaveText("Hat çiz");
   // The warning is readable without scrolling, and the rest is announced.
@@ -1465,7 +1465,7 @@ test("deleting names the city it cuts off and a new line is fully refunded", asy
     board = await page.locator("canvas").boundingBox();
   await page.touchscreen.tap(board.x + spot[0], board.y + spot[1]);
   const dialog = page.locator("dialog");
-  await expect(dialog).toContainText("Hiç paket alamayacak: Çınar");
+  await expect(dialog).toContainText("Hiç paket alamayacak: İzmir");
   await dialog.getByText("Geri al · İade +10 kredi").tap();
   await expect(credits).toHaveText(before);
   expect(errors).toEqual([]);
@@ -1552,7 +1552,7 @@ test("the price of the next line follows the shown way, the plan stays in reach"
   await tap(page, "p1");
   await tap(page, "h2");
   const first = await note.textContent();
-  expect(first).toMatch(/Bu yolla 3. aşamada Ada hattı (14|26) kredi/);
+  expect(first).toMatch(/Bu yolla 3. aşamada Aydın hattı (14|26) kredi/);
   await page.locator("#other").tap();
   await expect(note).toContainText(
     first.includes("26") ? "hattı 14 kredi" : "hattı 26 kredi",
@@ -1589,14 +1589,12 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
   const offer = page.locator("dialog .offer");
   await expect(offer).toContainText(before + " → " + (before - 20));
   await expect(offer).toContainText(
-    /Sonraki hatların tahmini maliyeti .*Lavanta\s\d+\skredi/,
+    /Sonraki hatların tahmini maliyeti .*Ordu\s\d+\skredi/,
   );
   // The same prices stand on the map, above the panel, until it closes.
   const price = page.locator("#label-c2.next");
-  await expect(price).toHaveText(/^Lavanta · \d+ kredi$/);
-  await expect(page.locator("#label-c4.next")).toHaveText(
-    /^Badem · \d+ kredi$/,
-  );
+  await expect(price).toHaveText(/^Ordu · \d+ kredi$/);
+  await expect(page.locator("#label-c4.next")).toHaveText(/^Rize · \d+ kredi$/);
   await expect
     .poll(async () => {
       const badem = await page.locator("#label-c4").boundingBox(),
@@ -1672,12 +1670,14 @@ test("level 7 shows another way before the long line is deleted", async ({
     lines = await savedLines(page, "rewire"),
     spot = () => page.evaluate(() => window.__stats().spots["tile9,5"]),
     place = await spot();
-  await expect(page.locator("#purpose")).toContainText("Hazır ağı devraldın");
+  await expect(page.locator("#purpose")).toContainText(
+    "İstanbul’a giden uzun hatta dokun",
+  );
   await page.touchscreen.tap(...place);
   await dialog.getByText("Silmeden dene").tap();
   await dialog.getByText("Alternatifi gör").tap();
-  await expect(page.locator("#title")).toHaveText("Merkez 2 → Liman");
-  await expect(dialog).toContainText("Papatya hattı 36 → 20 kredi");
+  await expect(page.locator("#title")).toHaveText("Merkez 2 → İstanbul");
+  await expect(dialog).toContainText("Yalova hattı 36 → 20 kredi");
   // Both cities and both answers stay in sight on a small phone.
   await expect
     .poll(async () => {
@@ -1696,6 +1696,19 @@ test("level 7 shows another way before the long line is deleted", async ({
   expect(await spot()).toEqual(place);
   await expect(credits).toHaveText(before);
   expect(await savedLines(page, "rewire")).toEqual(lines);
+  // One answer changes the source, one undo brings the given line back.
+  await page.touchscreen.tap(...place);
+  await dialog.getByText("Silmeden dene").tap();
+  await dialog.getByText("Alternatifi gör").tap();
+  await expect(dialog).toContainText("Eski hat Merkez 1 → İstanbul");
+  await dialog.getByText("Değiştir · 22 kredi").tap();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText(String(before - 22));
+  await page.screenshot({ path: "test-results/other-source.png" });
+  expect((await savedLines(page, "rewire")).at(-1)[0]).toBe("h2c4");
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(before);
+  expect(await savedLines(page, "rewire")).toEqual(lines);
   // Deleting stays a decision of its own. The new line starts with one tap.
   await page.touchscreen.tap(...place);
   await dialog.getByText("Silmeden dene").tap();
@@ -1703,8 +1716,8 @@ test("level 7 shows another way before the long line is deleted", async ({
   await dialog.getByText("Silme kararına dön").tap();
   await dialog.getByText("Sil", { exact: true }).tap();
   await expect(credits).toHaveText(before);
-  await expect(page.locator("#step")).toHaveText("Merkez 2 → Liman");
-  await expect(page.locator("#purpose")).toContainText("Liman ve Papatya");
+  await expect(page.locator("#step")).toHaveText("Merkez 2 → İstanbul");
+  await expect(page.locator("#purpose")).toContainText("İstanbul ve Yalova");
   await expect(page.locator("#confirm")).toHaveText("Hattı önizle");
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(before);
@@ -1730,9 +1743,9 @@ test("level 8 compares the line to one city from two cells", async ({
   await ask.tap();
   await expect(step).toHaveText("Hangi şehre?");
   await tap(page, "c6");
-  await expect(step).toHaveText("İnci hattı 24 kredi");
+  await expect(step).toHaveText("Viyana hattı 24 kredi");
   await cell("tile6,8");
-  await expect(step).toHaveText("İnci hattı 24 → 8 kredi");
+  await expect(step).toHaveText("Viyana hattı 24 → 8 kredi");
   for (const id of ["#cancel", "#confirm", "#other"])
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/two-cells.png" });
@@ -1830,7 +1843,7 @@ test("a finished level offers another goal and follows it on the board", async (
   });
   await page.reload();
   await ready(page);
-  const goal = "Çınar’a sadece fabrikadan hat çek.",
+  const goal = "İzmir’e yalnızca fabrikadan hat çek.",
     purpose = page.locator("#purpose"),
     dialog = page.locator("dialog");
   await expect(dialog).toContainText("İstersen: " + goal);
@@ -1843,15 +1856,15 @@ test("a finished level offers another goal and follows it on the board", async (
   await page.getByText("Haritada takip et").scrollIntoViewIfNeeded();
   await page.screenshot({ path: "test-results/goal-plan.png" });
   await page.getByText("Haritada takip et").tap();
-  await expect(purpose).toContainText("○ Ustalık · Çınar henüz bağlı değil.");
+  await expect(purpose).toContainText("○ Ustalık · İzmir henüz bağlı değil.");
   await tap(page, "p1");
   await tap(page, "c1");
   await page.locator("#confirm").tap();
-  await expect(purpose).toContainText("✓ Ustalık sürüyor · Çınar fabrikaya");
+  await expect(purpose).toContainText("✓ Ustalık sürüyor · İzmir fabrikaya");
   await expect(page.locator("#label-c1")).toHaveClass(/match/);
   await page.screenshot({ path: "test-results/goal-follow.png" });
   await page.locator("#undo").tap();
-  await expect(purpose).toContainText("○ Ustalık · Çınar henüz bağlı değil.");
+  await expect(purpose).toContainText("○ Ustalık · İzmir henüz bağlı değil.");
   await page.locator("#plan").tap();
   await page.getByText("Takibi bırak").tap();
   await expect(purpose).not.toContainText("○ Ustalık");
@@ -1874,15 +1887,15 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
     first = page.locator("#actions button").first();
   await page.locator("#play").tap();
   // Early it is only a number. The hint is about the same city, one tap away.
-  await expect(page.locator("#label-c1")).toHaveText("Çınar 2/3");
+  await expect(page.locator("#label-c1")).toHaveText("Tokyo 2/3");
   await expect(page.locator("#label-c1")).toHaveClass(/low/);
   await expect(page.locator("#label-c1")).not.toHaveClass(/alert/);
-  await expect(page.locator("#step")).toHaveText("Çınar az paket alıyor · 2/3");
+  await expect(page.locator("#step")).toHaveText("Tokyo az paket alıyor · 2/3");
   await page.locator("#confirm").tap();
   await expect(dialog).toContainText("20 paket geldi, 30 paket istedi");
   await first.tap();
   await expect(dialog).toContainText("Kapasite 2 → 4");
-  await expect(dialog).toContainText("Çınar 10 paket fazla");
+  await expect(dialog).toContainText("Tokyo 10 paket fazla");
   await expect(first).toHaveText("Hattı genişlet · 22 kredi");
   await first.tap();
   await page.locator("#play").tap();
@@ -1905,7 +1918,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   expect(errors).toEqual([]);
 });
 
-test("level 2 draws what each line leaves for Ada and pays for one line", async ({
+test("level 2 draws what each line leaves for Aydın and pays for one line", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -1922,10 +1935,10 @@ test("level 2 draws what each line leaves for Ada and pays for one line", async 
   await tap(page, "h2");
   await expect(ahead).toHaveCount(0);
   await page.locator("#other").tap();
-  await expect(ahead).toHaveText("Ada · 3. aşama");
+  await expect(ahead).toHaveText("Aydın · 3. aşama");
   const second = await note.textContent();
   await page.locator("#other").tap();
-  await expect(ahead).toHaveText("Ada · 3. aşama");
+  await expect(ahead).toHaveText("Aydın · 3. aşama");
   const first = await note.textContent();
   expect([first, second].map((t) => t.match(/hattı (\d+)/)[1]).sort()).toEqual([
     "14",
@@ -1948,7 +1961,7 @@ test("level 2 draws what each line leaves for Ada and pays for one line", async 
   await expect(ahead).toHaveCount(0);
   expect(errors).toEqual([]);
 });
-test("level 4 names the factory behind Zeytin and tries the other one", async ({
+test("level 4 names the factory behind Konya and tries the other one", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -1968,9 +1981,9 @@ test("level 4 names the factory behind Zeytin and tries the other one", async ({
   await expect(dialog.locator(".lack")).toContainText("Fabrika 1 tarafı");
   await expect(page.locator(".label.match")).toHaveText(/Fabrika 1/);
   await dialog.getByText("Başka kaynağı dene").tap();
-  await expect(page.locator("#title")).toHaveText("Merkez 2 → Zeytin");
+  await expect(page.locator("#title")).toHaveText("Merkez 2 → Konya");
   await expect(dialog).toContainText(
-    /Yayla \d+ paket fazla, Kumsal \d+ paket az/,
+    /Ankara \d+ paket fazla, Niğde \d+ paket az/,
   );
   await dialog.getByText("Vazgeç").tap();
   await expect(dialog).toBeHidden();
@@ -1978,7 +1991,7 @@ test("level 4 names the factory behind Zeytin and tries the other one", async ({
   expect(await savedLines(page, "tight-network")).toEqual(lines);
   expect(errors).toEqual([]);
 });
-test("level 3 shows once that Defne wants more", async ({ page }) => {
+test("level 3 shows once that Adana wants more", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 2),
@@ -2033,8 +2046,8 @@ test("level 5 marks who gains and who pays for a second line", async ({
     lose = page.locator(".label.lose");
   await tap(page, "h1");
   await tap(page, "c2");
-  await expect(gain).toHaveText(/^Göller ▲\+\d+$/);
-  await expect(lose).toHaveText(/^Ihlamur ▼−\d+$/);
+  await expect(gain).toHaveText(/^Bitlis ▲\+\d+$/);
+  await expect(lose).toHaveText(/^Van ▼−\d+$/);
   await page.keyboard.press("Escape");
   await tap(page, "h1");
   await expect(gain.or(lose)).toHaveCount(0);
@@ -2048,7 +2061,7 @@ test("level 5 marks who gains and who pays for a second line", async ({
     await page.locator("#play").tap();
   await tap(page, "p2");
   await tap(page, "c2");
-  await expect(gain).toHaveText(/^Göller/);
+  await expect(gain).toHaveText(/^Bitlis/);
   await expect(lose).toHaveCount(0);
   await page.locator("#confirm").tap();
   await expect(gain).toHaveCount(0);
@@ -2085,7 +2098,7 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     };
   await look("tile6,10");
   await expect(dialog).toContainText(
-    "3. aşamada Göller için ikinci hat 40 → 28",
+    "3. aşamada Bitlis için ikinci hat 40 → 28",
   );
   await expect(dialog).toContainText("Bugünkü fark −7");
   await expect(dialog).toContainText(
@@ -2109,8 +2122,8 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     lines.map((l) => l.slice(0, 2)),
   );
   expect(moved[2][2]).toContain("6,11");
-  // Göller is closed, so only its stage is told and nothing can be built.
-  await expect(page.locator("#step")).toHaveText("Göller · ikinci hat");
+  // Bitlis is closed, so only its stage is told and nothing can be built.
+  await expect(page.locator("#step")).toHaveText("Bitlis · ikinci hat");
   await expect(page.locator("#instruction")).toContainText(
     "2. aşamada açılınca",
   );
@@ -2143,7 +2156,7 @@ test("level 5 offers the measured second line once and never builds it", async (
   await tap(page, "h1");
   await tap(page, "c2");
   await confirm.tap();
-  await expect(step).not.toContainText("Göller");
+  await expect(step).not.toContainText("Bitlis");
   const before = Number(await credits.textContent()),
     lines = await savedLines(page, "far-point"),
     change = async () => {
@@ -2152,7 +2165,7 @@ test("level 5 offers the measured second line once and never builds it", async (
       );
       await dialog.getByText("Yolu değiştir").tap();
       await dialog.getByText("Yolu değiştir · −7 kredi").tap();
-      await expect(step).toHaveText("Göller · ikinci hat");
+      await expect(step).toHaveText("Bitlis · ikinci hat");
       await expect(confirm).toHaveText("Hattı önizle");
     };
   await change();
@@ -2164,7 +2177,7 @@ test("level 5 offers the measured second line once and never builds it", async (
   expect(await savedLines(page, "far-point")).toEqual(lines);
   await change();
   await confirm.tap();
-  await expect(step).toHaveText("Fabrika 2 → Göller");
+  await expect(step).toHaveText("Fabrika 2 → Bitlis");
   await expect(confirm).toHaveText("Hat kur · 28 kredi");
   await expect(credits).toHaveText(String(before - 7));
   // Leaving the preview answers the offer. The change itself stays.
@@ -2261,7 +2274,7 @@ test("the upper floors of a tower belong to its city, the cell behind to a hub",
 }) => {
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();
-  // Straight above the foot of Safran, where the board has a free cell.
+  // Straight above the foot of Paris, where the board has a free cell.
   const above = await page.evaluate(() => {
     const { spots } = window.__stats(),
       [a, b] = [spots["tile0,0"], spots["tile1,0"]],
@@ -2270,6 +2283,6 @@ test("the upper floors of a tower belong to its city, the cell behind to a hub",
     return [spots.c1[0], spots.c1[1] - Math.sqrt(2 * (dx * dx - dy * dy))];
   });
   await page.touchscreen.tap(...above);
-  await expect(page.locator("dialog h2")).toHaveText("Safran");
+  await expect(page.locator("dialog h2")).toHaveText("Paris");
   expect(errors).toEqual([]);
 });

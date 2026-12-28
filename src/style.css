@@ -1717,6 +1717,20 @@ dialog.dock::before {
 .detour #content {
   text-wrap: balance;
 }
+/* One row of answers, so both ways stay in sight on the board. */
+.swap #actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+.swap #actions button {
+  flex: 1 1 0;
+  text-wrap: balance;
+}
+@media (max-height: 480px) {
+  dialog.swap {
+    width: min(94%, 600px);
+  }
+}
 /* What the other way saves later must be read without scrolling. */
 @media (min-height: 481px) and (max-height: 690px) {
   dialog.detour {

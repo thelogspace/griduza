@@ -293,15 +293,15 @@ it("explains a loss only from the lost city's own network", () => {
   s.credits = 500;
   const line = (from, to) =>
     applyCommand(s, { type: "BUILD_EDGE", from, to, path: route(s, from, to) });
-  // Çınar's yellow line is full. Sedir belongs to another, purple network.
+  // Tokyo's yellow line is full. Pekin belongs to another, purple network.
   expect(line("p1", "c1").ok && line("p2", "c10").ok).toBe(true);
   s.speed = 1;
   for (let i = 0; i < 12; i++) tick(s);
   s.lost = "c10";
   expect(shortage(s).cause.id).toBe("c1");
-  expect(lossReason(s)).toContain("Sedir");
+  expect(lossReason(s)).toContain("Pekin");
   expect(lossReason(s)).not.toContain("Gelen hatlar");
-  expect(lossReason(s)).not.toContain("Çınar");
+  expect(lossReason(s)).not.toContain("Tokyo");
   s.lost = "c1";
   expect(lossReason(s)).toContain("Gelen hatlar tur başına en çok");
   expect(lossReason(s).match(/Bir dahaki sefere/g)).toHaveLength(1);

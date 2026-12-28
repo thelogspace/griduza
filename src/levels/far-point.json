@@ -2,7 +2,7 @@
   "id": "far-point",
   "version": 4,
   "name": "Uzak Nokta",
-  "brief": "Göller hızla büyüyecek. Ona nasıl yeteceksin? Bir hat tur başına en çok 2 paket taşır, kayaların altındaki geçit de dar.",
+  "brief": "Bitlis büyüdüğünde tek hat yetmeyecek. Muş’a yol çizerken dağ geçidinde ikinci bir hat için yer bırak.",
   "size": 16,
   "goldBudget": 125,
   "starBudget": 116,
@@ -52,21 +52,21 @@
       "type": "C",
       "x": 13,
       "y": 3,
-      "name": "Ihlamur"
+      "name": "Van"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 13,
       "y": 8,
-      "name": "Göller"
+      "name": "Bitlis"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 13,
       "y": 11,
-      "name": "Bağlar"
+      "name": "Muş"
     }
   ],
   "stages": [

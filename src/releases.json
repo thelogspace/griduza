@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.17",
+    "title": "Şehirler ve geçitler",
+    "items": [
+      "Artık gerçek şehirlere paket taşıyorsun: Edirne’den İstanbul’a, Van’dan Londra’ya. Sonsuz Ağ’da dünya şehirleri var. İlerlemen ve yıldızların aynen duruyor.",
+      "Uzak Nokta’da dağ geçidinin hangi kareleri belirleyici, haritada görürsün. Çarpı seçtiğin yolun geçidi kapattığını, çerçeve açık kaldığını gösterir.",
+      "İki yolu karşılaştırırken Bitlis’e ileride kaç krediye ulaşacağın ikisi için de yazar.",
+      "Yeniden Bağla’da bir şehrin hattını tek onayla başka kaynağa geçirebilirsin. Hatta dokun, silmeden dene, alternatifi gör. Tek “Geri al” eskisini getirir.",
+      "Ege’de göl, doğuda karlı zirveler, Marmara’da deniz, ada ve iskele var."
+    ]
+  },
+  {
     "version": "0.1.16",
     "title": "Kararın sonucunu gör",
     "items": [

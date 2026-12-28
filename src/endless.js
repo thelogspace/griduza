@@ -1,7 +1,7 @@
 // Builds the endless map from a seed: every building, and what each week brings.
 // The result is an ordinary level, so the same rules and save checks apply.
 const names =
-  "Çınar Pınar Defne Kavak Yayla Zeytin Kumsal Ihlamur Göller Sedir Lavanta Badem".split(
+  "Tokyo Seul Dubai Miami Lima Oslo Kahire Dakar Delhi Pekin Havana Sydney".split(
     " ",
   );
 const size = 20,

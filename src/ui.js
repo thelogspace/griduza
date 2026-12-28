@@ -94,28 +94,25 @@ const set = (id, text) => {
 // The nearest step towards the decision of each level, until its first
 // delivery. The decision itself is told when the level opens.
 const decisions = {
-  intro: "Paketleri fabrikadan şehre ulaştır. Az harca, çok yıldız kazan.",
+  intro:
+    "Paketleri fabrikadan şehre ulaştır. Daha az harca, daha çok yıldız kazan.",
   "short-path":
-    "“Diğer yol” çıkınca dokun. Sonraki şehre kalan yol da haritada görünür.",
+    "“Diğer yol” ile iki güzergâhı karşılaştır. Aydın’a giden yola dikkat et.",
   "double-demand":
-    "Kavak ve Söğüt açılınca onları fabrikanın hangi çıkışı besleyecek?",
+    "Mersin ve Hatay için fabrikanın hangi çıkışını kullanacaksın?",
   "tight-network":
-    "Zeytin büyüyünce onu hangi fabrika beslesin? Bir şehre dokun, kaynağını gör.",
-  "far-point":
-    "Göller büyüyecek. Bağlar’a giden yollardan hangisi ona yer bırakır?",
-  balanced:
-    "Merkez yükseltmeden önce sıradaki hatların fiyatına bak. Kredin yetecek mi?",
+    "Konya büyüdüğünde hangi fabrikayı kullanacaksın? Paketlerin kaynağını görmek için şehre dokun.",
+  "far-point": "Muş’a giden yollardan hangisi Bitlis için geçidi açık bırakır?",
+  balanced: "Merkezi yükseltmeden önce yeni hatların maliyetine bak.",
   master:
-    "Boş bir kareye dokun. “Hat bedeline bak” ile iki yeri karşılaştırabilirsin.",
+    "Boş bir kareye dokun. “Maliyeti hesapla” ile iki yeri karşılaştırabilirsin.",
 };
 // The detailed help of a level, only for a player who asks with the ? button.
 const tips = {
-  "double-demand":
-    "Fabrikanın ikinci çıkışı boş kalsın. Kavak açılınca ona ihtiyacın olabilir.",
+  "double-demand": "İkinci çıkışı boş bırak. Mersin için gerekebilir.",
   "tight-network":
-    "Bir şehre dokun, paketi hangi fabrikadan geliyor gör. Fabrika 1 hiç hızlanmayacak.",
-  "far-point":
-    "Önce Ihlamur’u, sonra Bağlar’ı bağla. Bağlar’da iki yolu da karşılaştır.",
+    "Paketlerin nereden geldiğini görmek için şehre dokun. Fabrika 1’in üretimi sabit.",
+  "far-point": "Önce Van’a hat çek. Ardından Muş için iki yolu karşılaştır.",
 };
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
@@ -791,11 +788,12 @@ export function createUI(s, view, send, signal, save) {
       ["c3", "c4"].some((id) => !s.edges.some((e) => e.to === id))
     )
       purpose = s.edges.some((e) => e.to === "c4" && e.cost === 0)
-        ? "Hazır ağı devraldın. Liman’ın uzun hattına dokunup silmeden dene."
-        : "Liman ve Papatya’ya paket ulaştır. Kestane’yi de unutma.";
+        ? "İstanbul’a giden uzun hatta dokun. Silmeden önce etkisini gör."
+        : "İstanbul ve Yalova’ya paket ulaştır. Bursa’yı da unutma.";
     // With both hubs in place the next question is where the lines go.
     if (teaching && s.level.hubs && !hubsLeft(s))
-      purpose = "Merkezleri fabrikalara bağla. İnci ve Koru’ya da yol bırak.";
+      purpose =
+        "Merkezleri fabrikalara bağla. Viyana ve Londra için de yol bırak.";
     // Before paying, show what this line does to the stars.
     if (selection.target && selection.result.ok && !endless && !intro)
       purpose = budget(s, selection.result.cost);
@@ -817,7 +815,7 @@ export function createUI(s, view, send, signal, save) {
     if (s.notice)
       purpose =
         s.levelId === "tight-network" && strained(s)
-          ? "Zeytin’in paketini hangi fabrika göndersin?"
+          ? "Konya’ya hangi fabrika paket göndersin?"
           : "Hedefe ulaştın! Depolardaki paketler sende kalacak.";
     // A level that was finished before opens with the result to beat.
     const goal = followed(),
@@ -1126,7 +1124,11 @@ export function createUI(s, view, send, signal, save) {
       " → " +
       name(e.to) +
       (e.cost
-        ? "\nBedeli " + e.cost + " kredi, silersen " + refund + " kredi döner."
+        ? "\nMaliyeti " +
+          e.cost +
+          " kredi, silersen " +
+          refund +
+          " kredi döner."
         : "\nBu hat hazır geldi, iadesi yok.") +
       (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "");
     modal(
@@ -1430,7 +1432,7 @@ export function createUI(s, view, send, signal, save) {
   // The same line along another way: what it costs today, and apart from that
   // what a later line would cost then. One answer changes it.
   function showDetour(e, way) {
-    const { command, cost, refund, net, later, own, free } = way,
+    const { command, cost, refund, net, later, own, free, gate, shut } = way,
       lack = net - s.credits,
       body = document.createElement("div"),
       box = document.createElement("div"),
@@ -1468,7 +1470,7 @@ export function createUI(s, view, send, signal, save) {
             " kredi daha " +
             (later.total < 0 ? "ucuz." : "pahalı.")
           : "aynı.")
-      : "Sonraki hatların tahmini fiyatı aynı.";
+      : "Sonraki hatların tahmini maliyeti aynı.";
     body.append(box, note);
     modal(
       name(e.to) + " hattı · başka yol",
@@ -1497,6 +1499,8 @@ export function createUI(s, view, send, signal, save) {
       path,
       own,
       free,
+      gate,
+      shut,
       ok: true,
       solid: true,
       fade: e.id,
@@ -1550,7 +1554,7 @@ export function createUI(s, view, send, signal, save) {
         " paket/tur taşıdı.\nHat kapasitesi " +
         e.cap +
         " paket/tur · " +
-        (e.cost ? "Bedeli " + e.cost + " kredi" : "Hazır geldi, iadesi yok") +
+        (e.cost ? "Maliyeti " + e.cost + " kredi" : "Hazır geldi, iadesi yok") +
         " · Haritada " +
         (e.path.length - 2) +
         " kare kaplıyor",
@@ -1767,7 +1771,7 @@ export function createUI(s, view, send, signal, save) {
       offer.helps &&
       offer.cost <= s.credits &&
       short?.cause.type !== "P";
-    if (pair) offer.box.append("Hattın ücreti hedefi seçince görünür.");
+    if (pair) offer.box.append("Hattın maliyeti hedefi seçince görünür.");
     if (offer) {
       const upgrade = [
         "Yükselt · " + offer.cost + " kredi",
@@ -2498,6 +2502,14 @@ export function createUI(s, view, send, signal, save) {
   function showOther(cut, other, stage, asked = "dön") {
     const { line, sale, cost, refund } = other,
       both = [sale, line],
+      // Only level 7 allows it in one step. Everything else sells first.
+      swap = {
+        type: "REROUTE_EDGE",
+        id: cut.id,
+        from: line.from,
+        path: line.path,
+      },
+      direct = validateCommand(s, swap).ok,
       body = document.createElement("div"),
       box = document.createElement("div"),
       row = (label, value) => {
@@ -2508,33 +2520,52 @@ export function createUI(s, view, send, signal, save) {
         box.append(el);
       };
     box.className = "offer";
+    if (direct) row("Eski hat", name(cut.from) + " → " + name(cut.to));
     row("İade", (refund ? "+" : "") + refund);
     row("Yeni hat", "−" + cost);
     row("Kredin", s.credits + " → " + (s.credits + refund - cost));
     for (const l of pricesAfter(s, both))
       row(name(l.id) + " hattı", l.was + " → " + l.cost + " kredi");
-    const change = (i) => swing(s, trial(s, i), trialLine(s, both, i)).text;
+    const change = (i) => {
+      const [before, after] = [trial(s, i), trialLine(s, both, i)];
+      return {
+        text: swing(s, before, after).text,
+        loses: after.cities.some(
+          (c, j) => c.delivered < before.cities[j].delivered,
+        ),
+      };
+    };
     let at = stage,
-      text = change(at);
+      { text, loses } = change(at);
     // The value of another source often shows only once the cities have grown.
-    if (!text && at + 1 < s.level.stages.length && change(at + 1))
-      text = change(++at);
+    if (!text && at + 1 < s.level.stages.length && change(at + 1).text)
+      ({ text, loses } = change(++at));
+    const actions = [
+      ["Silme kararına " + asked, () => remove(cut, other)],
+      ["Vazgeç", resume],
+    ];
+    // Never the highlighted answer when a city pays for it.
+    if (direct)
+      actions.splice(loses ? 1 : 0, 0, [
+        "Değiştir · " + (cost - refund) + " kredi",
+        () => {
+          ui.mode = "build";
+          send(swap);
+        },
+      ]);
     body.append(
       box,
       (at > stage ? "Şimdi teslimat değişmez. " : "") +
         (text || "Teslimat değişmez.") +
         " " +
         (at + 1) +
-        ". aşama için 10 turluk tahmin.",
+        ".\u00a0aşama için 10 turluk tahmin.",
     );
     modal(
       name(line.from) + " → " + name(line.to),
       body,
-      [
-        ["Silme kararına " + asked, () => remove(cut, other)],
-        ["Vazgeç", resume],
-      ],
-      "inspect pinned",
+      actions,
+      "inspect pinned" + (direct ? " detour swap" : ""),
     );
     onBoard(cut, { ...line, ok: true, fade: cut.id });
   }

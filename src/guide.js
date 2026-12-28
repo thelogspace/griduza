@@ -165,7 +165,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   if (command?.type === "PLACE_HUB")
     return {
-      ask: endless ? "" : "Hat bedeline bak",
+      ask: endless ? "" : "Maliyeti hesapla",
       title:
         "Dağıtım merkezi" +
         (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
@@ -205,9 +205,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         (choice ? " · Yol " + choice + "/2" : ""),
       // Two actions need the room, so only the first pair is explained.
       text: after
-        ? (tip ? "Fiyat aynı. " : "") + after
+        ? (tip ? "Maliyet aynı. " : "") + after
         : tip
-          ? "Fiyat aynı, bıraktığı geçit farklı."
+          ? "Maliyet aynı, bıraktığı geçit farklı."
           : choice
             ? ""
             : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
@@ -239,8 +239,8 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       return step(
         name(source.id) + " seçildi",
         missing.id === "c1"
-          ? "Şimdi yeşil şehre dokun."
-          : "Şimdi Yeni Şehir’e dokun.",
+          ? "Şimdi Edirne’ye dokun."
+          : "Şimdi Tekirdağ’a dokun.",
         missing.id,
       );
     return step(
@@ -255,7 +255,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (mode === "inspect")
     return step(
       "İnceleme",
-      "Bir binaya veya hatta dokun. Kurmak için " + buildName(s) + "’e bas.",
+      "Bir binaya veya hatta dokun. İnşaat için “" +
+        buildName(s) +
+        "” düğmesine bas.",
     );
   if (s.notice)
     return step(
@@ -307,9 +309,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (intro && missing?.id === "c1" && linked("h"))
     return step(
       "Paketler merkeze ulaşıyor",
-      "Şimdi merkezi şehre bağla.",
+      "Merkezden Edirne’ye hat çek.",
       "h",
-      "Önce turkuaz merkeze, sonra yeşil şehre dokun.",
+      "Önce turkuaz merkeze, sonra Edirne’ye dokun.",
     );
   if (missing && endless)
     return {
@@ -621,7 +623,7 @@ function growth(s) {
     " paket isteyecek."
   );
 }
-const introNames = { p: "Fabrika", h: "Merkez", c1: "Şehir", c2: "Yeni Şehir" };
+const introNames = { p: "Fabrika", h: "Merkez", c1: "Edirne", c2: "Tekirdağ" };
 const typeNames = { P: "Fabrika", H: "Merkez", C: "Şehir" };
 export function nodeName(s, id) {
   if (s.levelId === "intro") return introNames[id];
@@ -849,7 +851,7 @@ export function reroute(s, edge) {
 }
 // Another way between the same two buildings, for a line that stands already.
 // Counts today's price apart from what a later line would cost then. Level 5 has
-// the choice worth making: which passage stays free for Göller.
+// the choice worth making: which passage stays free for Bitlis.
 export function detour(s, edge) {
   if (s.levelId !== "far-point" || !edge.cost) return;
   const { id, from, to } = edge,
@@ -870,11 +872,9 @@ export function detour(s, edge) {
     old = edge.path.map(String),
     now = nextLines(s, [], 3),
     net = cost - refund,
+    twin = (l) => now.find((o) => o.id === l.id && o.second === l.second),
     later = nextLines(s, command, 3)
-      .map((l) => ({
-        ...l,
-        was: now.find((o) => o.id === l.id && o.second === l.second)?.cost,
-      }))
+      .map((l) => ({ ...l, was: twin(l)?.cost }))
       .find((l) => l.cost && l.was && l.was !== l.cost);
   return {
     command,
@@ -888,7 +888,34 @@ export function detour(s, edge) {
     free: edge.path.filter((p) => !path.map(String).includes(String(p))),
     // What both steps cost together, against leaving this line where it is.
     later: later && { ...later, total: net + later.cost - later.was },
+    gate: later ? gate(s, [[], command], [twin(later), later]) : [],
+    shut: later?.cost > later?.was,
   };
+}
+// The cells that decide between two ways. The dearer way stands on a cell of the
+// cheap later line, and without that cell the later line loses its advantage.
+// Counted once for an offer, never while drawing.
+export function gate(s, commands, lines) {
+  const [a, b] = lines;
+  if (s.levelId !== "far-point" || !a?.cost || !b?.cost || a.cost === b.cost)
+    return [];
+  const cheap = Number(b.cost < a.cost),
+    line = lines[cheap],
+    limit = lines[1 - cheap].cost,
+    run = structuredClone(s);
+  run.credits = Infinity;
+  for (const c of [commands[1 - cheap]].flat()) applyCommand(run, c);
+  const taken = run.edges.flatMap((e) => e.path.slice(1, -1)).map(String),
+    span = line.stage - s.stage - Number(!!s.notice) + 1;
+  return line.path.slice(1, -1).filter((p) => {
+    if (!taken.includes(String(p))) return false;
+    const { level } = s,
+      without = { ...level, obstacles: [...level.obstacles, p] },
+      found = nextLines({ ...s, level: without }, commands[cheap], span).find(
+        (l) => l.id === line.id && l.second === line.second,
+      );
+    return !found?.cost || found.cost >= limit;
+  });
 }
 // Open cities whose first line gets another price after these commands.
 export function pricesAfter(s, commands) {
@@ -926,7 +953,7 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
   if (asks === "city")
     return {
       title: "Hangi şehre?",
-      text: "Şehre dokun, buradan hattın bedelini gör.",
+      text: "Şehre dokun, buradan hattın maliyetini gör.",
     };
   if (asks)
     return {
@@ -1009,11 +1036,11 @@ export const lineText = (s, { id, cost, second }, word = " ") =>
   (cost !== null && !second ? word : " için ") +
   (second ? "ikinci " : "") +
   (cost === null ? "hat bulunamadı" : (second ? "hat " : "") + cost + " kredi");
-export const nextText = (s, line) =>
-  "Bu yolla " +
+export const nextText = (s, line, other = null) =>
+  (other === null ? "Bu yolla " : "") +
   (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "") +
   lineText(s, line, " hattı ") +
-  ".";
+  (other === null ? "." : ", diğer yolla " + other + ".");
 // Two lines at the same price can leave different room. Names the city whose
 // next line differs most, for each of them. It never says which one to take.
 // A line that is only needed later counts when the nearer ones cost the same,
@@ -1063,17 +1090,17 @@ export function mastery(s) {
       dry = lines.find((e) => !fed.has(e.from));
     return {
       goal: direct
-        ? "Çınar’a sadece fabrikadan hat çek."
-        : "Zeytin’e sadece merkezden hat çek.",
+        ? "İzmir’e yalnızca fabrikadan hat çek."
+        : "Konya’ya yalnızca merkezden hat çek.",
       success: direct
-        ? "Çınar’ı doğrudan fabrikaya bağladın."
-        : "Zeytin’e tüm paketler merkezden geldi.",
+        ? "İzmir’i doğrudan fabrikaya bağladın."
+        : "Konya’yı yalnızca merkeze bağladın.",
       met: lines.length > 0 && !other && !dry,
       now: !lines.length
         ? nodeName(s, city) + " henüz bağlı değil"
         : other
           ? nodeName(s, city) +
-            (direct ? "’a merkezden hat geliyor" : "’e fabrikadan hat geliyor")
+            (direct ? "’e merkezden hat geliyor" : "’ya fabrikadan hat geliyor")
           : dry
             ? nodeName(s, dry.from) + " paket almıyor"
             : nodeName(s, city) +

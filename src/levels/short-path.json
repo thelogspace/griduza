@@ -2,7 +2,7 @@
   "id": "short-path",
   "version": 3,
   "name": "Kısa Yol",
-  "brief": "Pınar ve Ada da yakında paket bekleyecek. Aynı fiyata iki farklı yol çizebilirsin ama biri sonraki hatlarına yer bırakmayabilir.",
+  "brief": "Manisa ve Aydın yakında paket isteyecek. Aynı maliyetle iki yol var. Hangisi sonraki hatlar için yer bırakır?",
   "size": 14,
   "goldBudget": 72,
   "starBudget": 66,
@@ -37,18 +37,18 @@
       "type": "C",
       "x": 11,
       "y": 3,
-      "name": "Çınar"
+      "name": "İzmir"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 11,
       "y": 9,
-      "name": "Pınar"
+      "name": "Manisa"
     },
     {
       "id": "c3",
-      "name": "Ada",
+      "name": "Aydın",
       "type": "C",
       "x": 10,
       "y": 6

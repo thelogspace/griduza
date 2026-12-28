@@ -2,7 +2,7 @@
   "id": "rewire",
   "version": 2,
   "name": "Yeniden Bağla",
-  "brief": "Bu bölüme üç hazır hatla başlıyorsun. Görevin, Liman’a paket göndermeye devam ederken Papatya’ya yol açmak. Uzun hatta dokunup silmeden dene. Hazır hatları silersen kredi kazanmazsın.",
+  "brief": "Üç hazır hattın var. İstanbul’a teslimat sürerken Yalova’ya yol aç. Hazır hatları silersen kredi iadesi alamazsın.",
   "size": 18,
   "goldBudget": 148,
   "obstacles": [
@@ -40,28 +40,28 @@
       "type": "C",
       "x": 14,
       "y": 3,
-      "name": "Kestane"
+      "name": "Bursa"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 14,
       "y": 7,
-      "name": "Nehir"
+      "name": "İzmit"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 14,
       "y": 12,
-      "name": "Papatya"
+      "name": "Yalova"
     },
     {
       "id": "c4",
       "type": "C",
       "x": 14,
       "y": 15,
-      "name": "Liman"
+      "name": "İstanbul"
     }
   ],
   "edges": [

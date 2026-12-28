@@ -2,7 +2,7 @@
   "id": "double-demand",
   "version": 2,
   "name": "Çift Talep",
-  "brief": "Defne büyüyor, Kavak ve Söğüt sırada. Fabrikadan yalnız iki hat çıkabilir. Üç şehre nasıl yeteceksin?",
+  "brief": "Adana’nın talebi artıyor. Sırada Mersin ve Hatay var. Fabrikanın iki çıkışıyla üç şehre nasıl paket ulaştırırsın?",
   "size": 14,
   "goldBudget": 90,
   "starBudget": 82,
@@ -28,18 +28,18 @@
       "type": "C",
       "x": 10,
       "y": 3,
-      "name": "Defne"
+      "name": "Adana"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 10,
       "y": 9,
-      "name": "Kavak"
+      "name": "Mersin"
     },
     {
       "id": "c3",
-      "name": "Söğüt",
+      "name": "Hatay",
       "type": "C",
       "x": 5,
       "y": 11

@@ -397,13 +397,22 @@ export function validateCommand(s, c) {
       ? valid(0)
       : invalid("cell");
   }
-  // Selling a line and building it again along another way, in one step.
+  // Selling a line and building it again in one step: along another way in level
+  // 5, from another source to the same city in level 7.
   if (c.type === "REROUTE_EDGE") {
-    const e = s.edges.find((e) => e.id === c.id);
-    if (s.levelId !== "far-point" || !e?.cost || e.wide) return invalid("edge");
+    const e = s.edges.find((e) => e.id === c.id),
+      from = c.from ?? e?.from,
+      allowed =
+        s.levelId === "far-point"
+          ? e?.cost && from === e.from
+          : s.levelId === "rewire" &&
+            e &&
+            from !== e.from &&
+            node(s, e.to).type === "C";
+    if (!allowed || e.wide) return invalid("edge");
     if (String(e.path) === String(c.path)) return invalid("path");
     const refund = Math.floor(e.cost * r.refund),
-      { from, to } = e,
+      { to } = e,
       built = validateCommand(
         {
           ...s,
@@ -535,7 +544,11 @@ export function applyCommand(s, c) {
     else if (c.type === "REROUTE_EDGE") {
       const { from, to } = s.edges.find((e) => e.id === c.id);
       s.edges = s.edges.filter((e) => e.id !== c.id);
-      addEdge(s, { from, to, path: c.path }, (c.path.length - 1) * r.step);
+      addEdge(
+        s,
+        { from: c.from ?? from, to, path: c.path },
+        (c.path.length - 1) * r.step,
+      );
     } else if (c.type === "MOVE_HUB")
       s.nodes = s.nodes.map((n) =>
         n.id === c.id ? { ...n, x: c.x, y: c.y } : n,

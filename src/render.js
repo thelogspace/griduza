@@ -95,7 +95,8 @@ export function createView(canvas, s) {
   const land = batch(0, 700),
     detail = batch(6, 1200),
     round = batch(2, 400),
-    pine = batch(3, 200);
+    pine = batch(3, 200),
+    crown = batch(4, 240);
   const mint = 0x19ceb4,
     navy = 0x183457,
     white = 0xfff9da,
@@ -146,7 +147,8 @@ export function createView(canvas, s) {
   const shelf = {
     "far-point": [0xf6d590, 0x8fe6ee],
     balanced: [0x9080c4, 0x6f5da8],
-    rewire: [0xbf7347, 0x984c31],
+    // A beach, then the sea of Marmara in two depths.
+    rewire: [0xf8d79a, 0x5fd6e2, 0x1f9fcb],
   }[s.level.id];
   if (shelf)
     for (let side = 0; side < 4; side++)
@@ -157,7 +159,8 @@ export function createView(canvas, s) {
         for (const [layer, reach, y] of [
           [0, deep, -0.4],
           [1, deep + 0.3, -0.56],
-        ]) {
+          [2, deep + 0.85, -0.68],
+        ].slice(0, shelf.length)) {
           const out = side < 2 ? -0.5 - reach / 2 : size - 0.5 + reach / 2,
             [x, z] = side % 2 ? [i, out] : [out, i],
             [w, d] = side % 2 ? [1, reach] : [reach, 1];
@@ -256,6 +259,53 @@ export function createView(canvas, s) {
     add(pine, x, 0.5, z + 0.05, 0.12, 0.9, 0.8, white);
     fx.end();
   }
+  if (s.level.id === "rewire") {
+    // A jetty with a boat and one small island. All of it is outside the grid.
+    const edge = size - 0.5,
+      z = Math.round(size * 0.56);
+    fx.group("jetty", "landmark", edge + 0.7, z, 0.4);
+    for (let i = 0; i < 5; i++) {
+      add(detail, edge + 0.2 + i * 0.36, -0.12, z, 0.3, 0.09, 0.62, 0xb67443);
+      if (i % 2 === 0)
+        for (const side of [-0.27, 0.27])
+          add(
+            detail,
+            edge + 0.2 + i * 0.36,
+            -0.26,
+            z + side,
+            0.1,
+            0.5,
+            0.1,
+            0x7d4a2b,
+          );
+    }
+    fx.end();
+    const bx = edge + 1.5,
+      bz = z - 1.05;
+    fx.group("boat", "tree", bx, bz, 1.2);
+    add(detail, bx, -0.4, bz, 1, 0.24, 0.4, 0xe44332);
+    add(detail, bx, -0.26, bz, 1.1, 0.07, 0.48, white);
+    add(detail, bx, 0.2, bz, 0.06, 1, 0.06, 0x975026);
+    add(pine, bx + 0.05, 0.26, bz, 0.72, 0.8, 0.12, white);
+    fx.end();
+    const [ix, iz] = [size * 0.3, size + 1.15];
+    fx.group("island", "rock", ix, iz, 0.8);
+    add(round, ix, -0.6, iz, 3, 0.12, 2.1, 0x1f9fcb);
+    add(round, ix, -0.53, iz, 2.5, 0.12, 1.65, 0x5fd6e2);
+    add(round, ix, -0.44, iz, 1.9, 0.16, 1.15, 0xf8d79a);
+    add(crown, ix - 0.25, -0.2, iz, 0.95, 0.6, 0.72, 0x5ba563);
+    add(crown, ix + 0.4, -0.26, iz + 0.05, 0.62, 0.42, 0.52, 0x7cbf6b);
+    add(pine, ix - 0.2, 0.28, iz, 0.4, 0.7, 0.4, 0x2f7d58);
+    fx.end();
+  }
+  // Trees leave room for what stands on the shore.
+  const keepClear =
+    s.level.id === "rewire"
+      ? [
+          [size - 0.5, Math.round(size * 0.56)],
+          [size * 0.3, size - 0.5],
+        ]
+      : [];
   const spots = [];
   for (let tries = 0; spots.length < 12 && tries < 300; tries++) {
     const side = Math.floor(random() * 4),
@@ -263,6 +313,7 @@ export function createView(canvas, s) {
       out = side < 2 ? -0.51 : size - 0.52;
     const [x, z] = side % 2 ? [along, out] : [out, along];
     if ((mill || coast) && Math.hypot(x - lx, z - lz) < 2.35) continue;
+    if (keepClear.some(([u, v]) => Math.hypot(x - u, z - v) < 1.8)) continue;
     if (open(x, z) && spots.every(([u, v]) => Math.hypot(u - x, v - z) >= 1.9))
       spots.push([x, z, side % 2]);
   }
@@ -275,7 +326,6 @@ export function createView(canvas, s) {
     const [u, v] = along ? [x + 0.9, z] : [x, z + 0.9];
     if (i % 2 && open(u, v)) groves.push([u, v, h * 0.66]);
   }
-  const crown = batch(4, 240);
   for (const [i, [x, z, h]] of groves.entries()) {
     const fir =
       snow ||
@@ -373,7 +423,77 @@ export function createView(canvas, s) {
     fx.end();
   }
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
+    // Keep the shoreline inside the same blocked cells as the route finder.
+    if (s.levelId === "short-path" || s.levelId === "rewire") {
+      const length = s.level.obstacles.length;
+      if (!i) {
+        const center = x + (length - 1) / 2;
+        add(land, center, 0.01, z, length, 0.08, 0.99, 0x53dbdc);
+        add(round, center, 0.05, z, length - 0.09, 0.04, 0.91, 0x168fce);
+      }
+      const bank = i === 0 || i === length - 1;
+      fx.group("block" + i, "rock", x, z, 0.18);
+      add(
+        detail,
+        x - 0.11,
+        0.085,
+        z + (i % 2 ? -0.14 : 0.14),
+        0.26,
+        0.02,
+        0.046,
+        0xb4ffff,
+        0.78,
+      );
+      if (!bank && s.levelId === "rewire") {
+        // The islands of the sea of Marmara, low enough to see the cells behind.
+        add(round, x, 0.09, z, 0.8, 0.08, 0.56, 0xf8d79a);
+        add(crown, x - 0.13, 0.19, z, 0.42, 0.36, 0.36, 0x5ba563);
+        add(crown, x + 0.19, 0.15, z + 0.03, 0.3, 0.24, 0.28, 0x7cbf6b);
+      } else if (!bank)
+        add(round, x + 0.3, 0.085, z - 0.19, 0.22, 0.025, 0.18, 0x94db5b);
+      if (bank) {
+        const side = i ? 1 : -1;
+        add(crown, x + side * 0.3, 0.1, z - 0.23, 0.4, 0.33, 0.46, 0xffdd9c);
+        for (let k = 0; k < 3; k++)
+          add(
+            detail,
+            x + side * 0.36,
+            0.2,
+            z + k * 0.08,
+            0.055,
+            0.48 - k * 0.1,
+            0.05,
+            0x538946,
+            0,
+            (k - 1) * 0.32,
+          );
+      }
+      fx.end();
+      continue;
+    }
     add(land, x, 0.03, z, 0.98, 0.1, 0.98, shadowTint);
+    if (s.levelId === "far-point") {
+      // The high ridge stays behind the pass. Low foothills keep both exits visible.
+      const height =
+        (z < 9 && (x === 7 || x === 8) ? 1.18 : 0.56) + (i % 4) * 0.14;
+      fx.group("block" + i, "rock", x, z, height);
+      add(crown, x, 0.19, z, 1.14, 0.68, 1.1, 0x827a77, i);
+      add(
+        pine,
+        x,
+        height / 2,
+        z,
+        1.07,
+        height,
+        1.08,
+        i % 2 ? 0xa38878 : 0xb89b82,
+        i,
+      );
+      if (height > 1)
+        add(pine, x, height * 0.93, z, 0.49, height * 0.42, 0.5, 0xfff8ec, i);
+      fx.end();
+      continue;
+    }
     fx.group("block" + i, "rock", x, z, 0.8);
     add(
       crown,
@@ -1452,7 +1572,37 @@ export function createView(canvas, s) {
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);
+      gates(preview.gate, preview.shut);
     } else underline(flash?.own ?? watched?.());
+  }
+  // The cells of the pass that decide about the later line, in its colour: crossed
+  // out while this way takes them, one frame around them while it leaves them free.
+  function gates(cells = [], shut) {
+    if (!shut) {
+      const inside = new Set(cells.map(String));
+      for (const [x, z] of cells)
+        for (const [dx, dz] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ])
+          if (!inside.has([x + dx, z + dz].join()))
+            add(
+              glow,
+              x + 0.46 * dx,
+              0.1,
+              z + 0.46 * dz,
+              dx ? 0.12 : 1,
+              0.08,
+              dz ? 0.12 : 1,
+              0x6b2fd6,
+            );
+      return;
+    }
+    for (const [x, z] of cells)
+      for (const turn of [-1, 1])
+        add(glow, x, 0.11, z, 1.16, 0.08, 0.13, 0x6b2fd6, (turn * Math.PI) / 4);
   }
   // Cells that become empty: a hollow frame, so they differ from the filled ones
   // of the new place without any colour.

@@ -7,7 +7,7 @@
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
-import { compareLines, nextText } from "./guide.js";
+import { compareLines, gate, nextText } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -127,13 +127,18 @@ export function bindInput(canvas, s, view, ui, signal) {
       const other = new Set(offer.paths[2 - choice].map(String));
       own = path.filter((q) => !other.has(String(q)));
     }
-    const later = comparing && choice ? offer.later[choice - 1] : undefined;
+    const later = comparing && choice ? offer.later[choice - 1] : undefined,
+      cells = choice ? offer.gate : [];
     view.rebuild({
       ok: !target || result.ok,
       path,
       own,
       later: later?.path,
       solid: !!later,
+      gate: cells,
+      shut:
+        cells.length > 0 &&
+        offer.later[choice - 1].cost > offer.later[2 - choice].cost,
     });
     ui.guide(
       source,
@@ -177,6 +182,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       paths: second ? [first, second] : [first],
       after: [],
       later: [],
+      gate: [],
     };
     // Once for the offer, not on every frame.
     if (second && s.level.endless) {
@@ -191,16 +197,17 @@ export function bindInput(canvas, s, view, ui, signal) {
         "Köprü hakkın kalır. Köprülü yol " + rules.step * more + " kredi ucuz.",
       ];
     } else if (second) {
-      offer.later = compareLines(
-        s,
-        offer.paths.map((path) => ({
-          type: "BUILD_EDGE",
-          from: source.id,
-          to: target.id,
-          path,
-        })),
+      const ways = offer.paths.map((path) => ({
+        type: "BUILD_EDGE",
+        from: source.id,
+        to: target.id,
+        path,
+      }));
+      offer.later = compareLines(s, ways);
+      offer.gate = gate(s, ways, offer.later);
+      offer.after = offer.later.map((line, i) =>
+        nextText(s, line, offer.gate.length ? offer.later[1 - i].cost : null),
       );
-      offer.after = offer.later.map((line) => nextText(s, line));
       if (offer.later.length)
         seen = { paths: offer.paths, to: offer.later[0].id };
     }

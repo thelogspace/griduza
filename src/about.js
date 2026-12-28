@@ -10,7 +10,7 @@ function element(tag, text) {
   return el;
 }
 export const helpText =
-  "Fabrikalar paket üretir, şehirler paket bekler. Aralarına hat kur. Dağıtım merkezi paketleri toplar ve en çok iki şehre dağıtır.\n\nBaşlangıca ve hedefe dokun, fiyatı görüp Hat kur’a bas. Vazgeçmek için boş bir yere dokun. İstersen hattı sürükleyerek çiz.\n\nOyun turlarla ilerler. 1× hızda saniyede 5 tur geçer. Her turda paketler üretilir, taşınır ve teslim edilir.\n\nKırmızı etiket aksayan yeri gösterir. Nedenini ve çözümünü görmek için dokun.\n\nSonsuz Ağ’da fabrika ve şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok beklerse oyun biter.\n\nDaha az kredi harcadıkça daha çok yıldız kazanırsın.";
+  "Fabrikalar paket üretir, şehirler paket bekler. Aralarına hat kur. Dağıtım merkezi paketleri toplar ve en çok iki şehre dağıtır.\n\nBaşlangıca ve hedefe dokun, maliyeti görüp Hat kur’a bas. Vazgeçmek için boş bir yere dokun. İstersen hattı sürükleyerek çiz.\n\nOyun turlarla ilerler. 1× hızda saniyede 5 tur geçer. Her turda paketler üretilir, taşınır ve teslim edilir.\n\nKırmızı etiket aksayan yeri gösterir. Nedenini ve çözümünü görmek için dokun.\n\nSonsuz Ağ’da fabrika ve şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok beklerse oyun biter.\n\nDaha az kredi harcadıkça daha çok yıldız kazanırsın.";
 // Small line drawings of the three buildings, in the colours of the board.
 const shapes = {
   P: '<path fill="#ffc321" d="M5 42V23l11-8v8l11-8v8l11-8 5 8v19z"/><path fill="#c46315" d="M9 17V5h6v8zM19 14V8h5v5z"/><path fill="#142a4b" d="M20 42V31h9v11z"/>',

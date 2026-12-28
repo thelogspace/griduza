@@ -2,7 +2,7 @@
   "id": "tight-network",
   "version": 2,
   "name": "Sıkışan Ağ",
-  "brief": "Yayla tarafındaki fabrikanın üretimi hep aynı kalacak, Kumsal tarafındaki hızlanacak. Zeytin büyürken ona paketleri kim gönderecek?",
+  "brief": "Niğde yakınındaki fabrika üretimini artıracak. Ankara yakınındaki fabrikanın üretimi sabit kalacak. Konya büyüdüğünde paketler nereden gelecek?",
   "size": 14,
   "goldBudget": 112,
   "starBudget": 108,
@@ -41,25 +41,25 @@
       "type": "C",
       "x": 11,
       "y": 2,
-      "name": "Yayla"
+      "name": "Ankara"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 11,
       "y": 5,
-      "name": "Zeytin"
+      "name": "Konya"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 11,
       "y": 10,
-      "name": "Kumsal"
+      "name": "Niğde"
     },
     {
       "id": "c4",
-      "name": "Kıyı",
+      "name": "Kayseri",
       "type": "C",
       "x": 5,
       "y": 13

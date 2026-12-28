@@ -2,7 +2,7 @@
   "id": "master",
   "version": 2,
   "name": "Grid Ustası",
-  "brief": "Yedi şehir, üç fabrika, iki merkez hakkı. Kurmadan önce iki kare dene, hat bedellerini karşılaştır. En son açılacak İnci ve Koru’ya da yol bırak.",
+  "brief": "Yedi şehir, üç fabrika ve iki merkez hakkın var. Kurmadan önce iki konumun maliyetini karşılaştır. Viyana ve Londra için de yol bırak.",
   "size": 20,
   "goldBudget": 154,
   "starBudget": 150,
@@ -48,28 +48,28 @@
       "type": "C",
       "x": 11,
       "y": 2,
-      "name": "Safran"
+      "name": "Paris"
     },
     {
       "id": "c2",
       "type": "C",
       "x": 11,
       "y": 5,
-      "name": "Mercan"
+      "name": "Berlin"
     },
     {
       "id": "c3",
       "type": "C",
       "x": 8,
       "y": 9,
-      "name": "Yasemin"
+      "name": "Roma"
     },
     {
       "id": "c4",
       "type": "C",
       "x": 8,
       "y": 12,
-      "name": "Kardelen",
+      "name": "Madrid",
       "labelBelow": false
     },
     {
@@ -77,18 +77,18 @@
       "type": "C",
       "x": 11,
       "y": 16,
-      "name": "Poyraz"
+      "name": "Prag"
     },
     {
       "id": "c6",
-      "name": "İnci",
+      "name": "Viyana",
       "type": "C",
       "x": 5,
       "y": 5
     },
     {
       "id": "c7",
-      "name": "Koru",
+      "name": "Londra",
       "type": "C",
       "x": 14,
       "y": 12,
