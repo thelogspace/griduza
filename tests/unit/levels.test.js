@@ -1086,7 +1086,30 @@ it("names the long line of a finished network, never a straight one", () => {
   applyCommand(s, command(s, "p1 h2 2,9"));
   expect(longWay(s)).toBe("");
   applyCommand(s, command(s, "h2 c3 6,11 12,11 12,6"));
-  expect(longWay(s)).toMatch(/^Merkez 2 → Ada hattı .* kredi daha pahalı\.$/);
+  const ada = s.edges.at(-1),
+    direct = route({ ...s, edges: s.edges.slice(0, -1) }, "h2", "c3");
+  expect(longWay(s)).toBe(
+    "Tekrar oynarsan Merkez 2 → Ada hattını, diğer hatlar aynıyken " +
+      (ada.cost - 2 * (direct.length - 1)) +
+      " kredi daha ucuza kurabilirsin.",
+  );
+});
+it("names no shorter way that the other lines leave no room for", () => {
+  const s = createState(levels["far-point"]);
+  link(s, "p2 c3");
+  // A long way round, although a straight one is free on an empty map.
+  applyCommand(s, command(s, "p1 h1 1,1 7,1"));
+  const [first, round] = s.edges,
+    empty = route({ ...s, edges: [] }, "p1", "h1");
+  expect(round.cost).toBeGreaterThan(2 * (empty.length - 1));
+  s.level = structuredClone(s.level);
+  const used = [first, round].flatMap((e) => e.path).map(String);
+  for (let x = 0; x < s.level.size; x++)
+    for (let y = 0; y < s.level.size; y++)
+      if (!used.includes(x + "," + y)) s.level.obstacles.push([x, y]);
+  // Finished, with no credits left: still only the ways that really exist.
+  Object.assign(s, { completed: true, credits: 0 });
+  expect(longWay(s)).toBe("");
 });
 it("adds up the next lines of one stage, with its reward, only when all are priced", () => {
   const upgrade = (id) => ({ type: "UPGRADE_HUB", id }),
@@ -1276,7 +1299,15 @@ it("moves a line to its other way in one step that one undo takes back", () => {
     stage: 2,
     was: 40,
     cost: 28,
+    total: -5,
   });
+  // Left and taken cells never overlap, and both ends belong to neither.
+  const was = edge.path.map(String);
+  expect(way.own.some((p) => was.includes(String(p)))).toBe(false);
+  expect([...way.own, ...way.free].map(String)).not.toContain(was[0]);
+  expect(way.free.length).toBe(
+    edge.path.length - way.path.length + way.own.length,
+  );
   // Selling and building by hand ends in the same game.
   const hand = structuredClone(s);
   applyCommand(hand, { type: "DELETE_EDGE", id: edge.id });
@@ -1286,7 +1317,10 @@ it("moves a line to its other way in one step that one undo takes back", () => {
   expect({ ...s, undo: null }).toEqual({ ...hand, undo: null });
   expect(reload(s).edges).toEqual(s.edges);
   // The way back is offered from the new line, at the same difference.
-  expect(detour(s, s.edges.at(-1)).net).toBe(7);
+  const back = detour(s, s.edges.at(-1));
+  expect(back.net).toBe(7);
+  // Göller pays more then, so both steps together cost more, not less.
+  expect(back.later.total).toBe(7 + 40 - 28);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
   expect({ ...s, speed: 1 }).toEqual({ ...before, undo: null });
   // Refused without a change: too few credits, the same way, a line given free.
@@ -1302,6 +1336,15 @@ it("moves a line to its other way in one step that one undo takes back", () => {
   expect(
     applyCommand(s, { type: "REROUTE_EDGE", id: s.edges[0].id, path: [] })
       .reasonKey,
+  ).toBe("edge");
+  const other = createState(levels["short-path"]);
+  link(other, "p1 h1");
+  expect(
+    applyCommand(other, {
+      type: "REROUTE_EDGE",
+      id: other.edges[0].id,
+      path: [],
+    }).reasonKey,
   ).toBe("edge");
 });
 it("moves an empty hub for nothing, also when no hub is left", () => {
@@ -1377,7 +1420,7 @@ it("compares a result only with a real best one", () => {
   const best = { stars: 2, spent: 90 };
   expect(verdict(null, { stars: 1, spent: 99 })).toContain("ilk kez");
   expect(verdict(best, { stars: 2, spent: 84 })).toBe(
-    "Yeni rekor! Aynı yıldızla önceki en iyinden 6 kredi daha az harcadın.",
+    "Önceki en iyi sonucundan 6 kredi daha az harcadın.",
   );
   expect(verdict(best, { stars: 3, spent: 80 })).toContain("★★ → ★★★");
   expect(verdict(best, best)).toBe("En iyi sonucun da 90 kredi.");

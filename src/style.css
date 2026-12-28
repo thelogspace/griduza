@@ -1384,10 +1384,104 @@ dialog.up::before {
 .ending #content {
   font-weight: 800;
 }
-.ending:not(.loss) #content::first-line {
-  color: #a55b00;
-  font-size: 1.35em;
+.rating {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 12px;
 }
+.rating span {
+  font-size: 40px;
+  line-height: 1.12;
+}
+.rating .empty {
+  color: #ecdfcc;
+  -webkit-text-stroke: 1px #ad9070;
+}
+.figures {
+  display: flex;
+  background: #162e4b;
+  border-radius: 16px;
+  margin: 10px 0;
+  padding: 12px 0;
+  color: #fff;
+}
+.figures div {
+  flex: 1;
+}
+.figures div + div {
+  border-left: 1px solid #47617b;
+}
+.figures dt {
+  font-size: 13px;
+  color: #c5e0f4;
+}
+.figures small {
+  display: block;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 700;
+}
+.figures dd {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 900;
+}
+.campaign .figures div:nth-child(2) dd {
+  color: #80ead4;
+}
+.campaign .figures div:last-child dd {
+  color: #ffdc78;
+}
+.ending .unsaved {
+  color: #a33e24;
+}
+/* It grows upwards when the details open, so the answers keep their place. */
+dialog.campaign {
+  margin-bottom: 8dvh;
+  max-height: 88dvh;
+}
+@media (max-height: 480px) {
+  dialog.campaign {
+    margin-bottom: 4dvh;
+    max-height: 92dvh;
+  }
+}
+.ending .goal,
+.ending .record {
+  color: #00695f;
+  text-wrap: balance;
+  margin-top: 8px;
+}
+.ending details {
+  font-size: 14px;
+  font-weight: 700;
+}
+.ending summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: #405776;
+  font-weight: 800;
+}
+.ending details[open] summary {
+  padding-bottom: 4px;
+}
+.ending details .mastery {
+  margin-top: 0;
+}
+@media (max-height: 480px) {
+  .rating span {
+    font-size: 26px;
+  }
+  .rating,
+  .figures {
+    margin: 4px 0;
+  }
+  .figures {
+    padding: 4px 0;
+  }
+}
+
 @keyframes darken {
   from {
     background-color: transparent;
@@ -1619,6 +1713,9 @@ dialog.dock::before {
   .ending #actions button:first-child:nth-last-child(odd) {
     grid-column: 1/-1;
   }
+}
+.detour #content {
+  text-wrap: balance;
 }
 /* What the other way saves later must be read without scrolling. */
 @media (min-height: 481px) and (max-height: 690px) {

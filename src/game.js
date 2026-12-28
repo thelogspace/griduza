@@ -389,7 +389,7 @@ export function validateCommand(s, c) {
   // Only an empty hub that was free and has no lines goes to another cell.
   if (c.type === "MOVE_HUB") {
     const n = node(s, c.id);
-    if (!n?.built || n.paid || n.upgraded || n.stock || s.level.endless)
+    if (s.levelId !== "master" || !n?.built || n.paid || n.upgraded || n.stock)
       return invalid("hub");
     if (s.edges.some((e) => e.from === n.id || e.to === n.id))
       return invalid("linked");
@@ -400,7 +400,7 @@ export function validateCommand(s, c) {
   // Selling a line and building it again along another way, in one step.
   if (c.type === "REROUTE_EDGE") {
     const e = s.edges.find((e) => e.id === c.id);
-    if (!e?.cost || e.wide) return invalid("edge");
+    if (s.levelId !== "far-point" || !e?.cost || e.wide) return invalid("edge");
     if (String(e.path) === String(c.path)) return invalid("path");
     const refund = Math.floor(e.cost * r.refund),
       { from, to } = e,

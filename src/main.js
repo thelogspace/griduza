@@ -58,6 +58,7 @@ function send(c) {
   report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   if (c.type === "WIDEN_LINE") view.widen(c.id);
+  if (c.type !== "SET_SPEED") view.flash(moved(c, edge, node));
   view.rebuild();
   if (c.type === "RESET_LEVEL")
     document.querySelectorAll(".bonus").forEach((el) => el.remove());
@@ -95,6 +96,16 @@ function send(c) {
   ui.guide();
   save.write(s);
 }
+// The cells a line or a hub left, and those it took instead.
+function moved({ type, path, x, y }, edge, node) {
+  if (type === "MOVE_HUB") return { hub: [x, y], free: [[node.x, node.y]] };
+  if (type !== "REROUTE_EDGE") return null;
+  const without = (a, b) => {
+    const taken = b.map(String);
+    return a.filter((p) => !taken.includes(String(p)));
+  };
+  return { own: without(path, edge.path), free: without(edge.path, path) };
+}
 // Shows a real change of the balance where it happened.
 function report(c, change, path, node) {
   const cell = path
@@ -112,7 +123,8 @@ function report(c, change, path, node) {
       "good",
     );
   else if (c.type === "RESET_LEVEL") ui.float();
-  else if (c.type === "MOVE_HUB") ui.float("Taşındı", cell, "good");
+  // Not on the board, where it would hide one of the two marked places.
+  else if (c.type === "MOVE_HUB") ui.float("Taşındı", null, "good");
   else if (change < 0)
     ui.float(
       "−" + -change + " kredi",

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.16",
+    "title": "Kararın sonucunu gör",
+    "items": [
+      "Uzak Nokta’da yolu değiştirmeden önce bugünkü farkı ve Göller’in sonraki hattıyla birlikte toplam farkı görürsün. Bazen ucuza, bazen pahalıya gelir.",
+      "Yolu değiştirince Göller açıksa aynı hattı tek dokunuşla önizlersin. Sen onaylamadan hiçbir hat kurulmaz.",
+      "Boşalan kareler çerçeveyle, yeni yer dolu işaretle görünür. Grid Ustası’nda taşıdığın merkezin eski yeri de böyle.",
+      "Sonuç ekranı yenilendi: yıldızların, üç sayı ve tek bir sonraki hedef. Kalanı “Ayrıntılar”da.",
+      "Bölüm sonunda daha ucuz kurabileceğin bir hat varsa, haritandaki diğer hatlara göre gerçekten mümkün olan yol önerilir."
+    ]
+  },
+  {
     "version": "0.1.15",
     "title": "Fikrini değiştirebilirsin",
     "items": [

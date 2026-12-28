@@ -1410,8 +1410,11 @@ export function createView(canvas, s) {
       deck(e, (p) => bridges.get(String(p)) === e.id);
     }
   }
+  // What is drawn over the board now, and a change that was just confirmed.
+  let shown, flash;
   function rebuild(preview) {
     needsFrame = true;
+    shown = preview;
     if (framed !== s.stage) {
       framed = s.stage;
       resize();
@@ -1427,11 +1430,18 @@ export function createView(canvas, s) {
           add(glow, n.x, 0.03, n.y, 1.7, 0.08, 1.7, amber);
           add(glow, n.x, 0.05, n.y, 1.5, 0.08, 1.5, 0xffffff);
         }
+    const after = preview ?? flash;
+    frames(after?.free);
+    if (after?.hub) {
+      const [x, z] = after.hub;
+      // Around a hub that stands the rim has to be wider to be seen.
+      const rim = preview ? 1.3 : 1.7;
+      add(glow, x, 0.03, z, rim, 0.08, rim, amber);
+      add(glow, x, 0.05, z, rim - 0.14, 0.08, rim - 0.14, 0xffffff);
+    }
     if (preview?.hub) {
       // Not built yet: the same shape in pale colours on a marked cell.
       const [x, z] = preview.hub;
-      add(glow, x, 0.03, z, 1.3, 0.08, 1.3, amber);
-      add(glow, x, 0.05, z, 1.16, 0.08, 1.16, 0xffffff);
       depot(at(x, z), 0x9cf0e2, false, 0xffffff);
       if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
@@ -1442,7 +1452,17 @@ export function createView(canvas, s) {
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);
-    } else underline(watched?.());
+    } else underline(flash?.own ?? watched?.());
+  }
+  // Cells that become empty: a hollow frame, so they differ from the filled ones
+  // of the new place without any colour.
+  function frames(cells = []) {
+    const tint = snow ? 0x007f8c : 0xffffff;
+    for (const [x, z] of cells)
+      for (const d of [-0.4, 0.4]) {
+        add(glow, x, 0.07, z + d, 0.92, 0.08, 0.12, tint);
+        add(glow, x + d, 0.07, z, 0.12, 0.08, 0.92, tint);
+      }
   }
   // Cells the player asked to keep in sight while nothing else is shown.
   let watched, away;
@@ -1523,6 +1543,10 @@ export function createView(canvas, s) {
   // Face the camera. The shared cargo clock stops on pause and reduced motion.
   const rotor = mill ? batch(1, 5) : null;
   function draw(time, dt, reduce) {
+    if (flash && (flash.left -= dt) <= 0) {
+      flash = null;
+      rebuild(shown);
+    }
     if (!fx.frame(dt, reduce) && !needsFrame && !s.speed && !growing) return;
     needsFrame = false;
     if (growing) {
@@ -1620,6 +1644,8 @@ export function createView(canvas, s) {
       away = id;
       rebuild();
     },
+    // The same marks as in the preview stay for a moment after confirming.
+    flash: (change) => (flash = change && { ...change, left: 2200 }),
     reset() {
       growing = null;
       fx.reset();

@@ -1,3 +1,4 @@
+import { levelResult, endlessResult } from "./results.js";
 import {
   aboutContent,
   helpText,
@@ -20,6 +21,7 @@ import {
   output,
   rateOf,
   recovered,
+  route,
   shortageOf,
   starLimit,
   starsFor,
@@ -73,15 +75,12 @@ import {
   kindNames,
   arrived,
   lineText,
-  longWay,
   linePlan,
-  lossReason,
   nextLines,
   nodeName,
   pricesAfter,
   reroute,
   spare,
-  spending,
   supplied,
   supplier,
   upstream,
@@ -503,6 +502,8 @@ export function createUI(s, view, send, signal, save) {
     idle = pulsed = false;
     feedback = "";
     if (!source) asked = null;
+    // Choosing something else answers the offer after a changed line.
+    if (onward?.turn && (source || command || focus)) onward = null;
     if (moving && (ui.mode !== "hub" || !movable(moving))) {
       if (ui.mode === "hub") ui.mode = "build";
       moving = null;
@@ -519,6 +520,7 @@ export function createUI(s, view, send, signal, save) {
     selection.later = later;
     selection.weigh = weighing;
     selection.moving = moving;
+    selection.movable = !!source && !target && movable(source.id);
     selection.tip = tip === "shown" && !endless;
     showSigns(target && result?.bridges ? command.path : []);
     update();
@@ -723,6 +725,8 @@ export function createUI(s, view, send, signal, save) {
     if (
       onward &&
       (onward.next !== s.nextId ||
+        // Any other command, also the undo, starts from another network.
+        (onward.turn && (onward.turn !== s.undo || s.speed)) ||
         s.completed ||
         (onward.entry && !s.edges.includes(onward.entry)) ||
         !s.nodes.some((n) => n.id === onward.to) ||
@@ -730,8 +734,28 @@ export function createUI(s, view, send, signal, save) {
     )
       onward = null;
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
-      const { from, to, city, entry } = onward;
-      if (!selection.source && !selection.command && !selection.focus)
+      const { from, to, city, entry, later, open } = onward;
+      if (later) {
+        const need = later.stage > s.stage ? later.stage + 1 : 0,
+          line = later.second ? "ikinci hat" : "hat";
+        suggestion = {
+          title: name(to) + " · " + line,
+          text: open
+            ? later.cost +
+              " kredi. " +
+              (need ? need + ".\u00a0aşamada gerekecek." : "Yoluna şimdi bak.")
+            : later.cost +
+              " kredi. " +
+              opensAt(
+                s,
+                s.nodes.find((n) => n.id === to),
+              ) +
+              ".\u00a0aşamada açılınca kurabilirsin.",
+          next: open ? from : null,
+          draw: open && s.nodes.find((n) => n.id === from),
+          destination: s.nodes.find((n) => n.id === to),
+        };
+      } else if (!selection.source && !selection.command && !selection.focus)
         suggestion = {
           title: name(from) + " → " + name(to),
           text: city
@@ -754,9 +778,7 @@ export function createUI(s, view, send, signal, save) {
     let purpose = teaching
       ? "Az kredi harca, daha çok yıldız kazan."
       : needsRatio
-        ? "Paketler tamam! Son 10 turda karşılanan talep en az %" +
-          a.min +
-          " olmalı."
+        ? "Paketler tamam! Yüzde, son 10 turda karşılanan talebi gösterir."
         : budget(s);
     if (teaching) purpose = decisions[s.levelId] ?? purpose;
     // The lines that stand here already deliver at once, so the reason for them
@@ -1408,7 +1430,7 @@ export function createUI(s, view, send, signal, save) {
   // The same line along another way: what it costs today, and apart from that
   // what a later line would cost then. One answer changes it.
   function showDetour(e, way) {
-    const { command, cost, refund, net, later, own } = way,
+    const { command, cost, refund, net, later, own, free } = way,
       lack = net - s.credits,
       body = document.createElement("div"),
       box = document.createElement("div"),
@@ -1423,6 +1445,7 @@ export function createUI(s, view, send, signal, save) {
     box.className = "offer";
     row("Yeni yol", "−" + cost);
     row("Eski yolun iadesi", "+" + refund);
+    row("Bugünkü fark", net > 0 ? "−" + net : net < 0 ? "+" + -net : "0");
     row(
       "Kredin",
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
@@ -1430,6 +1453,7 @@ export function createUI(s, view, send, signal, save) {
     const stars = [s.spent, s.spent + net].map((v) => starsFor(s.level, v));
     if (stars[0] !== stars[1])
       row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
+    // The later saving is only real for a player who builds that line as well.
     note.textContent = later
       ? "Tahmin: " +
         (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
@@ -1438,8 +1462,13 @@ export function createUI(s, view, send, signal, save) {
         later.was +
         " → " +
         later.cost +
-        " kredi."
-      : own.length + " kare değişir. Sonraki hatların tahmini fiyatı aynı.";
+        " kredi.\nOnu da kurarsan toplam " +
+        (later.total
+          ? Math.abs(later.total) +
+            " kredi daha " +
+            (later.total < 0 ? "ucuz." : "pahalı.")
+          : "aynı.")
+      : "Sonraki hatların tahmini fiyatı aynı.";
     body.append(box, note);
     modal(
       name(e.to) + " hattı · başka yol",
@@ -1452,6 +1481,7 @@ export function createUI(s, view, send, signal, save) {
           () => {
             ui.mode = "build";
             send(command);
+            offerLater(command, later);
           },
           lack > 0,
         ],
@@ -1466,11 +1496,32 @@ export function createUI(s, view, send, signal, save) {
       to,
       path,
       own,
+      free,
       ok: true,
       solid: true,
       fade: e.id,
       later: later?.path,
     });
+  }
+  // The line that was measured with the new way can be looked at next. A closed
+  // city only gets the stage it opens in. Nothing is built by itself.
+  function offerLater({ path }, later) {
+    if (!later || !s.edges.some((e) => String(e.path) === String(path))) return;
+    const { id, path: way } = later,
+      from = s.nodes.find((n) => String([n.x, n.y]) === String(way[0])).id,
+      open = s.nodes.find((n) => n.id === id).active,
+      line = { type: "BUILD_EDGE", from, to: id, path: way },
+      { ok, reasonKey } = validateCommand(s, line);
+    if (
+      open &&
+      !(
+        (ok || reasonKey === "funds") &&
+        String(route(s, from, id)) === String(way)
+      )
+    )
+      return;
+    onward = { from, to: id, next: s.nextId, turn: s.undo, later, open };
+    guide();
   }
   function inspectLine(e) {
     const way = detour(s, e),
@@ -1953,7 +2004,13 @@ export function createUI(s, view, send, signal, save) {
     }
     guide(null, null, validateCommand(s, command), command);
     const { path, entry } = weighing?.line ?? {};
-    view.rebuild({ hub: cell, path, entry: entry?.path });
+    const old = moving && s.nodes.find((n) => n.id === moving);
+    view.rebuild({
+      hub: cell,
+      free: old ? [[old.x, old.y]] : [],
+      path,
+      entry: entry?.path,
+    });
   }
   // A factory counts once the player has asked for both lines.
   function weighs(n) {
@@ -2040,11 +2097,11 @@ export function createUI(s, view, send, signal, save) {
     looking = false;
     modal(
       s.stage + 1 + ". hafta bitti",
-      "Haftanın geliri +" +
+      "+" +
         weekIncome(s) +
-        " kredi hesabında.\n\nGelecek hafta:\n" +
+        " kredi gelir aldın.\n\nGelecek hafta:\n" +
         (news.join("\n") || "Yeni bir şey yok, ağını güçlendir.") +
-        "\n\nBir de ek ödül seç:",
+        "\n\nBir ödül seç:",
       [
         ...offers(s).map((gift) => [
           labels[gift],
@@ -2066,44 +2123,23 @@ export function createUI(s, view, send, signal, save) {
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
+    outcome ??= { best, closed: false };
     if (record) {
       save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
       save.write(s);
     }
-    const count = (n) => n.toLocaleString("tr-TR") + " paket",
-      again = [
-        ["Aynı haritayı dene", reset],
-        ["Yeni harita", () => open("endless")],
-      ];
+    outcome.closed = !canSwitch();
+    const again = [
+      ["Aynı haritayı dene", reset],
+      ["Yeni harita", () => open("endless")],
+    ];
     modal(
       s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
-      (s.lost ? lossReason(s) + "\n\n" : "") +
-        (s.stage + 1) +
-        ". haftaya ulaştın\n" +
-        count(s.total) +
-        " teslim edildi\n" +
-        (!s.total && !best?.total
-          ? "İlk teslimatını yapınca rekorun burada görünecek."
-          : record
-            ? "Yeni rekor!" +
-              (best
-                ? " Öncekinden " +
-                  count(s.total - best.total) +
-                  " fazla (" +
-                  count(best.total) +
-                  ")."
-                : "")
-            : s.total === best.total
-              ? "Bu senin rekorun."
-              : "Rekorun " +
-                count(best.total) +
-                ", " +
-                count(best.total - s.total) +
-                " eksik kaldı."),
+      endlessResult(s, outcome),
       [
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
-        ["Seviyeler", chooseLevel],
+        ["Bölümler", chooseLevel],
       ],
       s.lost ? "ending loss" : "ending",
     );
@@ -2126,54 +2162,29 @@ export function createUI(s, view, send, signal, save) {
       stars > best.stars ||
       (stars === best.stars && s.spent < best.spent);
     // Written once, so coming back to this window does not change the words.
-    outcome ??= verdict(best, { stars, spent: s.spent });
+    outcome ??= {
+      text: verdict(best, { stars, spent: s.spent }),
+      record: !!best && record,
+    };
     if (record) {
       save.best = { stars, spent: s.spent };
       save.write(s);
     }
+    outcome.closed = !canSwitch();
     const next = nextLevel(s.levelId);
     const actions = [["Tekrar oyna", reset]];
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
-    if (canSwitch()) actions.push(["Seviyeler", chooseLevel]);
-    const result = document.createDocumentFragment();
-    for (let i = 0; i < stars; i++) {
-      const star = document.createElement("span");
-      star.className = "earned";
-      star.textContent = "★";
-      result.append(star);
-    }
-    result.append(
-      "\n" +
-        s.total +
-        " paket teslim edildi\nSon 10 turda karşılanan talep %" +
-        Math.floor(100 * s.ratio) +
-        "\n" +
-        s.spent +
-        " kredi harcandı · " +
-        Math.ceil(s.elapsed / 1000) +
-        " sn\n" +
-        outcome +
-        (stars < 3
-          ? "\n" +
-            "★".repeat(stars + 1) +
-            " için " +
-            (s.spent - starLimit(s.level, stars + 1)) +
-            " kredi daha az harca.\n" +
-            [longWay(s), spending(s)].filter(Boolean).join("\n")
-          : "") +
-        (next ? "" : "\nBütün seviyeleri tamamladın!"),
+    if (canSwitch()) actions.push(["Bölümler", chooseLevel]);
+    modal(
+      next ? s.level.name + " tamamlandı" : "Tüm bölümleri tamamladın!",
+      levelResult(s, stars, outcome),
+      actions,
+      "ending campaign",
     );
-    const challenge = mastery(s);
-    if (challenge) {
-      const note = document.createElement("div");
-      note.className = "mastery" + (challenge.met ? " met" : "");
-      note.textContent = challenge.met
-        ? "✓ Ustalık · " + challenge.success
-        : "Yeni deneme için öneri · " + challenge.goal;
-      result.append(note);
-    }
-    modal(s.level.name + " tamamlandı", result, actions, "ending");
+    dialog.querySelector("details").addEventListener("toggle", more);
+    // The way on has the focus, not the details above it.
+    get("actions").firstChild.focus({ preventScroll: true });
   }
   // The best result so far and the next star, only while there is one to gain.
   function standing() {
@@ -2206,7 +2217,7 @@ export function createUI(s, view, send, signal, save) {
   function open(id) {
     if (save.select(id, s)) location.reload();
     else
-      modal("Seviye açılamadı", "İlerlemen kaydedilemedi.", [["Kapat", back]]);
+      modal("Bölüm açılamadı", "İlerlemen kaydedilemedi.", [["Kapat", back]]);
   }
   function back() {
     if (s.completed) finish();
@@ -2255,9 +2266,9 @@ export function createUI(s, view, send, signal, save) {
     }
     list.append(endlessButton());
     if (levels.some((l) => !save.unlocked(l.id)))
-      list.append("Bir seviyeyi bitirince sıradaki açılır.");
-    if (!canSwitch()) list.append("Kayıt kapalıyken seviye değiştirilemez.");
-    modal("Seviyeler", list, [["Kapat", back]], "choose");
+      list.append("Bir bölümü bitirince sıradaki açılır.");
+    if (!canSwitch()) list.append("Kayıt kapalıyken bölüm değiştiremezsin.");
+    modal("Bölümler", list, [["Kapat", back]], "choose");
   }
   function endlessButton() {
     const btn = document.createElement("button"),
@@ -2269,7 +2280,7 @@ export function createUI(s, view, send, signal, save) {
     btn.disabled = !ready || !canSwitch();
     title.textContent = "Sonsuz Ağ";
     note.textContent = !ready
-      ? "3. seviyeden sonra açılır"
+      ? "3. bölümden sonra açılır"
       : best
         ? "Rekor " + best.total.toLocaleString("tr-TR") + " paket"
         : "Ne kadar dayanabilirsin?";
@@ -2601,7 +2612,7 @@ export function createUI(s, view, send, signal, save) {
         s.level.brief + (endless ? "" : "\n\n" + standing()),
         [
           ["Başla", () => guide()],
-          ["Seviyeler", chooseLevel],
+          ["Bölümler", chooseLevel],
         ],
       );
   }
@@ -2756,7 +2767,7 @@ export function createUI(s, view, send, signal, save) {
           : "İlerlemen bu tarayıcıda saklanır.",
         [
           ["Devam et", resume],
-          ["Seviyeler", chooseLevel],
+          ["Bölümler", chooseLevel],
           ["Ayarlar", preferences],
           ["Hakkında", about],
           ["Yeniden başlat", confirmReset],

@@ -1,0 +1,107 @@
+import { starLimit } from "./game.js";
+import { longWay, lossReason, mastery, spending } from "./guide.js";
+
+function part(tag, text, style) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (style) el.className = style;
+  return el;
+}
+
+// Each number carries its unit or its span, so it needs no second line below.
+function figures(items) {
+  const row = part("dl", "", "figures");
+  for (const [label, value, unit] of items) {
+    const cell = document.createElement("div"),
+      title = part("dt", label);
+    if (unit) title.append(part("small", unit));
+    cell.append(title, part("dd", value.toLocaleString("tr-TR")));
+    row.append(cell);
+  }
+  return row;
+}
+
+// A result that cannot be stored is never announced as a record.
+function news({ record, closed }) {
+  if (closed)
+    return [part("div", "Kayıt kapalı, bu sonuç saklanmayacak.", "unsaved")];
+  return record ? [part("div", "Yeni rekor!", "record")] : [];
+}
+
+export function levelResult(s, stars, outcome) {
+  const result = document.createDocumentFragment();
+  const rating = part("div", "", "rating");
+  rating.setAttribute("role", "img");
+  rating.setAttribute("aria-label", stars + " yıldız kazandın");
+  for (let i = 0; i < 3; i++)
+    rating.append(part("span", "★", i < stars ? "earned" : "empty"));
+  result.append(
+    rating,
+    ...news(outcome),
+    figures([
+      ["Paket", s.total, "teslim"],
+      ["Talep", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
+      ["Harcama", s.spent, "kredi"],
+    ]),
+  );
+  if (stars < 3) {
+    const gap = s.spent - starLimit(s.level, stars + 1);
+    result.append(
+      part(
+        "div",
+        (stars === 1 ? "İkinci" : "Üçüncü") +
+          " yıldız için " +
+          gap +
+          " kredi daha az harca.",
+        "goal",
+      ),
+    );
+  }
+  const details = document.createElement("details");
+  details.append(part("summary", "Ayrıntılar"));
+  const challenge = mastery(s);
+  if (challenge) {
+    const note = part(
+      "div",
+      challenge.met
+        ? "✓ Ustalık · " + challenge.success
+        : "Ustalık hedefi · " + challenge.goal,
+      challenge.met ? "mastery met" : "mastery",
+    );
+    (challenge.met || stars === 3 ? result : details).append(note);
+  }
+  details.append(
+    part(
+      "div",
+      [
+        outcome.text,
+        spending(s),
+        stars < 3 && longWay(s),
+        "Süre · " + Math.ceil(s.elapsed / 1000) + " sn",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    ),
+  );
+  result.append(details);
+  return result;
+}
+
+export function endlessResult(s, { best, closed }) {
+  const result = document.createDocumentFragment(),
+    record = s.total > (best?.total ?? 0);
+  result.append(
+    ...news({ record, closed }),
+    figures([
+      ["Hafta", s.stage + 1],
+      ["Paket", s.total],
+      // Beside a new record the number it beat is the one worth reading.
+      ...(best ? [[record ? "Önceki rekor" : "Rekor", best.total]] : []),
+    ]),
+  );
+  if (s.lost) {
+    const [reason, ...advice] = lossReason(s).split("\n");
+    result.append(part("div", reason), part("div", advice.join("\n"), "goal"));
+  }
+  return result;
+}

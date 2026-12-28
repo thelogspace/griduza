@@ -245,7 +245,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       );
     return step(
       name(source.id) + " seçildi",
-      "Hedefi seç veya ayrıntılar için tekrar dokun.",
+      selection.movable
+        ? "Hedefi seç. Taşımak için merkeze tekrar dokun."
+        : "Hedefi seç veya ayrıntılar için tekrar dokun.",
     );
   }
   if (mode === "remove")
@@ -637,7 +639,7 @@ const errors = {
   bridges: "Köprü hakkın yetmiyor. Hattın çevresinden dolaş.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var. Başka bir hedef seç.",
-  funds: "Kredin yetmiyor. Daha kısa bir yol dene veya eski bir hattı sil.",
+  funds: "Kredin yetmiyor. Eski bir hattı silersen iade alırsın.",
   ports: "Bir binaya en çok 2 hat girer, 2 hat çıkar. Önce birini sil.",
   blocked: "Yol bir engelden, binadan veya hattan geçiyor. Çevresinden dolaş.",
   direction: "Hatlar fabrikadan merkeze veya şehre, merkezden şehre gider.",
@@ -673,7 +675,11 @@ export function refusal(s, command, key) {
       cost +
       " kredi gerekiyor, " +
       (cost - s.credits) +
-      " kredi eksik. Daha kısa bir yol dene."
+      " kredi eksik. " +
+      // Advice that can be followed: this line may be the shortest already.
+      (command.path.length > route(s, source.id, target.id).length
+        ? "Daha kısa bir yol çiz."
+        : "Daha yakın bir binadan başla.")
     );
   return errorText(key);
 }
@@ -862,7 +868,14 @@ export function detour(s, edge) {
     cost = (path.length - 1) * rules.step,
     refund = Math.floor(edge.cost * rules.refund),
     old = edge.path.map(String),
-    now = nextLines(s, [], 3);
+    now = nextLines(s, [], 3),
+    net = cost - refund,
+    later = nextLines(s, command, 3)
+      .map((l) => ({
+        ...l,
+        was: now.find((o) => o.id === l.id && o.second === l.second)?.cost,
+      }))
+      .find((l) => l.cost && l.was && l.was !== l.cost);
   return {
     command,
     from,
@@ -870,14 +883,11 @@ export function detour(s, edge) {
     path,
     cost,
     refund,
-    net: cost - refund,
+    net,
     own: path.filter((p) => !old.includes(String(p))),
-    later: nextLines(s, command, 3)
-      .map((l) => ({
-        ...l,
-        was: now.find((o) => o.id === l.id && o.second === l.second)?.cost,
-      }))
-      .find((l) => l.cost && l.was && l.was !== l.cost),
+    free: edge.path.filter((p) => !path.map(String).includes(String(p))),
+    // What both steps cost together, against leaving this line where it is.
+    later: later && { ...later, total: net + later.cost - later.was },
   };
 }
 // Open cities whose first line gets another price after these commands.
@@ -1053,11 +1063,11 @@ export function mastery(s) {
       dry = lines.find((e) => !fed.has(e.from));
     return {
       goal: direct
-        ? "Çınar’ı yalnızca fabrikadan doğrudan besle."
-        : "Zeytin’i yalnızca merkez üzerinden besle.",
+        ? "Çınar’a sadece fabrikadan hat çek."
+        : "Zeytin’e sadece merkezden hat çek.",
       success: direct
         ? "Çınar’ı doğrudan fabrikaya bağladın."
-        : "Zeytin’i merkez üzerinden besledin.",
+        : "Zeytin’e tüm paketler merkezden geldi.",
       met: lines.length > 0 && !other && !dry,
       now: !lines.length
         ? nodeName(s, city) + " henüz bağlı değil"
@@ -1082,11 +1092,10 @@ export function verdict(best, { stars, spent }) {
     row = (n) => "★".repeat(n);
   if (stars > best.stars || (stars === best.stars && spent < best.spent))
     return (
-      "Yeni rekor! " +
       (stars > best.stars
         ? row(best.stars) + " → " + row(stars) + ", önceki"
-        : "Aynı yıldızla önceki") +
-      " en iyinden " +
+        : "Önceki") +
+      " en iyi sonucundan " +
       gap +
       " kredi daha az harcadın."
     );
@@ -1098,23 +1107,37 @@ export function verdict(best, { stars, spent }) {
     (spent > best.spent ? " Bu kez " + gap + " kredi fazla harcadın." : "")
   );
 }
-// The line that is longest compared with an empty map, once a level is over.
+// The line with the most to gain from another way through the network that
+// really stands, once a level is over. Only the price of building is compared.
 export function longWay(s) {
-  const empty = { ...s, edges: [] };
-  const [worst] = s.edges
+  const [best] = s.edges
     .filter((e) => e.cost)
-    .map((e) => ({
-      e,
-      extra: e.cost - (route(empty, e.from, e.to).length - 1) * rules.step,
-    }))
-    .sort((a, b) => b.extra - a.extra);
-  return worst?.extra > 0
-    ? nodeName(s, worst.e.from) +
+    .map((e) => {
+      const { from, to } = e,
+        rest = {
+          ...s,
+          completed: false,
+          credits: Infinity,
+          edges: s.edges.filter((o) => o !== e),
+        },
+        path = route(rest, from, to),
+        { ok, cost } = validateCommand(rest, {
+          type: "BUILD_EDGE",
+          from,
+          to,
+          path,
+        });
+      return { e, less: ok ? e.cost - cost : 0 };
+    })
+    .sort((a, b) => b.less - a.less);
+  return best?.less > 0
+    ? "Tekrar oynarsan " +
+        nodeName(s, best.e.from) +
         " → " +
-        nodeName(s, worst.e.to) +
-        " hattı boş haritadaki en kısa rotadan " +
-        worst.extra +
-        " kredi daha pahalı."
+        nodeName(s, best.e.to) +
+        " hattını, diğer hatlar aynıyken " +
+        best.less +
+        " kredi daha ucuza kurabilirsin."
     : "";
 }
 // What was paid for something else than the lines that still stand.

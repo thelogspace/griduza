@@ -62,7 +62,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await expect(page.locator("#credits")).toHaveText("106");
   await expect(page.locator("#play")).toHaveText("Başlat");
   await page.locator("#menu").tap();
-  await page.getByText("Seviyeler", { exact: true }).tap();
+  await page.getByText("Bölümler", { exact: true }).tap();
   const rows = page.locator(".levels button");
   // Eight levels, then the endless mode, which is still locked here.
   await expect(rows).toHaveCount(9);
@@ -76,7 +76,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await expect(page.locator("#label-p")).toHaveText("Fabrika");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#menu").tap();
-  await page.getByText("Seviyeler", { exact: true }).tap();
+  await page.getByText("Bölümler", { exact: true }).tap();
   await expect(rows.nth(1)).toContainText("Devam ediyor");
   await rows.nth(1).tap();
   await expect(dialog).toContainText("Kaldığın yerden");
@@ -151,7 +151,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
 }) => {
   test.setTimeout(240000);
   const errors = await load(page, 3);
-  await page.getByText("Seviyeler", { exact: true }).tap();
+  await page.getByText("Bölümler", { exact: true }).tap();
   await page.getByText("Sonsuz Ağ").tap();
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText("kendi rengindeki şehirleri");
@@ -199,7 +199,7 @@ test("only a long press erases everything", async ({ page }) => {
   await expect(page.locator("dialog")).toContainText("hoş geldin");
   await page.getByText("Başla", { exact: true }).tap();
   await page.locator("#menu").tap();
-  await page.getByText("Seviyeler", { exact: true }).tap();
+  await page.getByText("Bölümler", { exact: true }).tap();
   await expect(page.locator(".levels button").nth(1)).toBeDisabled();
   expect(errors).toEqual([]);
 });
@@ -472,9 +472,10 @@ for (const [name, swap, total, stars, spent] of [
     await expect(dialog).toContainText("Kısa Yol tamamlandı", {
       timeout: 45000,
     });
-    await expect(dialog.locator("#content")).toHaveText(
-      new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
+    await expect(dialog.locator(".figures dd").last()).toHaveText(
+      String(spent),
     );
+    await expect(dialog.locator(".rating span")).toHaveCount(3);
     await expect(dialog.locator(".earned")).toHaveCount(stars.length);
     // Every way on fits on a small phone and on one held sideways.
     const upright = page.viewportSize();
@@ -493,15 +494,17 @@ for (const [name, swap, total, stars, spent] of [
     }
     await page.setViewportSize(upright);
     // Only a missing star names the difference.
-    const gap = dialog.getByText("★★ için 2 kredi daha az harca");
+    const gap = dialog.getByText("İkinci yıldız için 2 kredi daha az harca");
     await expect(gap).toHaveCount(swap ? 0 : 1);
-    // The long line is named, without telling what to build instead.
-    const long = dialog.getByText("Merkez 2 → Ada hattı boş haritadaki");
-    await expect(long).toHaveCount(swap ? 0 : 1);
+    await expect(dialog.getByText(/ilk kez bitirdin/)).toBeHidden();
+    await dialog.locator("summary").tap();
+    await expect(dialog.getByText(/ilk kez bitirdin/)).toBeVisible();
+    // The other lines leave no shorter way here, so none is promised.
+    await expect(dialog).not.toContainText("daha ucuza kurabilirsin");
     await expect(dialog).toContainText("ilk kez bitirdin");
     // Both networks lead Çınar through a hub, so this is only a suggestion.
     await expect(dialog.locator(".mastery")).toHaveText(
-      "Yeni deneme için öneri · Çınar’ı yalnızca fabrikadan doğrudan besle.",
+      "Ustalık hedefi · Çınar’a sadece fabrikadan hat çek.",
     );
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
@@ -1388,7 +1391,7 @@ test("future buildings agree with the week and a loss explains the retry", async
   await page.locator("#play").tap();
   await expect(dialog).toContainText("Ağ durdu");
   await expect(dialog).toContainText("Çınar");
-  await expect(dialog).toContainText("1. haftaya");
+  await expect(dialog.locator(".figures dd").first()).toHaveText("1");
   await expect(dialog).not.toContainText("Yeni rekor");
   await dialog.getByText("Aynı haritayı dene").tap();
   await expect(dialog).toBeHidden();
@@ -1827,7 +1830,7 @@ test("a finished level offers another goal and follows it on the board", async (
   });
   await page.reload();
   await ready(page);
-  const goal = "Çınar’ı yalnızca fabrikadan doğrudan besle.",
+  const goal = "Çınar’a sadece fabrikadan hat çek.",
     purpose = page.locator("#purpose"),
     dialog = page.locator("dialog");
   await expect(dialog).toContainText("İstersen: " + goal);
@@ -2084,6 +2087,10 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
   await expect(dialog).toContainText(
     "3. aşamada Göller için ikinci hat 40 → 28",
   );
+  await expect(dialog).toContainText("Bugünkü fark −7");
+  await expect(dialog).toContainText(
+    "Onu da kurarsan toplam 5 kredi daha ucuz",
+  );
   await expect(dialog).toContainText(before + " → " + (before - 7));
   const change = dialog.getByText("Yolu değiştir · −7 kredi");
   for (const answer of await dialog.locator("#actions button").all())
@@ -2102,10 +2109,73 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     lines.map((l) => l.slice(0, 2)),
   );
   expect(moved[2][2]).toContain("6,11");
+  // Göller is closed, so only its stage is told and nothing can be built.
+  await expect(page.locator("#step")).toHaveText("Göller · ikinci hat");
+  await expect(page.locator("#instruction")).toContainText(
+    "2. aşamada açılınca",
+  );
+  await expect(page.locator("#confirm")).toBeHidden();
   await page.screenshot({ path: "test-results/detour-done.png" });
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(before));
   expect(await savedLines(page, "far-point")).toEqual(lines);
+  expect(errors).toEqual([]);
+});
+test("level 5 offers the measured second line once and never builds it", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      4,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+        ["p2", "c3"],
+      ],
+      1,
+    ),
+    dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    step = page.locator("#step"),
+    confirm = page.locator("#confirm");
+  await tap(page, "h1");
+  await tap(page, "c2");
+  await confirm.tap();
+  await expect(step).not.toContainText("Göller");
+  const before = Number(await credits.textContent()),
+    lines = await savedLines(page, "far-point"),
+    change = async () => {
+      await page.touchscreen.tap(
+        ...(await page.evaluate(() => window.__stats().spots["tile6,10"])),
+      );
+      await dialog.getByText("Yolu değiştir").tap();
+      await dialog.getByText("Yolu değiştir · −7 kredi").tap();
+      await expect(step).toHaveText("Göller · ikinci hat");
+      await expect(confirm).toHaveText("Hattı önizle");
+    };
+  await change();
+  await page.screenshot({ path: "test-results/later-line.png" });
+  // One undo takes the change and its offer back.
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before));
+  await expect(step).not.toContainText("ikinci hat");
+  expect(await savedLines(page, "far-point")).toEqual(lines);
+  await change();
+  await confirm.tap();
+  await expect(step).toHaveText("Fabrika 2 → Göller");
+  await expect(confirm).toHaveText("Hat kur · 28 kredi");
+  await expect(credits).toHaveText(String(before - 7));
+  // Leaving the preview answers the offer. The change itself stays.
+  await page.locator("#build").tap();
+  await expect(step).not.toContainText("ikinci hat");
+  await expect(credits).toHaveText(String(before - 7));
+  expect(await savedLines(page, "far-point")).toHaveLength(lines.length);
+  await page.reload();
+  await ready(page);
+  await expect(credits).toHaveText(String(before - 7));
+  await expect(page.locator("#purpose")).toContainText("Harcanan");
   expect(errors).toEqual([]);
 });
 test("level 8 moves an empty hub without spending the last right", async ({
@@ -2148,7 +2218,13 @@ test("level 8 moves an empty hub without spending the last right", async ({
   await cell("tile10,2");
   await confirm.tap();
   await expect(page.locator("#label-b2")).toHaveCount(1);
-  await start();
+  // A hub that can be moved says so once it is picked.
+  await cell("b1");
+  await expect(page.locator("#instruction")).toContainText(
+    "Taşımak için merkeze tekrar dokun",
+  );
+  await cell("b1");
+  await dialog.getByText("Taşı", { exact: true }).tap();
   await expect(step).toHaveText("Merkez 1 nereye taşınsın?");
   await expect(page.locator("#cancel")).toBeInViewport({ ratio: 1 });
   await cell("b1");
