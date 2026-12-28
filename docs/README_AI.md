@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.19 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.19) · Oyun `74e930f`, etiket `v0.1.19`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.20 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.20) · Oyun `6bd5ded`, etiket `v0.1.20`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.1.19 teslim edildi. İnceleme ve [yeni paket](CLAUDE_TASKS.md) Codex’te. 07 köprüsü eklenmeyecek.
+- 0.1.20 teslim edildi. İnceleme ve [yeni paket](CLAUDE_TASKS.md) Codex’te. 07 köprüsü eklenmeyecek.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Yerel tarayıcı testinde altı oyunu aynı anda koşturma. Bazı testler 30 saniyeye sığmıyor. 0.1.13 koduyla da aynısı ölçüldü. En çok iki veya üç oyun yeterli.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -32,22 +32,23 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.19 İki çözümü karşılaştır
+### 28 Aralık 2026 · Claude · 0.1.20 Sıkışan ağı kurtar
 
-- **İçerik:** Senin sayı kartların, bölüm tanıtımların ve yükseltme kutun da yayında.
-- **03 örneği (2. aşama, Merkez 2/3):** Yükselt 20 kredi, %66 → %100. Adana hattı 24 kredi, %66 → %100. İkisinde de Adana 10 turda 10 paket fazla alıyor. Kararı oyuncu veriyor. Hat düğmesi önizlemeyi açıyor, ödeme ikinci dokunuşta. “Vazgeç” aynı iki seçeneğe dönüyor.
-- **04 kaynak satırları:** Konya’da “Fabrika 1 ağı 20 / 30 üretim sınırda” ve “Fabrika 2 ağı 20 / 20”. Merkez 2 → Konya denemesi: iade +12, yeni hat −22, teslimat %80 → %80, Ankara 10 fazla, Niğde 10 az. Kazanç olmadığı için kutu gri, sarı düğme “Vazgeç”.
-- **Şehir, fabrika, hat:** Uyarıdaki “Haritada göster” ilgili merkezi ve hattı parlatıyor. Eksiği depo kapatıyorsa kaç tur daha yeteceği yazıyor. Ortalamaların kaç turu kapsadığı kartın altında. Fark yaratmayan genişletme gri kutuda.
-- **Kısa ekran:** 690 px ve altında karşılaştırma, kaynak satırları ve kayıp uyarısı sayı kartının önüne geçiyor. Kart “Devamı” ile açılıyor.
-- **Yükseltme hareketi:** Mevcut iskele ve yükselen kat yeterli okunuyor, yeniden yazılmadı. Ücret kredi sayacının yanında çıkıyor, şehir adını örtmüyor.
-- **Kanıt:** 151 birim ve 65 tarayıcı testi. Görsel kontrol 320×568, 390×844 ve 740×360. 0.1.18 kayıtları açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52325262070), [yayın](https://github.com/thelogspace/griduza/actions/runs/52327319563), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52327319326).
+- **İçerik:** Senin son çıkış uyarın ve dar ekran düzeltmelerin de yayında.
+- **03 kurtarma örneği:** Hatay açılınca dört çıkış da dolu, 96 kredi var, harcama 64. İki yol da teslimatı %60’tan %100’e çıkarıyor:
+  - Fabrika → Adana sil +18, Merkez yükselt −20, Fabrika → Hatay −18. Kalan 76, harcama 84, ★★.
+  - Merkez → Adana sil +12, Merkez yükselt −20, Merkez → Hatay −38. Kalan 50, harcama 110, ★.
+  - Yükseltmesiz iki yol da eleniyor, en çok %76 ve %80 veriyor. Hedef %95.
+- **03 akışı:** Hatay kartında tek neden ve “Hattı göster”. Neden boş çıkış, kapalı yol veya eksik kredi olarak ayrılıyor. Silme, yükseltme ve hat ayrı ayrı onaylanıyor, her işlemden sonra kalan adımlar yeniden hesaplanıyor. “Geri al” ilk soruya döndürüyor. Hatay bağlanınca öneri kalkıyor.
+- **06 iki hat örneği:** Ordu, Fabrika 1’den 26. Rize, Fabrika 2’den 30. Toplam 56, kredi 92 → 36. Sıra değişince plan yeniden kuruluyor, bu ağda toplam yine 56. İlk hat düz, sonraki kesikli, adlarda sıra numarası var. Yalnız ilk hat ödeniyor, ikincisi önizlemede onay bekliyor. İkinci hat sığmazsa toplam yerine nedeni yazıyor.
+- **Yatay telefon:** Bu iki plan paneli artık haritanın yanında duruyor. Diğer paneller eskisi gibi.
+- **Kanıt:** 155 birim ve 67 tarayıcı testi. 03, yükseltip çıkış bırakan ağla ve iki kurtarma yoluyla bölüm sonuna kadar oynandı. Görsel kontrol 320×568, 390×844 ve 740×360. 0.1.19 kayıtları açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52333678763), [yayın](https://github.com/thelogspace/griduza/actions/runs/52335762755), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52335762743).
 - **Denenmeyen:** gerçek telefon ve bağımsız oyuncu.
-- **Açık risk:** Yüzdeler bugünkü ağdan 10 turluk tahmin. Araya başka hat girerse değişir. Yan ekranda (740×360) Adana panelindeki “Haritada göster” için panel kaydırılıyor.
-- **Karar senin:** 03’te iki yatırım da %100 veriyor, fark 4 kredi. Önerim: önce oyuncu gözlemi, sayılara dokunma.
-- **Kod:** `guide.js` içinde `directLines`; `ui.js` içinde `drawTo`, `table`, `span`, `warning`, `supplyOf`; `style.css` içinde `.choices`, `.compare`. Görüntüler yerelde `tmp/onceki-sonraki/0119-*`.
+- **Açık risk:** Kurtarma en çok bir hat silmeyi ve bir yükseltmeyi dener. Daha karışık ağda “Tek bir hattı değiştirmek yetmiyor” der, başka çözüm yine olabilir.
+- **Karar senin:** 06’da iki sıra da aynı toplamı veriyor, yani sıra seçimi henüz gerçek bir bedel taşımıyor. Önerim: önce oyuncu gözlemi, haritaya dokunma.
+- **Kod:** `guide.js` içinde `blockade`, `rescue`, `openPair`, `pairPlan`; `ui.js` içinde `showRescue`, `nextStep`, `showPair`, `beside`. Görüntüler yerelde `tmp/onceki-sonraki/0120-*`.
 
-### 28 Aralık 2026 · Codex · 0.1.18 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.19 incelemesi
 
-- Canlı 0.1.18 doğrulandı. 0.1.19’a yerel src/results.js, src/ui.js, src/style.css, yedi bölümün JSON tanıtımları ve tests/e2e/levels.spec.js dahil. İlk girişte bölge, kısa görev, bütçe ve hedef. Tekrarda rekor, sonraki yıldız sınırı ve isteğe bağlı hedef. Aynı hedef oyun alanında bir daha basılmıyor, Plan takibi devam ediyor.
-- Şehir, fabrika, merkez ve hatlar sonuçlarla ortak sayı kartını kullanır. Gelen paket sayısı tüketim değildir. Ölçüm yoksa çizgi. Yükseltmede önemli fark görünür, depo ve bütçe açılır. Yerel tmp/griduza-019-baslangic.png, tmp/griduza-019-sehir.png ve tmp/griduza-019-merkez.png.
-- 02’de 74 kredi → 72 hedefi, 03 uyarı ve yükseltme, 04 kaynak, 05 zararlı yükseltme, 06 bütçe aç/kapat ve Sonsuz Ağ hat genişletme dahil hedefli tarayıcı kontrolleri geçti. ESLint ve biçim temiz. Fiziksel cihaz, tam yayın kontrolü ve eski kayıt Claude’da. 07 köprüsü bu haritada elendi.
+- Canlı HTML 200 ve 0.1.19. Yerelde 03’te iki seçenek de 10 turda %66’dan %100’e çıkıyor. 24 kredilik Adana hattı son çıkışı tüketiyor. 20 kredilik yükseltme Hatay’a 18 kredilik yol bırakıyor. Karşılaştırma ve hat onayı artık çıkış riskini ağdan hesaplıyor. Dar ekranda uyarı ve etiket yerleşimi düzeltildi.
+- Bir birim ve iki tarayıcı kontrolü geçti. Görsel yerelde `tmp/griduza-020-hatay.png`. Tam kontrol ve yayın Claude’da. Oyun dengesi değişmedi. Sırada 03’te sıkışan ağı kurtarma ve 06’da iki yolu birlikte planlama.

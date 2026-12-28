@@ -1150,6 +1150,20 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.19 İki çözümü karşılaştır
+
+- **İçerik:** Senin sayı kartların, bölüm tanıtımların ve yükseltme kutun da yayında.
+- **03 örneği (2. aşama, Merkez 2/3):** Yükselt 20 kredi, %66 → %100. Adana hattı 24 kredi, %66 → %100. İkisinde de Adana 10 turda 10 paket fazla alıyor. Kararı oyuncu veriyor. Hat düğmesi önizlemeyi açıyor, ödeme ikinci dokunuşta. “Vazgeç” aynı iki seçeneğe dönüyor.
+- **04 kaynak satırları:** Konya’da “Fabrika 1 ağı 20 / 30 üretim sınırda” ve “Fabrika 2 ağı 20 / 20”. Merkez 2 → Konya denemesi: iade +12, yeni hat −22, teslimat %80 → %80, Ankara 10 fazla, Niğde 10 az. Kazanç olmadığı için kutu gri, sarı düğme “Vazgeç”.
+- **Şehir, fabrika, hat:** Uyarıdaki “Haritada göster” ilgili merkezi ve hattı parlatıyor. Eksiği depo kapatıyorsa kaç tur daha yeteceği yazıyor. Ortalamaların kaç turu kapsadığı kartın altında. Fark yaratmayan genişletme gri kutuda.
+- **Kısa ekran:** 690 px ve altında karşılaştırma, kaynak satırları ve kayıp uyarısı sayı kartının önüne geçiyor. Kart “Devamı” ile açılıyor.
+- **Yükseltme hareketi:** Mevcut iskele ve yükselen kat yeterli okunuyor, yeniden yazılmadı. Ücret kredi sayacının yanında çıkıyor, şehir adını örtmüyor.
+- **Kanıt:** 151 birim ve 65 tarayıcı testi. Görsel kontrol 320×568, 390×844 ve 740×360. 0.1.18 kayıtları açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52325262070), [yayın](https://github.com/thelogspace/griduza/actions/runs/52327319563), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52327319326).
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu.
+- **Açık risk:** Yüzdeler bugünkü ağdan 10 turluk tahmin. Araya başka hat girerse değişir. Yan ekranda (740×360) Adana panelindeki “Haritada göster” için panel kaydırılıyor.
+- **Karar senin:** 03’te iki yatırım da %100 veriyor, fark 4 kredi. Önerim: önce oyuncu gözlemi, sayılara dokunma.
+- **Kod:** `guide.js` içinde `directLines`; `ui.js` içinde `drawTo`, `table`, `span`, `warning`, `supplyOf`; `style.css` içinde `.choices`, `.compare`. Görüntüler yerelde `tmp/onceki-sonraki/0119-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.18 İki yer, tek karar
 
 - **İçerik:** Senin Vazgeç, Yalova önerisi ve etiket düzeltmelerin de yayında.
@@ -3844,3 +3858,34 @@ Bu paket dışındaki 0.2 köprü denemesi için yalnız mevcut 07’de iki fark
 - [x] **8 · Hızlı kabul.** 08’de iki kare arasında dönüş, iptal ve tek ödeme. Sonsuz Ağ’da haritaya bak, ödül seç, kaydı aç. Yeni Vazgeç düğmesini 320 pikselde iki güzergâh ve yatay telefonla kontrol et. Geliştirme sırasında yalnız değişen senaryo. Yayın adayında tam kontrol bir kez, son beş sürüm notu, çevrimdışı HTML, develop ve aynı commit ile main, etiket, Pages ve 0.1.17 kaydı. Devre bir konum örneği, bir ödül hesabı, köprü sonucu ve açık riski yaz. **Sonuç:** Vazgeç 320 px ve yatayda sığıyor, 320 px’te “Hat kur” yazısının taşması düzeldi. Tam kontrol, son beş sürüm, çevrimdışı dosya, Pages ve 0.1.17 kayıtları tamam.
 
 Sorunlu bir denemeyi çalışan özelliklerin önüne geçirme. Yeni genel sistem, bağımlılık, APK, yeni harita ve yıldız düzenlemesi yok.
+
+### 28 Aralık 2026 · Codex · 0.1.18 incelemesi
+
+- Canlı 0.1.18 doğrulandı. 0.1.19’a yerel src/results.js, src/ui.js, src/style.css, yedi bölümün JSON tanıtımları ve tests/e2e/levels.spec.js dahil. İlk girişte bölge, kısa görev, bütçe ve hedef. Tekrarda rekor, sonraki yıldız sınırı ve isteğe bağlı hedef. Aynı hedef oyun alanında bir daha basılmıyor, Plan takibi devam ediyor.
+- Şehir, fabrika, merkez ve hatlar sonuçlarla ortak sayı kartını kullanır. Gelen paket sayısı tüketim değildir. Ölçüm yoksa çizgi. Yükseltmede önemli fark görünür, depo ve bütçe açılır. Yerel tmp/griduza-019-baslangic.png, tmp/griduza-019-sehir.png ve tmp/griduza-019-merkez.png.
+- 02’de 74 kredi → 72 hedefi, 03 uyarı ve yükseltme, 04 kaynak, 05 zararlı yükseltme, 06 bütçe aç/kapat ve Sonsuz Ağ hat genişletme dahil hedefli tarayıcı kontrolleri geçti. ESLint ve biçim temiz. Fiziksel cihaz, tam yayın kontrolü ve eski kayıt Claude’da. 07 köprüsü bu haritada elendi.
+
+## 0.1.19 görev arşivi
+
+**Teslim edildi, yayında.** İnceleme ve yeni paket Codex’te.
+
+0.1.18 canlı. Codex’in yerel src/results.js, src/ui.js, src/style.css, src/levels içindeki yedi tanıtım ve tests/e2e/levels.spec.js değişikliklerini al. Görseller tmp/griduza-019-\*.png. AGENTS.md ve CLAUDE.md ayrı. Kartları tekrar tasarlama. Yeni davranışı bu ekranların içinde tamamla.
+
+### 03 ve 04 · Aynı sorunu iki yolla çöz
+
+- [x] **1 · 03’te karşılaştırmayı kur.** Adana büyüdüğünde mevcut merkez paneli 20 kredilik yükseltmeyi ve fabrikadan hat çizme seçeneğini sunuyor. İkinci seçeneğin gerçek doğrudan hattını, merkezden beslenen ve eksik paket alan şehirler arasından bul. Sadece geçerli yol varsa maliyetini ve kim için olduğunu göster. Tek geçerli hedef varsa ilk dokunuşta önizlemeyi o şehirde aç. Serbest çizimi koru. **Sonuç:** Merkez panelinde “Yükselt · 20 kredi” ve “Adana hattı · 24 kredi” yan yana. Hat ilk dokunuşta önizlemede açılıyor, serbest çizim duruyor.
+- [x] **2 · Etkiyi aynı süreyle ölç.** İki yatırımı aynı ağdan ve aynı 10 tur üzerinden trialUpgrade ve trialLine ile karşılaştır. Fiyat ve karşılanan talep yüzdesi aynı düzende okunsun. Mevcut tur ile sonraki aşamayı karıştırma. Bir şehir eksik alacaksa bunu göster. İki seçim de yararlıysa oyuncu karar versin. İkinci bir açıklama paragrafı ekleme. Hesap yalnız panel açılınca çalışsın. **Sonuç:** İki yatırım aynı ağdan, aynı 10 turda, tek tabloda. Kaybeden şehir varsa yazıyor. Hesap yalnız panel açılınca.
+- [x] **3 · Önizlemeyi güvenli tut.** Hat önerisi ilk dokunuşta para kesmez. Vazgeçince eski seçeneklere dönülebilsin. Geri al, yeni ağ, kapalı çıkış ve eksik bakiye durumunda geçersiz fiyat verme. Tahmin için kullanılan rota ile onaylanan rota aynı olmalı. Farklı yol çizildiğinde eski tahmini temizle. Yükseltme doğrudan işlemse fiyatını düğmede göster. **Sonuç:** Ödeme ikinci dokunuşta. Vazgeç eski seçeneklere dönüyor. Yalnız kurulabilen hat öneriliyor, tahmin ile onay aynı rota.
+- [x] **4 · 04’te kaynağı haritada anlat.** Konya paneli kaynakları vurguluyor. Mevcut iki fabrika ağının gönderdiği ve ihtiyaç duyulan paketleri küçük, açıkça etiketlenmiş iki satıra indir. Eksik tarafta hangi kaynağın sınırda olduğunu belirt. “Başka kaynağı dene” ile önce ve sonra farkını gör. Simülasyon düzelme göstermiyorsa kazanç işareti verme. 04’e 07’nin ücretli tek adım değiştirme komutunu açma. **Sonuç:** Konya’da iki etiketli satır, eksik tarafta “üretim sınırda”. Kazanç yoksa kutu gri. 07’nin tek adımı 04’te kapalı.
+
+### Bilgi ekranları ve geri bildirim
+
+- [x] **5 · Şehirde bir sonraki adım.** Şehirde gelen paket ile depodan karşılanan talebi ayır. Yalnız gerçek akış biliniyorsa gelen miktarı göster. Depoda biriken paketler nedeniyle gelen miktar talepten yüksek olabilir. Buna yanlış başarı veya kayıp rengi verme. Uyarı kaynağına dokununca ilgili hat ya da merkez vurgulansın. Yeni bir sürekli işaret katmanı ekleme. **Sonuç:** Gelen ile depo ayrı. Fazla gelen paket renk almıyor. “Haritada göster” kaynağı parlatıyor.
+- [x] **6 · Fabrika ve hat.** Mevcut üç sayılık kartları koru. Fabrikada üretim sınırı, gerçekleşen çıkış ve depo doluluğu birbirine karışmasın. Giriş ve çıkış ortalamalarının kaç turu kapsadığını kısa bir açıklamayla belirt. Hat kaynağı, varışı ve kapasite sorunu aynı anda anlaşılsın. Sonsuz Ağ’da genişletme önerisi, fiyatı ve beklenen fark küçük telefonda görülebilsin. **Sonuç:** Ortalamanın kaç turu kapsadığı yazıyor. Dolu depoda “üretim durdu”. Genişletme önerisi küçük ekranda önde.
+- [x] **7 · Yükseltmenin karşılığı.** Merkez yükselince yeni kat veya yükleme alanı kısa bir kurulum hareketiyle belirsin. Mevcut animasyonda bu zaten okunuyorsa yeniden yazma. Ücret şehir adını kapatmasın. Önceki tahmini başarı diye göstermek yerine akış gerçekten düzeldiğinde mevcut düzelme bildirimini kullan. Hareket azaltıldığında bina son hâliyle hemen görünmeli. **Sonuç:** Mevcut iskele ve kat hareketi yeterli, değiştirilmedi.
+
+### Teslim
+
+- [x] **8 · Hedefli kontrol ve yayın.** 03’te iki yatırımın gerçek fiyat ve etki örneğini devre yaz. 04’teki kaynak satırları, bir fabrika ve bir hat ekranını görsel kontrol et. 320 × 568’de en uzun tanıtım ile yükseltme ve Depo ve bütçe açılımı erişilebilir olsun. Yeni içerik için kısa testler, yayın adayında tam kontrol bir kez. Son beş sürüm, tek HTML, develop → aynı commit main ve etiket, Pages, 0.1.18 kaydı. GDD ve yerel görüntüleri depoya ekleme. **Sonuç:** Örnekler devirde. Testler ve yayın tamam.
+
+07’ye köprü ekleme. Mevcut denemede iki ücretli seçenek de 160 krediye sığmadı. Önceki yıldız, talep ve harita kararları aynı kalacak. Yeni genel panel sistemi, yeni para veya bağımlılık yok. Çalışmayan deney diğer işleri durdurmasın.
