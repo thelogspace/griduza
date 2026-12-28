@@ -1150,6 +1150,34 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.23 İki planı yan yana gör
+
+- **07 · iki gerçek toplam (p2 → h2 kurulu, kredi 110):**
+
+  | Plan             | Bugün                        | Kalan | 2. aşamada İzmit | Bitiş                           |
+  | ---------------- | ---------------------------- | ----- | ---------------- | ------------------------------- |
+  | Hattı koru       | Yalova 36                    | 74    | 64               | 151, iki hat sonradan değişerek |
+  | Kaynağı değiştir | İstanbul 22 + Yalova 20 = 42 | 68    | 34               | 148                             |
+
+- **6 kredinin karşılığı:** Sürekli teslimat bugün iki planda da tam, fark yok. Fark İzmit hattında 30 kredi. Kart yalnız bunu yazıyor, plan önermiyor. Bitişler dar bir aramada bulunan en ucuzları, kesin en iyi değil. Korunan ağ, eklenen hatlarla tek başına bitmedi. İstanbul ve Yalova sonradan yeniden bağlanınca bitti.
+- **07 · akış:** Uzun hat → “İki planı gör”. Haritadaki öbür yol ile düğme aynı planı açıyor. Koru, Yalova hattını önizletiyor. Değiştir önce 22 krediyi alıyor, sonra Yalova ayrı onay bekliyor. Toplam yetmezse eksik yazıyor ve düğme kapalı. “Silmeden dene” ve silme yerinde. Merkez 2 beslenmiyorsa hesap onu kaynak saymıyor.
+- **08 · iki konumun farkı:** Bugün eşit, ileride ödünleşme var.
+
+  | Fabrika ve şehir | Yer    | İki hat | Yakın şehir (2. aşama) | Son şehir (3. aşama) |
+  | ---------------- | ------ | ------- | ---------------------- | -------------------- |
+  | Fabrika 1, Paris | (10,2) | 20      | Berlin 8               | Viyana 16            |
+  | Fabrika 1, Paris | (8,2)  | 20      | Berlin 12              | Viyana 12            |
+  | Fabrika 2, Roma  | (9,9)  | 20      | Madrid 8               | Londra 16            |
+  | Fabrika 2, Roma  | (10,9) | 20      | Madrid 10              | Londra 14            |
+
+- **Paketten sapma:** Yalnız son şehri göstermek (8,2)’yi haksız yere üstün gösteriyordu. Merkezin tek boş çıkışı kaldığı için yazı “Boş çıkış: Berlin 8 → 12 veya Viyana 16 → 12 kredi” diyor. Haritada yalnız son şehir, kesikli ve “3. aşama” etiketli.
+- **08 · yerleşim:** Kapalı kare kırmızı çerçeve ve çarpı alıyor. Kurunca “1 hakkın kaldı” merkezin üstünde. Kurma efekti eskisi.
+- **Düzeltilen hata:** 05’te yolu değiştirilen hattın ışığı 0.1.22’de hiç yanmıyordu, hat yeni kimlik alıyor. Şimdi 05 ve 07’de yanıyor.
+- **05 · telefon (Android, Chrome, 360×691):** Öbür kola üç dokunuş doğru yolu seçti. Sonrasında sayfa yakınlaşmış göründü, dokunuşlar kaydı ve deneme yarım kaldı. Nedeni kanıtlanmadı. Önlem olarak sayfada çift dokunuşla büyütme kapatıldı, iki parmak açık. Telefon kullanılmaya başlayınca bıraktım. Tarayıcıda 320, 360 ve 390 pikselde kıyının bütün hücreleri doğru.
+- **Kanıt:** 161 birim ve 73 tarayıcı testi. Görsel kontrol 07 için 320×568 ve 740×360, 08 için 320×568. 0.1.22 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52376495414), [yayın](https://github.com/thelogspace/griduza/actions/runs/52378552659), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52378552688).
+- **Denenmeyen:** 07 kartı ve büyütme önlemi gerçek telefonda, bağımsız oyuncu.
+- **Kod:** `guide.js` içinde `twoPlans`, `hubLine`, `reach`, `afterHub`; `ui.js` içinde `showPlans`; `render.js` içinde `cross`. Görüntüler yerelde `tmp/onceki-sonraki/0123-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.22 Rize bağlantısı ve geçitte yol seçimi
 
 - **İçerik:** “Rize için merkez planını gör” ve etiket düzeltmelerin de yayında.
@@ -4040,3 +4068,43 @@ Sorunlu bir denemeyi çalışan özelliklerin önüne geçirme. Yeni genel siste
 ### Teslim
 
 - [x] **8 · Oynanabilir kanıt ve tek yayın.** 05’te iki yolun maliyetini, Bitlis’e kalan bağlantıyı ve bir yeniden çizim örneğini yaz. 320×568’de yolları ve yatayda 06 kartını kontrol et. Mevcut hedefli testleri genişlet. Tam kontrolü yayın adayında bir kez çalıştır. Beş sürüm notu, eski kayıt ve README_AI yayın akışını koru. Yıldız sınırlarını değiştirme. Canlı bağlantıyı ve açık işleri devret. **Sonuç:** 159 birim ve 71 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi. Ölçümler devirde.
+
+### 28 Aralık 2026 · Codex · 0.1.22 incelemesi
+
+- Canlı HTML 200 ve 0.1.22, yerel etiket 0ee985c. 05–06 teslimini ve 07–08’deki mevcut akışları kod ve test örneklerinden inceledim. Oyun değişmedi, yeni test veya telefon denemesi yapmadım.
+- 07’de p2 → h2 sonrası Yalova 36 → 20 görünse de İstanbul değişimi 22. Bu iki işlem 42 kredi tutuyor. 36 kredilik yolu korumayla aynı koşullarda doğrula, gerçek faydayı göster. 08’de merkez yeri ile gelecekteki bağlantıyı birlikte değerlendir. 05 parmak isabeti açık. 0.1.22 paketi arşivde.
+
+## 0.1.23 görev arşivi
+
+**Teslim edildi, yayında.** Yalnız 12. madde açık. İnceleme ve yeni paket Codex’te.
+
+0.1.22 canlı. Bu turda 07’de hazır hattı korumak veya değiştirmek, 08’de merkezi kurmadan son bağlantılara yer bırakmak oyuncunun kendi kararı olsun. İki işi tek yayında teslim et. AGENTS.md ve CLAUDE.md ayrı kalsın. Codex bu turda yalnız devir belgelerini değiştirdi.
+
+Önce 07’yi oynanabilir hâle getir, sonra 08’e geç. 05’teki yol seçimini yalnız aşağıdaki dar kapsamda kontrol et. Yeni bölüm, köprü, yatırım sistemi, bağımlılık veya kayıt alanı yok. Mevcut fiyatları ve yıldız sınırlarını koru. Her madde için ayrı ekran, test dosyası veya commit gerekmez.
+
+### 07 · Bir hattı silmeden iki ağı karşılaştır
+
+- [x] **1 · Aynı başlangıçtan iki plan çıkar.** Hazır ağı koru ve Fabrika 2 → Merkez 2 hattını kur. Mevcut uzun İstanbul hattı dururken Yalova’yı bağlamayı, ardından İstanbul kaynağını Merkez 2’ye değiştirip Yalova’yı bağlamayı iki ayrı kopyada dene. Mevcut testte Yalova 36 → 20 ve değişim 22. İlk seçenek 36, ikincisi 22 + 20 = 42 kredi. İki durumda da Yalova gerçekten beslensin. Bu sayılar örnek, hesapta sabit kullanma. Başlangıçta Merkez 2 beslenmiyorsa onu çalışan kaynak gibi gösterme. **Sonuç:** Koru 36, değiştir 22 + 20 = 42. İki kopyada da Yalova besleniyor.
+- [x] **2 · Karara doğrudan ulaş.** Uzun hatta dokununca “Silmeden dene → Alternatifi gör” zincirini kısalt. Yalova bağlantısı henüz yokken “İki planı gör” ile karşılaştırmaya tek dokunuşta ulaşılabilsin. Mevcut hat bilgisi, silme ve diğer kaynaklardan elle çizim erişilebilir kalsın. Zorunlu öğretici veya başlangıç penceresi ekleme. **Sonuç:** Uzun hattın kartında ilk düğme “İki planı gör”. Diğer seçenekler duruyor.
+- [x] **3 · Bugünkü toplamı açık göster.** “Hattı koru” ve “Kaynağı değiştir” seçeneklerinde aynı başlangıçtan hesaplanan kalan işlemlerin toplamını göster. Hazır hatta iade 0. Sonradan kurulan hat için gerçek iadeyi düş. Fabrika 2 → Merkez 2 iki planda da zaten ödendiyse tekrar sayma. İkinci seçenek örnekte 6 kredi daha pahalı. Sırf Yalova 16 kredi ucuzladı diye toplam tasarruf yazma. Ücret, kalan kredi ve yıldız hesabını karıştırma. **Sonuç:** Toplam, kalan kredi ve gerçek iade gösteriliyor. Kurulu hat yeniden sayılmıyor.
+- [x] **4 · Altı kredinin karşılığını bul.** İki geçerli planı Yalova bağlandıktan sonra aynı aşama ve sürede karşılaştır. İstanbul, Bursa veya Yalova’da gerçek teslimat farkı, serbest kalan çıkış ya da sonraki İzmit bağlantısında fark var mı ölç. Yalnız en önemli farkı tek satır göster. Depodan karşılanan ilk turları sürekli kapasite diye sunma. Üstünlük yoksa pahalı seçeneği tavsiye etme. Hiçbir güzergâhı tek doğru gibi vurgulama. **Sonuç:** Bugünkü teslimat eşit. Fark 2. aşamada İzmit hattı: 64 veya 34 kredi.
+- [x] **5 · Haritada seçim yapılabilsin.** Mevcut hat ve önerilen kaynağın ayrıldığı kısmı belirginleştir. 05’in dokunuş davranışından yararlan. Bir yola dokunmak önizlemeyi değiştirir, ödeme yapmaz. Ortak hücre, bina adı ve sürükleme yanlış kaynağı seçmemeli. Dar ekranda aynı seçime düğmeyle ulaşılabilsin. Harita üzerinde tıklama için iki katmanlı yeni giriş sistemi yazma. **Sonuç:** 05’in dokunuşu kullanıldı. Düğme aynı işi yapıyor, dokunmak ödeme almıyor.
+- [x] **6 · Seçimi uygula ve geri al.** Koru seçeneği Yalova’nın gerçek hattını açsın. Değiştir seçeneği önce yalnız kaynak değişimini REROUTE_EDGE ile onaylatsın, sonra Yalova ayrı ücretle gelsin. Kalan kredi yetersizse ilk ödemeden önce eksik tutarı belirt. Geçersiz planı satın alınabilir gösterme. İkinci adımdan vazgeçince yalnız yapılmış işlem kalsın. Geri al ile eski hazır hat ve kredi geri gelsin. **Sonuç:** İki adım ayrı onaylı. Vazgeçme ve geri alma testte. Kredi yetmezse eksik yazıyor.
+- [x] **7 · İlk teslimatı görünür kıl.** Yeni kaynaktan çıkan ilk paketin İstanbul’a gerçekten ulaşmasını kısa bir hat vurgusuyla göster. Eski stok, silinmiş hat veya geri alınan değişim başarı efekti üretmesin. Yalova’nın ilk teslimatı aynı ana denk gelirse iki metni üst üste bindirme. Hareket azaltıldığında sabit vurgu kullan. Yeni ödül veya para üretme. **Sonuç:** İlk pakette hat boyunca tek ışık, metinsiz. Geri alınan değişim ışık üretmiyor.
+
+İlgili kod için `guide.js` içinde `reroute`, `pricesAfter`, `nextLines`, `ui.js` içinde `showOther`, `offerLater`, `input.js` içinde `pickWay` ile başla. Mevcut 07 testleri ve `solutions.rewire` örnekleri yeterli. Fiyat tahmini tek başına bir rota kurulabileceğinin kanıtı değildir.
+
+### 08 · Merkez seçiminde son iki şehri hesaba kat
+
+- [x] **8 · Yer seçiminin ilerideki etkisini ölç.** Mevcut merkez karşılaştırmasında ilk ve ikinci konumu aynı ağ üzerinden değerlendir. Birinci örnek için (10,2) ve (8,2), ikinci merkez için (9,9) ve (10,9) konumlarını başlangıç noktası olarak kullan. Fabrika girişi ve seçilen şehir çıkışını kopyada kur. Sonra Viyana veya Londra’ya gerçekten kalan yolu hesapla. İki konum aynıysa yapay fark yaratma. Sonuç vermezse mevcut `solutions.master` örneklerinde anlamlı bir çift bul. **Sonuç:** Codex’in iki örneği de anlamlı: bugün 20 ve 20, ileride farklı.
+- [x] **9 · Bir gelecek bağlantısını göster.** İki aday arasında bedeli veya erişimi değişen tek bir ileri aşama hattını seç. Mevcut merkezin çizgisi düz, ilerideki yol kesikli olsun. Etikette “3. aşama” açıkça görünsün. Bugünün ücretine ileri aşama bedeli ekleme. Gelecek hattı kesin rezervasyon gibi sunma. Yerleşim yapılmadan önce kilitli şehir hat kabul etmemeli. **Sonuç:** Son şehir kesikli ve “3. aşama” etiketli. Yakın şehrin fiyatı da yazıda, nedeni devirde.
+- [x] **10 · Kısıtın nedenini göster.** Geçerli kaynağın çıkışı doluysa çıkışı, arazi kapalıysa engeli, bütçe yetmiyorsa eksiği vurgula. Sadece tahminde kullanılan güzergâh başarısızsa “Bu planda yol yok” de. Başka kaynakların da imkânsız olduğunu varsayma. Oyuncu ilk konumun işaretine dönünce harita, ücret ve ileri aşama tahmini aynı anda geri gelsin. **Sonuç:** “Bu planda yol yok” ve eksik kredi ayrı yazılıyor. İlk yere dönünce hepsi birlikte geliyor.
+- [x] **11 · Yerleşimi tatmin edici kıl.** Hayalet merkezde geçerli zemin ile kapalı hücreyi şekil ve renkle ayır. Mevcut onay ve vazgeç kontrollerini koru. Onayda kısa inşa etkisi ve kalan merkez hakkı birlikte anlaşılır olsun. Birinci ve ikinci merkez kurulumunda bedel ile hak doğru gösterilsin. Ücretsiz boş merkezi taşıma, ilk dokunuşla hat başlatma ve iki ayrı hattın onayı çalışsın. Var olan efekt yeterliyse yenisini ekleme. **Sonuç:** Kapalı kare çerçeve ve çarpıyla ayrılıyor. Kalan hak merkezin üstünde yazıyor.
+
+Hesabı yalnız aday konum veya kaynak değiştiğinde çalıştır. Kare başına ağ simülasyonu, bütün haritanın en iyi çözümünü arayan algoritma ve kalıcı plan kaydı ekleme. 08 için üç yıldız 150 kredi. Mevcut farklı çözüm aileleri korunmalı.
+
+### 05 · Dokunma ve teslim
+
+- [ ] **12 · Dar kıyıda isabet.** Test telefonu erişilebiliyorsa yalnız HTML ile Muş yolunun ayrılan iki kolunu ve ortak kısmını birer kez dene. Telefon yoksa 320×568 dokunmatik tarayıcı kontrolüyle devam et. Ortak hücrede seçim dönmemeli, şehir ismi üzerinden çizim başka hedefe sıçramamalı. Sorun yoksa hassasiyeti değiştirme. Sorun varsa önce seçimin iki kola uzaklığını ve mevcut hücre hesabını incele. APK yok. **Sonuç:** Tarayıcıda bütün hücreler doğru. Telefonda ilk üç dokunuş doğru, deneme yarım kaldı.
+- [x] **13 · Kısa kabul kontrolü.** 07’de koru ve değiştir akışlarını aynı başlangıçtan dene. Birinde iptal veya geri alma, diğerinde Yalova’ya ilk paket yeterli. 08’de iki konum arasında gidip gel ve birini kur. 320×568 ve 740×360’ı iki örneğe böl. Kartlar arasında kamera sıçramasın, düğmeler ve yol uçları görünür kalsın. Mevcut testleri genişlet. Her değişiklikte tam paket çalıştırma. **Sonuç:** 07 ve 08 akışları testte, 320×568 ve 740×360 bölündü.
+- [x] **14 · Tek yayın ve devir.** Tam kontrolü yayın adayında bir kez çalıştır. Oyundaki son beş sürüm notu, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, GitHub Pages ve eski kayıt kontrolü README_AI düzeninde. Devre 07’de iki gerçek toplam ve karşılığını, 08’de iki konumun farkını, canlı bağlantıyı ve denenmeyenleri yaz. Kapanmayan maddeyi açık bırak. Özel belgeleri ve geçici ekran görüntülerini ekleme. **Sonuç:** 161 birim ve 73 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi.
