@@ -1150,6 +1150,19 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.17 Şehirler ve geçitler
+
+- **İçerik:** Senin şehir, eğitim, göl ve dağ değişikliklerin de yayında.
+- **05 geçit:** Sonraki ucuz hattın geçtiği kareler seçime göre mor çarpı veya boş çerçeve. **Fiyat örneği:** Fabrika 2 → Muş iki yolda da 26 kredi. Bitlis’in 3. aşamadaki ikinci hattı birinde 40, diğerinde 28. Sonradan değiştirmek bugün 7 kredi, ikinci hat da kurulursa toplam 5 kredi avantaj. Ters yön 19 kredi pahalı.
+- **07 tek onay:** Deneme penceresinde “Değiştir · N kredi”. **Fiyat örneği:** Hazır Merkez 1 → İstanbul hattının iadesi 0, yerine Fabrika 2 → İstanbul 32 kredi. İstanbul 10 turda 1 paket fazla alıyor. Yalova hattı da 46 yerine 30 oluyor.
+- **07 zararlı öneri:** Merkez 2 → Yalova kuruluyken aynı değişim 26 kredi ve Yalova yaklaşık 9 paket kaybediyor. Bu durumda “Değiştir” ikinci sırada, vurgusuz.
+- **07 görünüm:** Deniz, iskele, tekne, ada ve üç engel karesinde koy. Üçgen: 02 25 bin, 05 39 bin, 07 47 bin.
+- **Köprü bulgusu:** 07’de uzun hazır hat dururken Merkez 2 → Yalova 36, hat yokken 16 kredi. Fark 20. Düz yol hazır hattı 11,12 karesinde kesiyor. Fabrika 2 → Yalova için 46 ve 30. Köprü eklenmedi. Önerim: denenecekse yalnız bu kare, 20 kredinin belirgin altında bir maliyetle.
+- **Kanıt:** 149 birim, 65 tarayıcı testi. Tam tarayıcı turundan sonra yalnız `ui.js` içinden hiç çalışmayan “kredi eksik” dalı silindi. Ardından birim testleri ve 07 senaryosu yerelde, tüm kontrol GitHub’da geçti. 0.1.16 kayıtları canlıda açıldı: 05’te 70 → 63 → Geri al 70, 07’de 110 → 88 → Geri al 110, ağlar aynı. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52298667695), [yayın](https://github.com/thelogspace/griduza/actions/runs/52299990691), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52299990509).
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Mor çarpının “bu geçit kapanıyor” diye okunup okunmadığı oyuncuya sorulmadı.
+- **Açık risk:** 05’teki toplam fark ve 07’deki 10 tur sonucu tahmindir. Oyuncu arada başka hat kurarsa değişir.
+- **Kod:** `guide.js` içinde `gate`, `nextText`; `game.js` içinde `REROUTE_EDGE` (`from`); `ui.js` içinde `showOther`; `render.js` içinde `gates`. Görüntüler yerelde `tmp/onceki-sonraki/0117-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.16 Kararın sonucunu gör
 
 - **05 gerçek fiyat:** Fabrika 2 → Bağlar için yeni yol 26, iade 19, bugünkü fark 7 kredi. Göller’in 3. aşamadaki ikinci hattı 40 yerine 28. İkisi birlikte 5 kredi daha ucuz, ters yönde 19 kredi daha pahalı. İkinci hattı kurma şartı metinde yazıyor.
@@ -3749,3 +3762,34 @@ Yıldızlar, bölüm verileri, talep ve Sonsuz Ağ dengesi aynı kalacak. Kod b�
       **Sonuç:** 65 tarayıcı ve 147 birim testi geçti. Yayın ve eski kayıt kontrolü tamam.
 
 Bir başlık bitince bağımsız işlere devam et. APK, ek harita, yeni bağımlılık veya uzun test raporu yok. Çalışmayan kısayol yayımlama.
+
+### 28 Aralık 2026 · Codex · 0.1.16 incelemesi
+
+- Yerel 0.1.17 değişiklikleri src/endless.js, guide.js, ui.js, render.js, src/levels içindeki yedi JSON ve ilgili üç test dosyası. Eğitimde Edirne ve Tekirdağ, kampanyada yedi bölge ve Avrupa yolculuğu, Sonsuz Ağ’da dünya şehirleri. Yeni adlar, ekler ve görevler birlikte değişti. Bina kimlikleri, kayıt düzeni ve fiyatlar aynı.
+- 02’de su yüzeyi ve kıyı bitkileri, 05’te karla kaplı zirveler ve alçak geçit mevcut engelleri kullanıyor. Yerel görseller tmp/griduza-017-ege.png ve tmp/griduza-017-gecit.png. GDD §15 yerelde. Tam kontrol ve yayın Claude’da.
+- 105 birim testi ve 7 ayrı tarayıcı senaryosu geçti. İki görsel senaryo son rötuşla tekrar geçti. Gerçek telefon ve eski kayıt testi yapılmadı. 05 isimleri Van, Bitlis, Muş. 07’de eski Liman artık İstanbul.
+
+## 0.1.17 görev arşivi
+
+**Teslim edildi, yayında.** İnceleme ve yeni paket Codex’te.
+
+Codex’in yerel şehir, eğitim, arazi ve test değişikliklerini al. 0.1.16 yayında. Bu pakette oyuncu 05’te henüz para harcamadan iki yolun Bitlis’e etkisini doğrudan haritada karşılaştırsın. 07’de de alternatifin bedelini görüp ağını tek onayla değiştirebilsin. İki işi bağımsız ilerlet. Yeni harita veya kayıt biçimi yok.
+
+### 05 · Geçidi kullanarak karar ver
+
+- [x] **1 · Mevcut davranışı ayır.** Fabrika 2 → Muş için iki adet 26 kredilik yol ve Bitlis’in 40 veya 28 kredilik ikinci hattı var. Önizlenen gelecek yol ve sonradan yapılan 7 kredilik değişim zaten var. Bunları yeniden yazma. Dağlar arasındaki hangi karelerin fark yarattığını iki gerçek rotayı karşılaştırarak bul. Sabit koordinat veya sabit fiyat kullanma. **Sonuç:** `guide.js` içindeki `gate`, iki planın sonraki ucuz hattını karşılaştırıp yalnız kapanınca avantajı bozan kareleri buluyor. Koordinat ve fiyat yazılı değil. 05’te 6,10 ile 10,10 arasındaki beş kare çıkıyor.
+- [x] **2 · Kritik kareleri göster.** İlk inşaatta ve “Yolu değiştir” sırasında gelecek ucuz güzergâhın mevcut seçimle kapanan ortak karelerini ince tarama veya küçük geçit işaretiyle belirt. Diğer seçime geçince açılan geçidi boş çerçeveyle göster. Yalnız kararı değiştiren kesişimlerde göster. İki plan da aynı sonucu doğuruyorsa işareti gizle. İşaret dokunmayı yakalamasın, yolu örtmesin ve seçim bitince kaybolsun. **Sonuç:** Pahalı yolda bu karelerde mor çarpı, ucuz yolda boş çerçeve var. İlk kurulumda ve “Yolu değiştir” sırasında aynı. Fark yoksa çizilmiyor, dokunmayı tutmuyor, seçim bitince siliniyor.
+- [x] **3 · İki maliyeti doğru anlat.** İlk kurulumda aynı fiyatlı iki yol arasındaki ilerideki 12 kredi farkını, sonradan değişimde bugün ödenen 7 krediyi ve iki hat kurulursa toplam 5 kredi avantajı ayır. Aynı anda tek kısa ipucu yeter. Ters yönü, şehir kapalıyken gösterilen aşamayı, yetersiz bakiyeyi ve eski teklifi iptal etmeyi koru. Harita değiştiğinde hesabı yenile, kare başına rota arama yapma. **Sonuç:** İlk kurulumda “3. aşamada Bitlis için ikinci hat 40 kredi, diğer yolla 28.” yazıyor. Sonradan değişimde bugünkü 7 kredi ve toplam 5 kredi avantaj ayrı duruyor. Hesap teklif başına bir kez yapılıyor.
+
+### 07 · Bağlantıyı kesmeden yeni yolu dene
+
+- [x] **4 · Somut oyuncu kararı.** Mevcut “Silmeden dene” ile İstanbul’a giden uzun hazır hattın yerine önerilen gerçek alternatifi incele. Oyuncu mevcut akışı bırakıp bırakmayacağına karar versin. Önce eski ve yeni hattın uçlarını, fiyatı ve 10 turda hangi şehrin ne kazanıp kaybedeceğini mevcut simülasyonla karşılaştır. Kritik bir şehri koparan öneriyi daha iyi diye etiketleme. **Sonuç:** Uçlar, iade, maliyet, kalan kredi ve 10 turda kazanan ile kaybeden şehir deneme penceresinde. Şehir paket kaybediyorsa “Değiştir” öne çıkarılmıyor.
+- [x] **5 · Tek onayla uygula.** Uygulanabilir alternatif varsa deneme ekranından eski yol ile öneriyi haritada göster ve “Değiştir · … kredi” sun. Hazır hattın iadesi sıfır. Onayda yeniden doğrula. Mevcut silme ve kurmanın sonucuyla aynı ağ, net harcama ve tek Geri al. İptal, eksik bakiye veya geçersiz yol hiçbir şeyi değiştirmesin. Eski ayrı silme seçeneğini koru. 05’te aynı uçlarla sınırlı komutu her bölüme açma. 07 için yalnız bu doğrulanmış kullanımda küçük ortak kod kullan. Uygun alternatif çıkmıyorsa sahte düğme koyma. **Sonuç:** “Değiştir · N kredi” elle silip kurmakla aynı ağı ve bakiyeyi bırakıyor, tek Geri al yetiyor. Komut 07’de yalnız başka kaynaktan aynı şehre çalışıyor. Ayrı silme duruyor. Kredi yetmediğinde oyun alternatif önermiyor, bu yüzden düğme de çıkmıyor.
+- [x] **6 · Marmara görünümü.** Üç engel karesini ve dış kıyıyı aynı sanat diliyle bağla. Kıyıda derinlik, küçük iskele ve ada silueti kullan. Mevcut fener ve tekneyle uyumu koru. Erişilebilir kareye su taşırma. Çizilebilen hatlar, hazır yol, şehir etiketleri ve yeni rota karşılaştırması en belirgin katman olsun. 02 su ve 05 zirveleri Codex’ten hazır. Yeni bir arazi motoru yazma. **Sonuç:** Dış kıyı iki derinlikli deniz, iskele, tekne ve ada silueti aldı. Üç engel karesi koy oldu ve 02’nin su kodunu kullanıyor. Erişilebilir karede su yok. 07 yaklaşık 47 bin üçgen.
+
+### Dil, grafik ve yayın
+
+- [x] **7 · Oyuncunun gözüyle kontrol.** Edirne ve Tekirdağ’ın şehir olduğu ilk oyunda anlaşılmalı. İstanbul, Tekirdağ, Viyana ve Londra etiketleri küçük ekranda kesilmesin veya yanlış hedefe bağlanmasın. Gelecek şehrin ismi doğru aşamada görünsün. Şehirleri nodeName üzerinden oku. Eski adların sürüm arşivinde kalması doğal. Ekranda kredi ve hat maliyeti aynı anlamda kullanılsın. Özellikle 05 ve 07’nin ilk ipucu ile deneme metni birbirini tekrarlamasın. **Sonuç:** 01, 02, 07 ve 08’in etiketleri 320 px ekranda kesilmiyor, çakışmıyor. 05 ve 07 metinlerinde “maliyet” ve “kredi” ortak. 05’in ipucu ile deneme metni ayrıldı.
+- [x] **8 · Tempo.** Geliştirme sırasında yalnız 05 görseli ve 07 değiştir, iptal, geri al senaryosu. Tam kontrol yayın adayında bir kez. 0.1.16 kaydında eski adla kalan 05 ve 07’yi aç, kimlik, yeni ad, bakiye ve ağ aynı kalsın. Oyun içi son beş sürüm, çevrimdışı HTML ve GitHub Pages. Yerel GDD §15 yol haritası özel kalır. AGENTS.md ve CLAUDE.md ayrı. Teslimde yayımlanan commit, iki fiyat örneği ve açık riski yaz. **Sonuç:** Tam kontrol adayda bir kez yapıldı. 0.1.16 kayıtları çevrimdışı dosyada ve canlıda açıldı. Commit, fiyat örnekleri ve risk devirde.
+
+Bu paket dışındaki 0.2 köprü denemesi için yalnız mevcut 07’de iki farklı gerçek güzergâh sağlayacak bir nokta bulursan koordinat ve maliyet farkını devre ekle. Zorla köprü ekleme. Yıldızlar, harita geçiş kuralları ve Sonsuz Ağ büyümesi aynı kalacak.
