@@ -340,7 +340,8 @@ export function createUI(s, view, send, signal, save) {
   dialog.addEventListener("close", () => dialog.open || mark(), { signal });
   function roofHeight(n) {
     if (n.type === "H") return n.upgraded ? 2.4 : 1.7;
-    return Math.max(2.05, view.top(n) + 0.18);
+    // Only cities outgrow this. The names of the factories keep their places.
+    return n.type === "C" ? Math.max(2.05, view.top(n) + 0.18) : 2.05;
   }
   function position() {
     if (dialog.open && (anchor || keep.length)) pin(anchor);
