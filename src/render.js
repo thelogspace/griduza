@@ -1709,7 +1709,7 @@ export function createView(canvas, s) {
         else used.add(p);
   }
   // A raised deck with a ramp at each end. The lower line stays open below it.
-  function deck({ path, wide }, over, rail = white) {
+  function deck({ path, wide }, over, rail = white, up = 1) {
     for (let i = 1; i < path.length - 1; i++) {
       if (!over(path[i])) continue;
       const [x, z] = path[i],
@@ -1737,8 +1737,8 @@ export function createView(canvas, s) {
           );
         }
       };
-      slab(0.6, 0.1, w, rail);
-      slab(0.63, 0.1, w - 0.22, navy);
+      slab(0.6 * up, 0.1, w, rail);
+      slab(0.6 * up + 0.03, 0.1, w - 0.22, navy);
     }
   }
   // How high cubes ride here: up the ramp, over the deck and down again.
@@ -1919,7 +1919,9 @@ export function createView(canvas, s) {
     // The buildings one factory feeds, while the player looks at it.
     fed;
   // The line that is being widened, and how much of it is done.
-  let growing = null;
+  let growing = null,
+    // The bridges of a line that was just built come up once.
+    rising = null;
   function lines() {
     belt.count = 0;
     findBridges();
@@ -1964,7 +1966,14 @@ export function createView(canvas, s) {
           true,
           tint,
         );
-      deck(e, (p) => bridges.get(String(p)) === e.id);
+      deck(
+        e,
+        (p) => bridges.get(String(p)) === e.id,
+        white,
+        rising?.id === e.id
+          ? 0.3 + 0.7 * Math.sin((rising.t * Math.PI) / 2)
+          : 1,
+      );
     }
   }
   // What is drawn over the board now, and a change that was just confirmed.
@@ -2216,12 +2225,18 @@ export function createView(canvas, s) {
       flash = null;
       rebuild(shown);
     }
-    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed && !growing) return;
+    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed && !growing && !rising)
+      return;
     needsFrame = false;
     if (growing) {
       growing.t += dt / 800;
       if (reduce || growing.t >= 1 || !s.edges.some((e) => e.id === growing.id))
         growing = null;
+      lines();
+    }
+    if (rising) {
+      rising.t += dt / 500;
+      if (reduce || rising.t >= 1) rising = null;
       lines();
     }
     if (rotor) {
@@ -2319,12 +2334,15 @@ export function createView(canvas, s) {
     // The same marks as in the preview stay for a moment after confirming.
     flash: (change) => (flash = change && { ...change, left: 2200 }),
     reset() {
-      growing = null;
+      growing = rising = null;
       fx.reset();
     },
     // Shows the second lane being laid along this line.
     widen(id) {
       growing = { id, t: 0 };
+    },
+    raise(id) {
+      rising = { id, t: 0 };
     },
     move(dx, dy, scale = 1) {
       panX += dx;

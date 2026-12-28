@@ -1,6 +1,12 @@
 import "./style.css";
 import level from "./levels/intro.json";
-import { advance, applyCommand, bridgesLeft, hubsLeft } from "./game.js";
+import {
+  advance,
+  applyCommand,
+  bridgeCells,
+  bridgesLeft,
+  hubsLeft,
+} from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
@@ -101,12 +107,17 @@ function send(c) {
   if (c.type === "RESET_LEVEL") second = null;
   if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
     const shore = narrows(s).map(String),
+      // The new line is the last one, so it is not measured against itself.
+      over = bridgeCells({ edges: s.edges.slice(0, -1) }, c.path),
       cells =
         s.levelId === "rewire" && c.type === "REROUTE_EDGE"
           ? c.path.slice(1, -1)
-          : c.path.filter((p) => shore.includes(String(p)));
+          : s.level.endless
+            ? over
+            : c.path.filter((p) => shore.includes(String(p)));
     // A changed line is a new one, so it is always the last.
     if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
+    if (over.length) view.raise(s.edges.at(-1).id);
   }
   if (c.type === "BUILD_EDGE") {
     if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
@@ -283,7 +294,10 @@ function frame(now) {
         view.rebuild();
       } else
         cells.forEach((p, i) =>
-          setTimeout(() => view.play("tile" + p, "glow"), 110 * i),
+          setTimeout(
+            () => view.play("tile" + p, "glow", s.level.endless && 0.4),
+            110 * i,
+          ),
         );
     }
     // The second line into a city really brought its first cubes. Says nothing

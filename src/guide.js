@@ -949,7 +949,7 @@ export function nodeName(s, id) {
 }
 const errors = {
   kind: "Renkler farklı. Aynı renkteki fabrika ve şehri bağla.",
-  bridges: "Köprü hakkın yetmiyor. Hattın çevresinden dolaş.",
+  bridges: "Köprü hakkın yetmiyor. Başka bir uç seç.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var. Başka bir hedef seç.",
   funds: "Kredin yetmiyor. Eski bir hattı silersen iade alırsın.",
@@ -994,8 +994,13 @@ export function refusal(s, command, key) {
         ? "Daha kısa bir yol çiz."
         : "Daha yakın bir binadan başla.")
     );
-  return errorText(key);
+  return errorText(needsBridge(s, command) ? "bridges" : key);
 }
+// True for a line that only fails because no right to cross is left.
+export const needsBridge = (s, c) =>
+  !!s.level.endless &&
+  ["bridges", "blocked"].includes(validateCommand(s, c).reasonKey) &&
+  bridgeCells(s, c.path).length > bridgesLeft(s);
 // Every building that cubes can reach with these lines.
 export function supplied(s, edges = s.edges) {
   const found = new Set(

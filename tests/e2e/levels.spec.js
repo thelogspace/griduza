@@ -3300,3 +3300,89 @@ test("level 7 leads a new line through a picked cell and keeps the given one", a
   expect(now.at(-1)[2]).toContain("8,11");
   expect(errors).toEqual([]);
 });
+test("endless mode keeps the right to a bridge or spends it once", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  // The sixth week of a real map, with three lines and one right to cross.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { applyCommand, createState, route, tick } =
+      await import("/src/game.js");
+    const { makeEndless } = await import("/src/endless.js");
+    let save = openSave();
+    if (!save.select("endless", save.state)) throw Error("select");
+    save = openSave();
+    const s = createState(makeEndless(7)),
+      { rate, demand } = s.level.stages[5];
+    s.stage = 5;
+    s.credits += 60;
+    s.earned += 60;
+    for (const n of s.nodes) {
+      n.rate = rate[n.id] ?? 0;
+      n.demand = demand[n.id] ?? 0;
+      n.active = n.rate + n.demand > 0;
+    }
+    for (const [from, to] of [
+      ["p3", "c1"],
+      ["p1", "c2"],
+      ["p2", "c3"],
+    ])
+      applyCommand(s, {
+        type: "BUILD_EDGE",
+        from,
+        to,
+        path: route(s, from, to),
+      });
+    s.speed = 1;
+    tick(s);
+    s.speed = 0;
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const credits = page.locator("#credits"),
+    words = page.locator("#instruction"),
+    confirm = page.locator("#confirm"),
+    other = page.locator("#other"),
+    rights = page.locator("#purpose"),
+    before = Number(await credits.textContent()),
+    spots = (ids) =>
+      page.evaluate((ids) => ids.map((id) => window.__stats().spots[id]), ids);
+  const [from, to] = await spots(["p1", "c1"]);
+  await page.touchscreen.tap(...from);
+  await page.touchscreen.tap(...to);
+  await expect(confirm).toHaveText("Hat kur · 24 kredi");
+  await expect(words).toContainText("Köprü hakkın 0 kalır.");
+  await expect(other).toHaveText("Hakkı sakla");
+  await other.tap();
+  await expect(confirm).toHaveText("Hat kur · 60 kredi");
+  await expect(words).toContainText("Köprü hakkın 1 kalır.");
+  await expect(other).toHaveText("Köprülü yol");
+  await expect(credits).toHaveText(String(before));
+  await other.tap();
+  await confirm.tap();
+  await expect(credits).toHaveText(String(before - 24));
+  await expect(rights).toContainText("Köprü hakkın 0");
+  // A line drawn over another one now ends as the way round, still unpaid.
+  const finger = await spots(["p3", "tile1,14", "tile12,14", "c2"]);
+  await page.mouse.move(...finger[0]);
+  await page.mouse.down();
+  for (const [x, y] of finger.slice(1))
+    await page.mouse.move(x, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(words).toHaveText("Köprü hakkın yetmiyor. Bu yol köprüsüz.");
+  await expect(confirm).toHaveText("Hat kur · 44 kredi");
+  await expect(credits).toHaveText(String(before - 24));
+  const lines = await savedLines(page, "endless");
+  await page.reload();
+  await ready(page);
+  expect(await savedLines(page, "endless")).toEqual(lines);
+  expect(lines).toHaveLength(4);
+  expect(errors).toEqual([]);
+});

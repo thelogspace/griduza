@@ -8,7 +8,14 @@
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
-import { compareLines, gate, nextLines, nextText, nodeName } from "./guide.js";
+import {
+  compareLines,
+  gate,
+  needsBridge,
+  nextLines,
+  nextText,
+  nodeName,
+} from "./guide.js";
 // Where the player can pick a cell for the line.
 const passes = ["far-point", "rewire", "master"];
 export function bindInput(canvas, s, view, ui, signal) {
@@ -201,7 +208,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       choice,
       pass
         ? (pass.text ?? "Hattın geçeceği boş bir kareye dokun.")
-        : offer && (comparing ? offer.traced : offer.after)[choice - 1],
+        : (offer?.note ??
+            (offer && (comparing ? offer.traced : offer.after)[choice - 1])),
       later,
     );
   }
@@ -277,7 +285,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       };
     return [];
   }
-  function suggest(target) {
+  function suggest(target, short) {
     pass = null;
     const first = route(s, source.id, target.id),
       second = alternative(s, source.id, target.id, first);
@@ -300,7 +308,11 @@ export function bindInput(canvas, s, view, ui, signal) {
           " kalır. Köprüsüz yol " +
           rules.step * more +
           " kredi fazla.",
-        "Köprü hakkın kalır. Köprülü yol " + rules.step * more + " kredi ucuz.",
+        "Köprü hakkın " +
+          bridgesLeft(s) +
+          " kalır. Köprülü yol " +
+          rules.step * more +
+          " kredi ucuz.",
       ];
       offer.traced = offer.after;
     } else if (second) {
@@ -333,6 +345,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (offer.later.length)
         seen = { paths: offer.paths, to: offer.later[0].id };
     }
+    if (short && !bridgeCells(s, first).length)
+      offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
     preview(target, first);
   }
   // Show the other offered line. Only the preview changes.
@@ -551,6 +565,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
         const c = proposal;
+        // Without a right to cross, the way round is shown at once. Nothing is paid.
+        if (needsBridge(s, c) && route(s, c.from, c.to).length) {
+          start = null;
+          drag = false;
+          suggest(n, true);
+          return;
+        }
         clear();
         ui.command(c);
       } else if (ui.placing()) rest();

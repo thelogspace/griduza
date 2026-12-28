@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.3",
+    "title": "Köprüyü kullan veya sakla",
+    "items": [
+      "Sonsuz Ağ’da köprülü ve köprüsüz yolu yan yana tartarsın. İkisinin de fiyatı ve sana kalan köprü hakkı kurmadan önce yazar.",
+      "Hakkın yokken başka bir hattın üstünden çizersen köprüsüz yol hemen önüne gelir. Onaylamadan kredi harcanmaz.",
+      "Köprü kurulunca yükselir, üstünden geçen ilk pakette bir kez parlar. Alttaki hatla paketler karışmaz."
+    ]
+  },
+  {
     "version": "0.2.2",
     "title": "Merkezi ve geçidi birlikte seç",
     "items": [

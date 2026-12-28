@@ -183,9 +183,11 @@ export function createFeedback(batch, add, project) {
       // Only light runs over the line. The ground under it does not move.
       if (kind === "glow") {
         moving = true;
-        const k = 0.95 * wave;
-        add(sparks, g.x, 0.36, g.z, k, 0.05, k, 0xfff39f);
-        add(sparks, g.x, 0.42, g.z, k * 0.5, 0.06, k * 0.5, 0xffffff);
+        const k = 0.95 * wave,
+          // Over a bridge the light runs on its deck.
+          y = g.from ?? 0;
+        add(sparks, g.x, 0.36 + y, g.z, k, 0.05, k, 0xfff39f);
+        add(sparks, g.x, 0.42 + y, g.z, k * 0.5, 0.06, k * 0.5, 0xffffff);
         continue;
       }
       const spring = Math.sin(t * 2 * Math.PI) * (1 - t);

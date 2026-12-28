@@ -1084,7 +1084,15 @@ export function createUI(s, view, send, signal, save) {
         ? "Plana dön"
         : suggestion.gift
           ? giftWords()[otherGift()][2]
-          : suggestion.ask || (suggestion.pick ? "Hat çiz" : "Diğer yol"),
+          : suggestion.ask ||
+            (suggestion.pick
+              ? "Hat çiz"
+              : // Only one of the two offered lines in Endless needs a bridge.
+                !endless
+                ? "Diğer yol"
+                : selection.result?.bridges
+                  ? "Hakkı sakla"
+                  : "Köprülü yol"),
     );
     get("hint").classList.toggle(
       "ask",
@@ -2596,6 +2604,11 @@ export function createUI(s, view, send, signal, save) {
     span(body, "Ortalama", [e]);
     if (why) warning(body, why);
     body.append("Hat uzunluğu · " + (e.path.length - 1) + " adım");
+    if (
+      endless &&
+      bridgeCells({ edges: s.edges.filter((o) => o !== e) }, e.path)[0]
+    )
+      body.append(" · Köprüde paketler karışmaz");
     if (endless && !e.wide) {
       const lack = e.cost - s.credits,
         { box, helps } = widenOffer(e);
