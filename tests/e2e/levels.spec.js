@@ -561,7 +561,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   };
   await compare();
   await expect(page.locator("#instruction")).toHaveText(
-    "Maliyet aynı. Bu yolla 3. aşamada Aydın hattı 14 kredi.",
+    "Maliyet aynı. Kesikli yol Aydın’ın hattı. Bugün ödenmez.",
   );
   // The board must not move under the finger.
   expect(await page.locator("main").boundingBox()).toEqual(board);
@@ -611,7 +611,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
     await compare();
     // The explanation belongs to the first pair, the next price to every pair.
     await expect(page.locator("#instruction")).toHaveText(
-      "Bu yolla 3. aşamada Aydın hattı 14 kredi.",
+      "Kesikli yol Aydın’ın hattı. Bugün ödenmez.",
     );
     await leave();
     await expect(other).toBeHidden();
@@ -1589,13 +1589,13 @@ test("the price of the next line follows the shown way, the plan stays in reach"
   await tap(page, "p1");
   await tap(page, "h2");
   const first = await note.textContent();
-  expect(first).toMatch(/Bu yolla 3. aşamada Aydın hattı (14|26) kredi/);
+  // One question first, the prices only on the board once both ways are seen.
+  expect(first).toContain("Aydın için diğer yolu da dene.");
+  expect(first).not.toMatch(/14|26/);
   await page.locator("#other").tap();
-  await expect(note).toContainText(
-    first.includes("26") ? "hattı 14 kredi" : "hattı 26 kredi",
-  );
+  await expect(note).toContainText("Bugün ödenmez.");
   await page.locator("#other").tap();
-  await expect(note).toHaveText(first);
+  await expect(note).toContainText("Bugün ödenmez.");
   await expect(credits).toHaveText(before);
   // An upgrade is paid at the counter. Its note must not cover the plan button.
   await page.locator("#cancel").evaluate((b) => b.click());
@@ -2211,9 +2211,18 @@ test("level 8 shows the last city two places at one price would reach", async ({
   const first = await purpose.textContent();
   expect(first).toContain("Boş çıkış: Berlin 8 veya Viyana 16 kredi.");
   await expect(ahead).toHaveText("Viyana · 3. aşama");
+  await expect(page.locator("#label-p2")).toBeHidden();
+  await expect(page.locator("#label-c3")).toBeHidden();
   await cell("tile8,2");
   await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
   await expect(purpose).toContainText("Berlin 8 → 12 veya Viyana 16 → 12");
+  await expect(ask).toHaveText("Yeniden seç");
+  await cell("tile9,6");
+  await expect(page.locator("#skip")).toBeHidden();
+  await expect(ask).toHaveText("Plana dön");
+  await ask.tap();
+  await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
+  await expect(page.locator("#credits")).toHaveText("120");
   await expect(page.locator("#hint")).toBeInViewport({ ratio: 1 });
   // Back on the first place everything of it is back at once.
   const sign = await page.locator(".sign.place").boundingBox();
@@ -2223,6 +2232,7 @@ test("level 8 shows the last city two places at one price would reach", async ({
   await page.locator("#confirm").tap();
   await expect(page.locator("#label-b1")).toHaveCount(1);
   await expect(page.locator(".float")).toHaveText("1 hakkın kaldı");
+  await expect(page.locator("#label-p2")).toBeVisible();
   await expect(ahead).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
@@ -2482,18 +2492,17 @@ test("level 2 draws what each line leaves for Aydın and pays for one line", asy
   await tap(page, "p1");
   await tap(page, "h2");
   await expect(ahead).toHaveCount(0);
-  // The board carries the price that the note tells for the shown line.
+  // The board carries the price, so the note does not say it again.
   const told = async () => {
-    const text = await note.textContent(),
-      [, price] = text.match(/hattı (\d+)/);
-    await expect(ahead).toHaveText("Aydın · " + price + "\u00a0kredi");
-    return text;
+    await expect(note).not.toContainText("kredi");
+    await expect(ahead).toHaveText(/^Aydın · (14|26)\skredi$/);
+    return ahead.textContent();
   };
   await page.locator("#other").tap();
   const second = await told();
   await page.locator("#other").tap();
   const first = await told();
-  expect([first, second].map((t) => t.match(/hattı (\d+)/)[1]).sort()).toEqual([
+  expect([first, second].map((t) => t.match(/\d+/)[0]).sort()).toEqual([
     "14",
     "26",
   ]);
@@ -2512,6 +2521,54 @@ test("level 2 draws what each line leaves for Aydın and pays for one line", asy
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(String(before - 14));
   await expect(ahead).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("level 2 lets an earlier line be drawn again for Aydın", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  // The first way of the game takes the short way of Aydın.
+  const errors = await load(page, 1);
+  await openStage(
+    page,
+    firstHalf,
+    [
+      ["p1", "h2"],
+      ["h2", "c2"],
+    ],
+    2,
+    false,
+    true,
+  );
+  await page.locator("#play").tap();
+  const credits = page.locator("#credits"),
+    dialog = page.locator("dialog"),
+    answer = (text) => dialog.getByRole("button", { name: text });
+  const before = Number(await credits.textContent()),
+    lines = await savedLines(page, "short-path");
+  await tap(page, "c3");
+  await answer("İki yolu gör").tap();
+  await expect(dialog).toContainText("Yolu koru");
+  await expect(dialog).toContainText("Aydın hattı 26 kredi");
+  // Looking at both ways is free, and each says its whole price.
+  await answer("Değiştir").tap();
+  await expect(dialog).toContainText("Eski yolun iadesi +10");
+  await expect(dialog).toContainText("Toplam 18 kredi");
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await answer("Vazgeç").tap();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "short-path")).toEqual(lines);
+  await tap(page, "c3");
+  await answer("İki yolu gör").tap();
+  await answer("Değiştir").tap();
+  await answer("Değiştir").tap();
+  await expect(credits).toHaveText(String(before - 4));
+  // Aydın waits for an answer of its own, and one undo brings the old way back.
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
+  await page.locator("#cancel").tap();
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "short-path")).toEqual(lines);
   expect(errors).toEqual([]);
 });
 test("level 4 names the factory behind Konya and tries the other one", async ({

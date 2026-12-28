@@ -343,6 +343,8 @@ dialog.gift #actions {
 }
 /* Still closed, but a compared line shows the way to it. */
 .label.ahead {
+  /* The price of the later line is the news here. */
+  z-index: 2;
   background: #fffdf5;
   border: 2px dashed #6b2fd6;
   color: #4d1fa8;
@@ -758,6 +760,24 @@ p {
     margin-top: 0;
     min-height: 0;
     flex-wrap: nowrap;
+  }
+  /* Three buttons in a column would reach up to the credits. */
+  #hint.choice:has(#other:not([hidden]) ~ #confirm:not([hidden])):has(
+      #cancel:not([hidden])
+    ) {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+  }
+  #hint.choice:has(#cancel:not([hidden]) ~ #other:not([hidden])) > div,
+  #hint.choice:has(#cancel:not([hidden]) ~ #other:not([hidden])) > #confirm {
+    grid-column: 1/-1;
+  }
+  #hint.choice:has(#cancel:not([hidden]) ~ #other:not([hidden])) > #cancel {
+    padding: 0;
+    font-size: 0;
+  }
+  #hint.choice:has(#other:not([hidden])) > #cancel::before {
+    font-size: 16px;
   }
   #skip {
     display: none;

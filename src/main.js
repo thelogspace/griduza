@@ -285,6 +285,8 @@ function frame(now) {
       effect(680);
       view.play(id, "city");
       ui.float("+" + s.total + " teslimat", [x, y], "good delivery");
+      // The counter and the hint tell the same delivery in the same moment.
+      dirty = 0;
     }
     if (!notice && s.notice) {
       if (s.credits > credits) celebrateCredit();

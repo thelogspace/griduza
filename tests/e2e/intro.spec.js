@@ -134,6 +134,54 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#stage")).toHaveText("Aşama 1/3");
   expect(errors).toEqual([]);
 });
+test("the second city shows both ways and each step has its own answer", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page),
+    dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    answer = (text) => dialog.getByRole("button", { name: text });
+  const tap = async (id) => {
+    const b = await page.locator("#label-" + id).boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  for (const id of ["p", "h", "h", "h", "c1", "c1"]) await tap(id);
+  await page.locator("#speed").tap();
+  await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
+    timeout: 60000,
+  });
+  await page.locator("#play").tap();
+  await expect(credits).toHaveText("126");
+  // From the hint or from the city, the same card and nothing paid.
+  await page.locator("#confirm").tap();
+  await expect(dialog).toContainText("Toplam 34 kredi");
+  await answer("Fabrika").tap();
+  await expect(dialog).toContainText("Fabrika → Tekirdağ 20 kredi");
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await answer("Vazgeç").tap();
+  await expect(credits).toHaveText("126");
+  await tap("c2");
+  await answer("İki yolu gör").tap();
+  await answer("Hat kur").tap();
+  await expect(credits).toHaveText("112");
+  // The upgrade is another answer. Without it the line stays.
+  await expect(answer("Yükselt")).toBeVisible();
+  await answer("Kapat").tap();
+  await expect(credits).toHaveText("112");
+  await expect(dialog).toBeHidden();
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText("126");
+  // The other way needs one answer only.
+  await page.locator("#confirm").tap();
+  await answer("Fabrika").tap();
+  await answer("Hat kur").tap();
+  await expect(credits).toHaveText("106");
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#play")).toHaveClass(/next/);
+  expect(errors).toEqual([]);
+});
 test("onboarding leads to delivery, remembers settings and resumes", async ({
   page,
 }) => {

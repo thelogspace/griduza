@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.24",
+    "title": "İlk kararı sen ver",
+    "items": [
+      "İlk Hat’ta Tekirdağ açılınca “İki yolu gör” de. Merkezden mi, fabrikadan mı besleyeceğini bütün maliyetiyle karşılaştırırsın.",
+      "Merkez yolunu seçersen hat ve yükseltme ayrı onay ister. Yükseltmeden vazgeçsen de kurduğun hat kalır.",
+      "Kısa Yol’da Aydın’a giden yolu bir hat kapattıysa Aydın’a dokun. O hattı yeniden çizmek daha ucuzsa iki toplamı yan yana görürsün.",
+      "Kısa Yol’un ortasında artık çiçek tarhlı yeşil bir sırt var. İleride kurulacak hat haritada kesikli çizilir, fiyatı şehrin adında yazar.",
+      "Edirne ile Tekirdağ’ı çatısından ve gövdesinden ayırırsın. Açık kapı sayısı şehrin tur başına kaç paket istediğini gösterir."
+    ]
+  },
+  {
     "version": "0.1.23",
     "title": "İki planı yan yana gör",
     "items": [

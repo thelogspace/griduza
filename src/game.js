@@ -397,18 +397,17 @@ export function validateCommand(s, c) {
       ? valid(0)
       : invalid("cell");
   }
-  // Selling a line and building it again in one step: along another way in level
-  // 5, from another source to the same city in level 7.
+  // Selling a line and building it again in one step: along another way in levels
+  // 2 and 5, from another source to the same city in level 7.
   if (c.type === "REROUTE_EDGE") {
     const e = s.edges.find((e) => e.id === c.id),
       from = c.from ?? e?.from,
-      allowed =
-        s.levelId === "far-point"
-          ? e?.cost && from === e.from
-          : s.levelId === "rewire" &&
-            e &&
-            from !== e.from &&
-            node(s, e.to).type === "C";
+      allowed = ["short-path", "far-point"].includes(s.levelId)
+        ? e?.cost && from === e.from
+        : s.levelId === "rewire" &&
+          e &&
+          from !== e.from &&
+          node(s, e.to).type === "C";
     if (!allowed || e.wide) return invalid("edge");
     if (String(e.path) === String(c.path)) return invalid("path");
     const refund = Math.floor(e.cost * r.refund),

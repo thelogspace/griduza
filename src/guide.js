@@ -27,15 +27,20 @@ const producer = (s, kind, skip = []) =>
 // spare exit first, then a producer.
 export const supplier = (s, city) => {
   const kind = kindOf(s, city),
-    linked = (from, to) => s.edges.some((e) => e.from === from && e.to === to);
-  return (
-    s.nodes.find(
+    linked = (from, to) => s.edges.some((e) => e.from === from && e.to === to),
+    hubs = s.nodes.filter(
       (n) =>
         n.type === "H" &&
         s.edges.some((e) => e.to === n.id) &&
         canSend(s, n, kind) &&
         !linked(n.id, city.id),
-    ) ??
+    );
+  return (
+    // In level 2 the nearest hub can be full already.
+    (s.levelId === "short-path"
+      ? hubs.find((n) => room(s, n, city))
+      : undefined) ??
+    hubs[0] ??
     producer(
       s,
       kind,
@@ -43,6 +48,13 @@ export const supplier = (s, city) => {
     )
   );
 };
+// A hub that can hand out what this city asks for beside the cities it has.
+const room = (s, hub, city) =>
+  s.edges
+    .filter((e) => e.from === hub.id)
+    .reduce((sum, e) => sum + s.nodes.find((n) => n.id === e.to).demand, 0) +
+    city.demand <=
+  output(hub);
 export const buildName = (s) =>
   s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
 // The cities of the endless map that lose time, the nearest loss first. Every
@@ -336,6 +348,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       match: enabled && from ? missing.id : null,
       look,
     };
+  // The first free choice: the city itself is marked, not one of its sources.
+  if (intro && missing)
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        "Merkezden veya fabrikadan hat çiz.",
+        missing.id,
+      ),
+      ways: missing.id,
+    };
   const [one, two] = openPair(s);
   if (two && from)
     return {
@@ -360,6 +382,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         block.key === "funds"
           ? block.lack + " kredi eksik."
           : "Değiştirebileceğin hattı gör.",
+      ),
+      look: missing.id,
+    };
+  // The last city of level 2: an earlier line may stand on its short way.
+  if (missing && s.levelId === "short-path" && s.stage === 2)
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        "Hat çiz veya önce yolun bedelini incele.",
+        from?.id,
       ),
       look: missing.id,
     };
@@ -1299,11 +1331,130 @@ export function twoPlans(s, edge) {
     ),
   };
 }
+// Level 1 once the second city opens: the factory or the hub could feed it. Each
+// way carries the price of its line today and the upgrade it needs to keep every
+// city supplied, or the one reason why it cannot be built. A hub that is upgraded
+// already needs nothing more.
+export function twoWays(s, city) {
+  if (
+    s.levelId !== "intro" ||
+    s.completed ||
+    !city?.active ||
+    s.edges.some((e) => e.to === city.id)
+  )
+    return [];
+  // Credits are compared at the end, so a way that is too dear says so.
+  const rich = { ...s, credits: 1e6 };
+  return ["H", "P"].map((type) => {
+    const from = s.nodes.find((n) => n.type === type),
+      line = {
+        type: "BUILD_EDGE",
+        from: from.id,
+        to: city.id,
+        path: route(s, from.id, city.id),
+      },
+      { ok, reasonKey, cost } = validateCommand(rich, line);
+    if (!supplied(s).has(from.id)) return { from, why: "dry" };
+    if (!ok) return { from, why: reasonKey };
+    const upgrade =
+      type === "H" &&
+      !from.upgraded &&
+      steady(rich, [line]).cities.some((c) => c.delivered < c.need)
+        ? rules.upgrade
+        : 0;
+    return { from, line, cost, upgrade, total: cost + upgrade };
+  });
+}
+// Level 2 in its last stage: an earlier line may stand on the short way to the
+// city that waits now. Keeping it and drawing it again are both counted up to the
+// line of that city, the refund included. Offered only when drawing again really
+// costs less. Otherwise at most one reason: the line that is in the way.
+export function redraw(s, city) {
+  if (
+    s.levelId !== "short-path" ||
+    s.completed ||
+    !city.active ||
+    s.edges.some((e) => e.to === city.id)
+  )
+    return;
+  const rich = { ...s, credits: 1e6 },
+    // The cheapest line to that city, with the upgrade a full hub would need.
+    reachIt = (state, commands = []) => {
+      const line = nextLines(state, commands, 1).find(
+        (l) => l.id === city.id && l.cost,
+      );
+      if (!line) return;
+      const { path, cost } = line,
+        from = s.nodes.find((n) => String([n.x, n.y]) === String(path[0])),
+        full = from.type === "H" && !from.upgraded && !room(s, from, city);
+      return [
+        ...(full
+          ? [{ type: "UPGRADE_HUB", id: from.id, cost: rules.upgrade }]
+          : []),
+        { type: "BUILD_EDGE", from: from.id, to: city.id, path, cost },
+      ];
+    },
+    plan = (steps) => {
+      const total = steps.reduce((sum, c) => sum + c.cost, 0);
+      return { steps, total, left: s.credits - total };
+    },
+    now = reachIt(rich),
+    keep = now && plan(now),
+    // The cheapest other way of one line, with that city's line behind it.
+    best = (state) => {
+      let found;
+      for (const { id, from, to, path: old, cost: paid } of state.edges) {
+        if (!paid) continue;
+        const rest = {
+            ...state,
+            edges: state.edges.filter((e) => e.id !== id),
+          },
+          first = route(rest, from, to);
+        for (const path of [first, alternative(rest, from, to, first)]) {
+          if (!path || String(path) === String(old)) continue;
+          const c = { type: "REROUTE_EDGE", id, path },
+            { ok, cost } = validateCommand(state, c),
+            lines = ok && reachIt(state, c),
+            all = lines && plan([{ ...c, from, to, cost }, ...lines]);
+          if (all && all.total < ((found ?? keep)?.total ?? Infinity))
+            found = { ...all, edge: s.edges.find((e) => e.id === id) };
+        }
+      }
+      return found;
+    },
+    change = best(rich);
+  if (change && keep)
+    return {
+      edge: change.edge,
+      city: city.id,
+      refund: Math.floor(change.edge.cost * rules.refund),
+      plans: [keep, change],
+      later: [],
+    };
+  if (change) return { why: "path", edge: change.edge };
+  // Only another line of the player can be in the way of a cheaper one. It keeps
+  // its load here, only its cells are free.
+  for (const wall of s.edges) {
+    const ends = [wall.path[0], wall.path.at(-1)],
+      other = best({
+        ...rich,
+        edges: s.edges.map((e) => (e === wall ? { ...e, path: ends } : e)),
+      }),
+      taken = wall.path.slice(1, -1).map(String),
+      // The new way of the line has to meet it, not the way to the city.
+      [moved, ...rest] = (other?.steps ?? []).map((c) =>
+        c.path?.some((p) => taken.includes(String(p))),
+      );
+    if (moved && !rest.some(Boolean) && other.edge !== wall)
+      return { why: "cross", edge: other.edge, wall };
+  }
+  return keep ? undefined : { why: "none" };
+}
 // Another way between the same two buildings, for a line that stands already.
-// Counts today's price apart from what a later line would cost then. Level 5 has
-// the choice worth making: which passage stays free for Bitlis.
+// Counts today's price apart from what a later line would cost then. Levels 2 and
+// 5 have the choice worth making: which passage stays free for the last line.
 export function detour(s, edge) {
-  if (s.levelId !== "far-point" || !edge.cost) return;
+  if (!["short-path", "far-point"].includes(s.levelId) || !edge.cost) return;
   const { id, from, to } = edge,
     run = structuredClone(s);
   run.credits = Infinity;
@@ -1347,7 +1498,12 @@ export function detour(s, edge) {
 // Counted once for an offer, never while drawing.
 export function gate(s, commands, lines) {
   const [a, b] = lines;
-  if (s.levelId !== "far-point" || !a?.cost || !b?.cost || a.cost === b.cost)
+  if (
+    !["short-path", "far-point"].includes(s.levelId) ||
+    !a?.cost ||
+    !b?.cost ||
+    a.cost === b.cost
+  )
     return [];
   const cheap = Number(b.cost < a.cost),
     line = lines[cheap],
@@ -1509,9 +1665,9 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
         : ends + " çizilemedi",
       // Only this order was tried, so it never says that there is no way at all.
       text: line
-        ? "Giriş " +
+        ? "Merkeze " +
           line.entry.cost +
-          " · çıkış " +
+          " · Şehre " +
           line.exit.cost +
           "." +
           later
@@ -1522,7 +1678,7 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
             : "Önce giriş, sonra çıkış denendi. Başka bir boş kareye bak.",
       next: city,
       match: factory,
-      ask: "Uçları değiştir",
+      ask: "Yeniden seç",
     };
   }
   return {

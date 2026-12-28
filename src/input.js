@@ -7,7 +7,7 @@
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
-import { compareLines, gate, nextText } from "./guide.js";
+import { compareLines, gate, nextText, nodeName } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -160,7 +160,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       other = apart(offer.paths[2 - choice], path);
     }
     const later = comparing && choice ? offer.later[choice - 1] : undefined,
-      cells = choice ? offer.gate : [];
+      cells = later ? offer.gate : [];
     view.rebuild({
       ok: !target || result.ok,
       path,
@@ -180,7 +180,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       c,
       null,
       choice,
-      offer?.after[choice - 1],
+      offer && (comparing ? offer.traced : offer.after)[choice - 1],
       later,
     );
   }
@@ -214,6 +214,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       target,
       paths: second ? [first, second] : [first],
       after: [],
+      // The words once the later line and its price stand on the board.
+      traced: [],
       later: [],
       gate: [],
     };
@@ -229,6 +231,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           " kredi fazla.",
         "Köprü hakkın kalır. Köprülü yol " + rules.step * more + " kredi ucuz.",
       ];
+      offer.traced = offer.after;
     } else if (second) {
       const ways = offer.paths.map((path) => ({
         type: "BUILD_EDGE",
@@ -238,9 +241,24 @@ export function bindInput(canvas, s, view, ui, signal) {
       }));
       offer.later = compareLines(s, ways);
       offer.gate = gate(s, ways, offer.later);
-      offer.after = offer.later.map((line, i) =>
+      offer.after = offer.traced = offer.later.map((line, i) =>
         nextText(s, line, offer.gate.length ? offer.later[1 - i].cost : null),
       );
+      // Level 2 asks for a look at both ways first. Then the board tells the
+      // price, so the words only say which line is not paid today.
+      const [one, two] = offer.later;
+      if (s.levelId === "short-path" && one?.path && two?.path) {
+        const city = nodeName(s, one.id);
+        offer.after = [0, 1].map(() => city + " için diğer yolu da dene.");
+        offer.traced = offer.later.map(
+          (l) =>
+            "Kesikli yol " +
+            city +
+            "’ın " +
+            (l.second ? "ikinci " : "") +
+            "hattı. Bugün ödenmez.",
+        );
+      }
       if (offer.later.length)
         seen = { paths: offer.paths, to: offer.later[0].id };
     }

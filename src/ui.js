@@ -74,6 +74,8 @@ import {
   hubLine,
   reach,
   twoPlans,
+  twoWays,
+  redraw,
   directLines,
   lastExit,
   blockade,
@@ -108,8 +110,7 @@ const set = (id, text) => {
 // The nearest step towards the decision of each level, until its first
 // delivery. The decision itself is told when the level opens.
 const decisions = {
-  intro:
-    "Paketleri fabrikadan şehre ulaştır. Daha az harca, daha çok yıldız kazan.",
+  intro: "Fabrika sarı paket üretir. 40 tanesini Edirne’ye ulaştır.",
   "short-path":
     "“Diğer yol” ile iki güzergâhı karşılaştır. Aydın’a giden yola dikkat et.",
   "double-demand":
@@ -987,6 +988,7 @@ export function createUI(s, view, send, signal, save) {
         suggestion.pick ||
         suggestion.back ||
         suggestion.pair ||
+        suggestion.ways ||
         suggestion.draw
       );
     set(
@@ -995,7 +997,7 @@ export function createUI(s, view, send, signal, save) {
         ? "İncele"
         : suggestion.back
           ? "Ödülünü seç"
-          : suggestion.pair
+          : suggestion.pair || suggestion.ways
             ? "İki yolu gör"
             : suggestion.draw
               ? "Hattı önizle"
@@ -1016,18 +1018,25 @@ export function createUI(s, view, send, signal, save) {
     get("cancel").hidden = !canCancel;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
     get("shape").hidden = !suggestion.hub || !!weighing?.city;
+    const returnToPlan = !!feedback && !!weighing?.line && !!ghost;
     get("other").hidden =
-      !!feedback || !(selection.choice || suggestion.pick || suggestion.ask);
-    set("other", suggestion.ask || (suggestion.pick ? "Hat çiz" : "Diğer yol"));
+      !returnToPlan &&
+      (!!feedback || !(selection.choice || suggestion.pick || suggestion.ask));
+    set(
+      "other",
+      returnToPlan
+        ? "Plana dön"
+        : suggestion.ask || (suggestion.pick ? "Hat çiz" : "Diğer yol"),
+    );
     get("hint").classList.toggle(
       "ask",
-      !!suggestion.ask && !get("other").hidden,
+      !!suggestion.ask && !get("other").hidden && !returnToPlan,
     );
     get("hint").classList.toggle(
       "choice",
       !get("other").hidden || (canCancel && !get("confirm").hidden),
     );
-    get("skip").hidden = !teaching || !get("confirm").hidden;
+    get("skip").hidden = !teaching || canCancel || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = shortNow(s),
       urgent = new Map(waiting(s).map((c) => [c.id, c])),
@@ -1039,7 +1048,12 @@ export function createUI(s, view, send, signal, save) {
     for (const id of ["build", "remove", "speed", "play"])
       get(id).disabled = s.choosing;
     syncLabels();
-    const manyHubs = s.nodes.filter((n) => n.built).length > 1;
+    const manyHubs = s.nodes.filter((n) => n.built).length > 1,
+      comparing =
+        s.levelId === "master" &&
+        weighing?.factory &&
+        !weighing.asks &&
+        weighing.line;
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -1125,23 +1139,25 @@ export function createUI(s, view, send, signal, save) {
       el.classList.toggle(
         "hidden",
         // Two planned lines need their own names only, and so does a source.
-        (ranks.size > 0 || effects.size > 0) && !keep.includes(n)
-          ? true
-          : // Leave room for city labels on busy maps.
-            n.active
-            ? (endless || (!!n.built && manyHubs)) &&
-              n.type !== "C" &&
-              !fresh(n) &&
-              !cause &&
-              selection.source !== n &&
-              !matched.includes(n) &&
-              n.id !== suggestion.next
-            : !opensNext(s, n) &&
-              !planned &&
-              !ahead &&
-              n.id !== suggestion.next &&
-              // Hubs are placed for the whole map, so show every city first.
-              !(s.level.hubs && !endless && !s.edges.length),
+        comparing && !dialog.open
+          ? !ahead && n.id !== weighing.city && n.id !== weighing.factory
+          : (ranks.size > 0 || effects.size > 0) && !keep.includes(n)
+            ? true
+            : // Leave room for city labels on busy maps.
+              n.active
+              ? (endless || (!!n.built && manyHubs)) &&
+                n.type !== "C" &&
+                !fresh(n) &&
+                !cause &&
+                selection.source !== n &&
+                !matched.includes(n) &&
+                n.id !== suggestion.next
+              : !opensNext(s, n) &&
+                !planned &&
+                !ahead &&
+                n.id !== suggestion.next &&
+                // Hubs are placed for the whole map, so show every city first.
+                !(s.level.hubs && !endless && !s.edges.length),
       );
       el.classList.toggle(
         "soon",
@@ -2167,8 +2183,116 @@ export function createUI(s, view, send, signal, save) {
     const taken = from.map(String);
     return path.filter((p) => !taken.includes(String(p)));
   };
+  // Level 1: the second city can be fed from the hub or straight from the factory.
+  // Both ways carry their whole price, neither is called the right one, and only
+  // the shown line is paid here. The upgrade is asked for apart from it.
+  function showWays(city, at = 0) {
+    const all = twoWays(s, city),
+      ways = all.filter((w) => w.line);
+    if (!ways.length) {
+      inspect(city);
+      return;
+    }
+    const { from, line, cost, upgrade, total } = ways[at],
+      other = ways[1 - at],
+      shut = all.find((w) => !w.line),
+      left = s.credits - cost,
+      hub = from.type === "H",
+      { body, row, note } = sheet();
+    row(name(from.id) + " → " + name(city.id), cost + " kredi");
+    if (upgrade) {
+      row("Merkezi yükselt", upgrade + " kredi");
+      row("Toplam", total + " kredi");
+    }
+    row(
+      "Kredin",
+      s.credits +
+        (left < 0 ? "" : " → " + (left < upgrade ? left : s.credits - total)),
+    );
+    if (left < 0) row("Eksik", -left + " kredi");
+    note.textContent = [
+      left >= 0 && left < upgrade
+        ? "Yükseltme için " + (upgrade - left) + " kredi eksik kalır."
+        : upgrade
+          ? "Merkez iki şehre yetişmez. Yükseltmeyi hattan sonra onaylarsın."
+          : hub
+            ? "Merkezin dağıtımı iki şehre de yeter."
+            : "Merkezin yükü artmaz, yükseltme gerekmez.",
+      shut &&
+        ({
+          dry: "Merkeze henüz paket gelmiyor.",
+          ports: name(shut.from.id) + " iki hat çıkarıyor, yer kalmadı.",
+        }[shut.why] ??
+          name(shut.from.id) +
+            " ile " +
+            name(city.id) +
+            " arasında yol kapalı."),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    modal(
+      name(city.id) + " · " + name(from.id) + " ile",
+      body,
+      [
+        [
+          "Hat kur\u00a0· " + cost + "\u00a0kredi",
+          () => {
+            ui.mode = "build";
+            send(line);
+            // The upgrade gets its own answer. Closing it keeps the line.
+            if (upgrade && s.edges.at(-1)?.to === city.id)
+              inspect(node(from.id));
+          },
+          left < 0,
+        ],
+        ...(other
+          ? [
+              [
+                name(other.from.id) + "\u00a0· " + other.total + "\u00a0kredi",
+                () => showWays(city, 1 - at),
+              ],
+            ]
+          : []),
+        ["Vazgeç", resume],
+      ],
+      "inspect pinned detour swap plans",
+    );
+    mark([], [city, ...ways.map((w) => w.from)], {
+      path: line.path,
+      ok: true,
+      solid: true,
+      own: [],
+      other: other && apart(other.line.path, line.path),
+    });
+    pin();
+    if (other)
+      routes = {
+        paths: ways.map((w) => w.line.path),
+        shown: line.path,
+        go: () => showWays(city, 1 - at),
+      };
+  }
+  // The rows and the note of a card that compares two ways.
+  function sheet() {
+    const body = document.createElement("div"),
+      box = document.createElement("div"),
+      note = document.createElement("div");
+    box.className = "offer flat";
+    body.append(box, note);
+    return {
+      body,
+      note,
+      row: (label, value) => {
+        const el = document.createElement("div"),
+          b = document.createElement("b");
+        b.textContent = value;
+        el.append(label + " ", b);
+        box.append(el);
+      },
+    };
+  }
   // Level 7: the given line stays or its source changes, both up to the first line
-  // of the waiting city. The chosen way is marked, the other one dotted, and that
+  // of the waiting city. Level 2: the earlier line stays or is drawn again. The chosen way is marked, the other one dotted, and that
   // city's line is dashed. Only the first step is paid, and none by looking.
   function showPlans(e, two, at = 0) {
     const { city, plans, gets, later, refund } = two,
@@ -2176,54 +2300,69 @@ export function createUI(s, view, send, signal, save) {
       other = plans[1 - at],
       [first] = steps,
       last = steps.at(-1),
-      body = document.createElement("div"),
-      box = document.createElement("div"),
-      row = (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
-        b.textContent = value;
-        el.append(label + " ", b);
-        box.append(el);
-      },
-      note = document.createElement("div"),
+      { body, row, note } = sheet(),
+      again = first.type === "REROUTE_EDGE" && first.from === e.from,
+      redrawn = plans[1].steps[0].from === e.from,
       mine = later[at],
       theirs = later[1 - at];
-    box.className = "offer flat";
-    for (const c of steps) row(name(c.to) + " hattı", c.cost + " kredi");
-    if (at && refund) row("İade düşüldü", "+" + refund);
-    if (at) row("Toplam", total + " kredi");
+    for (const c of steps)
+      row(
+        c.type === "UPGRADE_HUB"
+          ? name(c.id) + " yükseltmesi"
+          : name(c.to) + (again && c === first ? " yeni yolu" : " hattı"),
+        (again && c === first ? c.cost + refund : c.cost) + " kredi",
+      );
+    if (at && refund)
+      row(again ? "Eski yolun iadesi" : "İade düşüldü", "+" + refund);
+    if (steps.length > 1) row("Toplam", total + " kredi");
     row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
     if (left < 0) row("Eksik", -left + " kredi");
-    note.textContent = gets
-      ? "10 turda " +
-        name(gets[at].id) +
-        " " +
-        gets[at].delivered +
-        " paket alır, diğer planda " +
-        gets[1 - at].delivered +
-        "."
-      : mine
-        ? mine.stage +
-          1 +
-          ". aşamada " +
-          lineText(s, mine, " hattı ") +
-          (theirs.cost === null
-            ? ", diğer planda yok."
-            : ", diğer planda " + theirs.cost + ".")
-        : "Teslimat ve sonraki hatlar aynı.";
-    body.append(box, note);
+    const stars = [other, plans[at]].map((p) =>
+      starsFor(s.level, s.spent + p.total),
+    );
+    if (redrawn && stars[0] !== stars[1]) row("Yıldız", "★".repeat(stars[1]));
+    note.textContent = redrawn
+      ? at
+        ? "Diğer hatların yerinde kalır."
+        : "Kurduğun hatların hiçbiri değişmez."
+      : gets
+        ? "10 turda " +
+          name(gets[at].id) +
+          " " +
+          gets[at].delivered +
+          " paket alır, diğer planda " +
+          gets[1 - at].delivered +
+          "."
+        : mine
+          ? mine.stage +
+            1 +
+            ". aşamada " +
+            lineText(s, mine, " hattı ") +
+            (theirs.cost === null
+              ? ", diğer planda yok."
+              : ", diğer planda " + theirs.cost + ".")
+          : "Teslimat ve sonraki hatlar aynı.";
     const draw = () =>
       ui.startLine(
         s.nodes.find((n) => n.id === last.from),
         s.nodes.find((n) => n.id === city),
       );
     modal(
-      at ? "Kaynağı değiştir" : "Hattı koru",
+      redrawn
+        ? at
+          ? "Yolu yeniden çiz"
+          : "Yolu koru"
+        : at
+          ? "Kaynağı değiştir"
+          : "Hattı koru",
       body,
       [
         [
           at
-            ? "Değiştir\u00a0· " + first.cost + "\u00a0kredi"
+            ? "Değiştir" +
+              "\u00a0· " +
+              (first.cost < 0 ? "+" + -first.cost : first.cost) +
+              "\u00a0kredi"
             : name(city) + "\u00a0· " + last.cost + "\u00a0kredi",
           () => {
             ui.mode = "build";
@@ -2237,7 +2376,10 @@ export function createUI(s, view, send, signal, save) {
           left < 0,
         ],
         [
-          "Diğer plan\u00a0· " + other.total + "\u00a0kredi",
+          (redrawn ? (at ? "Koru" : "Değiştir") : "Diğer plan") +
+            "\u00a0· " +
+            other.total +
+            "\u00a0kredi",
           () => showPlans(e, two, 1 - at),
         ],
         ["Vazgeç", resume],
@@ -2577,6 +2719,12 @@ export function createUI(s, view, send, signal, save) {
       actions.splice(0, actions.length, ...relieve(n, short));
     if (plans[0]?.cut)
       actions.unshift(["Hattı göster", () => showRescue(n, plans)]);
+    if (twoWays(s, n).some((w) => w.line))
+      actions.unshift(["İki yolu gör", () => showWays(n)]);
+    // The last city of level 2, where an earlier line can be drawn again.
+    const again = n.type === "C" ? redraw(s, n) : undefined;
+    if (again?.plans)
+      actions.unshift(["İki yolu gör", () => showPlans(again.edge, again)]);
     if (openPair(s).includes(n))
       actions.unshift(["İki hattı planla", () => showPair(n.id)]);
     const supply = n.active && n.type === "C" && supplyOf(n);
@@ -2701,7 +2849,22 @@ export function createUI(s, view, send, signal, save) {
           );
     if (n.type !== "C" && !outgoing.length) lines.push("Çıkış hattı yok.");
     if (n.type !== "P" && !incoming.length && !block)
-      lines.push("Giriş hattı yok.");
+      lines.push(
+        again?.why === "cross"
+          ? name(again.edge.to) +
+              " hattının ucuz yolu, " +
+              name(again.wall.from) +
+              " → " +
+              name(again.wall.to) +
+              " hattıyla kesişiyor."
+          : again?.why === "path"
+            ? "Açık yol yok. " +
+              name(again.edge.to) +
+              " hattının yolunu değiştirirsen açılır."
+            : again?.why === "none"
+              ? "Açık yol yok. Bir hattı silersen açılır."
+              : "Giriş hattı yok.",
+      );
     if (n.type !== "C" && !offer)
       lines.push(
         (n.type === "P" && n.stock >= n.cap ? "Depo dolu · " : "Depo · ") +
@@ -3858,6 +4021,10 @@ export function createUI(s, view, send, signal, save) {
         chooseGift();
         return;
       }
+      if (suggestion.ways) {
+        showWays(node(suggestion.ways));
+        return;
+      }
       if (suggestion.pair) {
         showPair(suggestion.pair);
         return;
@@ -3910,7 +4077,14 @@ export function createUI(s, view, send, signal, save) {
   );
   get("other").addEventListener(
     "click",
-    () => (suggestion.pick ? drop() : suggestion.ask ? askEnd() : ui.swap()),
+    () => {
+      if (feedback && weighing?.line && isHub(selection.command)) {
+        const { x, y } = selection.command;
+        showHub([x, y]);
+      } else if (suggestion.pick) drop();
+      else if (suggestion.ask) askEnd();
+      else ui.swap();
+    },
     { signal },
   );
   handlers.remove = () => {

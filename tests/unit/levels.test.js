@@ -52,6 +52,8 @@ import {
   narrows,
   reach,
   twoPlans,
+  twoWays,
+  redraw,
   nextLines,
   pricesAfter,
   reroute,
@@ -1749,7 +1751,7 @@ it("moves a line to its other way in one step that one undo takes back", () => {
     applyCommand(s, { type: "REROUTE_EDGE", id: s.edges[0].id, path: [] })
       .reasonKey,
   ).toBe("edge");
-  const other = createState(levels["short-path"]);
+  const other = createState(levels["double-demand"]);
   link(other, "p1 h1");
   expect(
     applyCommand(other, {
@@ -1758,6 +1760,119 @@ it("moves a line to its other way in one step that one undo takes back", () => {
       path: [],
     }).reasonKey,
   ).toBe("edge");
+});
+it("prices both ways to feed the second city of level 1", () => {
+  const start = (lines) => {
+      const s = createState(levels.intro);
+      for (const line of lines) link(s, line);
+      s.speed = 1;
+      while (!s.notice) tick(s);
+      while (s.notice) advance(s, 100);
+      s.speed = 0;
+      return s;
+    },
+    city = (s) => s.nodes.find((n) => n.id === "c2"),
+    ways = (s) =>
+      twoWays(s, city(s)).map((w) => [w.from.id, w.cost, w.upgrade, w.why]);
+  const s = start(["p h", "h c1"]),
+    before = structuredClone(s);
+  expect(ways(s)).toEqual([
+    ["h", 14, 20, undefined],
+    ["p", 20, 0, undefined],
+  ]);
+  expect(s).toEqual(before);
+  // Both networks supply every city in the last two stages.
+  for (const [w, up] of twoWays(s, city(s)).map((w) => [w, w.upgrade])) {
+    const run = structuredClone(s);
+    applyCommand(run, w.line);
+    if (up) applyCommand(run, { type: "UPGRADE_HUB", id: "h" });
+    expect([1, 2].map((stage) => trial(run, stage).percent)).toEqual([
+      100, 100,
+    ]);
+    expect(run.spent).toBe(14 + w.total);
+  }
+  // An upgraded hub is not charged twice, and a dry one is no source.
+  applyCommand(s, { type: "UPGRADE_HUB", id: "h" });
+  expect(ways(s)[0]).toEqual(["h", 14, 0, undefined]);
+  expect(ways(start(["p c1"]))).toEqual([
+    ["h", undefined, undefined, "dry"],
+    ["p", 20, 0, undefined],
+  ]);
+  link(s, "h c2");
+  expect(ways(s)).toEqual([]);
+});
+it("counts keeping and drawing an earlier line of level 2 again", () => {
+  const fresh = (own, second) => {
+      const s = createState(levels["short-path"]);
+      for (const lines of [
+        ["p1 h1 2,3", "h1 c1"],
+        [own, second ?? "h2 c2"],
+      ]) {
+        for (const line of lines) applyCommand(s, command(s, line));
+        s.speed = 1;
+        while (!s.notice) tick(s);
+        while (s.notice) advance(s, 100);
+        s.speed = 0;
+      }
+      return s;
+    },
+    city = (s) => s.nodes.find((n) => n.id === "c3");
+  const s = fresh("p1 h2 4,6 4,7 6,7"),
+    before = structuredClone(s),
+    { plans, refund, edge } = redraw(s, city(s));
+  expect(s).toEqual(before);
+  expect([edge.to, refund]).toEqual(["h2", 10]);
+  expect(plans.map((p) => p.steps.map((c) => c.cost))).toEqual([[26], [4, 14]]);
+  expect(plans.map((p) => p.total)).toEqual([26, 18]);
+  // The lines of İzmir and Manisa stay where they are, and both plans are real.
+  for (const { steps, total } of plans) {
+    const run = structuredClone(s);
+    for (const c of steps) expect(applyCommand(run, c).ok).toBe(true);
+    expect(s.credits - run.credits).toBe(total);
+    expect(run.edges.filter((e) => e.to.startsWith("c")).slice(0, 2)).toEqual(
+      s.edges.filter((e) => e.to.startsWith("c")),
+    );
+    expect(starsFor(s.level, run.spent)).toBe(total === 18 ? 3 : 1);
+  }
+  // One undo brings the old way back, and a saved game keeps the new one.
+  const run = structuredClone(s);
+  applyCommand(run, plans[1].steps[0]);
+  expect(reload(run).edges).toEqual(run.edges);
+  applyCommand(run, { type: "UNDO" });
+  expect(run).toEqual({ ...before, undo: null });
+  // Nothing dearer is offered to a player who left the way free.
+  const free = fresh("p1 h2 2,9");
+  expect(redraw(free, city(free))).toBeUndefined();
+  // A line that cannot be moved and takes the other way is named as the reason.
+  const barred = structuredClone(s),
+    wall = (id, to, path) =>
+      barred.edges.push({ id, from: "h1", to, path, cost: 0, cap: 2, flow: 0 });
+  wall(98, "c1", [
+    [6, 3],
+    [4, 9],
+    [5, 9],
+    [6, 10],
+    [6, 11],
+    [11, 3],
+  ]);
+  expect(redraw(barred, city(barred))).toMatchObject({
+    why: "cross",
+    edge: { to: "h2" },
+    wall: { id: 98 },
+  });
+  // Every cell around the city is taken, so no line of the player can help.
+  wall(99, "c1", [
+    [6, 3],
+    [9, 6],
+    [11, 6],
+    [10, 5],
+    [10, 7],
+    [11, 3],
+  ]);
+  expect(redraw(barred, city(barred))).toEqual({ why: "none" });
+  // Too few credits are told by the plan itself.
+  s.credits = 10;
+  expect(redraw(s, city(s)).plans.map((p) => p.left)).toEqual([-16, -8]);
 });
 it("finds the cells of the pass that decide about the later line", () => {
   const s = createState(levels["far-point"]);

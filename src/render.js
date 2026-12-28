@@ -432,8 +432,57 @@ export function createView(canvas, s) {
     fx.end();
   }
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
+    if (s.levelId === "short-path") {
+      // One green ridge that parts the plain: two terraces with garden beds and a
+      // small mill at its far end. It fills its own cells and stays low, so the
+      // free ones behind it are seen.
+      const { length } = s.level.obstacles;
+      if (!i) {
+        const center = x + (length - 1) / 2;
+        add(land, center, 0.09, z, length - 0.04, 0.2, 0.95, 0x9c7a45);
+        add(land, center, 0.2, z, length - 0.1, 0.05, 0.89, 0x4fae3f);
+        add(land, center, 0.32, z - 0.17, length - 0.34, 0.24, 0.5, 0xb08a50);
+        add(land, center, 0.45, z - 0.17, length - 0.4, 0.05, 0.44, 0x6fc43a);
+      }
+      fx.group("block" + i, "rock", x, z, 0.5);
+      // The beds on the lower terrace, in the colours of the gardens of İzmir.
+      add(detail, x, 0.25, z + 0.27, 0.8, 0.06, 0.2, 0x8a5a33);
+      for (const [k, dx] of [-0.28, 0, 0.28].entries())
+        add(
+          detail,
+          x + dx,
+          0.33,
+          z + 0.27,
+          0.17,
+          0.13,
+          0.15,
+          [0x3fae4f, 0xffc321, 0xff5c7a][(k + i) % 3],
+        );
+      if (i === length - 1) {
+        add(round, x, 0.68, z - 0.17, 0.36, 0.5, 0.36, white);
+        add(pine, x, 1.04, z - 0.17, 0.52, 0.3, 0.52, 0xe44332);
+        for (const turn of [-1, 1])
+          add(
+            detail,
+            x + 0.2,
+            0.9,
+            z + 0.03,
+            0.66,
+            0.09,
+            0.03,
+            white,
+            Math.PI / 4,
+            (turn * Math.PI) / 4,
+          );
+      } else {
+        add(crown, x - 0.2, 0.56, z - 0.17, 0.36, 0.3, 0.34, 0x369f32);
+        add(crown, x + 0.22, 0.52, z - 0.17, 0.28, 0.22, 0.28, 0x77c832);
+      }
+      fx.end();
+      continue;
+    }
     // Keep the shoreline inside the same blocked cells as the route finder.
-    if (s.levelId === "short-path" || s.levelId === "rewire") {
+    if (s.levelId === "rewire") {
       const length = s.level.obstacles.length;
       if (!i) {
         const center = x + (length - 1) / 2;
@@ -453,13 +502,12 @@ export function createView(canvas, s) {
         0xb4ffff,
         0.78,
       );
-      if (!bank && s.levelId === "rewire") {
+      if (!bank) {
         // The islands of the sea of Marmara, low enough to see the cells behind.
         add(round, x, 0.09, z, 0.8, 0.08, 0.56, 0xf8d79a);
         add(crown, x - 0.13, 0.19, z, 0.42, 0.36, 0.36, 0x5ba563);
         add(crown, x + 0.19, 0.15, z + 0.03, 0.3, 0.24, 0.28, 0x7cbf6b);
-      } else if (!bank)
-        add(round, x + 0.3, 0.085, z - 0.19, 0.22, 0.025, 0.18, 0x94db5b);
+      }
       if (bank) {
         const side = i ? 1 : -1;
         add(crown, x + side * 0.3, 0.1, z - 0.23, 0.4, 0.33, 0.46, 0xffdd9c);
@@ -734,15 +782,62 @@ export function createView(canvas, s) {
     box(2.16, 0.36, 0.24, 0.34, white, 0.2, 0.12);
     box(1.93, 0.06, 0.24, 0.06, navy, 0.2, 0.12);
   }
+  // One open door with a ramp for every package that a city of level 1 asks for.
+  function doors({ box, side }, places, open) {
+    for (const [dx, dz] of places) {
+      side(0.76, 0.22, 0.4, 0.05, navy, dx, dz);
+      side(0.74, 0.15, 0.31, 0.07, open ? lamp : 0x46618a, dx, dz);
+      box(0.59, 0.27, 0.06, 0.24, white, dx, dz + 0.13);
+    }
+  }
+  // The second city of level 1: a long low hall under one blue roof, with a round
+  // store beside it. A growing demand adds a wing, never a floor, so its outline
+  // stays apart from the tall red house.
+  function hall({ box, side }, n) {
+    const open = lit(n),
+      full = n.demand > 1,
+      windows = open ? lamp : glass;
+    box(0.43, 1.15, 0.26, 1.15, 0xf6d590);
+    box(0.78, 1.04, 0.44, 0.5, white, 0, -0.22);
+    for (const sign of [-1, 1])
+      box(
+        1.08,
+        0.36,
+        0.1,
+        1.12,
+        sign < 0 ? 0x3f86e0 : 0x62a8f5,
+        0,
+        -0.22 - sign * 0.14,
+        -sign * 0.5,
+        Math.PI / 2,
+      );
+    for (const dx of [0.08, 0.36])
+      side(0.84, 0.16, 0.2, 0.03, windows, dx, 0.04);
+    side(0.84, 0.03, 0.2, 0.26, windows, 0.53, -0.22);
+    if (full) {
+      box(0.94, 0.46, 0.76, 0.46, 0xffe9c9, 0.28, 0.24);
+      box(1.36, 0.54, 0.1, 0.54, 0x3f86e0, 0.28, 0.24);
+      box(1.46, 0.3, 0.12, 0.3, 0x62a8f5, 0.28, 0.24);
+      side(1.15, 0.2, 0.18, 0.03, windows, 0.28, 0.475);
+      side(1.15, 0.03, 0.18, 0.2, windows, 0.515, 0.24);
+    } else box(0.62, 0.42, 0.12, 0.3, 0x3fae4f, 0.3, 0.3);
+    doors(
+      { box, side },
+      full
+        ? [
+            [-0.3, 0.04],
+            [0.28, 0.48],
+          ]
+        : [[-0.3, 0.04]],
+      open,
+    );
+  }
   // The first delivery lights the porch for the rest of this run.
   function cottage({ box, side }, n) {
-    const first = n.id === "c1",
-      litPorch = lit(n) || (first && s.total > 0);
+    const litPorch = lit(n) || s.total > 0;
     box(0.43, 1.15, 0.26, 1.15, lime);
     box(0.84, 0.82, 0.57, 0.77, white, -0.08, -0.1);
-    // The second house turns its ridge and has a blue roof.
-    const turn = first ? 0 : Math.PI / 2,
-      extraFloor = n.demand > 1 ? 0.46 : 0;
+    const extraFloor = n.demand > 1 ? 0.46 : 0;
     if (extraFloor) {
       box(1.12 + extraFloor / 2, 0.82, extraFloor, 0.77, 0xffe9c9, -0.08, -0.1);
       box(1.12, 0.9, 0.07, 0.85, white, -0.08, -0.1);
@@ -756,19 +851,28 @@ export function createView(canvas, s) {
         0.68,
         0.14,
         0.96,
-        (first ? [0xff784c, 0xf35335] : [0x3f86e0, 0x62a8f5])[(sign + 1) / 2],
-        first ? -0.08 + sign * 0.23 : -0.08,
-        first ? -0.1 : -0.1 - sign * 0.23,
+        sign < 0 ? 0xff784c : 0xf35335,
+        -0.08 + sign * 0.23,
+        -0.1,
         -sign * 0.62,
-        turn,
       );
-    for (const dx of [-0.31, 0.15])
-      side(0.88, 0.18, 0.23, 0.035, litPorch ? lamp : glass, dx, 0.295);
     box(1.38 + extraFloor, 0.15, 0.51, 0.15, brick, 0.14, -0.32);
     box(1.64 + extraFloor, 0.19, 0.06, 0.19, white, 0.14, -0.32);
-    side(0.76, 0.2, 0.4, 0.05, navy, -0.08, 0.3);
     side(0.9, 0.04, 0.24, 0.38, litPorch ? lamp : glass, 0.34, -0.1);
-    box(0.59, 0.27, 0.06, 0.29, white, -0.08, 0.43);
+    if (extraFloor)
+      doors(
+        { box, side },
+        [
+          [-0.3, 0.3],
+          [0.14, 0.3],
+        ],
+        litPorch,
+      );
+    else {
+      doors({ box, side }, [[-0.08, 0.3]], litPorch);
+      for (const dx of [-0.36, 0.2])
+        side(0.88, 0.13, 0.23, 0.035, litPorch ? lamp : glass, dx, 0.295);
+    }
     box(0.76, 0.26, 0.4, 0.28, 0x18834c, 0.41, 0.32);
     if (litPorch) {
       // Lamplight on the lawn, so the change reads from far away.
@@ -1240,7 +1344,8 @@ export function createView(canvas, s) {
     if (extra === "plaza") return plaza(cell, n);
     if (extra === "terrace") return terrace(cell, n);
     if (extra === "courtyard") return courtyard(cell, n);
-    if (s.levelId === "intro") return cottage(cell, n);
+    if (s.levelId === "intro")
+      return n.id === "c1" ? cottage(cell, n) : hall(cell, n);
     if (s.levelId === "double-demand") return apartments(cell, n);
     if (s.levelId === "tight-network") return workers(cell, n);
     if (s.levelId === "rewire") return stones(cell, n, extra === "harbour");
