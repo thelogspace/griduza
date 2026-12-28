@@ -792,7 +792,7 @@ export function createView(canvas, s) {
     if (spire) box(1.06 + main * 0.28, 0.065, 0.55, 0.065, white, -0.23, -0.23);
   }
   // Tall stepped blocks with violet roofs and rows of lavender. A growing demand
-  // opens a second wing in front.
+  // brings two blocks in front, and a tower well above the cities of two cubes.
   function terrace({ box, side }, n) {
     const windows = lit(n) ? lamp : glass,
       grown = n.demand > 1,
@@ -807,11 +807,14 @@ export function createView(canvas, s) {
         }
       };
     box(0.42, 1.14, 0.28, 1.14, lime);
-    block(-0.31, -0.31, 0.46, 0.46, grown ? 5 : 3);
-    block(0.24, -0.31, 0.58, 0.46, grown ? 3 : 1);
-    if (grown) block(-0.31, 0.26, 0.46, 0.6, 2);
-    for (const dz of grown ? [0.12, 0.42] : [0.06, 0.26, 0.46])
-      box(0.62, grown ? 0.5 : 0.98, 0.14, 0.11, 0xa678ff, grown ? 0.26 : 0, dz);
+    block(-0.31, -0.31, 0.46, 0.46, grown ? 8 : 3);
+    block(0.24, -0.31, 0.58, 0.46, grown ? 5 : 1);
+    if (grown) {
+      block(-0.31, 0.26, 0.46, 0.6, 3);
+      block(0.28, 0.26, 0.42, 0.4, 1);
+    } else
+      for (const dz of [0.06, 0.26, 0.46])
+        box(0.62, 0.98, 0.14, 0.11, 0xa678ff, 0, dz);
   }
   // A house with a gable roof. The ridge runs from back to front.
   function gable({ box, side }, dx, dz, w, h, roof, windows) {
@@ -1636,6 +1639,8 @@ export function createView(canvas, s) {
     panX = 0,
     panY = 0,
     raised = 0,
+    planRight = 0,
+    planBottom = 0,
     unit;
   function resize() {
     needsFrame = true;
@@ -1648,20 +1653,27 @@ export function createView(canvas, s) {
       "--bottom",
       height - top - free + "px",
     );
-    const shift = top + free / 2 - height / 2 - raised;
+    const planning = planRight || planBottom,
+      room = planBottom ? Math.max(1, planBottom - top) : free,
+      span = planRight || width,
+      shift = top + room / 2 - height / 2 - raised;
     // The endless map starts close and opens up week by week.
     const shown = s.level.endless
       ? Math.min(size, 2 * reachOf(s.stage + 1) + 3)
       : size;
-    unit = Math.min(width / (shown * 1.49), free / (shown * 1.2 + 1)) * zoom;
+    unit =
+      Math.min(span / (shown * 1.49), room / (shown * 1.2 + 1)) *
+      (planning ? 1 : zoom);
     const w = width / unit / 2,
       h = height / unit / 2;
     panX = Math.max(-width * 0.38, Math.min(width * 0.38, panX));
     panY = Math.max(-free * 0.38, Math.min(free * 0.38, panY));
-    camera.left = -w - panX / unit;
-    camera.right = w - panX / unit;
-    camera.top = h + (panY + shift) / unit;
-    camera.bottom = -h + (panY + shift) / unit;
+    const x = planning ? (span - width) / 2 : panX,
+      y = planning ? 0 : panY;
+    camera.left = -w - x / unit;
+    camera.right = w - x / unit;
+    camera.top = h + (y + shift) / unit;
+    camera.bottom = -h + (y + shift) / unit;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     if (
@@ -1808,6 +1820,13 @@ export function createView(canvas, s) {
       panX += dx;
       panY += dy;
       zoom = Math.min(2.2, Math.max(0.8, zoom * scale));
+      resize();
+    },
+    // Fit a multi-step plan without changing the player's zoom or pan.
+    framePlan(right = 0, bottom = 0) {
+      if (planRight === right && planBottom === bottom) return;
+      planRight = right;
+      planBottom = bottom;
       resize();
     },
     // Moves the board up for a panel below it, apart from the player's own view.

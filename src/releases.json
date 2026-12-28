@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.21",
+    "title": "Ordu büyürken",
+    "items": [
+      "Dengeli Dağıtım’da Ordu 3 paket istemeye başlayınca şehre dokun. Eksiğin nedenini ve çözüme giden adımı aynı kartta görürsün.",
+      "Ordu’nun ikinci hattını hangi merkezin veya fabrikanın besleyeceğini sen seçersin. Yollar haritada görünür, ödemeden karşılaştırırsın.",
+      "Bir kaynak başka bir şehrin payını azaltıyorsa adının yanında yazar. Yanlış kaynağı seçtiysen değiştirmenin yolu da gösterilir.",
+      "Ordu büyüyünce haritanın en yüksek şehri olur. İkinci hattın ilk paketi ve karşılanan talep haritada görünür.",
+      "Ordu ve Rize planı küçük ve yatay ekranda iki yolu da gösterir. Kart, Ordu’nun sonradan büyüyeceğini baştan söyler."
+    ]
+  },
+  {
     "version": "0.1.20",
     "title": "Sıkışan ağı kurtar",
     "items": [

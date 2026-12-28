@@ -372,6 +372,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     );
   // Shown while paused too, so the player can stop and think about it.
   const short = shortNow(s);
+  // Known from the line itself, long before the store of the city is empty.
+  const narrow = narrowCity(s);
+  if (narrow)
+    return {
+      ...step(
+        name(narrow.id) + " " + narrow.demand + " paket istiyor",
+        "Hattı en çok " + rules.branch + " taşır. İkinci kaynağı seç.",
+      ),
+      look: narrow.id,
+    };
   if (urgent) {
     const { id, gives } = urgent,
       { demand } = s.nodes.find((n) => n.id === id),
@@ -402,7 +412,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       return { ...step(title, text, cause.id), upgrade: cause.id };
     // The cause is marked at once. Another producer only after a long wait.
     if (cause.type === "P") {
-      const after = spare(s, short)?.id;
+      const after = spare(s, short)?.id,
+        fed = doubleCity(s);
+      if (fed && network(s, cause).includes(fed))
+        return {
+          ...step(title, name(fed.id) + " için başka bir kaynak seç."),
+          look: (s.nodes.find((n) => n.unmet > 0) ?? fed).id,
+        };
       return { ...step(title, text, idle ? after : null), after };
     }
     return step(title, text, cause.type === "C" ? cause.id : null);
@@ -983,6 +999,130 @@ export function pairPlan(s, first) {
       path: lines[0].path,
     });
   return { lines, bare, why: blockade(run, bare)?.key };
+}
+// What the network of level 6 keeps up once no store helps any more: sixty turns
+// on a copy, then the usual ten. Cubes in store hide a thin line for a while, and
+// a city that fills its store takes more than it uses.
+function steady(s, commands = []) {
+  const run = structuredClone(s),
+    steps = [];
+  for (const c of commands) {
+    const { ok, cost } = applyCommand(run, c);
+    if (!ok) return;
+    steps.push({ ...c, cost });
+  }
+  const { credits, spent } = run;
+  run.speed = 1;
+  // The stores of today may still carry the level over its end.
+  const play = structuredClone(run);
+  for (let i = 0; i < 90; i++) tick(play);
+  run.stageDelivered = -Infinity;
+  for (let i = 0; i < 60; i++) tick(run);
+  return {
+    ...trial(run, s.stage),
+    run,
+    steps,
+    credits,
+    spent,
+    ends: play.completed,
+  };
+}
+// Why this linked city of level 6 cannot get what it asks for in the long run:
+// its line, a full hub or too little production. Nothing while it can.
+export function strain(s, city) {
+  if (
+    s.levelId !== "balanced" ||
+    s.completed ||
+    s.notice ||
+    !city.demand ||
+    !s.edges.some((e) => e.to === city.id)
+  )
+    return;
+  const { run, cities } = steady(s),
+    { delivered, need } = cities.find((c) => c.id === city.id);
+  if (delivered >= need) return;
+  return shortageOf(
+    run,
+    run.nodes.find((n) => n.id === city.id),
+  );
+}
+// The grown city of level 6 whose only line is too narrow for it.
+export const narrowCity = (s) =>
+  s.levelId === "balanced"
+    ? s.nodes.find((n) => {
+        const lines = s.edges.filter((e) => e.to === n.id);
+        return lines.length === 1 && n.demand > lines[0].cap;
+      })
+    : undefined;
+// The one with two lines, whose source could still be another one.
+export const doubleCity = (s) =>
+  s.levelId === "balanced"
+    ? s.nodes.find(
+        (n) =>
+          n.demand > rules.branch &&
+          s.edges.filter((e) => e.to === n.id).length === 2,
+      )
+    : undefined;
+// The ways to give the grown city of level 6 its second line, one for each source
+// with a free exit. A hub is upgraded first only where the line alone is not
+// enough. With two lines already, one of them has to go. Every way is measured on
+// a copy with the credits at hand. `ends` means that this network finishes the
+// level, `percent` is what it keeps up without the cubes in store.
+export function sourcesFor(s, city) {
+  if (city !== narrowCity(s) && city !== doubleCity(s)) return [];
+  if (s.completed || s.notice) return [];
+  const lines = s.edges.filter((e) => e.to === city.id),
+    before = steady(s),
+    found = [];
+  for (const cut of lines.length > 1 ? lines : [null])
+    for (const { id: from, type, upgraded } of s.nodes) {
+      if (type === "C" || lines.some((e) => e.from === from)) continue;
+      let way;
+      for (const up of type === "H" && !upgraded ? [false, true] : [false]) {
+        const first = [
+            ...(cut ? [{ type: "DELETE_EDGE", id: cut.id }] : []),
+            ...(up ? [{ type: "UPGRADE_HUB", id: from }] : []),
+          ],
+          run = structuredClone(s);
+        if (!first.every((c) => applyCommand(run, c).ok)) continue;
+        if (!supplied(run).has(from)) continue;
+        const path = route(run, from, city.id),
+          tried = steady(s, [
+            ...first,
+            { type: "BUILD_EDGE", from, to: city.id, path },
+          ]);
+        if (!tried) continue;
+        const { cities, percent, steps, credits, spent, ends } = tried;
+        if (way && percent <= way.percent) continue;
+        way = {
+          id: [cut?.id ?? "", from].join(),
+          from,
+          cut,
+          steps,
+          line: steps.at(-1),
+          credits,
+          spent,
+          was: before.percent,
+          percent,
+          ends,
+          // Cubes in ten turns, for every city that gets more or less.
+          changes: cities
+            .map((c, i) => ({
+              ...c,
+              change: c.delivered - before.cities[i].delivered,
+            }))
+            .filter((c) => c.change),
+        };
+      }
+      if (way) found.push(way);
+    }
+  // Selling is only worth a look where it leads to the end.
+  return found
+    .filter((w) => !w.cut || w.ends)
+    .sort(
+      (a, b) =>
+        b.ends - a.ends || b.percent - a.percent || b.credits - a.credits,
+    );
 }
 // Lines straight from a factory to the short cities of this hub, one for each city
 // and only those that could be built now. The very path that is offered later.

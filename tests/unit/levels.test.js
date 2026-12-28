@@ -26,6 +26,8 @@ import {
   rescue,
   openPair,
   pairPlan,
+  sourcesFor,
+  strain,
   explain,
   guidance,
   makesNext,
@@ -976,6 +978,90 @@ it("plans two lines in either order without using a cell or exit twice", () => {
   expect(plan).toMatchObject({ bare: { id: "c2" }, why: "ports" });
   expect(plan.lines[0]).toMatchObject({ id: "c4", from: "p2", cost: 30 });
   expect(plan.total).toBeUndefined();
+});
+// Level 6 at the start of its last stage, with both new cities on a factory.
+function grownOrdu(second = ["p1 c2", "p2 c4"]) {
+  const s = createState(levels.balanced);
+  for (const lines of [["p1 h1", "h1 c1", "p2 h2", "h2 c3"], second]) {
+    const { stage } = s;
+    for (const line of lines)
+      line[0] === "+" ? applyCommand(s, command(s, line)) : link(s, line);
+    s.speed = 1;
+    for (let i = 0; i < 9000 && s.stage === stage; i++) advance(s, 100);
+  }
+  s.speed = 0;
+  return s;
+}
+it("names the limit of the grown city while its store still hides it", () => {
+  const s = grownOrdu(),
+    city = (id) => s.nodes.find((n) => n.id === id);
+  expect(city("c2")).toMatchObject({ demand: 3, unmet: 0 });
+  expect(strain(s, city("c2"))).toMatchObject({
+    cause: { id: "c2" },
+    gives: 2,
+    needs: 3,
+  });
+  expect(strain(s, city("c1"))).toBeUndefined();
+  const before = structuredClone(s),
+    [good, poor] = sourcesFor(s, city("c2"));
+  expect(s).toEqual(before);
+  // The upgraded hub leads to the end, but only with the cubes in store.
+  expect(good).toMatchObject({
+    from: "h2",
+    ends: true,
+    percent: 93,
+    credits: 16,
+    spent: 144,
+  });
+  expect(good.steps.map((c) => c.cost)).toEqual([20, 20]);
+  // The cheaper one takes from a neighbour and never gets there.
+  expect(poor).toMatchObject({ from: "h1", ends: false, percent: 87 });
+  expect(poor.changes).toMatchObject([
+    { id: "c1", change: -10 },
+    { id: "c2", change: 10 },
+  ]);
+  for (const c of good.steps) expect(applyCommand(s, c).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
+  expect([s.completed, s.spent]).toEqual([true, 144]);
+});
+it("keeps up all cities when the factory still has its exit", () => {
+  const s = grownOrdu(["+h2", "p1 c2", "h2 c4"]),
+    [best] = sourcesFor(
+      s,
+      s.nodes.find((n) => n.id === "c2"),
+    );
+  expect(best).toMatchObject({
+    from: "p2",
+    ends: true,
+    percent: 100,
+    spent: 144,
+  });
+  expect(best.steps).toHaveLength(1);
+});
+it("leads out of level 6 after the wrong source", () => {
+  const s = grownOrdu(),
+    city = (id) => s.nodes.find((n) => n.id === id);
+  link(s, "h1 c2");
+  s.speed = 1;
+  for (let i = 0; i < 40; i++) tick(s);
+  expect(strain(s, city("c1"))).toMatchObject({
+    cause: { id: "p1" },
+    gives: 4,
+    needs: 5,
+  });
+  const [way] = sourcesFor(s, city("c2"));
+  expect(way.steps.map((c) => c.type)).toEqual([
+    "DELETE_EDGE",
+    "UPGRADE_HUB",
+    "BUILD_EDGE",
+  ]);
+  expect(way).toMatchObject({ from: "h2", ends: true, credits: 8 });
+  for (const c of way.steps) expect(applyCommand(s, c).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
+  expect(s.completed).toBe(true);
+  expect(sourcesFor(s, city("c2"))).toEqual([]);
 });
 it("does not take deliveries from stock for a recovery", () => {
   const { upgrade } = solutions["double-demand"];

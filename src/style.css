@@ -1333,6 +1333,9 @@ button.result::after {
   justify-content: center;
   gap: 0 14px;
 }
+body:has(dialog[open] .totals) #hint {
+  visibility: hidden;
+}
 dialog.dock.beside {
   width: 272px;
 }

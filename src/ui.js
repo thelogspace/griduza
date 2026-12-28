@@ -78,6 +78,10 @@ import {
   rescue,
   openPair,
   pairPlan,
+  strain,
+  narrowCity,
+  doubleCity,
+  sourcesFor,
   afterHub,
   kindNames,
   arrived,
@@ -124,6 +128,7 @@ const tips = {
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
+  const node = (id) => s.nodes.find((n) => n.id === id);
   const intro = s.levelId === "intro",
     endless = !!s.level.endless;
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
@@ -157,6 +162,8 @@ export function createUI(s, view, send, signal, save) {
       }));
   const labels = new Map(),
     places = new Map();
+  // The names of a plan on the board keep off the lines it shows.
+  const tied = (n) => ranks.has(n.id) || (effects.size > 0 && keep.includes(n));
   // Endless maps are large, so every place around a building is compared on the
   // screen: above or below it, and as far to the side as the arrow can follow.
   // The place a name already has is a little cheaper, so it stays while zooming.
@@ -194,10 +201,19 @@ export function createUI(s, view, send, signal, save) {
       }
       if (!best || cost < best.cost) best = { cost, left, row, dir, place };
     }
+    function sides(cost) {
+      for (const dir of [-1, 1]) {
+        const left = x + dir * (half + body + 10);
+        if (left >= half + 5 && left <= width - half - 5)
+          consider(left, sideRow, cost, "side" + dir, dir);
+      }
+    }
+    // Keep both ends of the two routes visible, even on a small board.
+    if (tied(n) && sideRow != null) sides(-2);
     for (const [i, row] of rows.entries()) {
       // Two cities above an open panel share one row on a short screen, so a
       // name may also stand right beside the one that took its place.
-      if (keep.includes(n))
+      if (keep.includes(n) && !tied(n))
         for (const [j, [u, v, w]] of taken.entries())
           if (Math.abs(v - row - h / 2) < h)
             for (const dir of [-1, 1])
@@ -218,11 +234,7 @@ export function createUI(s, view, send, signal, save) {
       }
     }
     if ((best.cost > 1 || last?.startsWith("side")) && sideRow != null)
-      for (const dir of [-1, 1]) {
-        const left = x + dir * (half + body + 10);
-        if (left >= half + 5 && left <= width - half - 5)
-          consider(left, sideRow, 1, "side" + dir, dir);
-      }
+      sides(1);
     return best;
   }
   function createLabel(n) {
@@ -365,9 +377,13 @@ export function createUI(s, view, send, signal, save) {
     tracking = false,
     // The place of each city in a plan for two lines.
     ranks = new Map(),
-    // The city for which the player sold a line, so the rest of that way is
-    // offered next. It is worked out again after every change.
+    // The city for which the player began a way of several steps, so the rest of
+    // it is offered next. It is worked out again after every change. In level 6
+    // the source that was chosen stays, or the player is asked again.
     saving = null,
+    chosen = null,
+    // What an open panel would change for each city, shown on the names.
+    effects = new Map(),
     ways = {},
     // The other way the player looked at before deleting a line.
     onward = null,
@@ -378,6 +394,7 @@ export function createUI(s, view, send, signal, save) {
     if (!lines.length && !nodes.length && !keep.length) return;
     matched = pair;
     marks = new Map();
+    effects = new Map();
     ranks = new Map(
       lines.filter((l) => l.rank).map(({ id, rank }) => [id, rank]),
     );
@@ -387,8 +404,10 @@ export function createUI(s, view, send, signal, save) {
     if (drawn || preview) view.rebuild(preview);
     drawn = !!preview;
     shown = preview?.path.slice(1, -1) ?? [];
+    if (preview?.later) shown.push(...preview.later.slice(1, -1));
     // Back at once, so a tap right after closing meets the board where it is.
     const back = lifted !== 0;
+    view.framePlan();
     lift = lifted = 0;
     if (back) {
       view.lift(0);
@@ -670,7 +689,14 @@ export function createUI(s, view, send, signal, save) {
       const { cause } = diagnosis(s);
       trouble = cause.type === "C" ? cause : s.nodes.find((n) => n.unmet > 0);
       praise = 0;
-    } else if (!endless && trouble && s.speed && recovered(s)) {
+    } else if (
+      !endless &&
+      trouble &&
+      s.speed &&
+      // The first cube of the new line is told before it, not under it.
+      !floats.some((f) => f.cell?.join() === [trouble.x, trouble.y].join()) &&
+      recovered(s)
+    ) {
       const { id, x, y } = trouble;
       float("✓ Talep karşılandı", [x, y], "good delivery");
       view.play(id, "relief");
@@ -848,10 +874,11 @@ export function createUI(s, view, send, signal, save) {
     }
     const next = saving && nextStep();
     if (next) suggestion = next;
-    const changes = shares();
+    const changes = effects.size ? effects : shares();
     // Short, so the hint keeps its two lines on a phone.
     if (
       changes.size &&
+      !effects.size &&
       !feedback &&
       !selection.after &&
       !suggestion.blockedCity
@@ -1071,8 +1098,8 @@ export function createUI(s, view, send, signal, save) {
       );
       el.classList.toggle(
         "hidden",
-        // Two planned lines need their own names only.
-        ranks.size > 0 && !keep.includes(n)
+        // Two planned lines need their own names only, and so does a source.
+        (ranks.size > 0 || effects.size > 0) && !keep.includes(n)
           ? true
           : // Leave room for city labels on busy maps.
             n.active
@@ -1178,7 +1205,7 @@ export function createUI(s, view, send, signal, save) {
   }
   function reset() {
     rate = 1;
-    saving = null;
+    saving = chosen = null;
     outcome = null;
     looking = false;
     turns.clear();
@@ -1255,6 +1282,7 @@ export function createUI(s, view, send, signal, save) {
             if (!other) return;
             if (other.saves) {
               saving = other.saves;
+              chosen = other.from;
               update();
               return;
             }
@@ -1391,7 +1419,8 @@ export function createUI(s, view, send, signal, save) {
         { now, then, total, text } = compare(stage);
       // Sold for a new city: this upgrade is one step of that way.
       const city = saving && s.nodes.find((o) => o.id === saving),
-        steps = (city && rescues(city)[0]?.steps) ?? [],
+        way = city && rescues(city).find((p) => !chosen || p.from === chosen),
+        steps = way?.steps ?? [],
         part = steps[0]?.type === "UPGRADE_HUB" && steps[0].id === n.id;
       helps = part || total > 0;
       ways = lines.map((l) => {
@@ -1413,8 +1442,12 @@ export function createUI(s, view, send, signal, save) {
         );
       else if (part)
         row(
-          name(saving) + " hattıyla birlikte 10 turda",
-          change(trialLine(s, steps, stage)),
+          name(saving) +
+            " hattıyla birlikte " +
+            (chosen ? "sürekli teslimat" : "10 turda"),
+          chosen
+            ? "%" + way.was + " → %" + way.percent
+            : change(trialLine(s, steps, stage)),
         );
       else if (now.percent !== then.percent)
         row("10 turda teslimat", change(then));
@@ -1515,29 +1548,44 @@ export function createUI(s, view, send, signal, save) {
   // From a waiting city straight to the building that can help it: the full hub
   // behind the shortage, or one with a free exit. Too little production has no
   // upgrade to offer, only another factory.
-  // The ways into a full network, counted again only when the network changed.
+  // The ways into a full network, or to a second source in level 6, counted again
+  // only when the network changed.
   function rescues(city) {
     const key = [
+      city.id,
       s.stage,
       s.credits,
       ...s.edges.map((e) => e.id),
       ...s.nodes.map((n) => Number(!!n.upgraded)),
     ].join();
-    if (ways.key !== key) ways = { key, plans: rescue(s, city) };
+    if (ways.key !== key)
+      ways = {
+        key,
+        plans: s.levelId === "balanced" ? sourcesFor(s, city) : rescue(s, city),
+      };
     return ways.plans;
   }
   // What is left of the way the player began. A line that was not sold, or was
   // taken back, leads to the city again, and a linked city ends it.
   function nextStep() {
-    const city = s.nodes.find((n) => n.id === saving);
-    if (s.completed || s.edges.some((e) => e.to === saving)) {
-      saving = null;
+    const city = s.nodes.find((n) => n.id === saving),
+      lines = s.edges.filter((e) => e.to === saving).length;
+    if (s.completed || lines > Number(!!chosen)) {
+      // Say once on the board when the city really gets all it asks for.
+      if (chosen && !s.completed) trouble = city;
+      saving = chosen = null;
       return;
     }
     if (ui.mode !== "build" || s.notice || feedback) return;
     if (selection.source || selection.command || selection.focus) return;
-    const [plan] = rescues(city),
+    const plan = rescues(city).find((p) => !chosen || p.from === chosen),
       step = plan?.steps[0];
+    if (chosen && !step)
+      return {
+        title: name(saving) + " için yeniden seç",
+        text: name(chosen) + " artık uygun değil. Başka bir kaynağa bak.",
+        look: saving,
+      };
     if (step?.type === "UPGRADE_HUB")
       return {
         title: name(step.id) + " için yükseltme",
@@ -1574,13 +1622,10 @@ export function createUI(s, view, send, signal, save) {
       el.append(item);
     };
   }
-  // One way out of a full network: every step with its price, the old line pale
-  // and the new one drawn on the board. Nothing is sold or built here.
-  function showRescue(city, plans, at = 0) {
-    const { cut, steps, line, credits, spent } = plans[at],
-      body = document.createElement("div"),
-      rows = table(
-        "Sırayla " + steps.length + " adım",
+  // Every step of a plan with its price, and what it leaves.
+  function showSteps({ cut, steps, credits, spent }) {
+    const rows = table(
+        steps.length > 1 ? "Sırayla " + steps.length + " adım" : "Tek adım",
         steps.map((c) => [
           "",
           { DELETE_EDGE: "Sil", UPGRADE_HUB: "Yükselt" }[c.type] ?? "Hat çiz",
@@ -1598,6 +1643,14 @@ export function createUI(s, view, send, signal, save) {
     row("Kredin", s.credits + " → " + credits);
     if (stars[0] !== stars[1])
       row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
+    return { box, row };
+  }
+  // One way out of a full network: every step with its price, the old line pale
+  // and the new one drawn on the board. Nothing is sold or built here.
+  function showRescue(city, plans, at = 0) {
+    const { cut, steps, line } = plans[at],
+      body = document.createElement("div"),
+      { box, row } = showSteps(plans[at]);
     row(
       "10 turda teslimat",
       "%" +
@@ -1619,6 +1672,90 @@ export function createUI(s, view, send, signal, save) {
       "inspect pinned",
     );
     onBoard(cut, { ...line, ok: true, fade: cut.id });
+  }
+  // One source for the second line of the grown city in level 6, with every step,
+  // its price and what each city gets in the long run. The other source is dashed
+  // on the board. Only the first step is paid here.
+  function showSources(city, plans, at = 0) {
+    const plan = plans[at],
+      { cut, steps, line, from, changes, percent, ends } = plan,
+      other = plans[(at + 1) % plans.length],
+      body = document.createElement("div"),
+      { box, row } = showSteps(plan),
+      { min } = s.level.stages[s.stage],
+      note = document.createElement("div"),
+      // Who pays for it. The names on the board also show who gains.
+      less = changes
+        .filter((c) => c.id !== city.id && c.change < 0)
+        .map((c) => name(c.id) + " " + -c.change)
+        .join(", ");
+    row("Sürekli teslimat", "%" + percent + " · hedef %" + min);
+    note.className = "wide";
+    note.textContent = [
+      less && "10 turda " + less + " paket az alır.",
+      percent < min &&
+        (ends
+          ? "Depolar bölümü bitirmeye yeter."
+          : "Bu hat tek başına bölümü bitirmez."),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (note.textContent) box.append(note);
+    box.classList.toggle("loss", !ends);
+    body.append(box);
+    const [first] = steps,
+      pay = [
+        first.type === "DELETE_EDGE"
+          ? "Silmeye geç"
+          : first.type === "UPGRADE_HUB"
+            ? "Yükselt " + first.cost + "\u00a0kredi"
+            : "Hat kur " + first.cost + "\u00a0kredi",
+        () => {
+          if (cut) {
+            remove(cut, { saves: city.id, from });
+            return;
+          }
+          ui.mode = "build";
+          [saving, chosen] = [city.id, from];
+          send(first);
+        },
+      ],
+      next =
+        plans.length > 1
+          ? [
+              [
+                name(other.from).replace(" ", "\u00a0") + " ile dene",
+                () => showSources(city, plans, (at + 1) % plans.length),
+              ],
+            ]
+          : [];
+    modal(
+      name(city.id) + " · " + name(from),
+      body,
+      // A source that cannot finish the level is never the first answer.
+      [...(ends ? [pay, ...next] : [...next, pay]), ["Vazgeç", resume]],
+      "inspect pinned",
+    );
+    mark(
+      [],
+      s.nodes.filter(
+        (n) =>
+          [city.id, from, other.from].includes(n.id) ||
+          changes.some((c) => c.id === n.id),
+      ),
+      {
+        ...line,
+        own: [],
+        ok: true,
+        solid: true,
+        fade: cut?.id,
+        later: other === plan ? null : other.line.path,
+      },
+      s.nodes.filter((n) => n.id === from),
+    );
+    effects = new Map(changes.map((c) => [c.id, c.change]));
+    update();
+    pin();
   }
   // Both cities of level 6 on one board: the first line drawn through, the next
   // one dashed. Only the first one is paid here.
@@ -1654,6 +1791,23 @@ export function createUI(s, view, send, signal, save) {
       row("Toplam", total + " kredi");
       row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
       if (left < 0) row("Eksik", -left + " kredi");
+      // What today's lines leave for the city that grows next.
+      const grows = lines.find((l) => growsTo(s, node(l.id)) > rules.branch);
+      if (grows && left >= 0) {
+        const note = document.createElement("div"),
+          used = (n) =>
+            s.edges.filter((e) => e.from === n.id).length +
+            lines.filter((l) => l.from === n.id).length,
+          free = s.nodes.some((n) => n.type === "P" && used(n) < 2);
+        note.className = "wide";
+        note.textContent =
+          name(grows.id) +
+          " sonra " +
+          growsTo(s, node(grows.id)) +
+          " paket ister" +
+          (free ? "." : ", fabrikalarda boş çıkış kalmaz.");
+        box.append(note);
+      }
     }
     box.classList.toggle("loss", !!bare || left < 0);
     body.append(box);
@@ -1665,7 +1819,7 @@ export function createUI(s, view, send, signal, save) {
           ? []
           : [
               [
-                "Hat kur\u00a0· " + now.cost + "\u00a0kredi",
+                name(now.id) + " hattı " + now.cost + "\u00a0kredi",
                 () => {
                   const { from, id: to, path } = now;
                   ui.mode = "build";
@@ -1758,6 +1912,29 @@ export function createUI(s, view, send, signal, save) {
     let other, cut;
     for (const e of incoming) if ((other ??= reroute(s, e))) cut ??= e;
     return { box, feeding, makers, edges, other, cut };
+  }
+  // The one step that answers the reason above: the full hub, or the source of the
+  // city that has grown.
+  function relieve(n, { cause }) {
+    if (cause.type === "H") {
+      const hub = s.nodes.find((o) => o.id === cause.id);
+      return [[name(hub.id) + "\u00a0· İncele", () => inspect(hub)]];
+    }
+    // The stores have moved on since the last look.
+    ways = {};
+    const city = narrowCity(s) ?? doubleCity(s),
+      plans = city ? rescues(city) : [];
+    if (!plans.length) return [];
+    return [
+      [
+        city !== n
+          ? name(city.id) + " için kaynak seç"
+          : city === narrowCity(s)
+            ? "İkinci kaynağı seç"
+            : "Başka kaynak seç",
+        () => showSources(city, plans),
+      ],
+    ];
   }
   function sources(n) {
     const line = (from) => draw(from, name(from.id) + " ile hat çiz"),
@@ -2191,7 +2368,13 @@ export function createUI(s, view, send, signal, save) {
         s.levelId === "double-demand" &&
         !s.edges.some((e) => e.to === n.id) &&
         blockade(s, n),
-      plans = block ? rescues(n) : [];
+      plans = block ? rescues(n) : [],
+      // Level 6: what the network keeps up, not what the store still covers.
+      thin = n.active && n.type === "C" ? strain(s, n) : undefined;
+    if (thin) actions.splice(0, actions.length, ...relieve(n, thin));
+    // It gets enough itself, but another city pays for that.
+    else if (short && n === doubleCity(s))
+      actions.splice(0, actions.length, ...relieve(n, short));
     if (plans[0]?.cut)
       actions.unshift(["Hattı göster", () => showRescue(n, plans)]);
     if (openPair(s).includes(n))
@@ -2340,6 +2523,7 @@ export function createUI(s, view, send, signal, save) {
     }
     const issue =
       n.active &&
+      !thin &&
       reason(
         n,
         false,
@@ -2370,6 +2554,31 @@ export function createUI(s, view, send, signal, save) {
               : "Tek bir hattı değiştirmek yetmiyor."),
       );
       // The reason comes before the numbers.
+      body.prepend(body.lastChild);
+    }
+    if (thin) {
+      const { cause, gives, needs } = thin;
+      warning(
+        body,
+        "! " +
+          (cause.type === "C"
+            ? "Hat sınırda. Tur başına " +
+              gives +
+              " paket taşıyor, " +
+              needs +
+              " gerekiyor."
+            : name(cause.id) +
+              (cause.type === "H"
+                ? " dolu. Tur başına " + gives + " paket dağıtıyor, "
+                : " yetişemiyor. Tur başına " + gives + " paket üretiyor, ") +
+              needs +
+              " gerekiyor.") +
+          (actions.length > 1
+            ? ""
+            : " Şu an uygun kaynak yok. Bir hattı silersen çıkış ve kredi açılır."),
+        n,
+        cause.type === "C" ? null : s.nodes.find((o) => o.id === cause.id),
+      );
       body.prepend(body.lastChild);
     }
     if (issue)
@@ -2427,6 +2636,7 @@ export function createUI(s, view, send, signal, save) {
     dialog.classList.toggle("beside", beside());
     if (beside()) {
       lift = 0;
+      view.framePlan(innerWidth - dialog.offsetWidth - 10);
       dialog.classList.add("dock");
       dialog.style.setProperty(
         "--x",
@@ -2446,11 +2656,15 @@ export function createUI(s, view, send, signal, save) {
       Math.round(innerHeight * (innerHeight > 690 ? 0.52 : 0.4)) + "px",
     );
     const edge = innerHeight - dialog.offsetHeight - 10;
-    lift = clamp(
-      Math.max(...rows) + view.scale() * 0.5 + 42 - edge,
-      0,
-      Math.max(0, Math.min(...rows) - view.scale() * 2 - 34 - top),
-    );
+    const plan = !!dialog.querySelector(".totals");
+    if (plan) view.framePlan(0, edge);
+    lift = plan
+      ? 0
+      : clamp(
+          Math.max(...rows) + view.scale() * 0.5 + 42 - edge,
+          0,
+          Math.max(0, Math.min(...rows) - view.scale() * 2 - 34 - top),
+        );
     dialog.classList.add("dock");
     dialog.style.setProperty(
       "--x",
