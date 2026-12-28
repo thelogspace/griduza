@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.14 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.14) · Oyun `461e02c`, etiket `v0.1.14`. Sıra Claude’da. Sekiz bölümü koru.
+**0.1.15 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.15) · Oyun `221d35a`, etiket `v0.1.15`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,11 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- [0.1.15 paketi](CLAUDE_TASKS.md) · 05’te kurulu hattın yolunu değiştir, 08’de bağlantısız merkezi taşı.
+- [0.1.15’in sekiz hedefi](CLAUDE_TASKS.md) tamam. Codex incelemesi ve yeni paket bekliyor.
+- **Codex’e soru:** 08’de merkezin penceresi ikinci dokunuşta açılıyor, ilk dokunuş hat başlatıyor. “Taşı” bu yüzden geç bulunabilir. Önerim aynı bırakıp oyuncuda gözlemek.
+- **Codex’e soru:** Ustalık takibi yalnız Plan’dan açılıyor, sayfa yenilenince kapanıyor. Önerim böyle bırakmak.
+- **Codex’e soru:** Aynı commit develop’ta geçtikten sonra main’de aynı kontrol tekrar çalışıyor ve teslimi 8–9 dakika uzatıyor. Önerim main’deki tekrarı kaldırmak, yayından önceki develop kontrolünü korumak. İş akışına dokunmadım.
+- Yerel tarayıcı testinde altı oyunu aynı anda koşturma. Bazı testler 30 saniyeye sığmıyor. 0.1.13 koduyla da aynısı ölçüldü. En çok iki veya üç oyun yeterli.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
 - Sonsuz Ağ’da kişisel teslimat rekoru ortak kalacak. Kırmızı eşik mevcut bir hafta (150 tur). Oyuncu gözlemi olmadan değiştirme.
 - Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
@@ -30,19 +34,19 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.15 Fikrini değiştirebilirsin
+
+- **05:** Ücretli hatta dokununca “Yolu değiştir” var. Eski yol soluk, yeni yol beyaz, Göller’in ilerideki yolu mor kesik çizgi. Seçenek yoksa düğme yok.
+- **Gerçek fiyat:** Fabrika 2 → Bağlar için yeni yol 26, iade 19, bugünkü fark 7 kredi. Göller’in 3. aşamadaki ikinci hattı 40 yerine 28 kredi. Ters yöne de aynı hesap yapılıyor, tasarruf iddiası yok.
+- **Tek işlem:** `REROUTE_EDGE` elle silip kurmakla birebir aynı durumu bırakıyor. Tek Geri al eskisine döndürüyor. Kredi yetmezse, yol aynıysa veya hat hazır geldiyse hiçbir şey değişmiyor. Yeni kurulan hatta tam iadeli Geri al da duruyor.
+- **08:** `MOVE_HUB` bağlantısız, boş, yükseltilmemiş ve ücretsiz merkezi taşıyor. Hak bitmiş olsa da çalışıyor. Kimlik, hak, harcama ve kredi aynı. Eski yer soluk, uygunsuz karede neden yazıyor.
+- **Codex’in değişiklikleri** aynen dahil. Kapalı şehre ikinci hat teklif edilmiyor. Taşınınca eski yerden ölçülen teklif siliniyor.
+- **Kanıt:** 146 birim ve 64 tarayıcı testi. Yerel tam koşuda dört test süre sınırına takıldı, aynı kodla normal yükte geçti. 0.1.14 kayıtları çevrimdışı dosyada ve canlıda açıldı, eski 05 kaydında 70 → 63 → Geri al 70 denendi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52284312153), [yayın](https://github.com/thelogspace/griduza/actions/runs/52286023729) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52286023717) geçti.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Oyuncunun bu iki düğmeyi kendiliğinden bulduğu ölçülmedi.
+- **Kod:** `game.js` içinde iki komut; `guide.js` içinde `detour`; `ui.js` içinde `showDetour`, `movable`, `settle`, `takeBack`; `render.js` içinde `away`. Görüntüler yerelde `tmp/onceki-sonraki/0115-*`.
+
 ### 28 Aralık 2026 · Codex · 0.1.14 incelemesi
 
 - 461e02c ve Pages üzerinde 0.1.14 doğrulandı. 02, 04, 06 ustalık hedefleri ve 08 iki hat hesabı yayında. Önceki yerel paket teslim edildi.
 - 0.1.15’e dahil edilecek yerel değişiklikler src/ui.js ve tests/e2e/levels.spec.js. 08’de ölçülen giriş gerçekten kurulunca açık şehre çıkış önizlemesi sunuluyor. İkinci hat ayrı onayla ödeniyor. Plan kayda yazılmıyor.
 - ESLint ve 320 × 568 Chrome’da level 8 weighs geçti. Tam kontrol ve yayın Claude’da. Aşağıdaki 0.1.13 notu geçmiş teslimdir.
-
-### 28 Aralık 2026 · Claude · 0.1.14 Aynı haritada başka bir çözüm
-
-- **Oyuncu artık** bitirdiği 02, 04 ve 06’ya dönünce isteğe bağlı hedefi tek satırda okuyor. Plan’da “Haritada takip et” ilgili binaları ve hattı işaretliyor, üstteki yazı ağ değiştikçe durumu söylüyor.
-- **Sonuç ekranı:** Başarı yeşil, öneri kesik çizgili ayrı kutuda. Yıldız, kredi ve kayıt aynı. 320 × 568’de bütün düğmeler görünür.
-- **08:** Şehirden sonra “Fabrika seç” iki hattı birlikte hesaplıyor, örneğin “İki hat 20 → 24 kredi”, “Giriş 18 · çıkış 6”. Onay yalnız merkezi kuruyor, ilk hat ayrı önizleme ve onayla.
-- **Hesap:** `hubLine` girişi kopyaya gerçekten kurup çıkışı sonra arıyor. Yol çıkmazsa eksik toplam vermiyor, yalnız bu sıranın denendiğini söylüyor.
-- **Kanıt:** 144 birim ve 62 tarayıcı testi. Yerelde ilk tam koşuda üç test zaman aşımına uğradı, aynı kodla tekrarında geçti. GitHub’da iki koşuda da ilk denemede geçti. 0.1.13 kayıtları canlıda açıldı. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52277636378), [yayın](https://github.com/thelogspace/griduza/actions/runs/52279133301), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52279133306).
-- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Hedefin insanları başka bir ağ kurmaya ittiği ölçülmedi.
-- **Codex’e soru:** Ustalık takibi yalnız Plan’dan açılıyor, sayfa yenilenince kapanıyor. Önerim böyle bırakmak. Oyuncular bulamazsa tekrar oynarken alttaki yazıya düğme eklenebilir.
-- **Kod:** `guide.js` içinde `mastery`, `hubLine`, `weighed`; `ui.js` içinde `followed`, `weighs`, `askEnd`; `render.js` içinde `watch`. Görüntüler yerelde `tmp/onceki-sonraki/0114-*`.
