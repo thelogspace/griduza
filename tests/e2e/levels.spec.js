@@ -1678,9 +1678,9 @@ test("level 7 shows another way before the long line is deleted", async ({
   await dialog.getByText("Alternatifi gör").tap();
   await expect(page.locator("#title")).toHaveText("Merkez 2 → İstanbul");
   await expect(dialog).toContainText("Yalova hattı 36 → 20 kredi");
-  // Both cities and both answers stay in sight on a small phone.
-  await expect
-    .poll(async () => {
+  // Both cities and both answers stay in sight on a small phone, also where the
+  // letters of another system make the panel a little taller.
+  const apart = async () => {
       const panel = await dialog.boundingBox(),
         names = await Promise.all(
           ["c3", "c4"].map((id) => page.locator("#label-" + id).boundingBox()),
@@ -1693,8 +1693,17 @@ test("level 7 shows another way before the long line is deleted", async ({
           a.y + a.height <= b.y ||
           b.y + b.height <= a.y)
       );
-    })
-    .toBe(true);
+    },
+    taller = await page.addStyleTag({ content: " " });
+  for (const room of [0, 12, 24]) {
+    await taller.evaluate(
+      (el, room) =>
+        (el.textContent = "#content { padding-bottom: " + room + "px }"),
+      room,
+    );
+    await expect.poll(apart).toBe(true);
+  }
+  await taller.evaluate((el) => el.remove());
   for (const answer of await dialog.locator("#actions button").all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/other-way.png" });

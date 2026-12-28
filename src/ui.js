@@ -189,6 +189,18 @@ export function createUI(s, view, send, signal, save) {
       if (!best || cost < best.cost) best = { cost, left, row, dir, place };
     }
     for (const [i, row] of rows.entries()) {
+      // Two cities above an open panel share one row on a short screen, so a
+      // name may also stand right beside the one that took its place.
+      if (keep.includes(n))
+        for (const [j, [u, v, w]] of taken.entries())
+          if (Math.abs(v - row - h / 2) < h)
+            for (const dir of [-1, 1])
+              consider(
+                clamp(u + dir * (w + half + 4), half + 5, width - half - 5),
+                row,
+                i * 0.2 + 1,
+                i + ":" + j + ":" + dir,
+              );
       for (const side of [0, -0.5, 0.5, -1, 1]) {
         consider(
           clamp(x + side * (half - 10), half + 5, width - half - 5),
