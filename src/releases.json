@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.2",
+    "title": "Merkezi ve geçidi birlikte seç",
+    "items": [
+      "Grid Ustası’nda merkezi denerken yeni düğmeyle boş çıkışın iki hedefine sırayla bakabilirsin. Hangi şehir için yer ayırdığını haritada gör.",
+      "Merkezin ilk hatlarını da istediğin boş kareden geçirebilirsin. Fiyat farkı kurmadan önce yazar.",
+      "Avrupa’nın iki engeli artık karlı dağ sırası. Kuzeydeki yüksek, güneydeki alçak, geçilen uçları ayrı renkte."
+    ]
+  },
+  {
     "version": "0.2.1",
     "title": "Hazır hattı koru, yeni yolu sen seç",
     "items": [
@@ -14,7 +23,7 @@
     "version": "0.2.0",
     "title": "Buradan geçir",
     "items": [
-      "Çifte Kavşak’ta hattın geçeceği kareyi sen seçebilirsin. “Buradan geçir”e bas, boş bir kareye dokun.",
+      "Uzak Nokta’da hattın geçeceği kareyi sen seçebilirsin. “Buradan geçir”e bas, boş bir kareye dokun.",
       "Fiyat ve otomatik yoldan farkı kurmadan önce görünür. Bitlis’in ikinci hattına etkisi de yazar.",
       "Kare uygun değilse oyun nedenini söyler, son yolun ve kredin yerinde kalır. “Otomatik yol” seni başa döndürür."
     ]

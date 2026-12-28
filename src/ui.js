@@ -441,6 +441,8 @@ export function createUI(s, view, send, signal, save) {
     ways = {},
     // The other way the player looked at before deleting a line.
     onward = null,
+    // The other city the free exit of a weighed hub could go to.
+    ahead = null,
     // How far the board has moved up to keep them in sight, and should.
     lift = 0,
     lifted = 0;
@@ -1092,9 +1094,13 @@ export function createUI(s, view, send, signal, save) {
       "choice",
       !get("other").hidden || (canCancel && !get("confirm").hidden),
     );
-    const pass = !feedback && ui.passing?.();
-    get("via").hidden = !pass || dialog.open;
-    if (pass) {
+    const pass = !feedback && ui.passing?.(),
+      goal2 = !feedback && !!weighing?.line && !weighing.asks && ahead;
+    get("via").hidden = !(pass || goal2) || dialog.open;
+    if (goal2) {
+      set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
+      get("via").ariaPressed = null;
+    } else if (pass) {
       set("via", pass.on ? "Otomatik yol" : "Buradan geçir");
       get("via").ariaPressed = String(pass.on);
     }
@@ -1250,6 +1256,7 @@ export function createUI(s, view, send, signal, save) {
         "faint",
         !!ghost &&
           !ui.asking() &&
+          !ahead &&
           ![weighing?.city, weighing?.factory].includes(n.id) &&
           Math.hypot(n.x - ghost.x, n.y - ghost.y) < 4,
       );
@@ -3267,11 +3274,14 @@ export function createUI(s, view, send, signal, save) {
           : weighing.other
         : null;
     const { path, entry } = weighing?.line ?? {},
-      // The last city the free exit could go to, dashed and with its stage.
-      later =
+      // The city of the next or of the last stage that the free exit could go to,
+      // dashed and with its stage. One at a time, because only one can have it.
+      goals =
         path && !weighing.asks && !endless
-          ? reach(weighing.line, weighing.moved ? weighing.first : null).at(-1)
-          : undefined;
+          ? reach(weighing.line, weighing.moved ? weighing.first : null)
+          : [],
+      later = goals.at(weighing?.near ? 0 : -1);
+    ahead = goals.length > 1 ? goals.find((l) => l !== later) : null;
     guide(
       null,
       null,
@@ -4381,7 +4391,16 @@ export function createUI(s, view, send, signal, save) {
     guide();
   };
   // It works on the offer that is shown, so nothing is dropped first.
-  get("via").addEventListener("click", () => ui.togglePass(), { signal });
+  get("via").addEventListener(
+    "click",
+    () => {
+      if (!weighing) return ui.togglePass();
+      weighing.near = !weighing.near;
+      const { x, y } = selection.command;
+      showHub([x, y]);
+    },
+    { signal },
+  );
   for (const [id, f] of Object.entries(handlers))
     get(id).addEventListener(
       "click",

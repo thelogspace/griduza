@@ -2231,6 +2231,15 @@ test("level 8 shows the last city two places at one price would reach", async ({
   const first = await purpose.textContent();
   expect(first).toContain("Boş çıkış: Berlin 8 veya Viyana 16 kredi.");
   await expect(ahead).toHaveText("Viyana · 3. aşama");
+  // One exit has two goals. The button shows them in turn and builds nothing.
+  const goal = page.locator("#via");
+  await goal.tap();
+  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(goal).toHaveText("3. aşama · Viyana");
+  await expect(goal).toBeInViewport({ ratio: 1 });
+  await expect(purpose).toHaveText(first);
+  await goal.tap();
+  await expect(ahead).toHaveText("Viyana · 3. aşama");
   await expect(page.locator("#label-p2")).toBeHidden();
   await expect(page.locator("#label-c3")).toBeHidden();
   await cell("tile8,2");

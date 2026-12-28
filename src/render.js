@@ -177,6 +177,9 @@ export function createView(canvas, s) {
   // Level 6: a stony pass at both ends of the ridge.
   if (s.levelId === "balanced")
     for (const z of [6, 7, 8]) for (const x of [6, 11]) sand.add(x + "," + z);
+  // Level 8: the open ends of its two ridges.
+  if (s.levelId === "master")
+    for (const p of ["5,6", "13,6", "8,13", "16,13"]) sand.add(p);
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
       const patch = Math.sin(x * 0.7) + Math.cos(z * 0.9) + random() * 0.35;
@@ -619,6 +622,31 @@ export function createView(canvas, s) {
           i,
         );
       }
+      fx.end();
+      continue;
+    }
+    if (snow) {
+      // High mountains with snow in the north, low hills in the south. Both stand
+      // on a dark foot, and the peaks sink towards the cities behind them.
+      const high = z < 10,
+        h = high
+          ? [0.9, 1.3, 1.5, 1.25, 1, 0.72, 0.6][i]
+          : 0.55 + 0.12 * (i % 3);
+      fx.group("block" + i, "rock", x, z, h);
+      add(crown, x, 0.1, z, 1.06, 0.46, 1.04, 0x46617d, i);
+      add(
+        pine,
+        x - 0.03,
+        h / 2,
+        z - 0.05,
+        1.04,
+        h * 1.1,
+        1,
+        high ? 0x6b83a3 : 0x5f8a80,
+        i,
+      );
+      add(pine, x - 0.03, h * 0.9, z - 0.05, 0.74, h * 0.62, 0.72, 0xf6fbff, i);
+      add(crown, x + 0.26, 0.16, z + 0.3, 0.34, 0.26, 0.3, 0x9fb4c8, i);
       fx.end();
       continue;
     }
