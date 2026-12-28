@@ -1,6 +1,7 @@
 // The game shows the last five notes, so the older ones stay out of the bundle.
 const recentNotes = {
   name: "recent-notes",
+  apply: "build",
   enforce: "pre",
   transform: (code, id) =>
     id.endsWith("/src/releases.json")
