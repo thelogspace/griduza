@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.2.1",
+    "title": "Hazır hattı koru, yeni yolu sen seç",
+    "items": [
+      "Yeniden Bağla’da da “Buradan geçir” var. Hazır hatlara dokunmadan yeni hattı istediğin boş kareden dolaştırabilirsin.",
+      "Bölümle gelen hatlar artık gri. Silmeye geçtiğinde bunların iadesi olmadığı da yazar.",
+      "Seçtiğin karede başka bir hat varsa oyun bunu söyler, iki hat da yerinde kalır.",
+      "Kare seçerken şehrin adına yanlışlıkla dokunmak artık hattı kurmaz.",
+      "İstanbul yeniden paket alınca iskeledeki tekne kısa bir selam verir."
+    ]
+  },
+  {
     "version": "0.2.0",
     "title": "Buradan geçir",
     "items": [

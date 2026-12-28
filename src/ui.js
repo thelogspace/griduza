@@ -763,6 +763,8 @@ export function createUI(s, view, send, signal, save) {
       const { id, x, y } = trouble;
       float("✓ Talep karşılandı", [x, y], "good delivery");
       view.play(id, "relief");
+      // The boat at the jetty answers once when İstanbul gets its cubes again.
+      if (s.levelId === "rewire" && id === "c4") view.play("boat");
       trouble = null;
       praise = s.tick + 15;
     }

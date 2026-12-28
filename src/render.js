@@ -1736,6 +1736,7 @@ export function createView(canvas, s) {
     wide = false,
     tint = 0x186483,
     pale = false,
+    band = mint,
   ) {
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1],
@@ -1759,7 +1760,7 @@ export function createView(canvas, s) {
         // A wide line shows two lanes with a light divider between them.
         for (const [w, h, col] of [
           [wide ? 0.88 : 0.55, 0.12, pale ? 0xb9a8a0 : navy],
-          [wide ? 0.72 : 0.36, 0.155, pale ? 0xd8cec6 : mint],
+          [wide ? 0.72 : 0.36, 0.155, pale ? 0xd8cec6 : band],
           [wide ? 0.6 : 0.18, 0.18, pale ? 0xc8bbb3 : tint],
           ...(wide ? [[0.14, 0.2, white]] : []),
         ]) {
@@ -1909,6 +1910,8 @@ export function createView(canvas, s) {
         e.wide && !half,
         first ? 0xe4622c : tint,
         e.id === faded || (fed && !fed.has(node(e.from))),
+        // The given lines of level 7 are grey: nobody paid for them.
+        s.levelId === "rewire" && !e.cost ? 0xc3ccd6 : mint,
       );
       if (first)
         for (let i = 1; i < e.path.length; i++) {

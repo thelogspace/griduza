@@ -10,7 +10,7 @@
 import { rules } from "./config.js";
 import { compareLines, gate, nextLines, nextText, nodeName } from "./guide.js";
 // Where the player can pick a cell for the line.
-const passes = ["far-point"];
+const passes = ["far-point", "rewire"];
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -226,7 +226,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       // What was shown before stays, only the reason is new.
       pass.text = closed(q)
         ? "Bu kare kapalı. Boş bir kare seç."
-        : "Bu kareden geçen yol bulunamadı. Başka bir kare dene.";
+        : s.edges.some((e) => e.path.some((o) => String(o) === String(q)))
+          ? "Burada başka bir hat var. Boş bir kare seç."
+          : "Bu kareden geçen yol bulunamadı. Başka bir kare dene.";
       view.play("tile" + q, "invalid");
       preview(offer.target, proposal.path);
       return;
@@ -517,16 +519,16 @@ export function bindInput(canvas, s, view, ui, signal) {
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
-    // Only a free spot of the board answers. A building or a name acts as always.
-    if (
-      pass &&
-      !drag &&
-      !named(p) &&
-      !s.nodes.some((o) => String(cell(o)) === String(loc))
-    ) {
-      if (loc.every((v) => v >= 0 && v < s.level.size)) passBy(loc);
-      start = null;
-      return;
+    // Only a free spot of the board answers. A building or a name acts as always,
+    // but the two ends of the line do nothing: a slip there must not pay for it.
+    if (pass && !drag) {
+      const at =
+        named(p) ?? s.nodes.find((o) => String(cell(o)) === String(loc));
+      if (!at || at === source || at === offer.target) {
+        if (!at && loc.every((v) => v >= 0 && v < s.level.size)) passBy(loc);
+        start = null;
+        return;
+      }
     }
     // A tap on one of the two offered lines shows it. Paying stays with the button.
     const way =

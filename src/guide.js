@@ -272,7 +272,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     );
   }
   if (mode === "remove")
-    return step("Hat sil", "Silmek istediğin hattın ortasına dokun.");
+    return step(
+      "Hat sil",
+      s.levelId === "rewire"
+        ? "Hattın ortasına dokun. Gri hazır hatların iadesi yok."
+        : "Silmek istediğin hattın ortasına dokun.",
+    );
   if (mode === "inspect")
     return step(
       "İnceleme",

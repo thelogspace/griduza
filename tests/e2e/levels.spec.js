@@ -3256,3 +3256,38 @@ test("level 5 draws the line through the cell the player picks", async ({
   expect(await savedLines(page, "far-point")).toEqual(lines);
   expect(errors).toEqual([]);
 });
+test("level 7 leads a new line through a picked cell and keeps the given one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(page, 6, [["p2", "h2"]], 0),
+    credits = page.locator("#credits"),
+    words = page.locator("#instruction"),
+    confirm = page.locator("#confirm"),
+    before = Number(await credits.textContent()),
+    lines = await savedLines(page, "rewire"),
+    touch = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await tap(page, "h2");
+  await tap(page, "c3");
+  await expect(confirm).toHaveText("Hat kur · 36 kredi");
+  await page.locator("#via").tap();
+  await touch("tile8,11");
+  await expect(confirm).toHaveText("Hat kur · 40 kredi");
+  // A cell of the given line neither changes that line nor the shown one.
+  // The name of the city pays for nothing while a cell is being picked.
+  await tap(page, "c3");
+  await expect(credits).toHaveText(String(before));
+  await touch("tile11,6");
+  await expect(words).toContainText("başka bir hat var");
+  await expect(confirm).toHaveText("Hat kur · 40 kredi");
+  await expect(page.locator("dialog")).toBeHidden();
+  await confirm.tap();
+  await expect(credits).toHaveText(String(before - 40));
+  const now = await savedLines(page, "rewire");
+  expect(now.slice(0, -1)).toEqual(lines);
+  expect(now.at(-1)[2]).toContain("8,11");
+  expect(errors).toEqual([]);
+});
