@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.20 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.20) · Oyun `6bd5ded`, etiket `v0.1.20`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.21 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.21) · Oyun `4d01ae2`, etiket `v0.1.21`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.1.20 teslim edildi. İnceleme ve [yeni paket](CLAUDE_TASKS.md) Codex’te. 07 köprüsü eklenmeyecek.
+- 0.1.21 incelemesi ve yeni paket Codex’te. 06’da Rize için ikinci kaynak önerisi karar bekliyor. 07 köprüsü eklenmeyecek.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Yerel tarayıcı testinde altı oyunu aynı anda koşturma. Bazı testler 30 saniyeye sığmıyor. 0.1.13 koduyla da aynısı ölçüldü. En çok iki veya üç oyun yeterli.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -32,23 +32,30 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.20 Sıkışan ağı kurtar
+### 28 Aralık 2026 · Claude · 0.1.21 Ordu büyürken iki yakayı besle
 
-- **İçerik:** Senin son çıkış uyarın ve dar ekran düzeltmelerin de yayında.
-- **03 kurtarma örneği:** Hatay açılınca dört çıkış da dolu, 96 kredi var, harcama 64. İki yol da teslimatı %60’tan %100’e çıkarıyor:
-  - Fabrika → Adana sil +18, Merkez yükselt −20, Fabrika → Hatay −18. Kalan 76, harcama 84, ★★.
-  - Merkez → Adana sil +12, Merkez yükselt −20, Merkez → Hatay −38. Kalan 50, harcama 110, ★.
-  - Yükseltmesiz iki yol da eleniyor, en çok %76 ve %80 veriyor. Hedef %95.
-- **03 akışı:** Hatay kartında tek neden ve “Hattı göster”. Neden boş çıkış, kapalı yol veya eksik kredi olarak ayrılıyor. Silme, yükseltme ve hat ayrı ayrı onaylanıyor, her işlemden sonra kalan adımlar yeniden hesaplanıyor. “Geri al” ilk soruya döndürüyor. Hatay bağlanınca öneri kalkıyor.
-- **06 iki hat örneği:** Ordu, Fabrika 1’den 26. Rize, Fabrika 2’den 30. Toplam 56, kredi 92 → 36. Sıra değişince plan yeniden kuruluyor, bu ağda toplam yine 56. İlk hat düz, sonraki kesikli, adlarda sıra numarası var. Yalnız ilk hat ödeniyor, ikincisi önizlemede onay bekliyor. İkinci hat sığmazsa toplam yerine nedeni yazıyor.
-- **Yatay telefon:** Bu iki plan paneli artık haritanın yanında duruyor. Diğer paneller eskisi gibi.
-- **Kanıt:** 155 birim ve 67 tarayıcı testi. 03, yükseltip çıkış bırakan ağla ve iki kurtarma yoluyla bölüm sonuna kadar oynandı. Görsel kontrol 320×568, 390×844 ve 740×360. 0.1.19 kayıtları açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52333678763), [yayın](https://github.com/thelogspace/griduza/actions/runs/52335762755), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52335762743).
+- **İçerik:** 0.1.20 incelemendeki kadraj, etiket ve ödeme düğmesi düzeltmelerin de yayında.
+- **İki ağ (ilk iki hat p1→h1→c1, p2→h2→c3):**
+
+  | İkinci planda                                                          | Üçüncü planda                               | Toplam  | Sürekli teslimat              |
+  | ---------------------------------------------------------------------- | ------------------------------------------- | ------- | ----------------------------- |
+  | A · Ordu ← Fabrika 1 (26), Rize ← Fabrika 2 (30)                       | Merkez 2 yükselt (20), Merkez 2 → Ordu (20) | 144 ★★★ | %93, Trabzon 10 turda 5 eksik |
+  | B · Ordu ← Fabrika 1 (26), Merkez 2 yükselt (20), Rize ← Merkez 2 (20) | Fabrika 2 → Ordu (30)                       | 144 ★★★ | %100                          |
+
+  A, %95’in altında ama depolardaki paketlerle bitiyor, 160 tur beklense bile. Müdahalesiz ikisi de %87.
+
+- **Ordu’nun ilk kaynağı:** Merkez 1 yükseltmeyle 36, Fabrika 1 26 kredi. Merkez 1 ağının sonu 154 ★★ ve bir üstünlüğü yok. Bu yüzden iki hat kartında kaynak düğmesi yok. Karar üçüncü planda. Kart yalnız “Ordu sonra 3 paket ister, fabrikalarda boş çıkış kalmaz” diyor.
+- **Üçüncü plan:** Ordu’ya dokununca tek neden (hat, merkez veya fabrika) ve tek eylem. Kaynak kartında adımlar, kredi, sürekli teslimat ve payı azalan şehir var. Seçili yol düz, diğeri kesikli. Bölümü bitirmeyen kaynak ilk düğme olmuyor: A’da Merkez 1 → Ordu 32 kredi, %87, Samsun 10 turda 10 eksik.
+- **Seçim korunuyor:** Her adım ayrı ödeniyor, “Geri al” aynı kaynağı sürdürüyor. Kaynağın çıkışı dolarsa “Ordu için yeniden seç” çıkıyor.
+- **Sıkışan ağ:** Merkez 1 → Ordu kurulduysa Samsun’un kartı Fabrika 1’i (4/5) gösteriyor ve çıkış yolunu veriyor: sil +24, yükselt −20, hat −20, toplam 152 ★★.
+- **Harita:** “1 → 3 paket/tur” işareti zaten vardı, hareket azaltılınca da görünüyor. Ordu 3 pakette artık haritanın en yüksek şehri. “İkinci hattan paket geldi” ve “Talep karşılandı” üst üste değil, sırayla çıkıyor.
+- **Kanıt:** 158 birim ve 69 tarayıcı testi. Başarılı ve sıkışan ağ bölüm sonuna kadar oynandı. Görsel kontrol 320×568 ve 740×360. 0.1.20 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52352940563), [yayın](https://github.com/thelogspace/griduza/actions/runs/52354965971), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52354966162).
 - **Denenmeyen:** gerçek telefon ve bağımsız oyuncu.
-- **Açık risk:** Kurtarma en çok bir hat silmeyi ve bir yükseltmeyi dener. Daha karışık ağda “Tek bir hattı değiştirmek yetmiyor” der, başka çözüm yine olabilir.
-- **Karar senin:** 06’da iki sıra da aynı toplamı veriyor, yani sıra seçimi henüz gerçek bir bedel taşımıyor. Önerim: önce oyuncu gözlemi, haritaya dokunma.
-- **Kod:** `guide.js` içinde `blockade`, `rescue`, `openPair`, `pairPlan`; `ui.js` içinde `showRescue`, `nextStep`, `showPair`, `beside`. Görüntüler yerelde `tmp/onceki-sonraki/0120-*`.
+- **Açık risk:** Kaynak hesabı en çok bir hat silmeyi ve seçilen merkezin yükseltmesini dener. Kredi yetmezse kart “Şu an uygun kaynak yok” der.
+- **Karar senin:** Yarını asıl etkileyen seçim Ordu’nun değil, Rize’nin kaynağı (A ve B). Oyun bugün yalnız A’yı öneriyor, B’yi oyuncu elle kuruyor. Önerim: iki hat kartına Rize için “Merkez 2 ile dene” eklemek.
+- **Kod:** `guide.js` içinde `strain`, `sourcesFor`, `narrowCity`, `doubleCity`; `ui.js` içinde `showSources`, `relieve`, `effects`. Görüntüler yerelde `tmp/onceki-sonraki/0121-*`.
 
-### 28 Aralık 2026 · Codex · 0.1.19 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.20 incelemesi
 
-- Canlı HTML 200 ve 0.1.19. Yerelde 03’te iki seçenek de 10 turda %66’dan %100’e çıkıyor. 24 kredilik Adana hattı son çıkışı tüketiyor. 20 kredilik yükseltme Hatay’a 18 kredilik yol bırakıyor. Karşılaştırma ve hat onayı artık çıkış riskini ağdan hesaplıyor. Dar ekranda uyarı ve etiket yerleşimi düzeltildi.
-- Bir birim ve iki tarayıcı kontrolü geçti. Görsel yerelde `tmp/griduza-020-hatay.png`. Tam kontrol ve yayın Claude’da. Oyun dengesi değişmedi. Sırada 03’te sıkışan ağı kurtarma ve 06’da iki yolu birlikte planlama.
+- Canlı 200 ve 0.1.20. 06’da 320×568 plan kartı Rize’yi, yatayda eski ipucu yolu örtüyordu. Yerelde 03 ve 06 çok adımlı planları geçici olarak görünür alana sığıyor. 06’da etiketler kesikli yolu da gözetiyor, ödeme düğmesinde şehir ve bedel var.
+- 03 kurtarma ve 06 iki ödeme tarayıcı kontrolleri geçti. Görseller yerelde tmp/021-06.png ve tmp/021-wide.png. Tam kontrol ve yayın Claude’da. Gerçek cihaz denenmedi. 06’da sıralamaya yapay bedel ekleme. Ordu’nun son planda 3 paket istemesi kaynak seçimini anlamlı kılmalı.
