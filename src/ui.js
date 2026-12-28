@@ -72,6 +72,8 @@ import {
   waiting,
   flowRatio,
   hubLine,
+  reach,
+  twoPlans,
   directLines,
   lastExit,
   blockade,
@@ -195,7 +197,8 @@ export function createUI(s, view, send, signal, save) {
           cost += city && !hit(u, v + rise, 0, 0) ? 1.5 : 4;
       }
       for (const [u, v, w] of taken)
-        if (hit(u, v, w - 2, h / 2 - 2)) cost += ranks.size ? 40 : 8;
+        if (hit(u, v, w - 2, h / 2 - 2))
+          cost += ranks.size || selection.later?.id === n.id ? 40 : 8;
       // A name moves aside for the line that is being compared.
       for (const p of shown) {
         const [u, v] = view.project(...p, 0.24);
@@ -919,7 +922,7 @@ export function createUI(s, view, send, signal, save) {
       ["c3", "c4"].some((id) => !s.edges.some((e) => e.to === id))
     )
       purpose = s.edges.some((e) => e.to === "c4" && e.cost === 0)
-        ? "İstanbul’a giden uzun hatta dokun. Silmeden önce etkisini gör."
+        ? "İstanbul’a giden uzun hatta dokun. İki planı karşılaştır."
         : "İstanbul ve Yalova’ya paket ulaştır. Bursa’yı da unutma.";
     // With both hubs in place the next question is where the lines go.
     if (teaching && s.level.hubs && !hubsLeft(s))
@@ -1090,7 +1093,7 @@ export function createUI(s, view, send, signal, save) {
                 ? " · " + opensAt(s, n) + ". hf."
                 : intro
                   ? " · yakında"
-                  : " · " + opensAt(s, n) + ".");
+                  : " · " + opensAt(s, n) + (ahead ? ". aşama" : "."));
       if (el.textContent !== text) el.textContent = text;
 
       el.classList.toggle(
@@ -2160,6 +2163,111 @@ export function createUI(s, view, send, signal, save) {
     });
     routes = { paths: [e.path, path], shown: path, go: () => inspectLine(e) };
   }
+  const apart = (path, from) => {
+    const taken = from.map(String);
+    return path.filter((p) => !taken.includes(String(p)));
+  };
+  // Level 7: the given line stays or its source changes, both up to the first line
+  // of the waiting city. The chosen way is marked, the other one dotted, and that
+  // city's line is dashed. Only the first step is paid, and none by looking.
+  function showPlans(e, two, at = 0) {
+    const { city, plans, gets, later, refund } = two,
+      { steps, total, left } = plans[at],
+      other = plans[1 - at],
+      [first] = steps,
+      last = steps.at(-1),
+      body = document.createElement("div"),
+      box = document.createElement("div"),
+      row = (label, value) => {
+        const el = document.createElement("div"),
+          b = document.createElement("b");
+        b.textContent = value;
+        el.append(label + " ", b);
+        box.append(el);
+      },
+      note = document.createElement("div"),
+      mine = later[at],
+      theirs = later[1 - at];
+    box.className = "offer flat";
+    for (const c of steps) row(name(c.to) + " hattı", c.cost + " kredi");
+    if (at && refund) row("İade düşüldü", "+" + refund);
+    if (at) row("Toplam", total + " kredi");
+    row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
+    if (left < 0) row("Eksik", -left + " kredi");
+    note.textContent = gets
+      ? "10 turda " +
+        name(gets[at].id) +
+        " " +
+        gets[at].delivered +
+        " paket alır, diğer planda " +
+        gets[1 - at].delivered +
+        "."
+      : mine
+        ? mine.stage +
+          1 +
+          ". aşamada " +
+          lineText(s, mine, " hattı ") +
+          (theirs.cost === null
+            ? ", diğer planda yok."
+            : ", diğer planda " + theirs.cost + ".")
+        : "Teslimat ve sonraki hatlar aynı.";
+    body.append(box, note);
+    const draw = () =>
+      ui.startLine(
+        s.nodes.find((n) => n.id === last.from),
+        s.nodes.find((n) => n.id === city),
+      );
+    modal(
+      at ? "Kaynağı değiştir" : "Hattı koru",
+      body,
+      [
+        [
+          at
+            ? "Değiştir\u00a0· " + first.cost + "\u00a0kredi"
+            : name(city) + "\u00a0· " + last.cost + "\u00a0kredi",
+          () => {
+            ui.mode = "build";
+            if (at) {
+              send(first);
+              if (String(s.edges.at(-1)?.path) !== String(first.path)) return;
+            }
+            // The waiting city gets its own answer and its own price.
+            draw();
+          },
+          left < 0,
+        ],
+        [
+          "Diğer plan\u00a0· " + other.total + "\u00a0kredi",
+          () => showPlans(e, two, 1 - at),
+        ],
+        ["Vazgeç", resume],
+      ],
+      "inspect pinned detour swap plans",
+    );
+    const way = plans[1].steps[0].path,
+      paths = [e.path, way];
+    // The ends of what may be built stay in sight, not the source of today.
+    mark(
+      [],
+      s.nodes.filter((n) =>
+        [city, e.to, last.from, plans[1].steps[0].from].includes(n.id),
+      ),
+      {
+        ...(at
+          ? { path: way, ok: true, solid: true, fade: e.id }
+          : { path: [] }),
+        own: apart(paths[at], paths[1 - at]),
+        other: apart(paths[1 - at], paths[at]),
+        later: last.path,
+      },
+    );
+    pin();
+    routes = {
+      paths,
+      shown: paths[at],
+      go: () => showPlans(e, two, 1 - at),
+    };
+  }
   // The line that was measured with the new way can be looked at next. A closed
   // city only gets the stage it opens in. Nothing is built by itself.
   function offerLater({ path }, later) {
@@ -2182,7 +2290,9 @@ export function createUI(s, view, send, signal, save) {
   }
   function inspectLine(e) {
     const way = detour(s, e),
+      two = twoPlans(s, e),
       actions = [
+        ...(two ? [["İki planı gör", () => showPlans(e, two)]] : []),
         ...(intro || endless
           ? []
           : [
@@ -2228,8 +2338,14 @@ export function createUI(s, view, send, signal, save) {
     onBoard(e, {
       path: [],
       own: e.path.slice(1, -1),
-      other: way?.own,
+      other: way?.own ?? (two && apart(two.plans[1].steps[0].path, e.path)),
     });
+    if (two)
+      routes = {
+        paths: [e.path, two.plans[1].steps[0].path],
+        shown: e.path,
+        go: () => showPlans(e, two, 1),
+      };
     if (way)
       routes = {
         paths: [e.path, way.path],
@@ -2715,7 +2831,7 @@ export function createUI(s, view, send, signal, save) {
   const beside = () =>
     innerHeight <= 480 &&
     innerWidth > innerHeight &&
-    !!dialog.querySelector(".totals");
+    (dialog.classList.contains("plans") || !!dialog.querySelector(".totals"));
   function dock() {
     dialog.classList.toggle("beside", beside());
     if (beside()) {
@@ -2828,7 +2944,7 @@ export function createUI(s, view, send, signal, save) {
     const command = settle(cell);
     if (weighing?.city) {
       const line = hubLine(s, cell, weighing.city, weighing.factory),
-        here = line && { cell, cost: line.cost, next: line.next?.cost };
+        here = line && { cell, cost: line.cost, ahead: line.ahead };
       weighing.line = line;
       weighing.first ??= here;
       weighing.moved =
@@ -2842,14 +2958,29 @@ export function createUI(s, view, send, signal, save) {
           ? weighing.first
           : weighing.other
         : null;
-    guide(null, null, validateCommand(s, command), command);
-    const { path, entry } = weighing?.line ?? {};
+    const { path, entry } = weighing?.line ?? {},
+      // The last city the free exit could go to, dashed and with its stage.
+      later =
+        path && !weighing.asks && !endless
+          ? reach(weighing.line, weighing.moved ? weighing.first : null).at(-1)
+          : undefined;
+    guide(
+      null,
+      null,
+      validateCommand(s, command),
+      command,
+      undefined,
+      undefined,
+      undefined,
+      later && { id: later.id },
+    );
     const old = moving && s.nodes.find((n) => n.id === moving);
     view.rebuild({
       hub: cell,
       free: old ? [[old.x, old.y]] : back ? [back.cell] : [],
       path,
       entry: entry?.path,
+      later: later?.path,
     });
     if (back)
       sign(
@@ -2914,6 +3045,7 @@ export function createUI(s, view, send, signal, save) {
       const at = (p) => String(p) === x + "," + y,
         n = s.nodes.find((n) => at([n.x, n.y]));
       view.play(n?.id ?? "tile" + [x, y], "invalid");
+      if (n?.id !== moving) view.cross([x, y]);
       message(
         (n
           ? n.id === moving

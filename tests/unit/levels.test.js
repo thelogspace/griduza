@@ -50,6 +50,8 @@ import {
   afterHub,
   longWay,
   narrows,
+  reach,
+  twoPlans,
   nextLines,
   pricesAfter,
   reroute,
@@ -1558,26 +1560,111 @@ it("prices the next city from the place of a hub", () => {
   ])
     applyCommand(s, { type: "BUILD_EDGE", from, to, path: line.path });
   s.nodes.find((n) => n.id === "c2").active = true;
-  expect(b.next).toEqual({
-    id: "c2",
+  const berlin = (line) => line.ahead.find((l) => l.id === "c2");
+  expect(berlin(b)).toMatchObject({
+    stage: 1,
     cost: 2 * (route(s, "b1", "c2").length - 1),
   });
-  const first = { cost: a.cost, next: a.next.cost },
+  const first = a,
     says = (line, moved, credits = 120) =>
       afterHub({ ...before, credits }, { line, first, moved });
-  expect(says(a, false)).toBe(
-    "İki hattan sonra 100 kredin kalır.\n2. aşamada Berlin hattı 12 kredi.",
+  expect(says(a, false)).toMatch(
+    /^İki hattan sonra 100 kredin kalır\.\nBoş çıkış: Berlin 12 veya /,
   );
-  expect(says(b, true)).toContain("Berlin hattı 20 kredi, ilk yerde 12.");
   // No way and no credits are two different answers.
-  expect(says({ ...b, next: { id: "c2", cost: null } }, true)).toContain(
-    "Berlin için buradan yol yok.",
-  );
-  expect(says(b, true, 20)).toBe(
-    "İki hat için 4 kredi eksik.\n2. aşamada Berlin hattı 20 kredi, kredin yetmez.",
-  );
-  // Nothing to compare in the last stage.
-  expect(hubLine({ ...before, stage: 2 }, [13, 9], "c3").next).toBeUndefined();
+  const shut = { ...b, ahead: [{ ...berlin(b), cost: null, path: null }] };
+  expect(says(shut, false)).toContain("Berlin (bu planda yol yok).");
+  // The reward of this stage is counted only until it has been paid.
+  expect(
+    afterHub(
+      { ...before, credits: 25, notice: 1 },
+      { line: { ...b, ahead: [berlin(b)] }, moved: false },
+    ),
+  ).toBe("İki hattan sonra 1 kredin kalır.\nBoş çıkış: Berlin 20 (19 eksik).");
+  expect(says(b, true, 20)).toContain("İki hat için 4 kredi eksik.");
+  // Nothing opens after the last stage.
+  const last = structuredClone(before);
+  last.stage = 2;
+  for (const n of last.nodes) n.active = true;
+  expect(hubLine(last, [13, 9], "c3").ahead).toEqual([]);
+});
+it("shows what two places at one price leave for the last cities", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    says = (factory, city, cells) => {
+      const [first, line] = cells.map((c) => hubLine(s, c, city, factory));
+      expect(line.cost).toBe(first.cost);
+      return [
+        reach(line, first).map((l) => [l.id, l.stage, l.was, l.cost]),
+        afterHub(s, { line, first, moved: true }),
+      ];
+    };
+  // One place is nearer to the next city, the other to one of the last two.
+  const [north, text] = says("p1", "c1", [
+    [10, 2],
+    [8, 2],
+  ]);
+  expect(north).toEqual([
+    ["c2", 1, 8, 12],
+    ["c6", 2, 16, 12],
+  ]);
+  expect(text).toContain("Boş çıkış: Berlin 8 → 12 veya Viyana 16 → 12 kredi.");
+  expect(
+    says("p2", "c3", [
+      [9, 9],
+      [10, 9],
+    ])[0],
+  ).toEqual([
+    ["c4", 1, 8, 10],
+    ["c7", 2, 16, 14],
+  ]);
+  expect(s).toEqual(before);
+  // The same place twice shows no difference.
+  const same = hubLine(s, [9, 9], "c3", "p2");
+  for (const l of reach(same, same)) expect(l.was).toBe(l.cost);
+});
+it("compares keeping the long line with changing its source", () => {
+  const s = createState(levels.rewire);
+  link(s, "p2 h2");
+  const before = structuredClone(s),
+    edge = s.edges.find((e) => e.to === "c4"),
+    { city, plans, gets, later, refund } = twoPlans(s, edge),
+    [keep, change] = plans;
+  expect(s).toEqual(before);
+  expect([city, refund, gets]).toEqual(["c3", 0, null]);
+  // The hub's line is paid already and counts in neither of them.
+  expect(keep.steps.map((c) => [c.from, c.to, c.cost])).toEqual([
+    ["h2", "c3", 36],
+  ]);
+  expect(change.steps.map((c) => [c.from, c.to, c.cost])).toEqual([
+    ["h2", "c4", 22],
+    ["h2", "c3", 20],
+  ]);
+  expect([keep.total, change.total]).toEqual([36, 42]);
+  // What the six credits buy: a much nearer line to the next city.
+  expect(later).toMatchObject([
+    { id: "c2", stage: 1, cost: 64 },
+    { id: "c2", stage: 1, cost: 34 },
+  ]);
+  for (const plan of plans) {
+    const run = structuredClone(s);
+    for (const c of plan.steps)
+      expect(applyCommand(run, c)).toMatchObject({ ok: true, cost: c.cost });
+    expect(run.credits).toBe(plan.left);
+    run.speed = 1;
+    for (let i = 0; i < 20; i++) tick(run);
+    expect(run.edges.at(-1).flow).toBeGreaterThan(0);
+  }
+  // Too few credits are told, and a plan is never cut short for them.
+  expect(
+    twoPlans({ ...s, credits: 30 }, edge).plans.map((p) => p.left),
+  ).toEqual([-6, -12]);
+  // An empty hub is no source, and nothing is left to compare without a city.
+  const fresh = createState(levels.rewire);
+  for (const p of twoPlans(fresh, fresh.edges[2]).plans)
+    for (const c of p.steps) expect(c.from).toBe("p2");
+  link(s, "h2 c3");
+  expect(twoPlans(s, edge)).toBeUndefined();
 });
 it("counts the way into a hub before the way out of it", () => {
   const free = createState(levels.master);

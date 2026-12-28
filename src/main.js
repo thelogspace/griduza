@@ -1,6 +1,6 @@
 import "./style.css";
 import level from "./levels/intro.json";
-import { advance, applyCommand } from "./game.js";
+import { advance, applyCommand, hubsLeft } from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
@@ -17,7 +17,8 @@ let audio,
   // A second line into a city that has not brought anything yet. Kept only
   // while the page is open, so loading a save never repeats the unloading.
   second = null,
-  // A new line through the shore of level 5 whose first cube is still to come.
+  // A new line through the shore of level 5, or from another source in level 7,
+  // whose first cube is still to come.
   pass = null;
 document.addEventListener(
   "pointerdown",
@@ -87,9 +88,12 @@ function send(c) {
   if (c.type === "RESET_LEVEL") second = null;
   if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
     const shore = narrows(s).map(String),
-      cells = c.path.filter((p) => shore.includes(String(p)));
-    if (cells.length)
-      pass = { id: c.id ?? s.edges.at(-1).id, cells, from: s.tick };
+      cells =
+        s.levelId === "rewire" && c.type === "REROUTE_EDGE"
+          ? c.path.slice(1, -1)
+          : c.path.filter((p) => shore.includes(String(p)));
+    // A changed line is a new one, so it is always the last.
+    if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
   }
   if (c.type === "BUILD_EDGE") {
     if (
@@ -142,6 +146,12 @@ function report(c, change, path, node) {
   else if (c.type === "RESET_LEVEL") ui.float();
   // Not on the board, where it would hide one of the two marked places.
   else if (c.type === "MOVE_HUB") ui.float("Taşındı", null, "good");
+  else if (c.type === "PLACE_HUB" && !change)
+    ui.float(
+      hubsLeft(s) ? hubsLeft(s) + " hakkın kaldı" : "Son merkezin kuruldu",
+      [c.x, c.y],
+      "good",
+    );
   else if (change < 0)
     ui.float(
       "−" + -change + " kredi",
@@ -241,7 +251,7 @@ function frame(now) {
           ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
       }
     }
-    // One light along the shore with the first cube that really takes this way.
+    // One light along the line with the first cube that really takes this way.
     if (pass && !s.edges.some((e) => e.id === pass.id)) pass = null;
     else if (
       pass &&

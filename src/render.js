@@ -1618,6 +1618,7 @@ export function createView(canvas, s) {
       depot(at(x, z), 0x9cf0e2, false, 0xffffff);
       if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
+      if (preview.later) trace(preview.later);
     } else if (preview) {
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
@@ -1661,6 +1662,31 @@ export function createView(canvas, s) {
     for (const [x, z] of cells)
       for (const turn of [-1, 1])
         add(glow, x, 0.11, z, 1.16, 0.08, 0.13, 0x6b2fd6, (turn * Math.PI) / 4);
+  }
+  // A cell that takes no hub: a hollow red frame with a cross, where a place that
+  // can be used is a filled one. It goes with the next picture.
+  function cross([x, z]) {
+    needsFrame = true;
+    for (const d of [-0.62, 0.62]) {
+      add(glow, x, 0.12, z + d, 1.4, 0.1, 0.16, 0xeb492e);
+      add(glow, x + d, 0.12, z, 0.16, 0.1, 1.4, 0xeb492e);
+    }
+    for (const [size, tint] of [
+      [0.36, 0xffffff],
+      [0.2, 0xeb492e],
+    ])
+      for (const turn of [-1, 1])
+        add(
+          glow,
+          x,
+          size === 0.2 ? 0.5 : 0.46,
+          z,
+          size === 0.2 ? 1.1 : 1.24,
+          0.08,
+          size,
+          tint,
+          (turn * Math.PI) / 4,
+        );
   }
   // Cells that become empty: a hollow frame, so they differ from the filled ones
   // of the new place without any colour.
@@ -1885,6 +1911,7 @@ export function createView(canvas, s) {
       resize();
     },
     // Moves the board up for a panel below it, apart from the player's own view.
+    cross,
     lift(px) {
       raised = px;
       resize();

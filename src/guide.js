@@ -1242,6 +1242,63 @@ export function reroute(s, edge) {
     );
   return best && { ...best, sale, refund: run.credits - s.credits };
 }
+// Level 7 while an open city still waits for a line: the given line stays, or its
+// source changes first. Both start from the same game and are really built on a
+// copy. A plan is what is left to pay, so lines that stand cost nothing here.
+export function twoPlans(s, edge) {
+  if (
+    s.levelId !== "rewire" ||
+    s.completed ||
+    s.nodes.find((n) => n.id === edge.to).type !== "C"
+  )
+    return;
+  const city = s.nodes.find(
+      (n) => n.type === "C" && n.active && !s.edges.some((e) => e.to === n.id),
+    ),
+    // Credits are compared at the end, so a plan that is too dear says so.
+    rich = { ...s, credits: 1e6 },
+    other = city && reroute(rich, edge);
+  if (!other) return;
+  const { from, path } = other.line,
+    plan = (steps) => {
+      const run = structuredClone(rich),
+        first = steps.map((c) => applyCommand(run, c)),
+        next = first.every((r) => r.ok) && feeder(run, city.id);
+      if (!next || !applyCommand(run, next.line).ok) return;
+      const all = [...steps, next.line],
+        total = first.reduce((sum, r) => sum + r.cost, next.cost);
+      return {
+        steps: all.map((c, i) => ({ ...c, cost: first[i]?.cost ?? next.cost })),
+        total,
+        left: s.credits - total,
+        cities: steady(rich, all).cities,
+      };
+    },
+    plans = [
+      plan([]),
+      plan([{ type: "REROUTE_EDGE", id: edge.id, from, to: edge.to, path }]),
+    ];
+  // Both have to feed the waiting city, not only reach it.
+  if (
+    !plans.every((p) => p?.cities.find((c) => c.id === city.id)?.delivered > 0)
+  )
+    return;
+  // One difference at most: what a city gets in the long run, else the price of
+  // the next line. Equal plans say nothing.
+  const [a, b] = plans.map((p) => p.cities),
+    gap = (c, i) => Math.abs(c.delivered - b[i].delivered),
+    most = a.reduce((m, c, i) => (gap(c, i) > gap(a[m], m) ? i : m), 0);
+  return {
+    city: city.id,
+    refund: other.refund,
+    plans,
+    gets: gap(a[most], most) ? [a[most], b[most]] : null,
+    later: compareLines(
+      rich,
+      plans.map((p) => p.steps),
+    ),
+  };
+}
 // Another way between the same two buildings, for a line that stands already.
 // Counts today's price apart from what a later line would cost then. Level 5 has
 // the choice worth making: which passage stays free for Bitlis.
@@ -1339,21 +1396,61 @@ export function hubLine(s, [x, y], city, factory) {
   if (factory && !entry) return;
   const exit = lay(id, city);
   if (!exit) return;
-  // The first other city of the next stage, on the same copy.
-  const later = s.nodes.find(
-    (n) => n.type === "C" && n.id !== city && opensNext(s, n),
-  );
-  let next;
-  if (later) {
-    run.nodes.find((n) => n.id === later.id).active = true;
-    next = { id: later.id, cost: lay(id, later.id)?.cost ?? null };
-  }
+  // What the exit that is still free would cost to every city that opens later.
+  // Each is measured alone, because only one of them can have it.
+  const ahead = s.nodes
+    .filter(
+      (n) =>
+        n.type === "C" &&
+        n.id !== city &&
+        !n.active &&
+        (!s.level.endless || opensNext(s, n)),
+    )
+    .map((n) => {
+      const copy = {
+          ...run,
+          nodes: run.nodes.map((o) =>
+            o.id === n.id ? { ...o, active: true } : o,
+          ),
+        },
+        path = route(copy, id, n.id);
+      const { ok, cost } = validateCommand(copy, {
+        type: "BUILD_EDGE",
+        from: id,
+        to: n.id,
+        path,
+      });
+      return {
+        id: n.id,
+        stage: opensAt(s, n) - 1,
+        cost: ok ? cost : null,
+        path: ok ? path : null,
+      };
+    });
   return entry
-    ? { ...exit, cost: entry.cost + exit.cost, entry, exit, next }
-    : { ...exit, next };
+    ? { ...exit, cost: entry.cost + exit.cost, entry, exit, ahead }
+    : { ...exit, ahead };
 }
-// What is left after the measured lines, and what the place means for the next
-// city. Prices only, it never names the better cell.
+// Of the cities that open later, the nearest one of the next and of the last
+// stage. With another place to compare, that one counts as well.
+export function reach({ ahead }, other) {
+  const all = ahead.map((l) => ({
+      ...l,
+      was: other ? other.ahead.find((o) => o.id === l.id)?.cost : undefined,
+    })),
+    near = (l) => Math.min(l.cost ?? Infinity, l.was ?? Infinity),
+    stages = [...new Set(all.map((l) => l.stage))].sort((a, b) => a - b);
+  return [...new Set([stages[0], stages.at(-1)])]
+    .filter((stage) => stage !== undefined)
+    .map(
+      (stage) =>
+        all
+          .filter((l) => l.stage === stage)
+          .sort((a, b) => (near(a) > near(b)) - (near(a) < near(b)))[0],
+    );
+}
+// What is left after the measured lines, and what the free exit would cost to the
+// cities that open later. Prices only, it never names the better cell.
 export function afterHub(s, { line, first, moved }) {
   const left = s.credits - line.cost,
     rows = [];
@@ -1363,26 +1460,25 @@ export function afterHub(s, { line, first, moved }) {
         ? "İki hat için " + -left + " kredi eksik."
         : "İki hattan sonra " + left + " kredin kalır.",
     );
-  if (line.next) {
-    const { id, cost } = line.next,
-      was = moved ? first.next : cost,
-      start = s.stage + 2 + ". aşamada " + nodeName(s, id);
-    rows.push(
-      cost === null
-        ? start + " için buradan yol yok."
-        : start +
-            " hattı " +
+  const reward = s.notice ? 0 : rules.reward,
+    ways = reach(line, moved ? first : null).map(({ id, stage, cost, was }) => {
+      const lack = cost - left - reward * (stage - s.stage);
+      return (
+        nodeName(s, id) +
+        (cost === null
+          ? " (bu planda yol yok)"
+          : " " +
+            (was !== undefined && was !== cost ? (was ?? "—") + " → " : "") +
             cost +
-            " kredi" +
-            (cost > left + (s.notice ? 0 : rules.reward)
-              ? ", kredin yetmez."
-              : was === cost
-                ? "."
-                : was === null
-                  ? ", ilk yerde yol yok."
-                  : ", ilk yerde " + was + "."),
+            (left >= 0 && lack > 0 ? " (" + lack + " eksik)" : ""))
+      );
+    });
+  if (ways.length)
+    rows.push(
+      "Boş çıkış: " +
+        ways.join(" veya ") +
+        (ways.at(-1).endsWith(")") ? "." : " kredi."),
     );
-  }
   return rows.join("\n");
 }
 // One price only. It never says that a cell is the best one for the network.
@@ -1405,7 +1501,11 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
       full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
     return {
       title: line
-        ? "İki hat " + (moved ? first.cost + " → " : "") + line.cost + " kredi"
+        ? "İki hat " +
+          (moved && first.cost !== line.cost ? first.cost + " → " : "") +
+          line.cost +
+          " kredi" +
+          (moved && first.cost === line.cost ? ", ilk yerle aynı" : "")
         : ends + " çizilemedi",
       // Only this order was tried, so it never says that there is no way at all.
       text: line

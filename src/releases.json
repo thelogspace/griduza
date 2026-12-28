@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.23",
+    "title": "İki planı yan yana gör",
+    "items": [
+      "Yeniden Bağla’da İstanbul’a giden uzun hatta dokunup “İki planı gör” de. Hattı korumak mı, kaynağı değiştirmek mi, bugünkü toplamıyla karşılaştırırsın.",
+      "Her planın bir sonraki aşamada İzmit hattını kaça getirdiği de yazar. Öbür yola dokunmak planı değiştirir, kredi yalnız onayınla düşer.",
+      "Grid Ustası’nda merkezin yerini seçerken boş kalan çıkışın hangi şehre kaça gideceğini görürsün. Son şehrin yolu haritada kesikli çizilir.",
+      "Merkez kurulamayan kare kırmızı çerçeveyle belli olur. Merkez kurunca kalan hakkın hemen yanında yazar.",
+      "Kaynağını değiştirdiğin hattan ilk paket geçince yol boyunca kısa bir ışık yanar."
+    ]
+  },
+  {
     "version": "0.1.22",
     "title": "Geçitte yolunu seç",
     "items": [

@@ -15,6 +15,8 @@
 }
 body {
   margin: 0;
+  /* Two quick taps beside the board must not enlarge the page. */
+  touch-action: manipulation;
   height: 100dvh;
   display: flex;
   flex-direction: column;
@@ -1333,11 +1335,14 @@ button.result::after {
   justify-content: center;
   gap: 0 14px;
 }
-body:has(dialog[open] .totals) #hint {
+body:has(dialog[open] .totals, dialog[open].plans) #hint {
   visibility: hidden;
 }
 dialog.dock.beside {
   width: 272px;
+}
+.plans.beside #actions {
+  flex-wrap: wrap;
 }
 .choices span {
   text-wrap: nowrap;
@@ -1354,7 +1359,8 @@ dialog.dock.beside {
   border-radius: 9px;
   text-wrap: balance;
 }
-dialog.dock:has(.outlet, .totals) {
+dialog.dock:has(.outlet, .totals),
+dialog.dock.beside.plans {
   max-height: min(92dvh, max(278px, var(--room)));
 }
 .supply .lack {
