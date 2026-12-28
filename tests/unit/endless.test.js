@@ -277,3 +277,15 @@ it("explains a loss only from the lost city's own network", () => {
   s.history = [];
   expect(lossReason(s)).not.toContain("son 0 turda");
 });
+it("keeps saving after the tenth hub", () => {
+  const s = createState(makeEndless(1));
+  s.tick = 1;
+  s.earned += 2000;
+  s.credits += 2000;
+  for (let x = 0; x < s.level.size; x++)
+    for (let y = 0; y < s.level.size; y++)
+      if (s.nodes.filter((n) => n.built).length < 11)
+        applyCommand(s, { type: "PLACE_HUB", x, y });
+  expect(s.nodes.at(-1).id).toBe("b11");
+  expect(reload(s).nodes.filter((n) => n.built)).toHaveLength(11);
+});

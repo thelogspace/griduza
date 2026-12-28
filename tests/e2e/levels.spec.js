@@ -1925,3 +1925,20 @@ test("level 5 marks who gains and who pays for a second line", async ({
   );
   expect(errors).toEqual([]);
 });
+test("the upper floors of a tower belong to its city, the cell behind to a hub", async ({
+  page,
+}) => {
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  // Straight above the foot of Safran, where the board has a free cell.
+  const above = await page.evaluate(() => {
+    const { spots } = window.__stats(),
+      [a, b] = [spots["tile0,0"], spots["tile1,0"]],
+      dx = Math.abs(b[0] - a[0]),
+      dy = Math.abs(b[1] - a[1]);
+    return [spots.c1[0], spots.c1[1] - Math.sqrt(2 * (dx * dx - dy * dy))];
+  });
+  await page.touchscreen.tap(...above);
+  await expect(page.locator("dialog h2")).toHaveText("Safran");
+  expect(errors).toEqual([]);
+});

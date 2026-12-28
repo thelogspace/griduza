@@ -143,17 +143,26 @@ export function createUI(s, view, send, signal, save) {
       body = Math.max(6, view.scale() / 2),
       others = s.nodes
         .filter((o) => o !== n && o.active)
-        .map((o) => [o.type === "C", ...view.project(o.x, o.y, 0.65)]);
+        .map((o) => {
+          const [u, v] = view.project(o.x, o.y, 0.65);
+          if (o.type !== "C") return [false, u, v, 0];
+          // A tall city is seen up to its roof.
+          const rise =
+            (v - view.project(o.x, o.y, Math.max(0.9, view.top(o)) - 0.25)[1]) /
+            2;
+          return [true, u, v - rise, rise];
+        });
     let best;
     function consider(left, row, cost, place, dir = 0) {
       if (place === last) cost -= 1;
       const hit = (u, v, w, z) =>
         Math.abs(u - left) < half + w && Math.abs(v - row - h / 2) < h / 2 + z;
 
-      for (const [city, u, v] of others) {
+      for (const [city, u, v, rise] of others) {
         // Keep the tap target free even if every option grazes a roof.
         if (!city && hit(u, v, 2, view.scale() * 0.2 + 1)) cost += 20;
-        else if (hit(u, v, body, body)) cost += city ? 1.5 : 4;
+        else if (hit(u, v, body, body + rise))
+          cost += city && !hit(u, v + rise, 0, 0) ? 1.5 : 4;
       }
       for (const [u, v, w] of taken) if (hit(u, v, w - 2, h / 2 - 2)) cost += 8;
       // A name moves aside for the line that is being compared.
@@ -331,9 +340,7 @@ export function createUI(s, view, send, signal, save) {
   dialog.addEventListener("close", () => dialog.open || mark(), { signal });
   function roofHeight(n) {
     if (n.type === "H") return n.upgraded ? 2.4 : 1.7;
-    if (n.type === "C" && n.active && s.levelId === "master")
-      return (n.id === "c1" ? 3.7 : 2.65) + 0.28 * n.demand;
-    return 2.05;
+    return Math.max(2.05, view.top(n) + 0.18);
   }
   function position() {
     if (dialog.open && (anchor || keep.length)) pin(anchor);

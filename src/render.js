@@ -425,11 +425,14 @@ export function createView(canvas, s) {
   // Everything a building shows that a tick can change.
   const looks = () =>
     s.nodes
-      .filter((n) => n.type === "C")
-      .map((n) => n.demand + ":" + Number(lit(n)))
+      .filter((n) => n.type !== "H")
+      .map((n) => (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)))
       .join("");
-  function factory({ box, side }, tone) {
-    const roof = tone?.roof ?? 0xffc321;
+  // How many halls stand on the roof of a common factory, by what it can make.
+  const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
+  function factory({ box, side }, tone, rate) {
+    const roof = tone?.roof ?? 0xffc321,
+      open = halls(rate);
     box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
     // A saw-tooth roof with a row of glass on every step.
     for (const dx of [-0.36, 0, 0.36]) {
@@ -445,6 +448,17 @@ export function createView(canvas, s) {
       box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
       box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
     }
+    // Production has halls, the store has the silo beside them.
+    for (const [y, dx, dz, w, d] of [
+      [0.98, 0.2, -0.32, 0.64, 0.42],
+      [0.98, -0.13, 0.36, 0.5, 0.36],
+      [1.42, 0.2, -0.32, 0.5, 0.34],
+    ].slice(0, open)) {
+      box(y + 0.17, w, 0.36, d, white, dx, dz);
+      box(y + 0.38, w + 0.07, 0.09, d + 0.07, roof, dx, dz);
+      side(y + 0.18, w - 0.12, 0.15, 0.03, lamp, dx, dz + d / 2);
+      side(y + 0.18, 0.03, 0.15, d - 0.12, lamp, dx + w / 2, dz);
+    }
     silo({ box });
   }
   // The empty silo at the front corner. goods() fills it with the stock.
@@ -452,21 +466,21 @@ export function createView(canvas, s) {
     box(0.92, 0.35, 1.3, 0.35, navy, 0.42, 0.42);
     box(1.6, 0.41, 0.09, 0.41, white, 0.42, 0.42);
   }
-  // The stage rates of a factory in the level that tells its two apart, each one
-  // once. The first is the plain building, every further one opens a wing.
+  // In the level that tells its two factories apart every new stage rate opens a
+  // wing. Elsewhere the halls above follow what the factory can make.
   const wings = (n, stage = s.stage) =>
     s.levelId === "tight-network" && n.type === "P"
       ? new Set(s.level.stages.slice(0, stage + 1).map((a) => rateOf(a, n)))
           .size - 1
-      : 0;
+      : n.type === "P"
+        ? halls(rateOf(s.level.stages[stage], n))
+        : 0;
   // True when this building really got bigger with the stage that just began.
   const grew = (n, stage) =>
     n.type === "C"
-      ? special?.[n.id] !== "market" &&
-        ["double-demand", "far-point"].includes(s.levelId) &&
-        s.level.stages[stage].demand[n.id] > 0 &&
+      ? s.level.stages[stage].demand[n.id] > 0 &&
         n.demand > s.level.stages[stage].demand[n.id]
-      : wings(n) > wings(n, stage);
+      : rateOf(s.level.stages[stage], n) > 0 && wings(n) > wings(n, stage);
   // A factory that never grows: a wooden workshop under one gable roof. Chimney
   // and silo stand where goods() expects them.
   function workshop({ box, side }) {
@@ -557,10 +571,18 @@ export function createView(canvas, s) {
     box(0.43, 1.15, 0.26, 1.15, lime);
     box(0.84, 0.82, 0.57, 0.77, white, -0.08, -0.1);
     // The second house turns its ridge and has a blue roof.
-    const turn = first ? 0 : Math.PI / 2;
+    const turn = first ? 0 : Math.PI / 2,
+      extraFloor = n.demand > 1 ? 0.46 : 0;
+    if (extraFloor) {
+      box(1.12 + extraFloor / 2, 0.82, extraFloor, 0.77, 0xffe9c9, -0.08, -0.1);
+      box(1.12, 0.9, 0.07, 0.85, white, -0.08, -0.1);
+      for (const dx of [-0.31, 0.15])
+        side(1.34, 0.18, 0.22, 0.035, litPorch ? lamp : glass, dx, 0.295);
+      side(1.34, 0.04, 0.22, 0.38, litPorch ? lamp : glass, 0.34, -0.1);
+    }
     for (const sign of [-1, 1])
       box(
-        1.25,
+        1.25 + extraFloor,
         0.68,
         0.14,
         0.96,
@@ -572,8 +594,8 @@ export function createView(canvas, s) {
       );
     for (const dx of [-0.31, 0.15])
       side(0.88, 0.18, 0.23, 0.035, litPorch ? lamp : glass, dx, 0.295);
-    box(1.38, 0.15, 0.51, 0.15, brick, 0.14, -0.32);
-    box(1.64, 0.19, 0.06, 0.19, white, 0.14, -0.32);
+    box(1.38 + extraFloor, 0.15, 0.51, 0.15, brick, 0.14, -0.32);
+    box(1.64 + extraFloor, 0.19, 0.06, 0.19, white, 0.14, -0.32);
     side(0.76, 0.2, 0.4, 0.05, navy, -0.08, 0.3);
     side(0.9, 0.04, 0.24, 0.38, litPorch ? lamp : glass, 0.34, -0.1);
     box(0.59, 0.27, 0.06, 0.29, white, -0.08, 0.43);
@@ -618,28 +640,36 @@ export function createView(canvas, s) {
     }
     box(0.7, 0.25, 0.34, 0.25, 0x18834c, -0.37, 0.37);
   }
+  // One slim tower in a park, or two over a busier block. The spire marks one
+  // district from far away, on whatever tower its demand has reached.
   function skyline({ box, side }, n, spire) {
-    const floors = (spire ? 7 : 5) + n.demand,
-      light = lit(n);
+    const full = n.demand > 1,
+      light = lit(n),
+      main = (full ? 7 : 3) + Number(!!spire),
+      block = (dx, dz, count) => {
+        const h = count * 0.28;
+        box(0.6 + h / 2, 0.52, h, 0.49, glass, dx, dz);
+        for (let i = 0; i < count; i++) {
+          const y = 0.74 + i * 0.28,
+            tint = light && i % 3 !== 1 ? lamp : 0x43c8eb;
+          side(y, 0.41, 0.15, 0.035, tint, dx, dz + 0.25);
+          side(y, 0.035, 0.15, 0.38, light ? tint : 0x2891cf, dx + 0.26, dz);
+        }
+        box(0.62 + h, 0.57, 0.09, 0.54, white, dx, dz);
+        box(0.73 + h, 0.38, 0.16, 0.36, lime, dx, dz);
+      };
     box(0.44, 1.14, 0.31, 1.14, lime);
-    for (const [dx, dz, count] of [
-      [-0.23, -0.23, floors],
-      [0.29, 0.24, floors - 3],
-      [-0.28, 0.31, 2],
-    ]) {
-      const h = count * 0.28;
-      box(0.6 + h / 2, 0.52, h, 0.49, glass, dx, dz);
-      for (let i = 0; i < count; i++) {
-        const y = 0.74 + i * 0.28,
-          tint = light && i % 3 !== 1 ? lamp : 0x43c8eb;
-        side(y, 0.41, 0.15, 0.035, tint, dx, dz + 0.25);
-        side(y, 0.035, 0.15, 0.38, light ? tint : 0x2891cf, dx + 0.26, dz);
-      }
-      box(0.62 + h, 0.57, 0.09, 0.54, white, dx, dz);
-      box(0.73 + h, 0.38, 0.16, 0.36, lime, dx, dz);
+    block(-0.23, -0.23, main);
+    if (full) {
+      block(0.29, 0.24, 5);
+      block(-0.28, 0.31, 2);
+    } else {
+      // Open ground where the second tower will stand.
+      box(0.61, 0.5, 0.04, 0.5, 0xf4fbff, 0.28, 0.24);
+      box(0.76, 0.24, 0.3, 0.24, 0x1f8f55, 0.36, 0.32);
+      box(0.72, 0.18, 0.22, 0.18, 0x3fae4f, 0.12, 0.36);
     }
-    if (spire)
-      box(1.06 + floors * 0.28, 0.065, 0.55, 0.065, white, -0.23, -0.23);
+    if (spire) box(1.06 + main * 0.28, 0.065, 0.55, 0.065, white, -0.23, -0.23);
   }
   // Tall stepped blocks with violet roofs and rows of lavender. A growing demand
   // opens a second wing in front.
@@ -685,9 +715,10 @@ export function createView(canvas, s) {
     const { box } = cell,
       windows = lit(n) ? lamp : glass;
     box(0.42, 1.16, 0.28, 1.16, 0x6fc43a);
-    gable(cell, -0.3, -0.3, 0.42, 0.26, 0xf35335, windows);
-    gable(cell, 0.3, -0.28, 0.36, 0.2, 0xff8a3c, windows);
-    if (n.demand > 1) gable(cell, -0.32, 0.28, 0.36, 0.2, 0xff8a3c, windows);
+    const full = n.demand > 1;
+    gable(cell, -0.3, -0.3, 0.42, full ? 0.72 : 0.26, 0xf35335, windows);
+    gable(cell, 0.3, -0.28, 0.36, full ? 0.46 : 0.2, 0xff8a3c, windows);
+    if (full) gable(cell, -0.32, 0.28, 0.36, 0.24, 0xff8a3c, windows);
     else box(0.63, 0.4, 0.14, 0.34, 0x3fae4f, -0.32, 0.28);
     for (const [i, dz] of [0.12, 0.29, 0.46].entries()) {
       box(0.58, 0.56, 0.05, 0.12, 0x8a5a33, 0.22, dz);
@@ -711,7 +742,7 @@ export function createView(canvas, s) {
     box(0.68, 1.1, 0.28, 0.74, 0xd9b48c, 0, -0.18);
     box(0.95, 1.06, 0.3, 0.38, 0xe8c9a4, 0, -0.35);
     for (const dx of [-0.29, 0.27]) {
-      house(1.1, dx, -0.35, 0.4);
+      if (dx < 0 || n.demand > 1) house(1.1, dx, -0.35, 0.4);
       house(0.82, -dx * 0.9, 0.02, 0.36);
     }
     if (n.demand > 1) house(1.46, -0.29, -0.35, 0.3);
@@ -735,11 +766,11 @@ export function createView(canvas, s) {
         side(0.72, w - 0.12, 0.2, 0.03, on ? lamp : glass, dx, dz + d / 2);
       else side(0.72, 0.03, 0.2, d - 0.12, on ? lamp : glass, dx + w / 2, dz);
     }
-    box(1.2, 0.26, 1.28, 0.26, 0xffe9c9, -0.36, -0.36);
-    side(1.62, 0.17, 0.17, 0.03, on ? lamp : white, -0.36, -0.22);
-    side(1.62, 0.03, 0.17, 0.17, on ? lamp : white, -0.22, -0.36);
-    box(1.88, 0.34, 0.1, 0.34, 0x00a99a, -0.36, -0.36);
-    box(2.02, 0.16, 0.2, 0.16, 0xffc321, -0.36, -0.36);
+    box(1, 0.26, 0.88, 0.26, 0xffe9c9, -0.36, -0.36);
+    side(1.24, 0.17, 0.17, 0.03, on ? lamp : white, -0.36, -0.22);
+    side(1.24, 0.03, 0.17, 0.17, on ? lamp : white, -0.22, -0.36);
+    box(1.48, 0.34, 0.1, 0.34, 0x00a99a, -0.36, -0.36);
+    box(1.6, 0.16, 0.16, 0.16, 0xffc321, -0.36, -0.36);
     // The fountain and two striped stalls.
     box(0.64, 0.34, 0.12, 0.34, 0x8fb7cc, 0.02, 0.02);
     box(0.7, 0.24, 0.05, 0.24, 0x43c8eb, 0.02, 0.02);
@@ -786,10 +817,11 @@ export function createView(canvas, s) {
       };
     box(0.42, 1.14, 0.28, 1.14, 0xd8c29a);
     box(0.57, 0.62, 0.03, 0.62, 0x7ccf52, 0.2, 0.2);
-    house(-0.37, -0.36, 0.74, 0xffe9c9, 0xc8452f, true);
-    house(-0.04, -0.36, 0.52, 0xff9d6c, 0xe4622c, true);
-    house(0.29, -0.36, 0.66, 0xffe9c9, 0xc8452f, true);
-    if (n.demand > 1) {
+    const up = n.demand > 1 ? 0.24 : 0;
+    house(-0.37, -0.36, 0.5 + up, 0xffe9c9, 0xc8452f, true);
+    house(-0.04, -0.36, 0.32 + up, 0xff9d6c, 0xe4622c, true);
+    house(0.29, -0.36, 0.44 + up, 0xffe9c9, 0xc8452f, true);
+    if (up) {
       house(-0.36, 0, 0.5, 0xff9d6c, 0xe4622c);
       house(-0.36, 0.34, 0.64, 0xffe9c9, 0xc8452f);
     } else box(0.63, 0.2, 0.14, 0.62, 0x3fae4f, -0.4, 0.18);
@@ -909,7 +941,15 @@ export function createView(canvas, s) {
       );
     for (const dx of full ? [-0.34, 0, 0.34] : [-0.36, -0.02])
       side(1, 0.15, 0.17, 0.03, windows, dx, -0.165);
-    if (full) side(1, 0.03, 0.17, 0.16, windows, 0.505, -0.34);
+    if (full) {
+      side(1, 0.03, 0.17, 0.16, windows, 0.505, -0.34);
+      // The tower of the press house.
+      box(1.3, 0.32, 1, 0.36, 0xf3e3c0, -0.36, -0.36);
+      side(1.55, 0.14, 0.18, 0.03, windows, -0.36, -0.17);
+      side(1.55, 0.03, 0.18, 0.14, windows, -0.19, -0.36);
+      box(1.84, 0.42, 0.1, 0.46, 0xa83e52, -0.36, -0.36);
+      box(1.94, 0.24, 0.12, 0.26, 0xa83e52, -0.36, -0.36);
+    }
     for (const [i, dz] of [0.06, 0.27, 0.47].entries()) {
       box(0.6, 1.02, 0.08, 0.05, 0x8a5a33, 0, dz);
       for (const dx of [-0.4, -0.13, 0.14, 0.41]) {
@@ -917,6 +957,103 @@ export function createView(canvas, s) {
         if ((i + (dx > 0)) % 2)
           box(0.7, 0.08, 0.1, 0.15, 0x7a45e0, dx + 0.03, dz + 0.02);
       }
+    }
+  }
+  // Brick rows of the factory workers under slate roofs. A growing demand brings
+  // a second floor, a wing and the water tower.
+  function workers({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      full = n.demand > 1,
+      row = (dx, dz, length, floors, along) => {
+        const h = 0.3 * floors + 0.04,
+          [w, d] = along ? [length, 0.38] : [0.38, length];
+        box(0.56 + h / 2, w, h, d, 0xc2553a, dx, dz);
+        for (const sign of [-1, 1])
+          box(
+            0.64 + h,
+            0.28,
+            0.07,
+            length + 0.08,
+            0x46618a,
+            dx - (along ? 0 : sign * 0.11),
+            dz - (along ? sign * 0.11 : 0),
+            (along ? -1 : 1) * sign * 0.5,
+            along ? Math.PI / 2 : 0,
+          );
+        for (let i = 0; i < floors; i++)
+          for (const v of [-0.3, 0, 0.3])
+            if (Math.abs(v) < length / 2 - 0.05) {
+              const y = 0.72 + 0.3 * i;
+              if (along) side(y, 0.14, 0.15, 0.03, windows, dx + v, dz + d / 2);
+              else side(y, 0.03, 0.15, 0.14, windows, dx + w / 2, dz + v);
+            }
+        // One chimney for every second house.
+        for (const v of [-0.27, 0.27])
+          if (Math.abs(v) < length / 2)
+            box(
+              0.78 + h,
+              0.1,
+              0.24,
+              0.1,
+              0x8f3a28,
+              dx + (along ? v : 0),
+              dz + (along ? 0 : v),
+            );
+      };
+    box(0.42, 1.14, 0.28, 1.14, 0x9c8468);
+    box(0.57, 1, 0.03, 1, 0xdcc392);
+    row(0, -0.34, 1.04, full ? 2 : 1, true);
+    if (full) {
+      row(-0.34, 0.22, 0.62, 1, false);
+      for (const dx of [0.2, 0.44])
+        for (const dz of [0.18, 0.42])
+          box(0.84, 0.05, 0.56, 0.05, 0x46618a, dx, dz);
+      box(1.26, 0.38, 0.32, 0.38, 0xe9eef5, 0.32, 0.3);
+      box(1.45, 0.42, 0.08, 0.42, 0x46618a, 0.32, 0.3);
+    } else {
+      // Kitchen gardens, where the wing will stand.
+      for (const dz of [0.12, 0.3, 0.48])
+        box(0.62, 0.34, 0.1, 0.1, 0x3fae4f, -0.32, dz);
+      box(0.68, 0.24, 0.22, 0.24, brick, 0.3, 0.3);
+    }
+  }
+  // Pale stone houses stacked on the rock of a narrow pass, with flat blue roofs.
+  // Every step of the demand adds another storey. The crane of the harbour stands
+  // in front and hides none of them.
+  function stones({ box, side }, n, harbour) {
+    const windows = lit(n) ? lamp : glass,
+      level = Math.min(3, n.demand),
+      house = (dx, dz, w, h, y = 0.56) => {
+        box(y + h / 2, w, h, w, 0xffefd2, dx, dz);
+        box(y + h + 0.03, w + 0.07, 0.07, w + 0.07, 0x2b6cc4, dx, dz);
+        side(y + h / 2, w * 0.45, 0.15, 0.03, windows, dx, dz + w / 2);
+        side(y + h / 2, 0.03, 0.15, w * 0.45, windows, dx + w / 2, dz);
+      };
+    box(0.42, 1.14, 0.28, 1.14, 0xa8744e);
+    house(-0.27, -0.27, 0.5, 0.36);
+    house(-0.3, 0.3, 0.36, 0.24);
+    if (level > 1) {
+      house(-0.29, -0.29, 0.42, 0.4, 0.99);
+      house(0.3, -0.3, 0.42, 0.62);
+    } else box(0.62, 0.42, 0.12, 0.36, 0xc9956b, 0.3, -0.3);
+    if (level > 2) {
+      house(-0.31, -0.31, 0.32, 0.36, 1.46);
+      house(0.3, -0.31, 0.32, 0.32, 1.25);
+      house(-0.31, 0.29, 0.3, 0.3, 0.87);
+    }
+    if (harbour) {
+      // Containers under a gantry crane.
+      box(0.65, 0.44, 0.16, 0.2, 0xe44332, 0.27, 0.16);
+      box(0.65, 0.44, 0.16, 0.2, 0x1f7fd0, 0.27, 0.4);
+      box(0.81, 0.44, 0.16, 0.2, amber, 0.27, 0.28);
+      for (const dx of [0.02, 0.52])
+        box(0.92, 0.07, 0.72, 0.07, navy, dx, 0.32);
+      box(1.3, 0.74, 0.1, 0.12, 0xe44332, 0.27, 0.32);
+    } else {
+      // The well and an awning in the yard.
+      box(0.64, 0.24, 0.16, 0.24, 0xc9956b, 0.3, 0.32);
+      box(0.73, 0.16, 0.03, 0.16, 0x43c8eb, 0.3, 0.32);
+      box(0.78, 0.3, 0.06, 0.2, amber, 0.3, 0.02);
     }
   }
   function city(cell, n, tone, extra) {
@@ -932,23 +1069,31 @@ export function createView(canvas, s) {
     if (extra === "courtyard") return courtyard(cell, n);
     if (s.levelId === "intro") return cottage(cell, n);
     if (s.levelId === "double-demand") return apartments(cell, n);
+    if (s.levelId === "tight-network") return workers(cell, n);
+    if (s.levelId === "rewire") return stones(cell, n, extra === "harbour");
     if (s.levelId === "master") return skyline(cell, n, extra === "spire");
     const { box, side } = cell;
     const roof = tone?.roof ?? 0xabef21,
-      height = Math.min(3, n.demand),
+      height = n.demand,
       on = lit(n);
     box(0.42, 1.09, 0.28, 1.09, tone?.wall ?? lime);
     box(0.58, 1.13, 0.07, 1.13, roof);
     // Demand adds floors and blocks. The tallest one stands behind the others.
     const towers = [
-      [-0.27, -0.27, height + 2],
+      [-0.27, -0.27, height === 1 ? 2 : height + 2],
       [0.27, -0.27, height > 1 ? height + 1 : 1],
-      [-0.27, 0.27, height > 2 ? 3 : 1],
+      [-0.27, 0.27, height > 2 ? Math.min(height, 5) : 1],
+      ...(height >= 5 ? [[0.27, 0.27, height - 3]] : []),
     ];
     for (const [i, [dx, dz, floors]] of towers.entries()) {
       const h = 0.23 * floors + 0.05;
       box(0.6 + h / 2, 0.44, h, 0.44, i % 2 ? 0xffe9c9 : white, dx, dz);
       box(0.63 + h, 0.49, 0.08, 0.49, roof, dx, dz);
+      if (i === 0 && height >= 5) {
+        box(0.79 + h, 0.3, 0.24, 0.3, glass, dx, dz);
+        box(0.94 + h, 0.32, 0.06, 0.32, roof, dx, dz);
+        if (height >= 7) box(1.17 + h, 0.05, 0.4, 0.05, white, dx, dz);
+      }
       for (let f = 0; f < floors; f++) {
         // A few dark rooms keep the lit front from looking flat.
         const tint = on && (f + i) % 3 !== 2 ? lamp : glass,
@@ -957,29 +1102,26 @@ export function createView(canvas, s) {
         side(y, 0.02, 0.11, 0.3, tint, dx + 0.222, dz);
       }
     }
-    if (extra === "harbour") {
-      // Containers under a gantry crane.
-      box(0.7, 0.44, 0.16, 0.2, 0xe44332, 0.27, 0.16);
-      box(0.7, 0.44, 0.16, 0.2, 0x1f7fd0, 0.27, 0.4);
-      box(0.86, 0.44, 0.16, 0.2, amber, 0.27, 0.28);
-      for (const dx of [0.02, 0.52]) box(1, 0.07, 0.82, 0.07, navy, dx, 0.3);
-      box(1.42, 0.74, 0.1, 0.12, 0xe44332, 0.27, 0.3);
-    } else {
-      // The small park of a quiet neighbourhood.
-      box(0.66, 0.4, 0.09, 0.4, 0x3fae4f, 0.27, 0.27);
-      box(0.78, 0.2, 0.2, 0.2, 0x1f8f55, 0.2, 0.2);
-      box(0.74, 0.13, 0.13, 0.13, 0x5cc85c, 0.36, 0.36);
-    }
+    // The small park of a quiet neighbourhood. A metropolis has built over it.
+    if (height >= 5) return;
+    box(0.66, 0.4, 0.09, 0.4, 0x3fae4f, 0.27, 0.27);
+    box(0.78, 0.2, 0.2, 0.2, 0x1f8f55, 0.2, 0.2);
+    box(0.74, 0.13, 0.13, 0.13, 0x5cc85c, 0.36, 0.36);
   }
   // The two helpers draw relative to the middle of a cell.
   const at = (x, z) => ({
-    box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) =>
-      add(blocks, x + dx, y, z + dz, w, h, d, tint, turn, roll),
+    box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
+      peak = Math.max(peak, y + h / 2);
+      add(blocks, x + dx, y, z + dz, w, h, d, tint, turn, roll);
+    },
     side: (y, w, h, d, tint, dx, dz) =>
       add(parts, x + dx, y, z + dz, w, h, d, tint),
   });
   let built = [],
-    seen;
+    seen,
+    peak = 0;
+  // How high each building really stands, for the name above it.
+  const tops = new Map();
   function buildings() {
     seen = looks();
     blocks.count = parts.count = shade.count = 0;
@@ -999,7 +1141,9 @@ export function createView(canvas, s) {
         z,
         n.active ? 1.6 : 0.2,
       );
+      peak = 0;
       if (!n.active) {
+        tops.delete(n.id);
         add(blocks, x, 0.055, z, 0.96, 0.11, 0.96, 0x809990);
         add(parts, x, 0.12, z, 0.58, 0.02, 0.58, 0xbad0b5);
         continue;
@@ -1027,9 +1171,10 @@ export function createView(canvas, s) {
       }
       if (t === "P" && s.levelId === "tight-network")
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
-      else if (t === "P") factory(cell, tone);
+      else if (t === "P") factory(cell, tone, n.rate);
       else if (t === "H") depot(cell, mint, n.upgraded);
       else city(cell, n, tone, special?.[n.id]);
+      tops.set(n.id, peak);
     }
     fx.end();
   }
@@ -1450,6 +1595,7 @@ export function createView(canvas, s) {
     pick,
     project,
     grew,
+    top: (n) => tops.get(n.id) ?? 0,
     scale: () => unit,
     draw,
     rebuild,

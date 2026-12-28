@@ -90,9 +90,25 @@ export function bindInput(canvas, s, view, ui, signal) {
       (ui.mode === "hub" || ui.canPlace(view.pick(...p)))
         ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
         : 22;
-    return closest[1] <= reach
-      ? closest[0]
-      : s.nodes.find((n) => String(cell(n)) === String(view.pick(...p)));
+    const tile = String(view.pick(...p)),
+      onTile = s.nodes.find((n) => String(cell(n)) === tile);
+    // The upper floors of a tall city belong to it, not to the free cell behind
+    // or to the finger room of a neighbour. A line there, or a hub that is being
+    // placed, still gets the tap.
+    const tower =
+      !onTile &&
+      closest[1] > 0.6 * view.scale() &&
+      !["hub", "remove"].includes(ui.mode) &&
+      !s.edges.some((e) => e.path.some((q) => String(q) === tile)) &&
+      s.nodes.find((n) => {
+        if (n.type !== "C" || !n.active) return false;
+        const [x, foot] = view.project(n.x, n.y, 0.65),
+          roof = view.project(n.x, n.y, view.top(n))[1];
+        return (
+          Math.abs(p[0] - x) < view.scale() * 0.3 && p[1] > roof && p[1] < foot
+        );
+      });
+    return tower || (closest[1] <= reach ? closest[0] : onTile);
   }
   function clear() {
     start = source = trail = proposal = offer = null;

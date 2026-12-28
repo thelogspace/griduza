@@ -106,7 +106,7 @@ function decodeState(level, saved) {
   board.gifts = s.gifts;
   check(Array.isArray(s.nodes) && s.nodes.length >= board.nodes.length);
   for (const n of s.nodes.slice(board.nodes.length)) {
-    check(n.built === true && /^b[1-9]$/.test(n.id));
+    check(n.built === true && /^b[1-9]\d?$/.test(n.id));
     check(board.nodes.every((other) => other.id !== n.id));
     check(validateCommand(board, { ...n, type: "PLACE_HUB" }).ok);
     check(!n.paid || level.endless);

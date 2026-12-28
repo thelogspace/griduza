@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.12",
+    "title": "Haritaya bak, talebi oku",
+    "items": [
+      "Bir şehrin ne kadar paket istediği artık binasından anlaşılır. İhtiyaç arttıkça yeni kat, yeni kanat veya ikinci kule açılır.",
+      "Sıkışan Ağ’da tuğla işçi mahalleleri, Yeniden Bağla’da kayalıkta taş evler var. Grid Ustası’nda az isteyen semtler alçaldı, çok isteyenler iki kuleli.",
+      "Sonsuz Ağ’da üretimi artan fabrikanın çatısına yeni bölümler eklenir. Yanındaki silo yalnız stoku gösterir.",
+      "Şehir adları kalabalık haritada komşu binaları daha az kapatır. Yüksek bir kulenin üst katına dokununca da o şehir seçilir.",
+      "Düzeltildi: Sonsuz Ağ’da onuncu merkezi kurunca oyun kaydetmeyi bırakıyordu."
+    ]
+  },
+  {
     "version": "0.1.11",
     "title": "Büyüyen şehirler",
     "items": [
