@@ -1150,6 +1150,17 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.15 Fikrini değiştirebilirsin
+
+- **05:** Ücretli hatta dokununca “Yolu değiştir” var. Eski yol soluk, yeni yol beyaz, Göller’in ilerideki yolu mor kesik çizgi. Seçenek yoksa düğme yok.
+- **Gerçek fiyat:** Fabrika 2 → Bağlar için yeni yol 26, iade 19, bugünkü fark 7 kredi. Göller’in 3. aşamadaki ikinci hattı 40 yerine 28 kredi. Ters yöne de aynı hesap yapılıyor, tasarruf iddiası yok.
+- **Tek işlem:** `REROUTE_EDGE` elle silip kurmakla birebir aynı durumu bırakıyor. Tek Geri al eskisine döndürüyor. Kredi yetmezse, yol aynıysa veya hat hazır geldiyse hiçbir şey değişmiyor. Yeni kurulan hatta tam iadeli Geri al da duruyor.
+- **08:** `MOVE_HUB` bağlantısız, boş, yükseltilmemiş ve ücretsiz merkezi taşıyor. Hak bitmiş olsa da çalışıyor. Kimlik, hak, harcama ve kredi aynı. Eski yer soluk, uygunsuz karede neden yazıyor.
+- **Codex’in değişiklikleri** aynen dahil. Kapalı şehre ikinci hat teklif edilmiyor. Taşınınca eski yerden ölçülen teklif siliniyor.
+- **Kanıt:** 146 birim ve 64 tarayıcı testi. Yerel tam koşuda dört test süre sınırına takıldı, aynı kodla normal yükte geçti. 0.1.14 kayıtları çevrimdışı dosyada ve canlıda açıldı, eski 05 kaydında 70 → 63 → Geri al 70 denendi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52284312153), [yayın](https://github.com/thelogspace/griduza/actions/runs/52286023729) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52286023717) geçti.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Oyuncunun bu iki düğmeyi kendiliğinden bulduğu ölçülmedi.
+- **Kod:** `game.js` içinde iki komut; `guide.js` içinde `detour`; `ui.js` içinde `showDetour`, `movable`, `settle`, `takeBack`; `render.js` içinde `away`. Görüntüler yerelde `tmp/onceki-sonraki/0115-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.14 Aynı haritada başka bir çözüm
 
 - **Oyuncu artık** bitirdiği 02, 04 ve 06’ya dönünce isteğe bağlı hedefi tek satırda okuyor. Plan’da “Haritada takip et” ilgili binaları ve hattı işaretliyor, üstteki yazı ağ değiştikçe durumu söylüyor.
@@ -3650,3 +3661,40 @@ Yayın 461e02c. Sekiz hedefin hepsi teslim edildi. Sonuçlar 0.1.14 devir notund
 - [x] **8 · Tek paket, gerekli doğrulama.** Ustalık koşullarının 20 çözümle ve kısmi akışın iki birim testiyle kontrolü yapıldı. Geliştirmede tekrarlama. Bir tekrar oynama akışı ve 08’de iki kare, iptal, onay, tek ödeme akışına odaklan. 08’de önizlenen iki hat birlikte kurulabilsin. Etkilenen küçük ekranda görsel kontrol yap. Tam pnpm check yayın adayında bir kez, ardından ortak yayın akışı ve eski kayıt doğrulaması. Bir hedefe bir satır sonuç yeter.
 
 Önceki kararlar korunuyor. Sonsuz Ağ rekoru en yüksek toplam teslimata göre ortak. Uyarı eşiği mevcut bir hafta. 0,6/1 gibi kesirli ortalamayı sıfıra indirme. Gönüllü yoksa oyuncu gözlemlerini bekleme. Yeni içerik öncesi aynı haritanın gerçekten farklı yöntemlerle oynanabildiğini göstermek öncelikli.
+
+### 28 Aralık 2026 · Codex · 0.1.14 incelemesi
+
+- 461e02c ve Pages üzerinde 0.1.14 doğrulandı. 02, 04, 06 ustalık hedefleri ve 08 iki hat hesabı yayında. Önceki yerel paket teslim edildi.
+- 0.1.15’e dahil edilecek yerel değişiklikler src/ui.js ve tests/e2e/levels.spec.js. 08’de ölçülen giriş gerçekten kurulunca açık şehre çıkış önizlemesi sunuluyor. İkinci hat ayrı onayla ödeniyor. Plan kayda yazılmıyor.
+- ESLint ve 320 × 568 Chrome’da level 8 weighs geçti. Tam kontrol ve yayın Claude’da. Aşağıdaki 0.1.13 notu geçmiş teslimdir.
+
+## 0.1.15 görev arşivi
+
+Önce 05’te oyuncunun yaptığı bir hata üzerinden gerçek güzergâh değişimini oynanabilir kıl. Sonra 08’de bağlantısız merkezi taşı. Ortak amaç, kararı silmeden incelemek ve tek onayla uygulamak. Yeni harita, genel düzenleme modu, para birimi ve kayıt şeması yok. 0.1.14 canlı. Yerel src/ui.js ve tests/e2e/levels.spec.js değişikliklerini koru ve pakete al.
+
+### 05 · Yol değiştir
+
+- [x] **1 · Anlamlı örneği bul.** Mevcut Bağlar ve Göller örneğini kullan. Bağlar yolunun kapattığı kareleri, diğer güzergâh açılınca Göller’e giden hattın ne kadar ucuzladığını ve değişim bedelini gerçek ağdan hesapla. Önce bir kez oyna. Diğer yolun yararı yoksa tasarruf iddia etme. İki yol aynı uzunlukta olsa da hangi kareleri boşalttığı görülsün.
+      **Sonuç:** Fabrika 2 → Bağlar’ı alt yola almak bugün 7 kredi, Göller’in ikinci hattı 40 yerine 28 kredi. Yararı yoksa yalnız kaç karenin değiştiği yazıyor.
+- [x] **2 · Haritada dene.** 05’te kurulu ücretli hattın bilgi panelinde geçerli farklı bir yol varsa “Yolu değiştir” sun. Seçilen hattı hesap kopyasından çıkarıp mevcut route ve alternative ile aynı uçlar arasında farklı bir yol bul. Eski yol soluk, yeni yol belirgin olsun. Ortak kareleri iki kez boyama. Çözüm önerisini dayatma. Uygun seçenek yoksa boş düğme gösterme.
+      **Sonuç:** Panelde “Yolu değiştir”. Eski yol soluk, yeni yol belirgin, yalnız yeni kareler boyalı. Uygun yol yoksa düğme yok. İlk sırada “Silmeden dene” kaldı.
+- [x] **3 · Maliyeti açıkla.** Yeni yol fiyatını, mevcut silme iadesini ve net farkı mevcut onay alanında göster. Kurulduğu turda hâlâ tam iade sunan Geri al seçeneğini koru. Gelecekteki Göller fiyatını bugünkü harcamadan ayır. Kredi yetmiyorsa eksik tutarı göster, hattı koru. Vazgeçmek ücretsiz. İki kez onay isteme.
+      **Sonuç:** “Yeni yol −26 · Eski yolun iadesi +19 · Kredin 70 → 63”. Göller fiyatı ayrı satırda “Tahmin”. Eksikse “Kredin 6 · 1 eksik” ve düğme kapalı. Tek onay.
+- [x] **4 · Tek işlemde değiştir.** Mevcut silme ve kurma kurallarını kullan. Aynı uçlar, aynı yön. Onay anında tekrar doğrula. Başarısızlıkta eski yol, paketler ve kredi hiç değişmesin. Başarıda normal silip kurmanın ekonomi ve taşıma sonuçlarını koru. Bir Geri al iki adımı da geri çevirmeli. Mevcut tek işlem geri alma yapısı yeterli. Kalıcı işlem geçmişi yazma. 07’nin “Silmeden dene” akışını ve hazır hatları değiştirme.
+      **Sonuç:** Elle silip kurmakla aynı durum, tek Geri al. Yetersiz kredide ağ, paketler ve kredi aynı. 07 akışı ve hazır hatlar değişmedi.
+
+### 08 · Merkezin yerini değiştir
+
+- [x] **5 · Yanlış kareyi düzelt.** 08’de oyuncunun kurduğu, bağlantısı bulunmayan, yükseltilmemiş ve boş ücretsiz merkezin paneline “Taşı” ekle. Bağlantılı merkezin yolunu otomatik sökme. Sonsuz Ağ, hazır ve ücretli merkezler kapsam dışı. İlk yerleştirmeye fazladan adım ekleme.
+      **Sonuç:** “Taşı” yalnız bağlantısız, boş, yükseltilmemiş ve ücretsiz merkezde. İlk yerleştirmeye adım eklenmedi.
+- [x] **6 · Konumu önce gör.** Eski merkezi yerinde soluk göster, uygun karede mevcut yerleştirme önizlemesini kullan. Mevcut merkez hakkı kalmamış olsa da taşıma çalışsın. Aynı kare, yol, engel veya bina üstüne bırakıldığında kısa neden ve görsel tepki ver. “Buraya taşı · Ücretsiz” ve iptal görünür olsun. Kamera hareketi onay sayılmasın.
+      **Sonuç:** Eski yer soluk, hak bitmişken de çalışıyor. “Merkez zaten burada” gibi neden ve tepki var. “Buraya taşı · Ücretsiz” ve “Vazgeç” 320 pikselde görünür.
+- [x] **7 · Kararın sonucunu hissettir.** Merkez kimliği, hak sayısı, harcama ve bakiye değişmesin. Onayda kısa yerleşme hareketi ve eski karenin temizlenmesi yeterli. Hareketi azalt seçeneğine uy. İptal eski konumu korusun. Taşıma sonrası eski konuma ait hat önerisi kalmasın. Geri al ve kaydı yeniden açma doğru kareyi göstersin. Codex’in iki hat kısayolunda kapalı şehre hat teklif etme.
+      **Sonuç:** Kimlik, hak, harcama ve bakiye aynı. Geri al ve yeniden açma doğru kareyi gösteriyor. Eski yerden ölçülen teklif siliniyor, kapalı şehre hat teklif edilmiyor.
+
+### Teslim
+
+- [x] **8 · Kısa kabul ve yayın.** 05’te bir geçerli değişim, yetersiz bakiye ve tek geri alma. 08’de iki hak da kullanılmışken bir taşıma, iptal ve kayıt dönüşü. Mevcut testleri genişlet. Telefonda 320 piksel genişlikte fiyat ve onay görünürlüğüne bak. Geliştirme boyunca tüm paketi döndürme. Yayın adayında bir pnpm check ve README_AI yayın akışı. Oyun içi son beş sürümü koru. Sonuca gerçek bir fiyat örneği, yayın commit’i, canlı doğrulama ve kalan riskleri yaz. Bir iş engellenirse diğerini bitir, çalışmayan düğme yayımlama.
+      **Sonuç:** 05 ve 08 için birer akış testi, kurallar için iki birim testi. Tam kontrol, eski kayıt ve yayın tamam. Kalan risk: gerçek telefon ve oyuncu gözlemi yok.
+
+Yıldızlar, bölüm verileri, talep ve Sonsuz Ağ dengesi aynı kalacak. Kod büyürse farklı bölümlere yaymayı ertele. Oyuncu gözlemi olmadan rakiplerle eşdeğerlik iddiası yok.
