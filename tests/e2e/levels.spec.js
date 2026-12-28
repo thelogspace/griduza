@@ -1685,7 +1685,14 @@ test("level 7 shows another way before the long line is deleted", async ({
         names = await Promise.all(
           ["c3", "c4"].map((id) => page.locator("#label-" + id).boundingBox()),
         );
-      return names.every((n) => n && n.y + n.height <= panel.y);
+      const [a, b] = names;
+      return (
+        names.every((n) => n && n.y + n.height <= panel.y) &&
+        (a.x + a.width <= b.x ||
+          b.x + b.width <= a.x ||
+          a.y + a.height <= b.y ||
+          b.y + b.height <= a.y)
+      );
     })
     .toBe(true);
   for (const answer of await dialog.locator("#actions button").all())
@@ -1706,14 +1713,22 @@ test("level 7 shows another way before the long line is deleted", async ({
   await expect(credits).toHaveText(String(before - 22));
   await page.screenshot({ path: "test-results/other-source.png" });
   expect((await savedLines(page, "rewire")).at(-1)[0]).toBe("h2c4");
+  await expect(page.locator("#step")).toHaveText("Yalova hattı");
+  await expect(page.locator("#instruction")).toHaveText("36 yerine 20 kredi.");
+  await expect(page.locator("#confirm")).toHaveText("Hattı önizle");
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 20 kredi");
+  await expect(credits).toHaveText(String(Number(before) - 22));
+  await page.locator("#cancel").tap();
   await page.locator("#undo").tap();
+  await expect(page.locator("#step")).not.toHaveText("Yalova hattı");
   await expect(credits).toHaveText(before);
   expect(await savedLines(page, "rewire")).toEqual(lines);
   // Deleting stays a decision of its own. The new line starts with one tap.
   await page.touchscreen.tap(...place);
   await dialog.getByText("Silmeden dene").tap();
   await dialog.getByText("Alternatifi gör").tap();
-  await dialog.getByText("Silme kararına dön").tap();
+  await dialog.getByText("Geri dön").tap();
   await dialog.getByText("Sil", { exact: true }).tap();
   await expect(credits).toHaveText(before);
   await expect(page.locator("#step")).toHaveText("Merkez 2 → İstanbul");
@@ -1802,9 +1817,26 @@ test("level 8 weighs both lines of a hub and pays for one thing at a time", asyn
   for (const id of ["#cancel", "#confirm", "#other"])
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/two-ends.png" });
+  // The first place stays marked, a refused cell shows no price, and one tap on
+  // the mark brings the whole first plan back. Then the other one is marked.
+  const mark = page.locator(".sign.place"),
+    second = await step.textContent();
+  await expect(mark).toHaveText("İlk yer · " + first);
+  await cell("tile9,6");
+  await expect(step).toHaveText("Buraya kurulamaz");
+  await expect(confirm).toBeHidden();
+  const sign = await mark.boundingBox();
+  await page.touchscreen.tap(sign.x + sign.width / 2, sign.y + sign.height / 2);
+  await expect(step).toHaveText("İki hat " + first + " kredi");
+  await expect(mark).toHaveText(/^Diğer yer · \d+$/);
+  await cell("tile10,10");
+  await expect(step).toHaveText(second);
+  await expect(page.locator("#purpose")).toContainText("2. aşamada Berlin");
+  await expect(credits).toHaveText("120");
   // Another end starts a new comparison.
   await cell("c1");
   await expect(step).toHaveText(/^İki hat \d+ kredi$/);
+  await expect(mark).toHaveCount(0);
   await page.locator("#cancel").tap();
   await expect(credits).toHaveText("120");
   await expect(page.locator("#label-b1")).toHaveCount(0);
@@ -1915,6 +1947,21 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await first.tap();
   await expect(dialog).toContainText("5. hafta bitti");
   await expect(page.locator("#credits")).toHaveText(credits);
+  // Each reward shows what it makes of the present number. Two fast taps take
+  // one of them and touch nothing on the board.
+  const [now, then] = (await first.locator("small").textContent()).split(" → ");
+  expect(Number(then)).toBeGreaterThan(Number(now));
+  for (const answer of await page.locator("#actions button").all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  const pays = (await first.textContent()).includes("kredi"),
+    box = await first.boundingBox(),
+    middle = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.touchscreen.tap(...middle);
+  await page.touchscreen.tap(...middle);
+  await expect(page.locator("#goal")).toHaveText("6. hafta");
+  await expect(page.locator("#credits")).toHaveText(pays ? then : credits);
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#cancel")).toBeHidden();
   expect(errors).toEqual([]);
 });
 

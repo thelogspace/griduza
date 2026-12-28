@@ -6,6 +6,7 @@ import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { refusal } from "./guide.js";
 import { openSave } from "./save.js";
+import { rules } from "./config.js";
 const save = openSave(level);
 const s = save.state;
 const canvas = document.querySelector("canvas");
@@ -71,11 +72,15 @@ function send(c) {
     for (const p of c.path.slice(1, -1))
       if (!old.includes(String(p))) view.play("tile" + p, "connect");
   }
-  // The counter of what was chosen answers, the credits have their own.
-  if (c.type === "CHOOSE_GIFT" && !still())
-    document
-      .querySelector(c.gift === "credits" ? ".cash" : "#purpose")
-      .animate([{}, { transform: "scale(1.15)" }, {}], 450);
+  // The counter answers for credits, the building tool for a right to build.
+  if (c.type === "CHOOSE_GIFT") {
+    const el = document.querySelector(
+      c.gift === "credits" ? ".cash" : "#build",
+    );
+    el.classList.add("gained");
+    setTimeout(() => el.classList.remove("gained"), 1600);
+    if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
+  }
   if (c.type === "RESET_LEVEL") second = null;
   if (c.type === "BUILD_EDGE") {
     if (
@@ -108,19 +113,22 @@ function moved({ type, path, x, y }, edge, node) {
 }
 // Shows a real change of the balance where it happened.
 function report(c, change, path, node) {
-  const cell = path
-    ? path[path.length >> 1]
-    : node
-      ? [node.x, node.y]
-      : [c.x, c.y];
+  const cell =
+    c.type === "REROUTE_EDGE"
+      ? null
+      : path
+        ? path[path.length >> 1]
+        : node
+          ? [node.x, node.y]
+          : [c.x, c.y];
   if (c.type === "UNDO") ui.float("Geri alındı");
   else if (c.type === "CHOOSE_GIFT")
     ui.float(
-      { credits: "Ödül +" + change + " kredi", hub: "+1 merkez hakkı" }[
-        c.gift
-      ] ?? "+1 köprü hakkı",
+      c.gift === "credits"
+        ? "Ödül +" + change + " kredi"
+        : "+" + rules.gifts[c.gift] + (c.gift === "hub" ? " merkez" : " köprü"),
       null,
-      "good",
+      "good" + (c.gift === "credits" ? "" : " right"),
     );
   else if (c.type === "RESET_LEVEL") ui.float();
   // Not on the board, where it would hide one of the two marked places.

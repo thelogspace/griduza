@@ -72,6 +72,7 @@ import {
   waiting,
   flowRatio,
   hubLine,
+  afterHub,
   kindNames,
   arrived,
   lineText,
@@ -262,6 +263,10 @@ export function createUI(s, view, send, signal, save) {
     // True when the next tap on a building, or on its name, answers which one to
     // measure, false when that is known. Nothing when no line is being measured.
     asking: () => (weighing ? !!weighing.asks : undefined),
+    // A hub is shown on the board but not built yet.
+    placing: () => isHub(selection.command),
+    signAt,
+    calm: () => performance.now() < calm,
     explainPlace,
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
@@ -290,7 +295,13 @@ export function createUI(s, view, send, signal, save) {
     el.className = "float " + tone;
     el.ariaHidden = "true";
     el.textContent = text;
-    (cell ? get("markers") : get("credits").parentElement).append(el);
+    // A right to build is shown on the tool that spends it.
+    (cell
+      ? get("markers")
+      : tone.includes("right")
+        ? get("build")
+        : get("credits").parentElement
+    ).append(el);
     note.timer = setTimeout(() => unfloat(note), 1600);
     floats.push(note);
   }
@@ -321,6 +332,8 @@ export function createUI(s, view, send, signal, save) {
     // wants to look at the map first.
     payday = 0,
     looking = false,
+    // The second tap of a fast pair would land on the board under the window.
+    calm = 0,
     // How the waiting of each city turned last, see relief().
     turns = new Map(),
     // Signs on the cells where the offered line needs a bridge.
@@ -380,15 +393,30 @@ export function createUI(s, view, send, signal, save) {
           ? dialog.getBoundingClientRect().top
           : bottom;
     // Names make room for the signs of an offered bridge.
-    for (const { el, cell } of signs) {
-      const [x, y] = view.project(...cell, 1);
+    for (const { el, cell, hub } of signs) {
+      const half = el.offsetWidth / 2,
+        h = el.offsetHeight,
+        [middle, roof] = view.project(...cell, hub ? 0.4 : 1),
+        x = hub ? clamp(middle, half + 5, width - half - 5) : middle;
+      let y = roof - (hub ? 5 : 0);
+      if (hub) {
+        const [u, v] = view.project(...hub, 0.5);
+        if (Math.abs(u - x) < half + 12 && v < y + 8 && v > y - h - 14)
+          y = view.project(...cell)[1] + view.scale() * 0.5 + 5 + h;
+      }
       el.style.transform =
         "translate(" +
         Math.round(x) +
         "px," +
         Math.round(y) +
         "px) translate(-50%,-100%)";
-      taken.push([x, y - el.offsetHeight / 2, el.offsetWidth / 2]);
+      taken.push([x, y - h / 2, half]);
+      // Names leave both places of the pair in sight as well.
+      if (hub)
+        for (const c of [cell, hub]) {
+          const [u, v] = view.project(...c, 0.3);
+          taken.push([u, v, view.scale() * 0.6]);
+        }
     }
     for (const n of s.nodes) {
       const el = labels.get(n.id);
@@ -409,10 +437,18 @@ export function createUI(s, view, send, signal, save) {
         fits = lower + h <= limit - 5,
         rows = [upper, lower, upper + 9, lower - 10].filter(
           (y) => y >= top + 5 && y + h <= limit - 5,
-        ),
-        sideRow = base - view.scale() / 2 - h / 2,
+        );
+      // A short screen may leave no room directly above a roof. Still let
+      // adjacent names spread out instead of clamping both to the same row.
+      if (keep.includes(n) && !rows.length && limit - top >= h + 10)
+        rows.push(clamp(upper, top + 5, limit - h - 5));
+      const sideRow = base - view.scale() / 2 - h / 2,
         spot =
-          (price || endless || shown.length > 0 || s.levelId === "master") &&
+          (price ||
+            endless ||
+            keep.includes(n) ||
+            shown.length > 0 ||
+            s.levelId === "master") &&
           rows.length &&
           freest(
             n,
@@ -526,13 +562,24 @@ export function createUI(s, view, send, signal, save) {
     for (const { el } of signs) el.remove();
     const cells = bridgeCells(s, path),
       left = bridgesLeft(s) - cells.length;
-    signs = cells.map((cell, i) => {
-      const el = document.createElement("span");
-      el.className = "sign";
-      el.textContent = "Köprü" + (i ? "" : " · " + left + " kalır");
-      get("markers").append(el);
-      return { el, cell };
-    });
+    signs = [];
+    cells.forEach((cell, i) =>
+      sign("Köprü" + (i ? "" : " · " + left + " kalır"), cell),
+    );
+  }
+  // A sign of a place for a hub leads back to it, and stays off the shown one.
+  function sign(text, cell, hub) {
+    const el = document.createElement("span");
+    el.className = "sign" + (hub ? " place" : "");
+    el.textContent = text;
+    get("markers").append(el);
+    signs.push({ el, cell, hub });
+  }
+  function signAt({ clientX: x, clientY: y }) {
+    return signs.find(({ el, hub }) => {
+      const r = el.getBoundingClientRect();
+      return hub && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    })?.cell;
   }
   // Endless mode: say once that the waiting of a city is really going down. It
   // must fall clearly, and rise clearly again before the next time.
@@ -736,18 +783,23 @@ export function createUI(s, view, send, signal, save) {
         const need = later.stage > s.stage ? later.stage + 1 : 0,
           line = later.second ? "ikinci hat" : "hat";
         suggestion = {
-          title: name(to) + " · " + line,
-          text: open
-            ? later.cost +
-              " kredi. " +
-              (need ? need + ".\u00a0aşamada gerekecek." : "Yoluna şimdi bak.")
-            : later.cost +
-              " kredi. " +
-              opensAt(
-                s,
-                s.nodes.find((n) => n.id === to),
-              ) +
-              ".\u00a0aşamada açılınca kurabilirsin.",
+          title: later.second ? name(to) + " · " + line : name(to) + " hattı",
+          text:
+            open && !need && later.was > later.cost
+              ? later.was + " yerine " + later.cost + " kredi."
+              : open
+                ? later.cost +
+                  " kredi. " +
+                  (need
+                    ? need + ".\u00a0aşamada gerekecek."
+                    : "Güzergâhı incele.")
+                : later.cost +
+                  " kredi. " +
+                  opensAt(
+                    s,
+                    s.nodes.find((n) => n.id === to),
+                  ) +
+                  ".\u00a0aşamada açılınca kurabilirsin.",
           next: open ? from : null,
           draw: open && s.nodes.find((n) => n.id === from),
           destination: s.nodes.find((n) => n.id === to),
@@ -810,8 +862,11 @@ export function createUI(s, view, send, signal, save) {
           (hubsLeft(s) > 0 ? "" : "\nEk merkez " + rules.hubPrice + " kredi.");
     else if (suggestion.move)
       purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
-    else if (suggestion.hub)
+    else if (suggestion.hub) {
       purpose = hubsLeft(s) + " ücretsiz merkez hakkın var.";
+      if (weighing?.line && !weighing.asks && !feedback)
+        purpose = afterHub(s, weighing) || purpose;
+    }
     if (s.notice)
       purpose =
         s.levelId === "tight-network" && strained(s)
@@ -869,8 +924,11 @@ export function createUI(s, view, send, signal, save) {
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
-    const back = !!asked && !!selection.source;
-    get("cancel").hidden = !placing && !back;
+    const canCancel =
+      placing ||
+      (!!asked && !!selection.source) ||
+      suggestion.confirm?.type === "BUILD_EDGE";
+    get("cancel").hidden = !canCancel;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
     get("shape").hidden = !suggestion.hub || !!weighing?.city;
     get("other").hidden =
@@ -882,7 +940,7 @@ export function createUI(s, view, send, signal, save) {
     );
     get("hint").classList.toggle(
       "choice",
-      !get("other").hidden || ((placing || back) && !get("confirm").hidden),
+      !get("other").hidden || (canCancel && !get("confirm").hidden),
     );
     get("skip").hidden = !teaching || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
@@ -1994,7 +2052,6 @@ export function createUI(s, view, send, signal, save) {
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
-    if (weighing?.city) weighing.moved = weighing.first !== undefined;
     showHub([x, y]);
     return true;
   }
@@ -2003,18 +2060,36 @@ export function createUI(s, view, send, signal, save) {
   function showHub(cell) {
     const command = settle(cell);
     if (weighing?.city) {
-      weighing.line = hubLine(s, cell, weighing.city, weighing.factory);
-      weighing.first ??= weighing.line?.cost;
+      const line = hubLine(s, cell, weighing.city, weighing.factory),
+        here = line && { cell, cost: line.cost, next: line.next?.cost };
+      weighing.line = line;
+      weighing.first ??= here;
+      weighing.moved =
+        !!weighing.first && String(weighing.first.cell) !== String(cell);
+      if (here && weighing.moved) weighing.other = here;
     }
+    // The other place of the pair, to compare with and to go back to.
+    const back =
+      weighing?.city && !weighing.asks
+        ? weighing.moved
+          ? weighing.first
+          : weighing.other
+        : null;
     guide(null, null, validateCommand(s, command), command);
     const { path, entry } = weighing?.line ?? {};
     const old = moving && s.nodes.find((n) => n.id === moving);
     view.rebuild({
       hub: cell,
-      free: old ? [[old.x, old.y]] : [],
+      free: old ? [[old.x, old.y]] : back ? [back.cell] : [],
       path,
       entry: entry?.path,
     });
+    if (back)
+      sign(
+        (back === weighing.first ? "İlk yer · " : "Diğer yer · ") + back.cost,
+        back.cell,
+        cell,
+      );
   }
   // A factory counts once the player has asked for both lines.
   function weighs(n) {
@@ -2063,7 +2138,9 @@ export function createUI(s, view, send, signal, save) {
   // Why no hub can stand on this cell. Outside hub placement only the price is
   // worth a message, because the player may have meant something else.
   function explainPlace([x, y]) {
-    const placing = ui.mode === "hub",
+    // The question for a building waits. A refused cell has no price to show.
+    if (weighing?.asks) return;
+    const placing = ui.mode === "hub" || !!weighing,
       { reasonKey } = validateCommand(s, settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
     else if (placing && reasonKey === "cell") {
@@ -2092,24 +2169,47 @@ export function createUI(s, view, send, signal, save) {
     }
   }
   function chooseGift() {
-    const labels = {
-      credits: "+" + rules.gifts.credits + " kredi",
-      hub: "+1 merkez hakkı",
-      bridge: "+" + rules.gifts.bridge + " köprü hakkı",
-    };
-    const news = forecast(s);
+    const kinds = {
+        credits: ["kredi", s.credits],
+        hub: ["merkez hakkı", hubsLeft(s)],
+        bridge: ["köprü hakkı", bridgesLeft(s)],
+      },
+      gifts = offers(s),
+      news = forecast(s),
+      body = document.createElement("div"),
+      add = (to, tag, text) => {
+        const el = document.createElement(tag);
+        el.textContent = text;
+        to.append(el);
+        return el;
+      };
+    const box = add(body, "div", "");
+    box.className = "offer";
+    for (const [label, value] of [
+      ["Hafta geliri ", "+" + weekIncome(s)],
+      ["Kredin ", s.credits],
+    ])
+      add(add(box, "div", label), "b", value);
+    add(
+      body,
+      "div",
+      news.length
+        ? "Gelecek hafta\n" + news[0]
+        : "Gelecek hafta yeni bir şey yok.",
+    );
+    if (news.length > 1)
+      add(body, "small", "Haritada " + (news.length - 1) + " değişim daha var");
     looking = false;
     modal(
       s.stage + 1 + ". hafta bitti",
-      "+" +
-        weekIncome(s) +
-        " kredi gelir aldın.\n\nGelecek hafta:\n" +
-        (news.join("\n") || "Yeni bir şey yok, ağını güçlendir.") +
-        "\n\nBir ödül seç:",
+      body,
       [
-        ...offers(s).map((gift) => [
-          labels[gift],
+        ...gifts.map((gift) => [
+          "+" + rules.gifts[gift] + " " + kinds[gift][0],
           () => {
+            // A second tap must not answer for a week that has gone on.
+            if (!s.choosing) return;
+            calm = performance.now() + 400;
             send({ type: "CHOOSE_GIFT", gift });
             ui.cancel();
           },
@@ -2118,6 +2218,15 @@ export function createUI(s, view, send, signal, save) {
       ],
       "gift",
     );
+    // What the choice makes of the number the player has now.
+    for (const [i, gift] of gifts.entries()) {
+      const now = kinds[gift][1];
+      add(
+        get("actions").children[i],
+        "small",
+        now + " → " + (now + rules.gifts[gift]),
+      );
+    }
   }
   // The same choice comes back with one tap. The week does not go on meanwhile.
   function look() {
@@ -2522,9 +2631,10 @@ export function createUI(s, view, send, signal, save) {
     box.className = "offer";
     if (direct) row("Eski hat", name(cut.from) + " → " + name(cut.to));
     row("İade", (refund ? "+" : "") + refund);
-    row("Yeni hat", "−" + cost);
+    if (!direct || refund) row("Yeni hat", "−" + cost);
     row("Kredin", s.credits + " → " + (s.credits + refund - cost));
-    for (const l of pricesAfter(s, both))
+    const prices = pricesAfter(s, both);
+    for (const l of prices)
       row(name(l.id) + " hattı", l.was + " → " + l.cost + " kredi");
     const change = (i) => {
       const [before, after] = [trial(s, i), trialLine(s, both, i)];
@@ -2538,19 +2648,33 @@ export function createUI(s, view, send, signal, save) {
     let at = stage,
       { text, loses } = change(at);
     // The value of another source often shows only once the cities have grown.
-    if (!text && at + 1 < s.level.stages.length && change(at + 1).text)
-      ({ text, loses } = change(++at));
+    if (!text && at + 1 < s.level.stages.length) {
+      const next = change(at + 1);
+      if (next.text) {
+        at++;
+        ({ text, loses } = next);
+      }
+    }
     const actions = [
-      ["Silme kararına " + asked, () => remove(cut, other)],
+      [
+        asked === "dön" ? "Geri dön" : "Silme kararına " + asked,
+        () => remove(cut, other),
+      ],
       ["Vazgeç", resume],
     ];
     // Never the highlighted answer when a city pays for it.
     if (direct)
       actions.splice(loses ? 1 : 0, 0, [
-        "Değiştir · " + (cost - refund) + " kredi",
+        "Değiştir · " +
+          (cost < refund ? "+" + (refund - cost) : cost - refund) +
+          " kredi",
         () => {
           ui.mode = "build";
           send(swap);
+          offerLater(
+            swap,
+            prices.find((l) => l.cost < l.was),
+          );
         },
       ]);
     body.append(

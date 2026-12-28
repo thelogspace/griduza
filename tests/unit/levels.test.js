@@ -38,6 +38,7 @@ import {
   detour,
   gate,
   hubLine,
+  afterHub,
   longWay,
   nextLines,
   pricesAfter,
@@ -1254,6 +1255,41 @@ it("measures one line from a hub that is not built", () => {
   applyCommand(s, { type: "PLACE_HUB", x: 11, y: 9 });
   const shown = hubLine(before, [11, 9], "c3");
   expect(route(s, "b1", "c3")).toEqual(shown.path);
+});
+it("prices the next city from the place of a hub", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    at = (cell) => hubLine(s, cell, "c3", "p2"),
+    [a, b] = [at([13, 9]), at([10, 10])];
+  expect(s).toEqual(before);
+  // Counted after both measured lines, exactly as they would be built.
+  applyCommand(s, { type: "PLACE_HUB", x: 10, y: 10 });
+  for (const [from, to, line] of [
+    ["p2", "b1", b.entry],
+    ["b1", "c3", b.exit],
+  ])
+    applyCommand(s, { type: "BUILD_EDGE", from, to, path: line.path });
+  s.nodes.find((n) => n.id === "c2").active = true;
+  expect(b.next).toEqual({
+    id: "c2",
+    cost: 2 * (route(s, "b1", "c2").length - 1),
+  });
+  const first = { cost: a.cost, next: a.next.cost },
+    says = (line, moved, credits = 120) =>
+      afterHub({ ...before, credits }, { line, first, moved });
+  expect(says(a, false)).toBe(
+    "İki hattan sonra 100 kredin kalır.\n2. aşamada Berlin hattı 12 kredi.",
+  );
+  expect(says(b, true)).toContain("Berlin hattı 20 kredi, ilk yerde 12.");
+  // No way and no credits are two different answers.
+  expect(says({ ...b, next: { id: "c2", cost: null } }, true)).toContain(
+    "Berlin için buradan yol yok.",
+  );
+  expect(says(b, true, 20)).toBe(
+    "İki hat için 4 kredi eksik.\n2. aşamada Berlin hattı 20 kredi, kredin yetmez.",
+  );
+  // Nothing to compare in the last stage.
+  expect(hubLine({ ...before, stage: 2 }, [13, 9], "c3").next).toBeUndefined();
 });
 it("counts the way into a hub before the way out of it", () => {
   const free = createState(levels.master);

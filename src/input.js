@@ -110,9 +110,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       });
     return tower || (closest[1] <= reach ? closest[0] : onTile);
   }
-  function clear() {
+  function rest() {
     start = source = trail = proposal = offer = null;
     drag = false;
+  }
+  function clear() {
+    rest();
     view.rebuild();
     ui.guide();
   }
@@ -230,18 +233,25 @@ export function bindInput(canvas, s, view, ui, signal) {
     else ui.guide(source);
   }
   function down(e) {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || ui.calm()) return;
     canvas.setPointerCapture(e.pointerId);
     const p = pos(e);
     fingers.set(e.pointerId, p);
     if (fingers.size > 1) {
       pinching = true;
-      clear();
+      // Moving the map keeps the hub that is being placed.
+      if (ui.placing()) rest();
+      else clear();
       return;
     }
     // Between two weeks the map is only there to be read.
     if (s.choosing) {
       start = { p, travel: 0 };
+      return;
+    }
+    const back = ui.signAt(e);
+    if (back) {
+      start = { p, back, travel: 0 };
       return;
     }
     // A tap on the board answers the question what to build.
@@ -363,6 +373,11 @@ export function bindInput(canvas, s, view, ui, signal) {
       drag = false;
       return;
     }
+    if (start.back && !drag) {
+      ui.place(start.back);
+      rest();
+      return;
+    }
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
@@ -378,7 +393,8 @@ export function bindInput(canvas, s, view, ui, signal) {
         const c = proposal;
         clear();
         ui.command(c);
-      } else clear();
+      } else if (ui.placing()) rest();
+      else clear();
     } else if (ui.weigh(n)) {
       // It is measured from the shown hub, which stays where it is.
     } else if (ui.mode === "build" && source) {
@@ -403,7 +419,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
     else if (n || !ui.place(loc)) {
-      clear();
+      // The measured hub stays, so one slip does not end the comparison.
+      if (ui.asking() === undefined) clear();
       ui.explainPlace(n ? cell(n) : loc);
     }
     start = null;

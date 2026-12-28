@@ -531,10 +531,12 @@ function enoughMade(s, n) {
   const sum = (k) => network(s, n).reduce((v, o) => v + o[k], 0);
   return sum("rate") >= sum("demand");
 }
-// What the next week brings, one line for each change.
+// What the next week brings, one line for each change. A city that needs its
+// first line comes before a new factory, and both before a city that grows.
 export function forecast(s) {
-  const lines = [];
-  for (const n of s.nodes) {
+  const lines = [],
+    order = (n) => (growsTo(s, n) ? 2 : n.type === "P" ? 1 : 0);
+  for (const n of [...s.nodes].sort((a, b) => order(a) - order(b))) {
     const colour = kindNames[n.kind]?.toLowerCase();
     if (opensNext(s, n))
       lines.push(
@@ -946,7 +948,51 @@ export function hubLine(s, [x, y], city, factory) {
   if (factory && !entry) return;
   const exit = lay(id, city);
   if (!exit) return;
-  return entry ? { ...exit, cost: entry.cost + exit.cost, entry, exit } : exit;
+  // The first other city of the next stage, on the same copy.
+  const later = s.nodes.find(
+    (n) => n.type === "C" && n.id !== city && opensNext(s, n),
+  );
+  let next;
+  if (later) {
+    run.nodes.find((n) => n.id === later.id).active = true;
+    next = { id: later.id, cost: lay(id, later.id)?.cost ?? null };
+  }
+  return entry
+    ? { ...exit, cost: entry.cost + exit.cost, entry, exit, next }
+    : { ...exit, next };
+}
+// What is left after the measured lines, and what the place means for the next
+// city. Prices only, it never names the better cell.
+export function afterHub(s, { line, first, moved }) {
+  const left = s.credits - line.cost,
+    rows = [];
+  if (line.entry)
+    rows.push(
+      left < 0
+        ? "İki hat için " + -left + " kredi eksik."
+        : "İki hattan sonra " + left + " kredin kalır.",
+    );
+  if (line.next) {
+    const { id, cost } = line.next,
+      was = moved ? first.next : cost,
+      start = s.stage + 2 + ". aşamada " + nodeName(s, id);
+    rows.push(
+      cost === null
+        ? start + " için buradan yol yok."
+        : start +
+            " hattı " +
+            cost +
+            " kredi" +
+            (cost > left + (s.notice ? 0 : rules.reward)
+              ? ", kredin yetmez."
+              : was === cost
+                ? "."
+                : was === null
+                  ? ", ilk yerde yol yok."
+                  : ", ilk yerde " + was + "."),
+    );
+  }
+  return rows.join("\n");
 }
 // One price only. It never says that a cell is the best one for the network.
 function weighed(s, { city, factory, asks, line, first, moved }) {
@@ -968,7 +1014,7 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
       full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
     return {
       title: line
-        ? "İki hat " + (moved ? first + " → " : "") + line.cost + " kredi"
+        ? "İki hat " + (moved ? first.cost + " → " : "") + line.cost + " kredi"
         : ends + " çizilemedi",
       // Only this order was tried, so it never says that there is no way at all.
       text: line
@@ -992,7 +1038,7 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
     title:
       nodeName(s, city) +
       (line
-        ? " hattı " + (moved ? first + " → " : "") + line.cost + " kredi"
+        ? " hattı " + (moved ? first.cost + " → " : "") + line.cost + " kredi"
         : " için yol bulunamadı"),
     text: !line
       ? "Başka bir boş kare dene."

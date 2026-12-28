@@ -255,6 +255,24 @@ dialog.gift #actions {
 .gift #actions button:nth-child(3) {
   grid-column: 1/-1;
 }
+.gift #actions button {
+  flex-direction: column;
+}
+.gift #actions small {
+  font-size: 13px;
+  color: var(--ink);
+}
+@media (max-height: 480px) {
+  dialog.gift {
+    width: min(94%, 520px);
+  }
+  dialog.gift #actions {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .gift #actions button:nth-child(3) {
+    grid-column: auto;
+  }
+}
 .label.soon {
   opacity: 0.6;
 }
@@ -1229,6 +1247,23 @@ button.result::after {
 #cancel::before {
   content: "✕" / "";
 }
+/* Leave room for both the alternative and its price on narrow phones. */
+@media (max-width: 480px) and (min-height: 481px) {
+  #hint.choice:not(.ask):has(#other:not([hidden])) > #cancel {
+    flex: 0 0 44px;
+    font-size: 0;
+  }
+  #hint.choice:not(.ask):has(#other:not([hidden])) > #cancel::before {
+    font-size: 16px;
+  }
+  #hint.choice:not(.ask) > button {
+    padding-inline: 5px;
+    font-size: 13px;
+  }
+  #hint.choice:not(.ask):has(#other:not([hidden])) > #confirm {
+    flex-grow: 1.5;
+  }
+}
 #confirm.yes::before {
   content: "✓" / "";
 }
@@ -1295,6 +1330,21 @@ button.result::after {
 }
 .cash {
   position: relative;
+}
+/* What a chosen reward really changed, still visible without any movement. */
+.gained {
+  outline: 3px solid #00a894;
+  outline-offset: 2px;
+}
+nav button {
+  position: relative;
+}
+nav .float.right {
+  inset: auto -20px 4px;
+  width: max-content;
+  margin-inline: auto;
+  padding: 2px 7px;
+  font-size: 12px;
 }
 /* Over the logo, so the price never covers the plan button below. */
 .cash .float {

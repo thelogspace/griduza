@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.18",
+    "title": "İki yer, tek karar",
+    "items": [
+      "Grid Ustası’nda merkez için baktığın ilk yer haritada işaretli kalır. İşarete dokununca o plana geri dönersin.",
+      "Merkezin yerini seçerken sıradaki şehre oradan kaç krediye hat çekebileceğin de yazar.",
+      "Haritayı kaydırmak ya da engele dokunmak karşılaştırmayı bozmaz.",
+      "Sonsuz Ağ’da hafta sonu ekranı kısaldı. Ödülün elindekini kaça çıkaracağını seçmeden önce görürsün.",
+      "Yeniden Bağla’da uzun hattı değiştirince ucuzlayan Yalova hattı önerilir. Hat önizlemesinden “Vazgeç” ile çıkarsın."
+    ]
+  },
+  {
     "version": "0.1.17",
     "title": "Şehirler ve geçitler",
     "items": [
