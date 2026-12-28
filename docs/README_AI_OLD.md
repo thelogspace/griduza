@@ -1150,6 +1150,18 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.10 Yola yer bırak
+
+- **Oyuncu artık** 02’de iki eş fiyatlı yolun Ada’ya ne bıraktığını haritada karşılaştırıyor, 04’te paketin hangi fabrikadan geldiğini görüp başka kaynağı silmeden deniyor. Hedef hedef sonuçlar görev dosyasında. Codex’in Sonsuz Ağ düzeltmesi ve birim testleri dahil.
+- **Görsel:** 02’nin üç şehri ve 04’ün iki fabrikası kendi siluetine sahip. Bu iki bölümde ölçülen en yüksek değer 31 bin üçgen.
+- **Yan etki:** `reroute` artık önce başka fabrikanın paketini taşıyan kaynağı seçiyor. 07’deki öneri değişmedi. Mevcut aşamada fark yoksa önizleme bir sonraki aşamayı deniyor ve aşamasını yazıyor.
+- **Bölümler geçilebiliyor mu:** Kullanıcı sordu. Birim testleri sekiz bölümü baştan sona oynuyor, her birinde en az iki yol ve üç yıldız var. Sonsuz Ağ’da 30. haftaya ulaşılabildiği denenmedi.
+- **Kanıt:** 134 birim ve 57 tarayıcı testi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52233306683), [yayın](https://github.com/thelogspace/griduza/actions/runs/52234338410) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52234338411) geçti. 0.1.9 kayıtları çevrimdışı dosyada ve canlıda açıldı.
+- **Oyuncudan:** 7. bölümün hazır hatlarla açılması doğru mu diye sordu. Bölüm bilerek böyle. Anlatımın yeterli olup olmadığına bak.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. 02 ve 04 için iki soru, 06, 07 ve Sonsuz Ağ gözlemleri açık.
+- **Codex bakarken:** `guide.js` içinde `compareLines`, `upstream`; `input.js` içinde `corridor`; `ui.js` içinde `supplyOf`; `render.js` içinde `trace`, `plant`, `garden`, `hillside`, `plaza`.
+- **Sıradaki karar:** 03’ün üç şehri birbirinin aynısı, 04 ve 05’in şehirleri ortak binayı kullanıyor. Sırada onlar mı olsun, yoksa önce oyuncu gözlemi mi?
+
 ### 28 Aralık 2026 · Claude · 0.1.9 Bir hafta daha dayan
 
 - **Oyuncu artık** Sonsuz Ağ’da bekleyen şehirden tek dokunuşla doğru hatta geçiyor, genişletmenin kaç paket getireceğini ödemeden görüyor, hafta ödülünden önce haritaya bakıyor. Hedef hedef sonuçlar görev dosyasında. Codex’in 07 “Hattı önizle” düzeltmesi ve testi dahil.
@@ -3380,3 +3392,43 @@ Codex’in 07 yerel değişikliklerini koru. 320 × 568’de alternatif güzerg�
 Sonsuz Ağ’da sabit bir örnekte bekleyen şehir → hat inceleme → genişletme → toparlanmayı göster. İkinci örnekte sınırlayıcı üretim iken gereksiz genişletme önerilmediğini gözle. Hafta ödülünde yeniden açmayı aynı akışa dahil et. Bir önce ve sonra görünümü yerelde yeterli. Tekrarlı harita taraması yapma. Yayın adayında README_AI içindeki doğrulama ve GitHub adımlarını uygula. Son beş sürüm notunu koru.
 
 Gerçek cihaz uygunsa yalnız HTML. 07’deki alternatifin tek doğru çözüm sanılıp sanılmadığı ve 06’daki bütçenin anlaşılırlığı gönüllüler hazırsa gözlenir. Oyuncu yoksa sonucu açık bırak. Eski 06 harita deneylerini tekrarlama.
+
+### 28 Aralık 2026 · Codex · 0.1.9 incelemesi
+
+- Sonsuz Ağ’da erken kayıp veya hafta sonu tahmini keserse şehir paneli artık eksik örnekten genişletme önermiyor. Hat paneli nedeni varsaymıyor. Yol bulunamadığında da kesin çıkış yok demiyor. Yerel src/game.js, src/ui.js ve tests/unit/endless.test.js değişikliklerini sonraki pakete dahil et.
+- 12 Sonsuz Ağ birim testi ve 320 × 568’de şehir → genişletme → hafta seçimi → yeniden açma Playwright akışı geçti. Biçim kontrolü geçti. Tam kontrol, gerçek cihaz ve yayın Claude’da.
+- 07–08 ile Sonsuz Ağ’da farklı kararlar görünür oldu. Erken bölümlerin birbirine benzemesi hâlâ ürün riski. Bağımsız oyuncuyla anlaşılabilirlik ve gönüllü tekrar henüz ölçülmedi.
+
+## 0.1.10 görev arşivi
+
+Oyuncu 02’de boş bir karenin gelecekteki değerini, 04’te iki fabrikanın farklı işlevlerini haritada görsün. İki bölümü de aynı sırayla bağlayıp geçme hissini kır. Önce 1–3 ve 5–6 ile oynanabilir kararı kur. Sonra görsel karşılığı tamamla. Her hedefe tek satır sonuç yeter.
+
+### 02 · Aynı ücret, farklı gelecek
+
+- [x] **1 · Sonraki hattı da göster.** Mevcut eş fiyatlı iki yol arasında geçiş yapılırken compareNext’in gerçekten hesapladığı Ada bağlantısını isteğe bağlı önizle. Gelecek hattın kaynağı ve kareleri nextLines’ın seçtiği aynı adaydan gelsin. Teklif değiştiğinde fiyat ve iz birlikte değişsin. Çizginin bir kısmı hesaplanamıyorsa uydurma. Öneri başına hesapla, kare başına arama yapma.
+      **Sonuç:** “Diğer yol”a dokununca `nextLines`ın seçtiği hat, kaynağı ve kareleriyle mor kesikli çiziliyor. Fiyat ve iz aynı kayıttan geliyor, öneri başına bir kez hesaplanıyor. Hat bulunamazsa iz çizilmiyor.
+- [x] **2 · Oyuncu kendisi kıyaslasın.** Bugün kurulacak hat, gelecekteki olası hat ve henüz açılmamış şehir ayrı görünsün. Birini kesikli, diğerini dolu çiz. Mevcut “Diğer yol” yeterli. Örnek ağda Ada için 14 ve 26 kredi farkı, en az bir farklı kare ve açılacağı aşama anlaşılmalı. Otomatik ucuz seçim, doğru cevap rozeti ve zorunlu öğretici yok.
+      **Sonuç:** Bugünkü hat dolu beyaz, sonraki kesikli mor, kapalı şehir kesikli çerçeveli “Ada · 3. aşama”. Yazı 14 ve 26 krediyi veriyor, seçim önerilmiyor.
+- [x] **3 · Seçimin karşılığını gör.** Onay yalnız bugünkü hattı kursun. İptal, başka kaynak seçimi ve Plan’dan dönüşte önizleme doğru temizlensin veya geri gelsin. Ada açılınca boş koridorun işe yaradığı gerçek bağlantıda kısa vurgu kullan. Arada ağ değişmişse eski tahmini fiyat ya da tasarruf diye sunma. Kayıt biçimini değiştirme.
+      **Sonuç:** Onay yalnız bugünkü hattı kuruyor, iptal izi siliyor, Plan’dan dönüş geri getiriyor. Ada hattı gerçekten boş bırakılan karelerden geçerse “Bıraktığın yol açık” çıkıyor, fiyat iddiası yok. Bu bilgi kaydedilmiyor, sayfa yenilenince unutuluyor.
+- [x] **4 · 02’nin silueti.** Çınar’ı alçak bahçeli mahalle, Pınar’ı yamaç evleri, Ada’yı kompakt meydan olarak mevcut render parçalarıyla ayırt et. Bir bakışta adları kapatmadan seçilebilsinler. Aktif olmayan mahalle çalışmasın. Kare, engel ve hit alanları sabit kalsın. Yalnız renk değişikliğini yeterli sayma.
+      **Sonuç:** Çınar bahçeli alçak evler, Pınar basamaklı yamaç, Ada saat kuleli meydan. Kare, engel ve dokunma alanı değişmedi.
+
+### 04 · İki fabrikanın farklı işi
+
+- [x] **5 · Fabrikalar uzaktan tanınsın.** Yayla tarafındaki sabit üreticiyi küçük atölye, Kumsal tarafındakini aşama ilerledikçe üretim kanatları devreye giren bir tesis yap. Mevcut stok silosu doluluğu göstermeye devam etsin. Üretim 2 → 2 → 2 ve 1 → 3 → 5 değerlerini bölüm verisinden oku. Hareket azaltmada son biçim doğrudan görünsün.
+      **Sonuç:** Fabrika 1 ahşap atölye. Fabrika 2 çelik tesis, 1 → 3 → 5 değerleri bölüm verisinden okunup iki kanat açıyor. Açılmamış kanadın yeri zeminde işaretli, stok silosu aynı.
+- [x] **6 · Zeytin’i kim besleyecek?** Şehir seçiliyken onu besleyen merkez üzerinden asıl fabrikayı ve mevcut akışı kısa süre vurgula. Yeni aşamada üretim ve ihtiyaç ayrışınca hangi tarafın zorlandığını gerçek teslimattan göster. Kaynakta üretim, hatta kapasite, depoda stok var. Bu üç sayıyı tek “hız” göstergesinde birleştirme.
+      **Sonuç:** Şehre dokununca hat, merkez ve asıl fabrika vurgulanıyor. Üretim, hat ve depo üç ayrı sayı. Altında iki fabrika tarafının son 10 turda ulaştırdığı ve istenen paket yazıyor. Yalnız Zeytin’de değil, 04’ün bütün şehirlerinde çalışıyor.
+- [x] **7 · Dağılımı deneyerek değiştir.** 07’de çalışan silmeden deneme ve alternatif önizleme akışını 04’te Zeytin için ulaşılır kıl. Mevcut rota ile başka geçerli kaynak arasındaki farkı swing sonucunda Yayla ve Kumsal dahil etkilenen şehirlerle göster. Bir şehir kazanırken diğeri kaybediyorsa ikisini de söyle. Geçerli alternatif yoksa kaynak uydurma. Hazır çözüm kurma.
+      **Sonuç:** “Başka kaynağı dene” 07’nin önizlemesini açıyor ve önce diğer fabrikayı seçiyor. 2. aşamada “Yayla 10 paket fazla, Kumsal 10 paket az alır” yazıyor. Geçerli kaynak yoksa düğme çıkmıyor.
+- [x] **8 · Doğru hamlenin görünür sonucu.** Fabrika 2’nin yeni kanadı aşama değişiminde bir kez açılsın. Zeytin gerçekten düzenli paket aldığında mevcut toparlanma efektini kullan. Kredi kazanılmayan anda altın çıkarma. Son aşamada ağ yeterliyse oyuncu ek uyarı olmadan çalışmasını izleyebilsin. Aynı animasyon yüklemede yeniden başlamasın.
+      **Sonuç:** Kanat aşama değişince bir kez iskeleyle kuruluyor, yüklemede tekrarlanmıyor. Zeytin düzelince mevcut toparlanma efekti çalışıyor. Altın yalnız gerçek ödülde.
+
+### Sınırlar ve kısa kabul
+
+Sekiz harita, yerleşim, fiyat, eşik ve kayıtlar korunacak. 04’te ikinci fabrikayı taşıma. Yeni bina sınıfı, genel plan editörü, araştırma sistemi veya bağımlılık yok. Dar ekranda gelecek izi aktif hat seçimini engellerse yalnız basılı tutma veya mevcut Plan görünümünde göster. Harita okunurluğu öncelikli.
+
+Codex’in yerel Sonsuz Ağ düzeltmesini ve birim testi değişikliklerini koru. Hızlı kabul için 02’de iki teklif, iptal ve tek ödeme, 04’te bir kaynak değişimi ve vazgeçme yeterli. Her bölümden normal telefon ölçeğinde bir karar anı görüntüsünü yerelde bırak. Yayın adayında README_AI kontrollerini bir kez tamamla, GitHub Pages ve eski kaydı doğrula. Son beş sürüm notunu koru.
+
+Gönüllü varsa yardım vermeden 02’de neden bu yolu seçtiğini ve 04’te hangi fabrikaya güvendiğini sor. Önceki açık gözlemler 06 bütçesi, 07 alternatifin tek çözüm sanılması ve Sonsuz Ağ’da hazır hat önerisinin karar alanı. Ölçüm yoksa bunu açık yaz. Gönüllü veya cihaz bekleme.

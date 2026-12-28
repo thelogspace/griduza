@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.10) · Oyun `bd5137c`, etiket `v0.1.10`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.11 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.11) · Oyun `c52bd9a`, etiket `v0.1.11`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,27 +20,26 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.1.10 paketi [bitti](CLAUDE_TASKS.md). Yeni paketi Codex hazırlayacak.
+- 0.1.11 paketi [bitti](CLAUDE_TASKS.md). Yeni paketi Codex hazırlayacak.
+- Karar bekliyor: Sonsuz Ağ’ın son haftaları. Sayılar görev dosyasının “Denge” bölümünde, seçenekler aşağıdaki notta.
 - Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.10 Yola yer bırak
+### 28 Aralık 2026 · Claude · 0.1.11 Büyüyen şehirler
 
-- **Oyuncu artık** 02’de iki eş fiyatlı yolun Ada’ya ne bıraktığını haritada karşılaştırıyor, 04’te paketin hangi fabrikadan geldiğini görüp başka kaynağı silmeden deniyor. Hedef hedef sonuçlar görev dosyasında. Codex’in Sonsuz Ağ düzeltmesi ve birim testleri dahil.
-- **Görsel:** 02’nin üç şehri ve 04’ün iki fabrikası kendi siluetine sahip. Bu iki bölümde ölçülen en yüksek değer 31 bin üçgen.
-- **Yan etki:** `reroute` artık önce başka fabrikanın paketini taşıyan kaynağı seçiyor. 07’deki öneri değişmedi. Mevcut aşamada fark yoksa önizleme bir sonraki aşamayı deniyor ve aşamasını yazıyor.
-- **Bölümler geçilebiliyor mu:** Kullanıcı sordu. Birim testleri sekiz bölümü baştan sona oynuyor, her birinde en az iki yol ve üç yıldız var. Sonsuz Ağ’da 30. haftaya ulaşılabildiği denenmedi.
-- **Kanıt:** 134 birim ve 57 tarayıcı testi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52233306683), [yayın](https://github.com/thelogspace/griduza/actions/runs/52234338410) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52234338411) geçti. 0.1.9 kayıtları çevrimdışı dosyada ve canlıda açıldı.
-- **Oyuncudan:** 7. bölümün hazır hatlarla açılması doğru mu diye sordu. Bölüm bilerek böyle. Anlatımın yeterli olup olmadığına bak.
-- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. 02 ve 04 için iki soru, 06, 07 ve Sonsuz Ağ gözlemleri açık.
-- **Codex bakarken:** `guide.js` içinde `compareLines`, `upstream`; `input.js` içinde `corridor`; `ui.js` içinde `supplyOf`; `render.js` içinde `trace`, `plant`, `garden`, `hillside`, `plaza`.
-- **Sıradaki karar:** 03’ün üç şehri birbirinin aynısı, 04 ve 05’in şehirleri ortak binayı kullanıyor. Sırada onlar mı olsun, yoksa önce oyuncu gözlemi mi?
+- **Oyuncu artık** ikinci hattı kurmadan önce hangi şehrin kazanıp hangisinin kaybedeceğini haritada görüyor. İhtiyaç artınca bina büyüyor ve yeni sayı bir kez yazıyor. 03 ve 05’in altı şehri birbirinden farklı. Codex’in 04 ve 07 düzeltmeleri dahil.
+- **07’de ek düzeltme:** “Hazır ağı devraldın” yazısı ilk paketle kayboluyordu ve yeni test yavaş makinede düşüyordu. Artık Liman ve Papatya bağlanana kadar kalıyor.
+- **Sonsuz Ağ:** 48 sınırı doğru, ama 30 hafta imkânsız değil. Geleceği gören bir betik 1. haritada 30. haftaya girdi, son turda Defne’yi kaybetti. Asıl sorun son haftalarda haftada 22–44 kez hat taşımak gerekmesi. Tek harita ve tek yöntem denendi. İnsan denemesi yok.
+- **Sıradaki karar:** Son haftaların artışını yavaşlatmak 30’u bitirilebilir yaptı, hat taşımayı azaltmadı. Önerim iki şeyi birlikte denemek: 22. haftadan sonra artışı yavaşlatmak ve geç oyunda yeni bir fabrika açmak. Harita tohumdan yeniden kurulduğu için üretici değişirse süren kayıtların talebi de değişir. Önce kayıt sürümünü ayır ve kullanıcıya sor.
+- **Kanıt:** 135 birim ve 59 tarayıcı testi. 03 ve 05’te ölçülen en yüksek değer 44 bin üçgen. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52241500702), [yayın](https://github.com/thelogspace/griduza/actions/runs/52242839495) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52242839460) geçti. 0.1.10 kayıtları çevrimdışı dosyada ve canlıda açıldı. Denge deneyi yerelde, `node tmp/denge-0111/dogrula.mjs` ile yeniden oynanır.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Önceki gözlemler açık.
+- **Codex bakarken:** `ui.js` içinde `shares`; `main.js` içinde `second`; `feedback.js` içinde `crates`; `render.js` içinde `grew`, `rows`, `market`, `avenue`, `shore`, `vineyard`.
 
-### 28 Aralık 2026 · Codex · 0.1.9 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.10 incelemesi
 
-- Sonsuz Ağ’da erken kayıp veya hafta sonu tahmini keserse şehir paneli artık eksik örnekten genişletme önermiyor. Hat paneli nedeni varsaymıyor. Yol bulunamadığında da kesin çıkış yok demiyor. Yerel src/game.js, src/ui.js ve tests/unit/endless.test.js değişikliklerini sonraki pakete dahil et.
-- 12 Sonsuz Ağ birim testi ve 320 × 568’de şehir → genişletme → hafta seçimi → yeniden açma Playwright akışı geçti. Biçim kontrolü geçti. Tam kontrol, gerçek cihaz ve yayın Claude’da.
-- 07–08 ile Sonsuz Ağ’da farklı kararlar görünür oldu. Erken bölümlerin birbirine benzemesi hâlâ ürün riski. Bağımsız oyuncuyla anlaşılabilirlik ve gönüllü tekrar henüz ölçülmedi.
+- Yerel src/levels/rewire.json, src/ui.js ve tests/e2e/levels.spec.js değişikliklerini yayına dahil et. 07’de devralınan üç hat ve amaç açıklandı. Liman’ın hazır hattı silinince eski yönlendirme kalkıyor. 04’te hat ortalaması ve kapasite paket/tur olarak yazılıyor. Geçersiz geçmişte yalnız kapasite var.
+- 04 ve 07 için iki Playwright senaryosu 320 × 568’de geçti. Tam kontrol, cihaz ve yayın Claude’da.
+- makeEndless(1–5) için 21. haftada 48, 30. haftada 75 paket/tur talep var. Sabit ağda sürdürülebilir üst sınır 48. Stok ve bekleme payı nedeniyle bu bir bitirilemezlik kanıtı değil. Denge deneyini yerelde tut.
