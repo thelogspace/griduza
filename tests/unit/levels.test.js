@@ -14,6 +14,7 @@ import {
   tick,
   trial,
   trialLine,
+  validateCommand,
   trialUpgrade,
 } from "../../src/game.js";
 import {
@@ -1177,6 +1178,31 @@ it("tries another factory first when a city should change its source", () => {
     before = structuredClone(s);
   // The hub of the second factory, although the first one could draw a new line.
   expect(reroute(s, cut).line).toMatchObject({ from: "h2", to: "c2" });
+  expect(s).toEqual(before);
+});
+it("tells a second line that takes cubes from another city from one that does not", () => {
+  const { direct } = solutions["far-point"];
+  const s = stuck("far-point", direct.slice(0, 2)),
+    before = structuredClone(s);
+  const second = (from) => {
+    const line = {
+        type: "BUILD_EDGE",
+        from,
+        to: "c2",
+        path: route(s, from, "c2"),
+      },
+      now = trial(s, 2);
+    return [
+      validateCommand(s, line).cost,
+      swing(s, now, trialLine(s, line, 2)).text,
+    ];
+  };
+  // The hub shares what it has. The factory still has cubes to spare.
+  expect(second("h1")).toEqual([
+    30,
+    "Göller 10 paket fazla, Ihlamur 2 paket az alır.",
+  ]);
+  expect(second("p2")).toEqual([28, "Göller 10 paket fazla alır."]);
   expect(s).toEqual(before);
 });
 it("measures one line from a hub that is not built", () => {

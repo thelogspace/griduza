@@ -294,6 +294,21 @@ dialog.gift #actions {
 .label.news:before {
   outline: 1px solid var(--ink);
 }
+/* What the offered second line brings to one city and takes from another. */
+.label.gain {
+  background: #0b7a3b;
+  border-color: #8df0ae;
+}
+.label.lose {
+  background: #a8321c;
+  border-color: #ffb39f;
+}
+.label.gain:after {
+  border-top-color: #0b7a3b;
+}
+.label.lose:after {
+  border-top-color: #a8321c;
+}
 /* Still closed, but a compared line shows the way to it. */
 .label.ahead {
   background: #fffdf5;

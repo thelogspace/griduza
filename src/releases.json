@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.11",
+    "title": "Büyüyen şehirler",
+    "items": [
+      "Çift Talep’in üç mahallesi artık farklı: Defne’nin apartmanları, Kavak’ın avlulu sıra evleri ve Söğüt’ün geniş çatılı çarşısı.",
+      "Uzak Nokta’da Ihlamur, Göller ve Bağlar kendi görünümünü aldı. Göller paket istedikçe suyun üstünde büyür.",
+      "Bir şehrin ihtiyacı artınca bina iskeleyle yükselir, yeni ihtiyacı üstünde yazar.",
+      "Bir şehre ikinci hat çizerken kurmadan önce haritada gör: hangi şehir kaç paket fazla, hangisi kaç paket az alacak.",
+      "Yeniden Bağla bölümü, neden hazır hatlarla başladığını artık baştan anlatıyor."
+    ]
+  },
+  {
     "version": "0.1.10",
     "title": "Yola yer bırak",
     "items": [

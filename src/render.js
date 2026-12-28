@@ -413,6 +413,8 @@ export function createView(canvas, s) {
   // Two cities have a landmark of their own. Neither stands in front of a line.
   const special = {
     "short-path": { c1: "garden", c2: "hillside", c3: "plaza" },
+    "double-demand": { c2: "rows", c3: "market" },
+    "far-point": { c1: "avenue", c2: "shore", c3: "vineyard" },
     balanced: { c2: "terrace", c4: "courtyard" },
     rewire: { c4: "harbour" },
     master: { c1: "spire" },
@@ -457,6 +459,14 @@ export function createView(canvas, s) {
       ? new Set(s.level.stages.slice(0, stage + 1).map((a) => rateOf(a, n)))
           .size - 1
       : 0;
+  // True when this building really got bigger with the stage that just began.
+  const grew = (n, stage) =>
+    n.type === "C"
+      ? special?.[n.id] !== "market" &&
+        ["double-demand", "far-point"].includes(s.levelId) &&
+        s.level.stages[stage].demand[n.id] > 0 &&
+        n.demand > s.level.stages[stage].demand[n.id]
+      : wings(n) > wings(n, stage);
   // A factory that never grows: a wooden workshop under one gable roof. Chimney
   // and silo stand where goods() expects them.
   function workshop({ box, side }) {
@@ -760,7 +770,161 @@ export function createView(canvas, s) {
     box(1.08, 0.46, 0.3, 0.46, 0xffb6ce, 0.2, 0.18);
     box(1.27, 0.28, 0.16, 0.28, 0xffdfec, 0.2, 0.18);
   }
+  // Narrow row houses round an open yard with two poplars. A growing demand
+  // closes the third side.
+  function rows({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      house = (dx, dz, h, wall, roof, along) => {
+        const [w, d] = along ? [0.31, 0.38] : [0.38, 0.31];
+        box(0.56 + h / 2, w, h, d, wall, dx, dz);
+        box(0.6 + h, w + 0.05, 0.09, d + 0.05, roof, dx, dz);
+        box(0.69 + h, w * 0.72, 0.1, d * 0.72, roof, dx, dz);
+        for (const y of h > 0.5 ? [0.76, 1.02] : [0.76]) {
+          side(y, w - 0.14, 0.13, 0.03, windows, dx, dz + d / 2);
+          side(y, 0.03, 0.13, d - 0.14, windows, dx + w / 2, dz);
+        }
+      };
+    box(0.42, 1.14, 0.28, 1.14, 0xd8c29a);
+    box(0.57, 0.62, 0.03, 0.62, 0x7ccf52, 0.2, 0.2);
+    house(-0.37, -0.36, 0.74, 0xffe9c9, 0xc8452f, true);
+    house(-0.04, -0.36, 0.52, 0xff9d6c, 0xe4622c, true);
+    house(0.29, -0.36, 0.66, 0xffe9c9, 0xc8452f, true);
+    if (n.demand > 1) {
+      house(-0.36, 0, 0.5, 0xff9d6c, 0xe4622c);
+      house(-0.36, 0.34, 0.64, 0xffe9c9, 0xc8452f);
+    } else box(0.63, 0.2, 0.14, 0.62, 0x3fae4f, -0.4, 0.18);
+    for (const [dx, dz, h] of [
+      [0.4, 0.02, 1],
+      [0.06, 0.4, 0.8],
+    ]) {
+      box(0.62, 0.07, 0.2, 0.07, brick, dx, dz);
+      box(0.68 + h / 2, 0.19, h, 0.19, 0x1f8f55, dx, dz);
+      box(0.72 + h, 0.11, 0.16, 0.11, 0x5cc85c, dx, dz);
+    }
+  }
+  // One wide striped roof over open stalls. The lowest building of its level.
+  function market({ box }, n) {
+    const on = lit(n);
+    box(0.42, 1.14, 0.28, 1.14, 0xf6d590);
+    box(0.68, 0.86, 0.24, 0.34, 0xb67443, -0.04, -0.12);
+    if (on) box(0.88, 0.8, 0.12, 0.28, lamp, -0.04, -0.12);
+    for (const dx of [-0.48, 0.42])
+      for (const dz of [-0.42, 0.24]) box(0.8, 0.07, 0.5, 0.07, white, dx, dz);
+    for (const i of [0, 1, 2, 3, 4])
+      for (const sign of [-1, 1])
+        box(
+          1.13,
+          0.5,
+          0.08,
+          0.216,
+          i % 2 ? white : 0x00a99a,
+          -0.46 + 0.216 * i,
+          -0.09 - sign * 0.22,
+          -sign * 0.36,
+          Math.PI / 2,
+        );
+    for (const [dx, tint] of [
+      [-0.38, 0xffc321],
+      [-0.08, 0xff5c7a],
+      [0.22, 0x8bdd40],
+    ]) {
+      box(0.64, 0.24, 0.16, 0.18, brick, dx, 0.44);
+      box(0.75, 0.2, 0.08, 0.14, tint, dx, 0.44);
+    }
+  }
+  // Town houses with steep gables on both sides of a street, under a big tree.
+  function avenue(cell, n) {
+    const { box } = cell,
+      windows = lit(n) ? lamp : glass,
+      full = n.demand > 1;
+    box(0.42, 1.14, 0.28, 1.14, 0xe8d6b0);
+    box(0.57, 0.24, 0.03, 1.12, 0xfff1cd, 0.02, 0);
+    gable(cell, -0.32, -0.34, 0.4, full ? 0.86 : 0.56, 0xe4622c, windows);
+    gable(cell, -0.32, 0.12, 0.36, 0.42, 0xf28b30, windows);
+    gable(cell, 0.36, -0.34, 0.36, 0.5, 0xf28b30, windows);
+    if (full) gable(cell, 0.36, 0.1, 0.34, 0.3, 0xe4622c, windows);
+    box(0.72, 0.09, 0.34, 0.09, brick, 0.34, 0.43);
+    box(0.98, 0.36, 0.3, 0.32, 0x4fae3f, 0.34, 0.43);
+    box(1.2, 0.22, 0.18, 0.2, 0xb9e05a, 0.34, 0.43);
+  }
+  // Low cabins on posts over a lake. Every step of the demand adds more of them.
+  // No boats or cranes: nothing here can be traded with or tapped.
+  function shore({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      cabin = (dx, dz, h, roof) => {
+        for (const x of [-0.12, 0.12])
+          box(0.63, 0.05, 0.14, 0.05, brick, dx + x, dz + 0.11);
+        box(0.7, 0.4, 0.05, 0.38, 0xc98a4b, dx, dz);
+        box(0.72 + h / 2, 0.32, h, 0.3, white, dx, dz);
+        side(0.75 + h / 2, 0.18, 0.13, 0.03, windows, dx, dz + 0.155);
+        side(0.75 + h / 2, 0.03, 0.13, 0.16, windows, dx + 0.165, dz);
+        for (const sign of [-1, 1])
+          box(
+            0.77 + h,
+            0.24,
+            0.07,
+            0.4,
+            roof,
+            dx + sign * 0.09,
+            dz,
+            -sign * 0.5,
+          );
+      };
+    box(0.42, 1.14, 0.28, 1.14, 0xf6d590);
+    box(0.57, 1.02, 0.04, 1.02, 0x35bfe0);
+    // The jetty through the middle, and reeds at the edge.
+    box(0.66, 0.12, 0.05, 1.04, 0xc98a4b, 0.02, 0.02);
+    for (const [dx, dz] of [
+      [0.46, 0.45],
+      [0.38, 0.49],
+      [-0.47, 0.47],
+    ])
+      box(0.72, 0.05, 0.28, 0.05, 0x3fae4f, dx, dz);
+    cabin(-0.29, -0.3, 0.3, 0x2f7fe0);
+    if (n.demand > 1) cabin(0.32, -0.3, 0.72, 0x1f5fc4);
+    if (n.demand > 2) {
+      cabin(-0.29, 0.2, 0.5, 0x1f5fc4);
+      cabin(0.32, 0.18, 0.26, 0x2f7fe0);
+    } else box(0.61, 0.16, 0.04, 0.12, 0x6fd06b, -0.28, 0.2);
+  }
+  // A long stone house above rows of vines that step down to the front.
+  function vineyard(cell, n) {
+    const { box, side } = cell,
+      windows = lit(n) ? lamp : glass,
+      full = n.demand > 1;
+    box(0.42, 1.14, 0.28, 1.14, 0xc9a27a);
+    box(0.66, 1.1, 0.24, 0.5, 0xd9b48c, 0, -0.3);
+    box(1, full ? 1.0 : 0.64, 0.42, 0.34, 0xf3e3c0, full ? 0 : -0.18, -0.34);
+    for (const sign of [-1, 1])
+      box(
+        1.27,
+        0.27,
+        0.08,
+        full ? 1.08 : 0.72,
+        0xa83e52,
+        full ? 0 : -0.18,
+        -0.34 - sign * 0.11,
+        -sign * 0.5,
+        Math.PI / 2,
+      );
+    for (const dx of full ? [-0.34, 0, 0.34] : [-0.36, -0.02])
+      side(1, 0.15, 0.17, 0.03, windows, dx, -0.165);
+    if (full) side(1, 0.03, 0.17, 0.16, windows, 0.505, -0.34);
+    for (const [i, dz] of [0.06, 0.27, 0.47].entries()) {
+      box(0.6, 1.02, 0.08, 0.05, 0x8a5a33, 0, dz);
+      for (const dx of [-0.4, -0.13, 0.14, 0.41]) {
+        box(0.71, 0.2, 0.17, 0.13, 0x4fae3f, dx, dz);
+        if ((i + (dx > 0)) % 2)
+          box(0.7, 0.08, 0.1, 0.15, 0x7a45e0, dx + 0.03, dz + 0.02);
+      }
+    }
+  }
   function city(cell, n, tone, extra) {
+    if (extra === "rows") return rows(cell, n);
+    if (extra === "market") return market(cell, n);
+    if (extra === "avenue") return avenue(cell, n);
+    if (extra === "shore") return shore(cell, n);
+    if (extra === "vineyard") return vineyard(cell, n);
     if (extra === "garden") return garden(cell, n);
     if (extra === "hillside") return hillside(cell, n);
     if (extra === "plaza") return plaza(cell, n);
@@ -1285,7 +1449,7 @@ export function createView(canvas, s) {
   return {
     pick,
     project,
-    wings,
+    grew,
     scale: () => unit,
     draw,
     rebuild,

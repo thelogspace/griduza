@@ -2,7 +2,7 @@
   "id": "rewire",
   "version": 2,
   "name": "Yeniden Bağla",
-  "brief": "Bu ağı sen kurmadın. Liman’ın uzun hattı Papatya’nın yolunu kesiyor. O hatta dokun, silmeden başka bir yol dene. Hazır hatların iadesi yok.",
+  "brief": "Bu bölüme üç hazır hatla başlıyorsun. Görevin, Liman’a paket göndermeye devam ederken Papatya’ya yol açmak. Uzun hatta dokunup silmeden dene. Hazır hatları silersen kredi kazanmazsın.",
   "size": 18,
   "goldBudget": 148,
   "obstacles": [

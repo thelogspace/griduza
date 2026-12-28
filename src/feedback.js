@@ -79,11 +79,13 @@ export function createFeedback(batch, add, project) {
     upgrade: 960,
     relief: 760,
     delivery: 180,
+    unload: 1100,
     produce: 100,
     connect: 150,
     edge: 245,
   };
-  function play(id, kind) {
+  // The direction is only for cubes that come in from one side.
+  function play(id, kind, from) {
     const g = groups.get(id);
     if (!g) return;
     kind ??= g.kind;
@@ -94,6 +96,7 @@ export function createFeedback(batch, add, project) {
       active.delete(first.id);
     }
     g.effect = kind;
+    g.from = from;
     g.age = 0;
     g.span = spans[kind];
     active.set(id, g);
@@ -125,6 +128,27 @@ export function createFeedback(batch, add, project) {
         k * 0.64,
         i % 3 ? tint : 0xfff39f,
         a + 6 * t,
+      );
+    }
+  }
+  // Four cubes hop from the end of the line into the building.
+  function crates(g, t) {
+    const [dx, dz] = g.from;
+    for (let i = 0; i < 4 && sparks.count < 128; i++) {
+      const k = (t - 0.17 * i) / 0.48;
+      if (k <= 0 || k >= 1) continue;
+      const out = 1.15 - 0.95 * k,
+        w = 0.34 * Math.min(1, 5 * (1 - k));
+      add(
+        sparks,
+        g.x + dx * out,
+        0.45 + 0.75 * k + 1.5 * k * (1 - k),
+        g.z + dz * out,
+        w,
+        w,
+        w,
+        0xffbb00,
+        2.4 * k,
       );
     }
   }
@@ -165,7 +189,7 @@ export function createFeedback(batch, add, project) {
           ? 0xb9ff64
           : tile
             ? 0xfff6ce
-            : kind === "city" || kind === "relief" || kind === "delivery"
+            : ["city", "relief", "delivery", "unload"].includes(kind)
               ? 0xc2ff49
               : kind === "factory" || kind === "upgrade"
                 ? 0xffc321
@@ -186,7 +210,11 @@ export function createFeedback(batch, add, project) {
         : tile || kind === "landmark"
           ? 1
           : 1 +
-            (kind === "upgrade" ? 0.3 : kind === "produce" ? 0.055 : 0.16) *
+            (kind === "upgrade"
+              ? 0.3
+              : kind === "produce" || kind === "unload"
+                ? 0.055
+                : 0.16) *
               spring;
       const wide = 1 - (yScale - 1) * 0.4;
       const lift = tile
@@ -228,6 +256,7 @@ export function createFeedback(batch, add, project) {
           add(rings, g.x, 0.06, g.z, 3.2 * t, 1, 3.2 * t, 0xffe344);
       }
       if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
+      else if (kind === "unload") crates(g, t);
       else if (tree) particles(g, t, 6, 0x8bdd40, true);
       else if (tile || blocked) {
         const k = 0.54 * Math.max(0.1, wave);

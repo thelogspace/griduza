@@ -203,15 +203,17 @@ test("only a long press erases everything", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 // Save the second stage of a level, reached with the given lines, and open it.
+// With `third`, the extra lines carry it on to the third.
 async function openStage(
   page,
   lines,
   extra = [],
   ticks = 70,
   duringNotice = false,
+  third = false,
 ) {
   const paths = await page.evaluate(
-    async ([lines, extra, ticks, duringNotice]) => {
+    async ([lines, extra, ticks, duringNotice, third]) => {
       const { openSave } = await import("/src/save.js");
       const { advance, applyCommand, route, tick } =
         await import("/src/game.js");
@@ -237,11 +239,13 @@ async function openStage(
       while (!duringNotice && s.notice) advance(s, 100);
       extra.forEach(build);
       s.speed = 1;
+      for (let i = 0; third && i < 500 && !s.notice; i++) tick(s);
+      while (third && s.notice) advance(s, 100);
       for (let i = 0; i < ticks; i++) tick(s);
       if (!save.write(s)) throw Error("write");
       return s.edges.map((e) => [e.from + e.to, e.path]);
     },
-    [lines, extra, ticks, duringNotice],
+    [lines, extra, ticks, duringNotice, third],
   );
   await page.reload();
   await ready(page);
@@ -1643,6 +1647,7 @@ test("level 7 shows another way before the long line is deleted", async ({
     lines = await savedLines(page, "rewire"),
     spot = () => page.evaluate(() => window.__stats().spots["tile9,5"]),
     place = await spot();
+  await expect(page.locator("#purpose")).toContainText("Hazır ağı devraldın");
   await page.touchscreen.tap(...place);
   await dialog.getByText("Silmeden dene").tap();
   await dialog.getByText("Alternatifi gör").tap();
@@ -1674,6 +1679,7 @@ test("level 7 shows another way before the long line is deleted", async ({
   await dialog.getByText("Sil", { exact: true }).tap();
   await expect(credits).toHaveText(before);
   await expect(page.locator("#step")).toHaveText("Merkez 2 → Liman");
+  await expect(page.locator("#purpose")).toContainText("Liman ve Papatya");
   await expect(page.locator("#confirm")).toHaveText("Hattı önizle");
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(before);
@@ -1822,6 +1828,9 @@ test("level 4 names the factory behind Zeytin and tries the other one", async ({
     lines = await savedLines(page, "tight-network");
   await tap(page, "c2");
   await expect(dialog).toContainText("Fabrika 1 üretimi 2 paket/tur");
+  await expect(dialog.locator(".supply")).toContainText(
+    /Ortalama .*paket\/tur/,
+  );
   await expect(dialog.locator(".lack")).toContainText("Fabrika 1 tarafı");
   await expect(page.locator(".label.match")).toHaveText(/Fabrika 1/);
   await dialog.getByText("Başka kaynağı dene").tap();
@@ -1833,5 +1842,86 @@ test("level 4 names the factory behind Zeytin and tries the other one", async ({
   await expect(dialog).toBeHidden();
   await expect(credits).toHaveText(before);
   expect(await savedLines(page, "tight-network")).toEqual(lines);
+  expect(errors).toEqual([]);
+});
+test("level 3 shows once that Defne wants more", async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 2),
+    grown = page.locator(".float.grown"),
+    lines = [
+      ["p1", "h1"],
+      ["h1", "c1"],
+    ];
+  await openStage(page, lines, [], 0, true);
+  await expect(grown).toHaveText("1 → 2 paket/tur", { timeout: 15000 });
+  await expect(page.locator("#stage")).toHaveText("Plan 2/3");
+  await expect(grown).toHaveCount(0);
+  // Loading the same stage builds nothing again.
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await expect(page.locator("#play")).toHaveText("Duraklat");
+  await page.waitForTimeout(1200);
+  await expect(grown).toHaveCount(0);
+  // The full hub is one tap away from the city that waits.
+  await page.locator("#play").tap();
+  await tap(page, "h1");
+  await tap(page, "c2");
+  await page.locator("#confirm").tap();
+  await page.locator("#play").tap();
+  await expect(page.locator("#label-h1")).toContainText("2/3", {
+    timeout: 15000,
+  });
+  await page.locator("#play").tap();
+  await tap(page, "c1");
+  await expect(page.locator("#actions")).toContainText("Merkez · İncele");
+  expect(errors).toEqual([]);
+});
+test("level 5 marks who gains and who pays for a second line", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 4),
+    lines = [
+      ["p1", "h1"],
+      ["h1", "c1"],
+      ["p2", "c3"],
+    ];
+  await openStage(page, lines, [["p1", "c2"]], 40, false, true);
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const credits = page.locator("#credits"),
+    before = await credits.textContent(),
+    saved = await savedLines(page, "far-point"),
+    gain = page.locator(".label.gain"),
+    lose = page.locator(".label.lose");
+  await tap(page, "h1");
+  await tap(page, "c2");
+  await expect(gain).toHaveText(/^Göller ▲\+\d+$/);
+  await expect(lose).toHaveText(/^Ihlamur ▼−\d+$/);
+  await page.keyboard.press("Escape");
+  await tap(page, "h1");
+  await expect(gain.or(lose)).toHaveCount(0);
+  await expect(credits).toHaveText(before);
+  expect(await savedLines(page, "far-point")).toEqual(saved);
+  // The factory has cubes to spare, so nobody loses and nobody is marked.
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await tap(page, "p2");
+  await tap(page, "c2");
+  await expect(gain).toHaveText(/^Göller/);
+  await expect(lose).toHaveCount(0);
+  await page.locator("#confirm").tap();
+  await expect(gain).toHaveCount(0);
+  await page.locator("#play").tap();
+  await expect(page.locator(".float.delivery")).toHaveText(
+    "İkinci hattan paket geldi",
+    { timeout: 15000 },
+  );
   expect(errors).toEqual([]);
 });

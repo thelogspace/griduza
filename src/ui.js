@@ -96,8 +96,6 @@ const decisions = {
     "Önce Ihlamur’u, sonra Bağlar’ı bağla. Bağlar’da iki yolu da karşılaştır.",
   balanced:
     "Merkez yükseltmeden önce sıradaki hatların fiyatına bak. Kredin yetecek mi?",
-  rewire:
-    "Merkez 1’den Liman’a giden uzun hatta dokun. Denemek ağını değiştirmez.",
   master:
     "Boş bir kareye dokun. “Hat bedeline bak” ile iki yeri karşılaştırabilirsin.",
 };
@@ -432,7 +430,10 @@ export function createUI(s, view, send, signal, save) {
     }
     for (const { el, cell } of floats)
       if (cell) {
-        const delivery = el.classList.contains("delivery");
+        // Beside the building, which moves at the same time.
+        const delivery = ["delivery", "grown"].some((c) =>
+          el.classList.contains(c),
+        );
         const [x, y] = view.project(...cell, 1.2);
         const offset = delivery
           ? (el.offsetWidth / 2 + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
@@ -513,6 +514,35 @@ export function createUI(s, view, send, signal, save) {
       }
     }
   }
+  // What the offered second line into a city changes for every city, on copies.
+  // Counted once for an offer. Nothing without a real difference.
+  function shares() {
+    const { target, result, command } = selection;
+    if (
+      endless ||
+      dialog.open ||
+      target?.type !== "C" ||
+      !result?.ok ||
+      !s.edges.some((e) => e.to === target.id)
+    )
+      return new Map();
+    const key = [s.tick, s.nextId, s.stage, command.from, command.path].join();
+    if (share.key !== key) {
+      const stage = s.stage + Number(!!s.notice),
+        now = trial(s, stage),
+        then = trialLine(s, command, stage);
+      share = {
+        key,
+        cities: new Map(
+          then.cities
+            .map((c, i) => [c.id, c.delivered - now.cities[i].delivered])
+            .filter(([, change]) => change),
+        ),
+      };
+    }
+    return share.cities;
+  }
+  let share = {};
   let firstDelivery = false;
   // Say once that a real shortage is over. An edit, a new shortage or the next
   // stage makes the message out of date.
@@ -638,6 +668,11 @@ export function createUI(s, view, send, signal, save) {
           destination: s.nodes.find((n) => n.id === to),
         };
     }
+    const changes = shares();
+    // Short, so the hint keeps its two lines on a phone.
+    if (changes.size && !feedback && !selection.after)
+      suggestion.text =
+        s.credits - selection.result.cost + " kredin kalır. ▲▼ 10 turluk fark.";
     const teaching =
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
@@ -648,6 +683,18 @@ export function createUI(s, view, send, signal, save) {
           " olmalı."
         : budget(s);
     if (teaching) purpose = decisions[s.levelId] ?? purpose;
+    // The lines that stand here already deliver at once, so the reason for them
+    // stays until both cities have a line.
+    if (
+      s.levelId === "rewire" &&
+      settings.guide &&
+      !s.stage &&
+      ui.mode === "build" &&
+      ["c3", "c4"].some((id) => !s.edges.some((e) => e.to === id))
+    )
+      purpose = s.edges.some((e) => e.to === "c4" && e.cost === 0)
+        ? "Hazır ağı devraldın. Liman’ın uzun hattına dokunup silmeden dene."
+        : "Liman ve Papatya’ya paket ulaştır. Kestane’yi de unutma.";
     // With both hubs in place the next question is where the lines go.
     if (teaching && s.level.hubs && !hubsLeft(s))
       purpose = "Merkezleri fabrikalara bağla. İnci ve Koru’ya da yol bırak.";
@@ -736,6 +783,7 @@ export function createUI(s, view, send, signal, save) {
         // The city a later line may lead to, while two lines are compared.
         ahead = !n.active && selection.later?.id === n.id,
         news = s.choosing && (opensNext(s, n) || growsTo(s, n) > 0),
+        change = changes.get(n.id),
         planned = marks.get(n.id);
       const text =
         name(n.id) +
@@ -748,7 +796,13 @@ export function createUI(s, view, send, signal, save) {
             : waiting
               ? " ≈" + patienceOf(n) + " sn"
               : "") +
-        (news ? "" : cause ? " " + short.gives + "/" + short.needs : "") +
+        (change
+          ? " " + (change > 0 ? "▲+" : "▼−") + Math.abs(change)
+          : news
+            ? ""
+            : cause
+              ? " " + short.gives + "/" + short.needs
+              : "") +
         (planned && !planned.includes(null)
           ? " · " + planned.join("+") + " kredi"
           : n.active || news
@@ -762,8 +816,12 @@ export function createUI(s, view, send, signal, save) {
 
       el.classList.toggle(
         "alert",
-        !news && (cause || (waiting && !calmer) || (!!short && n.unmet > 0)),
+        !news &&
+          !change &&
+          (cause || (waiting && !calmer) || (!!short && n.unmet > 0)),
       );
+      el.classList.toggle("gain", change > 0);
+      el.classList.toggle("lose", change < 0);
       el.classList.toggle("calmer", calmer && !cause);
       el.classList.toggle("news", news);
       el.classList.toggle("ahead", ahead);
@@ -1105,9 +1163,10 @@ export function createUI(s, view, send, signal, save) {
   // carry and what lies in store stay three separate numbers. Below them, what
   // each side of the map really delivered.
   function supplyOf(n) {
+    if (s.levelId !== "tight-network") return;
     const feeding = upstream(s, n.id).filter((o) => o !== n),
       incoming = s.edges.filter((e) => e.to === n.id);
-    if (s.levelId !== "tight-network" || !incoming.length) return;
+    if (!incoming.length) return;
     const box = document.createElement("div"),
       makers = feeding.filter((o) => o.type === "P"),
       row = (label, value) => {
@@ -1122,7 +1181,9 @@ export function createUI(s, view, send, signal, save) {
     for (const e of incoming)
       row(
         incoming.length > 1 ? name(e.from) + " hattı" : "Hat",
-        mean([e]) + " taşıdı, en çok " + e.cap,
+        countable(s)
+          ? "Ortalama " + mean([e]) + " · en çok " + e.cap + " paket/tur"
+          : "En çok " + e.cap + " paket/tur",
       );
     row("Depo", n.stock + " / " + n.cap);
     const count = s.history.length,

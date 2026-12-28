@@ -12,7 +12,10 @@ const canvas = document.querySelector("canvas");
 const controller = new AbortController(),
   { signal } = controller;
 const view = createView(canvas, s);
-let audio;
+let audio,
+  // A second line into a city that has not brought anything yet. Kept only
+  // while the page is open, so loading a save never repeats the unloading.
+  second = null;
 document.addEventListener(
   "pointerdown",
   () => {
@@ -66,7 +69,14 @@ function send(c) {
     document
       .querySelector(c.gift === "credits" ? ".cash" : "#purpose")
       .animate([{}, { transform: "scale(1.15)" }, {}], 450);
+  if (c.type === "RESET_LEVEL") second = null;
   if (c.type === "BUILD_EDGE") {
+    if (
+      !s.level.endless &&
+      s.nodes.find((n) => n.id === c.to).type === "C" &&
+      s.edges.filter((e) => e.to === c.to).length > 1
+    )
+      second = s.edges.at(-1).id;
     view.play(c.to, "connect");
     for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
     // The room an earlier choice left is really used now.
@@ -186,11 +196,25 @@ function frame(now) {
     }
     if (stage !== s.stage) {
       ui.cancel();
-      for (const n of s.nodes)
-        if (n.demand > s.level.stages[stage].demand[n.id])
-          view.play(n.id, "city");
-        else if (view.wings(n) > view.wings(n, stage))
-          view.play(n.id, "upgrade");
+      for (const n of s.nodes) {
+        const was = s.level.stages[stage].demand[n.id];
+        if (view.grew(n, stage)) view.play(n.id, "upgrade");
+        else if (n.demand > was) view.play(n.id, "city");
+        // An open city that wants more now, said once with the real numbers.
+        if (was && n.demand > was && !s.level.endless)
+          ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
+      }
+    }
+    // The second line into a city really brought its first cubes. Says nothing
+    // about the shortage, which the depot can still be hiding.
+    const line = second && s.edges.find((e) => e.id === second);
+    if (!line) second = null;
+    else if (line.flow) {
+      second = null;
+      const [x, y] = line.path.at(-1),
+        [a, b] = line.path.at(-2);
+      if (!still()) view.play(line.to, "unload", [a - x, b - y]);
+      ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
