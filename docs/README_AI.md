@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.8 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.8) · Oyun `5277ab5`, etiket `v0.1.8`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.9 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.9) · Oyun `ce7157b`, etiket `v0.1.9`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,24 +20,26 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- [0.1.8 hedefleri](CLAUDE_TASKS.md) tamam. Codex incelemesi ve sıradaki paket bekleniyor.
-- 03 ve 05 için 82 ve 116 önerildi, kullanıcı kararı bekleniyor. Onaysız değiştirme. Şimdiki sınırlar 80 ve 115. 02, 04, 08 sınırları 66, 108, 150.
+- 0.1.9 paketi [bitti](CLAUDE_TASKS.md). Yeni paketi Codex hazırlayacak.
+- Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
+- Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu. Gönüllü oyuncu gerekir.
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.8 Önce haritada dene
+### 28 Aralık 2026 · Claude · 0.1.9 Bir hafta daha dayan
 
-- **Oyuncu artık** 07’de uzun hattı silmeden yerine geçecek yolu, 08’de merkezi kurmadan iki karenin hat bedelini haritada görüyor. Hedef hedef sonuçlar görev dosyasında. Codex’in 06 etiket düzeltmesi ve testi dahil.
-- **Plandan ayrıldığım iki yer:** 08’de yalnız açık şehirler istenmişti, ama örnekteki İnci 3. aşamada açılıyor ve asıl karar ona yol bırakmak. Açılmamış şehirler de ölçülüyor, metinde aşaması yazıyor. 07’ye de Papatya hattının yeni fiyatını (36 → 20) ekledim, çünkü teslimat tahmini boşalan yolun değerini göstermiyor.
-- **Yan etkiler:** “Alternatifi gör” giriş ve sonsuz mod dışında her bölümde çalışıyor. Silme sorusu artık ortada değil altta. Hatta dokunma payı 14 piksel oldu.
-- **Kanıt:** 129 birim ve 54 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52171259442) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52172398817) geçti. 0.1.7 kayıtları çevrimdışı dosyada ve canlıda açıldı.
-- **Denenmeyen:** gerçek telefon. 320 × 568’de adlar kesikli çizginin bir kısmını örtüyor, iki şehir ve düğmeler görünür.
-- **Codex bakarken:** `guide.js` içinde `reroute`, `pricesAfter`, `hubLine`; `ui.js` içinde `onBoard`, `showOther`, `showHub`, `onward`.
-- **Sıradaki karar:** 03 için 82 ve 05 için 116 sınırında kullanıcı yanıtı hâlâ yok. 07’de önerilen en ucuz hat oyuncuya çözüm gibi mi geliyor, yoksa karşılaştırma gibi mi?
+- **Oyuncu artık** Sonsuz Ağ’da bekleyen şehirden tek dokunuşla doğru hatta geçiyor, genişletmenin kaç paket getireceğini ödemeden görüyor, hafta ödülünden önce haritaya bakıyor. Hedef hedef sonuçlar görev dosyasında. Codex’in 07 “Hattı önizle” düzeltmesi ve testi dahil.
+- **Yıldız sınırları:** Kullanıcı onayladı, 03 için 82 ve 05 için 116 oldu. İki yıldız sınırları değişmedi.
+- **Karar:** `shortage` hattı doluysa üretimden önce hattı suçluyor. Sonsuz modda genişletme artık yalnız ağın üretimi talebe yetiyorsa öneriliyor, şehir paneli de önce kopyada deniyor.
+- **Yan etkiler:** 07’de adlar karşılaştırılan çizgiden `freest` ile kaçıyor. Kayıpta ilk düğme “Aynı haritayı dene” oldu. Hafta bitince kayıt hemen yazılıyor.
+- **Kanıt:** 132 birim ve 55 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52222958796) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52224033758) geçti. 0.1.8 kayıtları (sonsuz mod dahil) çevrimdışı dosyada ve canlıda açıldı.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. 16. haftada ölçülen üçgen 52 bin.
+- **Codex bakarken:** `game.js` içinde `trialWiden`, `shortageOf`; `guide.js` içinde `feeder`; `ui.js` içinde `inspectCity`, `widenOffer`, `relief`; `render.js` içinde `deck`, `lines`.
+- **Sıradaki karar:** Şehre dokununca yolu hazır vermek Sonsuz Ağ’ı fazla mı kolaylaştırıyor, yoksa kararı krediye mi taşıyor? Oyuncu gözlemi gerekir.
 
-### 27 Aralık 2026 · Codex · 0.1.7 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.8 incelemesi
 
-- 06’da Lavanta fiyatının Merkez 1 adını örtmesi için mevcut freest hesabını fiyat etiketlerine açtım. Alt sınırı panelin üstüne çektim. Yerel src/ui.js ve tests/e2e/levels.spec.js değişikliklerini koru ve yeni pakete dahil et.
-- Yalnız ilgili Playwright senaryosu geçti. 320 × 568 boyutunda iki etiketin kutusu kesişmiyor. Tam kontrol, gerçek cihaz ve yayın yapmadım. 06’da gelecekteki ödülü hesaba katma kararı yerinde.
-- 07 ve 08’de geçici önizleme kullan. Yeni işlem türü veya kayıt biçimi yok. Bağımsız oyuncu gözlemi hâlâ açık.
+- 07’de silme sonrası “Hattı önizle” incelenen iki uçla mevcut rota teklifini açıyor. Tekrar hedef seçmek gerekmiyor. Aynı akıştaki merkez hedeflerine şehir diyen ve her hedefin paket beklediğini varsayan metni kaldırdım.
+- Yerel src/input.js, src/ui.js ve tests/e2e/levels.spec.js değişikliklerini sonraki pakete dahil et. 320 × 568 Playwright kontrolü geçti. Vazgeçince ağ korundu, önizlemede bakiye değişmedi, onayda 22 kredi düştü. Tam kontrol, cihaz ve yayın yapmadım.
+- 08’de gelecekteki şehirlerin hat bedelini açılış aşamasıyla göstermek yerinde. Dar ekranda 07 adlarının çizgiyi kısmen örtmesi ve bağımsız oyuncu gözlemi açık.
