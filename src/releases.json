@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.0",
+    "title": "Buradan geçir",
+    "items": [
+      "Çifte Kavşak’ta hattın geçeceği kareyi sen seçebilirsin. “Buradan geçir”e bas, boş bir kareye dokun.",
+      "Fiyat ve otomatik yoldan farkı kurmadan önce görünür. Bitlis’in ikinci hattına etkisi de yazar.",
+      "Kare uygun değilse oyun nedenini söyler, son yolun ve kredin yerinde kalır. “Otomatik yol” seni başa döndürür."
+    ]
+  },
+  {
     "version": "0.1.29",
     "title": "İki vadi, iki plan",
     "items": [

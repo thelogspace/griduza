@@ -620,6 +620,27 @@ p {
   flex: 1;
   min-height: 44px;
 }
+/* An extra wish, so it stands above the bar between the two round buttons. */
+#hint > #via {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+#via[aria-pressed="true"] {
+  outline: 3px solid #ffb515;
+}
+@media (max-height: 480px) {
+  #hint > #via {
+    bottom: 0;
+    right: auto;
+    left: calc(100% + 8px);
+  }
+}
 /* The optional question stands beside the text, above the no and the yes. */
 @media (min-height: 481px) {
   #hint.choice.ask {

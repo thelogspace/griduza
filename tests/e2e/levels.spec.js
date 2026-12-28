@@ -3191,3 +3191,68 @@ test("the upper floors of a tower belong to its city, the cell behind to a hub",
   await expect(page.locator("dialog h2")).toHaveText("Paris");
   expect(errors).toEqual([]);
 });
+
+test("level 5 draws the line through the cell the player picks", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      4,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+      ],
+      0,
+    ),
+    credits = page.locator("#credits"),
+    step = page.locator("#step"),
+    words = page.locator("#instruction"),
+    confirm = page.locator("#confirm"),
+    via = page.locator("#via"),
+    before = Number(await credits.textContent()),
+    lines = await savedLines(page, "far-point"),
+    touch = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await expect(via).toBeHidden();
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await expect(confirm).toHaveText("Hat kur · 26 kredi");
+  await expect(via).toBeInViewport({ ratio: 1 });
+  await via.tap();
+  await expect(words).toContainText("boş bir kareye dokun");
+  await touch("tile5,12");
+  await expect(confirm).toHaveText("Hat kur · 30 kredi");
+  await expect(words).toContainText("4 kredi fazla");
+  await expect(words).toContainText("32 kredi, diğer yolla 40");
+  // Another cell takes the place of the first one, a closed one changes nothing.
+  await touch("tile5,14");
+  await expect(confirm).toHaveText("Hat kur · 38 kredi");
+  await touch("tile8,8");
+  await expect(words).toContainText("Bu kare kapalı");
+  await expect(confirm).toHaveText("Hat kur · 38 kredi");
+  await via.tap();
+  await expect(step).toContainText("Yol 1/2");
+  await expect(confirm).toHaveText("Hat kur · 26 kredi");
+  await page.locator("#cancel").tap();
+  await expect(via).toBeHidden();
+  await expect(credits).toHaveText(String(before));
+  // The path that was shown is the one that is paid, saved and taken back.
+  await tap(page, "p2");
+  await tap(page, "c3");
+  await via.tap();
+  await touch("tile5,12");
+  await confirm.tap();
+  await expect(credits).toHaveText(String(before - 30));
+  await expect(via).toBeHidden();
+  expect((await savedLines(page, "far-point"))[2][2]).toContain("5,12");
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "far-point")).toEqual(lines);
+  expect(errors).toEqual([]);
+});

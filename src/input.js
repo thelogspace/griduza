@@ -4,10 +4,13 @@
   bridgesLeft,
   cell,
   route,
+  through,
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
 import { compareLines, gate, nextLines, nextText, nodeName } from "./guide.js";
+// Where the player can pick a cell for the line.
+const passes = ["far-point"];
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -135,7 +138,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     return tower || (closest[1] <= reach ? closest[0] : onTile);
   }
   function rest() {
-    start = source = trail = proposal = offer = null;
+    start = source = trail = proposal = offer = pass = null;
     drag = false;
   }
   function clear() {
@@ -147,7 +150,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const c = { type: "BUILD_EDGE", from: source.id, to: target?.id, path };
     const result = validateCommand(s, c);
     proposal = c;
-    const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
+    const choice = !pass && offer?.paths[1] && offer.paths.indexOf(path) + 1;
     // The two lines can be one cell apart, so mark the cells only this one uses.
     // While the line has no end yet, the cell it would go on from.
     let own = target ? [] : path.slice(-1),
@@ -160,8 +163,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       own = apart(path, offer.paths[2 - choice]);
       other = apart(offer.paths[2 - choice], path);
     }
-    const later = comparing && choice ? offer.later[choice - 1] : undefined,
-      cells = later ? offer.gate : [],
+    const later = pass
+        ? pass.later
+        : comparing && choice
+          ? offer.later[choice - 1]
+          : undefined,
+      cells = later && !pass ? offer.gate : [],
       // Level 3: the line this one still leaves for a city that waits for its first.
       next =
         !choice && target && result.ok && s.levelId === "double-demand"
@@ -180,6 +187,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       later: (later ?? next)?.path,
       solid: !!(later ?? next),
       gate: cells,
+      via: pass?.cell,
       shut:
         cells.length > 0 &&
         offer.later[choice - 1].cost > offer.later[2 - choice].cost,
@@ -191,9 +199,58 @@ export function bindInput(canvas, s, view, ui, signal) {
       c,
       null,
       choice,
-      offer && (comparing ? offer.traced : offer.after)[choice - 1],
+      pass
+        ? (pass.text ?? "Hattın geçeceği boş bir kareye dokun.")
+        : offer && (comparing ? offer.traced : offer.after)[choice - 1],
       later,
     );
+  }
+  // One free cell the offered line has to pass, picked by the player in its own
+  // mode. It lives only as long as the offer. What is paid is the usual command.
+  let pass = null;
+  const passing = () =>
+    offer?.paths[0].length && passes.includes(s.levelId)
+      ? { on: !!pass }
+      : null;
+  function togglePass() {
+    if (!passing()) return;
+    pass = pass ? null : {};
+    preview(offer.target, pass ? proposal.path : offer.paths[0]);
+  }
+  function passBy(q) {
+    const [auto] = offer.paths,
+      from = source.id,
+      to = offer.target.id,
+      path = through(s, from, to, q);
+    if (!path) {
+      // What was shown before stays, only the reason is new.
+      pass.text = closed(q)
+        ? "Bu kare kapalı. Boş bir kare seç."
+        : "Bu kareden geçen yol bulunamadı. Başka bir kare dene.";
+      view.play("tile" + q, "invalid");
+      preview(offer.target, proposal.path);
+      return;
+    }
+    const [mine, other] = compareLines(
+        s,
+        [path, auto].map((path) => ({ type: "BUILD_EDGE", from, to, path })),
+      ),
+      more = rules.step * (path.length - auto.length);
+    pass = {
+      cell: q,
+      later: mine,
+      text:
+        String(path) === String(auto)
+          ? "Otomatik yol zaten buradan geçiyor."
+          : (more
+              ? "Otomatik yoldan " +
+                Math.abs(more) +
+                " kredi " +
+                (more > 0 ? "fazla. " : "az. ")
+              : "Otomatik yolla aynı fiyat. ") +
+            (mine ? nextText(s, mine, other.cost) : ""),
+    };
+    preview(offer.target, path);
   }
   // Remembers what a line left free, and tells which of those cells a later line
   // to that city really runs through.
@@ -219,6 +276,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     return [];
   }
   function suggest(target) {
+    pass = null;
     const first = route(s, source.id, target.id),
       second = alternative(s, source.id, target.id, first);
     offer = {
@@ -366,7 +424,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
-    offer = null;
+    offer = pass = null;
     // Off the board the line waits at its last cell and leads nowhere.
     if (dest.some((x) => x < 0 || x >= s.level.size)) {
       preview(null, trail);
@@ -459,6 +517,17 @@ export function bindInput(canvas, s, view, ui, signal) {
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
+    // Only a free spot of the board answers. A building or a name acts as always.
+    if (
+      pass &&
+      !drag &&
+      !named(p) &&
+      !s.nodes.some((o) => String(cell(o)) === String(loc))
+    ) {
+      if (loc.every((v) => v >= 0 && v < s.level.size)) passBy(loc);
+      start = null;
+      return;
+    }
     // A tap on one of the two offered lines shows it. Paying stays with the button.
     const way =
       !drag && !start.fresh && ui.mode === "build" && offer?.paths[1]
@@ -569,6 +638,8 @@ export function bindInput(canvas, s, view, ui, signal) {
   return {
     cancel,
     swap,
+    passing,
+    togglePass,
     wayAt,
     corridor,
     startLine,

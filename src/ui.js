@@ -1090,6 +1090,12 @@ export function createUI(s, view, send, signal, save) {
       "choice",
       !get("other").hidden || (canCancel && !get("confirm").hidden),
     );
+    const pass = !feedback && ui.passing?.();
+    get("via").hidden = !pass || dialog.open;
+    if (pass) {
+      set("via", pass.on ? "Otomatik yol" : "Buradan geçir");
+      get("via").ariaPressed = String(pass.on);
+    }
     get("skip").hidden = !teaching || canCancel || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = shortNow(s),
@@ -4372,6 +4378,8 @@ export function createUI(s, view, send, signal, save) {
     else ui.mode = ui.mode === "build" ? "inspect" : "build";
     guide();
   };
+  // It works on the offer that is shown, so nothing is dropped first.
+  get("via").addEventListener("click", () => ui.togglePass(), { signal });
   for (const [id, f] of Object.entries(handlers))
     get(id).addEventListener(
       "click",

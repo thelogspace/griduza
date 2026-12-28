@@ -2013,6 +2013,14 @@ export function createView(canvas, s) {
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);
+      // The picked cell: a pin that stands on the line.
+      if (preview.via) {
+        const [x, z] = preview.via;
+        add(glow, x, 0.07, z, 0.94, 0.08, 0.94, navy);
+        add(glow, x, 0.8, z, 0.12, 1.1, 0.12, navy);
+        add(glow, x, 1.45, z, 0.52, 0.52, 0.52, navy, Math.PI / 4);
+        add(glow, x, 1.47, z, 0.36, 0.54, 0.36, 0xffffff, Math.PI / 4);
+      }
       // Where the other offered line runs apart, for a finger that wants it.
       for (const [x, z] of preview.other ?? []) {
         add(glow, x, 0.1, z, 0.42, 0.06, 0.42, 0x263952);

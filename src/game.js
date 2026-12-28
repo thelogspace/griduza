@@ -292,6 +292,41 @@ export function alternative(s, from, to, first) {
   )
     return path;
 }
+// A line through one cell that the player picked: two searches that join there. The
+// first half closes its cells for the second one, so both orders are tried. The
+// whole line has to pass the usual check. Nothing here does not prove that no such
+// line exists.
+export function through(s, from, to, [x, y]) {
+  const here = String([x, y]);
+  if (
+    s.nodes.some((n) => String(cell(n)) === here) ||
+    s.level.obstacles.some((p) => String(p) === here) ||
+    s.edges.some((e) => e.path.some((p) => String(p) === here))
+  )
+    return;
+  const nodes = [...s.nodes, { id: "via", x, y }],
+    halves = (a, b, path = []) => {
+      const run = { ...s, nodes, edges: [...s.edges, { path }] };
+      return [
+        search(run, a, b, new Map()),
+        search(run, b, a, new Map()).reverse(),
+      ].filter((p) => p.length);
+    },
+    found = [];
+  for (const [a, b] of [
+    [from, to],
+    [to, from],
+  ])
+    for (const one of halves(a, "via"))
+      for (const two of halves("via", b, one)) {
+        const path = [...one, ...two.slice(1)];
+        if (a === to) path.reverse();
+        const c = { type: "BUILD_EDGE", from, to, path };
+        if (validateCommand({ ...s, credits: Infinity }, c).ok)
+          found.push(path);
+      }
+  return found.sort((a, b) => a.length - b.length)[0];
+}
 // Cells where this line would pass over one that stands already.
 export function bridgeCells(s, path) {
   const used = new Set(s.edges.flatMap(inner));

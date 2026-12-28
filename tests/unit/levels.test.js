@@ -11,6 +11,7 @@ import {
   starLimit,
   starsFor,
   started,
+  through,
   tick,
   trial,
   trialLine,
@@ -2024,4 +2025,38 @@ it("compares a result only with a real best one", () => {
   expect(verdict(best, { stars: 1, spent: 101 })).toBe(
     "En iyi sonucun 90 kredi. Bu kez 11 kredi fazla harcadın.",
   );
+});
+
+it("level 5 joins a line at the cell the player picked", () => {
+  const s = createState(levels["far-point"]),
+    build = (from, to, path = route(s, from, to)) =>
+      applyCommand(s, { type: "BUILD_EDGE", from, to, path });
+  build("p1", "h1");
+  build("h1", "c1");
+  const before = structuredClone(s),
+    [auto, cells] = [
+      route(s, "p2", "c3"),
+      (q) => through(s, "p2", "c3", q)?.map(String),
+    ],
+    other = alternative(s, "p2", "c3", auto),
+    path = through(s, "p2", "c3", [5, 12]);
+  // Neither of the two offered lines, one cell of each kind, and no cell twice.
+  expect([auto, other].map(String)).not.toContain(String(path));
+  expect(cells([5, 12])).toContain("5,12");
+  expect(new Set(path.map(String)).size).toBe(path.length);
+  expect(path[0]).toEqual([1, 10]);
+  expect(path.at(-1)).toEqual([13, 11]);
+  // The lake, a building and a standing line have no way through.
+  for (const q of [
+    [8, 8],
+    [13, 8],
+    [4, 3],
+  ])
+    expect(through(s, "p2", "c3", q)).toBeUndefined();
+  expect(s).toEqual(before);
+  // It costs what its cells cost, also without the credits for it.
+  expect(through({ ...s, credits: 0 }, "p2", "c3", [5, 12])).toEqual(path);
+  const { credits } = s;
+  expect(build("p2", "c3", path).ok).toBe(true);
+  expect(credits - s.credits).toBe(30);
 });
