@@ -291,7 +291,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       else clear();
       return;
     }
-    // Between two weeks the map is only there to be read.
+    // Between two weeks a tap only looks at the coming week.
     if (s.choosing) {
       start = { p, travel: 0 };
       return;
@@ -416,6 +416,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     if (!start) return;
     if (s.choosing) {
+      const p = pos(e);
+      if (!drag) ui.glance(hit(p), view.pick(...p));
       start = null;
       drag = false;
       return;

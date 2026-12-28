@@ -216,12 +216,18 @@ async function openStage(
   const paths = await page.evaluate(
     async ([lines, extra, ticks, duringNotice, third]) => {
       const { openSave } = await import("/src/save.js");
-      const { advance, applyCommand, route, tick } =
+      const { advance, alternative, applyCommand, route, tick } =
         await import("/src/game.js");
       const save = openSave(),
         s = save.state;
-      const build = ([from, to]) => {
-        const path = route(s, from, to);
+      const build = ([from, to, other]) => {
+        if (other === "sell") {
+          const { id } = s.edges.find((e) => e.from === from && e.to === to);
+          applyCommand(s, { type: "DELETE_EDGE", id });
+          return;
+        }
+        const first = route(s, from, to),
+          path = other ? alternative(s, from, to, first) : first;
         if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
           throw Error("Cannot build " + from + to);
       };
@@ -2451,7 +2457,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await dialog.getByText("Önce haritaya bak").tap();
   await expect(page.locator("#label-p3")).toContainText("yeni");
   await expect(page.locator("#play")).toBeDisabled();
-  await page.locator("#confirm").tap();
+  await page.locator("#cancel").tap();
   await expect(dialog).toContainText("5. hafta bitti");
   await page.reload();
   await ready(page);
@@ -2476,6 +2482,125 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   expect(errors).toEqual([]);
 });
 
+// The end of a week, reached by a plain player: the cheapest line for every short
+// city and the first gift each week.
+async function openGift(page, seed, count, credits) {
+  await page.evaluate(
+    async ([seed, count, credits]) => {
+      const { openSave } = await import("/src/save.js");
+      const { applyCommand, createState, offers, tick } =
+        await import("/src/game.js");
+      const { feeder } = await import("/src/guide.js");
+      const { makeEndless } = await import("/src/endless.js");
+      let save = openSave();
+      if (!save.select("endless", save.state)) throw Error("select");
+      save = openSave();
+      const s = createState(makeEndless(seed)),
+        room = (n) =>
+          s.edges.reduce((sum, e) => sum + (e.to === n.id ? e.cap : 0), 0);
+      for (let week = 1; ; week++) {
+        for (let i = 0; i < 4; i++) {
+          const city = s.nodes.find(
+              (n) => n.type === "C" && n.active && room(n) < n.demand,
+            ),
+            best = city && feeder(s, city.id);
+          if (!best || !applyCommand(s, best.line).ok) break;
+        }
+        s.speed = 1;
+        while (!s.choosing && !s.completed) tick(s);
+        if (week === count) break;
+        applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+      }
+      if (credits !== undefined) {
+        // Less money for the same week, still a sum that adds up.
+        s.spent += s.credits - credits;
+        s.credits = credits;
+      }
+      if (!save.write(s)) throw Error("write");
+    },
+    [seed, count, credits],
+  );
+  await page.reload();
+  await ready(page);
+  const dialog = page.locator("dialog");
+  if (!(await dialog.textContent()).includes("hafta bitti"))
+    await page.locator("#actions button").first().tap();
+  await expect(dialog).toContainText(count + ". hafta bitti");
+}
+test("the map shows what a bridge brings and the new week goes on with it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  await openGift(page, 5, 8);
+  const dialog = page.locator("dialog"),
+    note = page.locator("#instruction"),
+    credits = page.locator("#credits"),
+    answers = page.locator("#actions button");
+  await expect(dialog).toContainText("Dubai 2 yerine 3 paket isteyecek.");
+  // The city is in sight above its window, and so is every answer in it.
+  await expect(page.locator("#label-c3")).toBeInViewport({ ratio: 1 });
+  for (const answer of await answers.all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  const before = await credits.textContent();
+  await dialog.getByText("Önce haritaya bak").tap();
+  await expect(note).toContainText("Merkezi denemek için");
+  await page.locator("#other").tap();
+  await expect(note).toContainText("Bu hak olmadan 34 kredi.");
+  await expect(page.locator(".sign")).toHaveText("Köprü");
+  // A look is free, is not saved, and the way back leads to the same two gifts.
+  await expect(credits).toHaveText(before);
+  await page.reload();
+  await ready(page);
+  if (!(await dialog.textContent()).includes("hafta bitti"))
+    await answers.first().tap();
+  await expect(answers.nth(1)).toContainText("köprü hakkı");
+  await dialog.getByText("Önce haritaya bak").tap();
+  await page.locator("#other").tap();
+  await page.locator("#cancel").tap();
+  await expect(dialog).toContainText("8. hafta bitti");
+  await dialog.getByText("Önce haritaya bak").tap();
+  // The gift that was looked at last is still shown. Two fast taps take it once.
+  await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
+  const box = await page.locator("#confirm").boundingBox(),
+    middle = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.touchscreen.tap(...middle);
+  await page.touchscreen.tap(...middle);
+  await expect(page.locator("#goal")).toHaveText("9. hafta");
+  // The second tap finds the line under the finger and pays nothing either.
+  await expect(credits).toHaveText(before);
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
+  await page.waitForTimeout(900);
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 14));
+  await page.reload();
+  await ready(page);
+  await expect(dialog).toContainText("9. hafta");
+  await expect(credits).toHaveText(String(before - 14));
+  expect(errors).toEqual([]);
+});
+test("a gift that is not enough promises nothing on a phone held sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  const errors = await load(page, 3);
+  await openGift(page, 6, 2, 1);
+  const dialog = page.locator("dialog"),
+    note = page.locator("#instruction");
+  await expect(page.locator("#hint")).toBeHidden();
+  for (const answer of await page.locator("#actions button").all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  await dialog.getByText("Önce haritaya bak").tap();
+  await expect(note).toContainText("Ödülle bile 1 eksik.");
+  for (const id of ["cancel", "other", "confirm"])
+    await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#credits")).toHaveText("41");
+  // Nothing that cannot be paid is offered in the new week.
+  await expect(page.locator("#goal")).toHaveText("3. hafta");
+  await expect(page.locator("#confirm")).not.toContainText("Hat kur");
+  expect(errors).toEqual([]);
+});
 test("level 2 draws what each line leaves for Aydın and pays for one line", async ({
   page,
 }) => {
@@ -2551,8 +2676,11 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   await expect(dialog).toContainText("Yolu koru");
   await expect(dialog).toContainText("Aydın hattı 26 kredi");
   // Looking at both ways is free, and each says its whole price.
-  await answer("Değiştir").tap();
+  await answer("Diğer planı gör").tap();
   await expect(dialog).toContainText("Eski yolun iadesi +10");
+  await expect(dialog).toContainText("Bu plan 8 kredi daha ucuz.");
+  await expect(credits).toHaveText(String(before));
+  await expect(answer("Değiştir · 4 kredi")).toBeInViewport({ ratio: 1 });
   await expect(dialog).toContainText("Toplam 18 kredi");
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await answer("Vazgeç").tap();
@@ -2560,8 +2688,8 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   expect(await savedLines(page, "short-path")).toEqual(lines);
   await tap(page, "c3");
   await answer("İki yolu gör").tap();
-  await answer("Değiştir").tap();
-  await answer("Değiştir").tap();
+  await answer("Diğer planı gör").tap();
+  await answer("Değiştir · 4 kredi").tap();
   await expect(credits).toHaveText(String(before - 4));
   // Aydın waits for an answer of its own, and one undo brings the old way back.
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
@@ -2569,6 +2697,47 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(before));
   expect(await savedLines(page, "short-path")).toEqual(lines);
+  expect(errors).toEqual([]);
+});
+test("level 2 asks for the upgrade of a full hub on its own", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 1);
+  // Both hubs hand out all they can, so keeping the way needs an upgrade.
+  await openStage(
+    page,
+    firstHalf,
+    [
+      ["h1", "c1", "sell"],
+      ["p1", "h2", true],
+      ["h1", "c2"],
+      ["h2", "c1"],
+    ],
+    2,
+    false,
+    true,
+  );
+  await page.locator("#play").tap();
+  const credits = page.locator("#credits"),
+    dialog = page.locator("dialog"),
+    answer = (text) => dialog.getByRole("button", { name: text }),
+    before = Number(await credits.textContent());
+  await tap(page, "c3");
+  await answer("İki yolu gör").tap();
+  await expect(dialog).toContainText("Toplam 34 kredi");
+  await answer("Yükseltmeyi gör").tap();
+  await expect(dialog).toContainText("Hat için ayrıca 14 kredi");
+  await answer("Vazgeç").tap();
+  await expect(credits).toHaveText(String(before));
+  await tap(page, "c3");
+  await answer("İki yolu gör").tap();
+  await answer("Yükseltmeyi gör").tap();
+  await answer("Yükselt · 20 kredi").tap();
+  await expect(credits).toHaveText(String(before - 20));
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 34));
   expect(errors).toEqual([]);
 });
 test("level 4 names the factory behind Konya and tries the other one", async ({

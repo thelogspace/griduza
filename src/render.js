@@ -1390,12 +1390,22 @@ export function createView(canvas, s) {
   const at = (x, z) => ({
     box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
       peak = Math.max(peak, y + h / 2);
-      add(blocks, x + dx, y, z + dz, w, h, d, tint, turn, roll);
+      add(blocks, x + dx, y, z + dz, w, h, d, fade(tint), turn, roll);
     },
     side: (y, w, h, d, tint, dx, dz) =>
-      add(parts, x + dx, y, z + dz, w, h, d, tint),
+      add(parts, x + dx, y, z + dz, w, h, d, fade(tint)),
   });
-  let built = [],
+  // Most of the way to white, for a building that is not there yet.
+  const fade = (tint) =>
+    pale
+      ? [16, 8, 0].reduce(
+          (sum, bit) =>
+            sum + (Math.round(((tint >> bit) & 255) * 0.35 + 160) << bit),
+          0,
+        )
+      : tint;
+  let pale = false,
+    built = [],
     seen,
     peak = 0;
   // How high each building really stands, for the name above it.
@@ -1422,6 +1432,18 @@ export function createView(canvas, s) {
       peak = 0;
       if (!n.active) {
         tops.delete(n.id);
+        // What opens next week stands there in pale colours, so its shape already
+        // tells a factory from a city.
+        if (s.choosing && opensNext(s, n)) {
+          const next = s.level.stages[s.stage + 1],
+            tone = tones[n.kind ?? 0];
+          pale = true;
+          if (t === "P") factory(cell, tone, rateOf(next, n));
+          else city(cell, { ...n, demand: next.demand[n.id] }, tone);
+          pale = false;
+          tops.set(n.id, peak);
+          continue;
+        }
         add(blocks, x, 0.055, z, 0.96, 0.11, 0.96, 0x809990);
         add(parts, x, 0.12, z, 0.58, 0.02, 0.58, 0xbad0b5);
         continue;
@@ -2010,10 +2032,11 @@ export function createView(canvas, s) {
     },
     // Fit a multi-step plan without changing the player's zoom or pan.
     framePlan(right = 0, bottom = 0) {
-      if (planRight === right && planBottom === bottom) return;
+      if (planRight === right && planBottom === bottom) return false;
       planRight = right;
       planBottom = bottom;
       resize();
+      return true;
     },
     // Moves the board up for a panel below it, apart from the player's own view.
     cross,

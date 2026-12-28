@@ -17,10 +17,12 @@ import {
 import { makeEndless } from "../../src/endless.js";
 import {
   feeder,
+  giftPlan,
   guidance,
   lossReason,
   mostUrgent,
   shortNow,
+  upcoming,
   waiting,
 } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
@@ -385,4 +387,80 @@ it("retries a map with the rules it was started with", () => {
   const s = createState(makeEndless(3, 1));
   applyCommand(s, { type: "RESET_LEVEL" });
   expect(reload({ ...s, tick: 1 }).levelVersion).toBe(1);
+});
+
+// A plain player: the cheapest line for every short city, the first gift each week.
+function weeks(seed, count) {
+  const s = createState(makeEndless(seed));
+  for (let week = 1; ; week++) {
+    for (let i = 0; i < 4; i++) {
+      const city = s.nodes.find(
+          (n) =>
+            n.type === "C" &&
+            n.active &&
+            s.edges
+              .filter((e) => e.to === n.id)
+              .reduce((sum, e) => sum + e.cap, 0) < n.demand,
+        ),
+        best = city && feeder(s, city.id);
+      if (!best || !applyCommand(s, best.line).ok) break;
+    }
+    s.speed = 1;
+    while (!s.choosing && !s.completed) tick(s);
+    if (week === count) return s;
+    applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+  }
+}
+it("weighs a bridge for a growing city and leaves the week untouched", () => {
+  const s = weeks(5, 8),
+    before = JSON.stringify(s),
+    main = upcoming(s);
+  expect(offers(s)).toEqual(["hub", "bridge"]);
+  expect(main).toMatchObject({
+    id: "c3",
+    title: "Dubai 2 yerine 3 paket isteyecek",
+    limit: "Gelen hat en çok 2 taşır.",
+  });
+  const plan = giftPlan(s, "bridge", main.id);
+  expect(plan.step).toMatchObject({ from: "p4", to: "c3", cost: 14 });
+  expect(plan.bridges).toHaveLength(1);
+  expect(plan.text).toContain("14 kredi. Bu hak olmadan 34 kredi.");
+  expect(JSON.stringify(s)).toBe(before);
+  // The same line is really there once the gift is taken.
+  applyCommand(s, { type: "CHOOSE_GIFT", gift: "bridge" });
+  const { cost, ...line } = plan.step;
+  expect(applyCommand(s, line)).toMatchObject({ ok: true, cost });
+  expect(bridgesLeft(s)).toBe(0);
+});
+it("tells when credits or one bridge do not solve the next week", () => {
+  const s = weeks(1, 2),
+    { id } = upcoming(s),
+    text = (gift, credits) => giftPlan({ ...s, credits }, gift, id).text;
+  expect(offers(s)).toEqual(["credits", "hub"]);
+  expect(text("credits", 168)).toContain("Kredin zaten yetiyor");
+  expect(text("credits", 4)).toContain("Şimdi 20 eksik, ödülle 20 kalır.");
+  const far = weeks(6, 2);
+  far.credits = 1;
+  expect(giftPlan(far, "credits", upcoming(far).id)).toMatchObject({
+    left: -1,
+    text: "Fabrika 2 → Dubai 42 kredi. Ödülle bile 1 eksik.",
+  });
+  // A free exit of the other colour is no way out, and money does not make one.
+  const full = weeks(1, 7);
+  expect(giftPlan(full, "credits", upcoming(full).id)).toEqual({
+    text: "Boşta mor çıkış yok. Kredi bunu çözmez.",
+  });
+});
+it("measures a free hub with both lines, never on a taken cell", () => {
+  const s = weeks(5, 2),
+    { id } = upcoming(s),
+    plan = giftPlan(s, "hub", id, [5, 13]);
+  expect(giftPlan(s, "hub", id).text).toContain("Zaten 1 hakkın var.");
+  expect(plan.hub).toMatchObject({ city: id, factory: "p2" });
+  expect(plan.text).toBe(
+    "Merkez ücretsiz. Giriş 6, çıkış 28 kredi. Doğrudan hat 34.",
+  );
+  // The cell of a building that opens much later is taken as well.
+  const { x, y } = s.nodes.find((n) => n.id === "c9");
+  expect(giftPlan(s, "hub", id, [x, y]).refused).toBe(true);
 });

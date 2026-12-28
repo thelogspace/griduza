@@ -43,6 +43,9 @@ const icons = {
   speed: "m3 5 8 7-8 7zM13 5l8 7-8 7z",
   play: "M6 3v18l14-9z",
   pause: "M6 4h3v16H6zM15 4h3v16h-3z",
+  credits: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8",
+  hub: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6",
+  bridge: "M2 18h20M5 18V7M19 18V7M5 9q7 8 14 0",
   fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6",
 };
 const svg = (k) =>
@@ -59,6 +62,7 @@ import {
   explain,
   feeder,
   forecast,
+  giftPlan,
   growsTo,
   guidance,
   makesNext,
@@ -99,6 +103,7 @@ import {
   spare,
   supplied,
   supplier,
+  upcoming,
   upstream,
   swing,
   cutOff,
@@ -288,10 +293,16 @@ export function createUI(s, view, send, signal, save) {
     mode: "build",
     message,
     command: send,
-    position,
+    // Once for every picture. The window of the week opens here and nowhere else.
+    position() {
+      position();
+      if (s.choosing && !looking && !dialog.open && performance.now() >= payday)
+        chooseGift();
+    },
     guide,
     update,
     inspect,
+    glance,
     canPlace: (cell) => canPlace(cell),
     place,
     weigh,
@@ -300,7 +311,7 @@ export function createUI(s, view, send, signal, save) {
     // measure, false when that is known. Nothing when no line is being measured.
     asking: () => (weighing ? !!weighing.asks : undefined),
     // A hub is shown on the board but not built yet.
-    placing: () => isHub(selection.command),
+    placing: () => isHub(selection.command) || !!seen,
     signAt,
     calm: () => performance.now() < calm,
     explainPlace,
@@ -333,6 +344,9 @@ export function createUI(s, view, send, signal, save) {
     el.className = "float " + tone;
     el.ariaHidden = "true";
     el.textContent = text;
+    // A gift carries its own sign, as on its button.
+    const [, gift] = tone.split("right ");
+    if (gift) el.insertAdjacentHTML("afterbegin", svg(gift));
     // A right to build is shown on the tool that spends it.
     (cell
       ? get("markers")
@@ -370,6 +384,8 @@ export function createUI(s, view, send, signal, save) {
     // wants to look at the map first.
     payday = 0,
     looking = false,
+    // The gift, the city and the cell the player looks at then, see glance().
+    seen = null,
     // The second tap of a fast pair would land on the board under the window.
     calm = 0,
     // How the waiting of each city turned last, see relief().
@@ -422,8 +438,7 @@ export function createUI(s, view, send, signal, save) {
     shown = preview?.path.slice(1, -1) ?? [];
     if (preview?.later) shown.push(...preview.later.slice(1, -1));
     // Back at once, so a tap right after closing meets the board where it is.
-    const back = lifted !== 0;
-    view.framePlan();
+    const back = view.framePlan() || lifted !== 0;
     lift = lifted = 0;
     if (back) {
       view.lift(0);
@@ -578,8 +593,6 @@ export function createUI(s, view, send, signal, save) {
           Math.round(y) +
           "px) translate(-50%,-50%)";
       }
-    if (s.choosing && !looking && !dialog.open && performance.now() >= payday)
-      chooseGift();
     if (!settings.guide || dialog.open) return;
     if (!suggestion.next && !suggestion.after) return;
     const elapsed = performance.now() - lastInput;
@@ -598,6 +611,8 @@ export function createUI(s, view, send, signal, save) {
     update();
   }
   function guide(source, target, result, command, focus, choice, after, later) {
+    // Between two weeks only the gift is weighed, whatever else ends.
+    if (looking && s.choosing) return showGift();
     lastInput = performance.now();
     document.querySelector(".pulse")?.classList.remove("pulse");
     idle = pulsed = false;
@@ -823,13 +838,12 @@ export function createUI(s, view, send, signal, save) {
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
     if (s.choosing)
-      suggestion = {
-        title: s.stage + 2 + ". haftaya bak",
-        text: forecast(s).length
-          ? "İşaretli yerler gelecek hafta açılacak veya büyüyecek."
-          : "Gelecek hafta yeni bir şey yok.",
-        back: true,
-      };
+      suggestion = looking
+        ? { title: seen.title, text: seen.text, gift: seen.gift, next: seen.id }
+        : {
+            title: s.stage + 1 + ". hafta bitti",
+            text: "Ödülün hazırlanıyor.",
+          };
     // Continue the measured pair only when its entry was actually built.
     if (onward?.city && onward.next !== s.nextId) {
       const entry = s.edges.at(-1);
@@ -935,7 +949,10 @@ export function createUI(s, view, send, signal, save) {
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
         "Merkez paketleri depolar. Şehre ulaşan her paket hedefe sayılır.";
-    if (endless)
+    if (s.choosing && looking) {
+      const [label, , , now] = giftWords()[seen.gift];
+      purpose = label + " " + now + " → " + (now + rules.gifts[seen.gift]);
+    } else if (endless)
       purpose = teaching
         ? "Aynı renkteki fabrika ve şehri bağla. Hiçbir şehri uzun süre bekletme."
         : "Merkez hakkın " +
@@ -986,7 +1003,7 @@ export function createUI(s, view, send, signal, save) {
         suggestion.upgrade ||
         suggestion.look ||
         suggestion.pick ||
-        suggestion.back ||
+        suggestion.gift ||
         suggestion.pair ||
         suggestion.ways ||
         suggestion.draw
@@ -995,8 +1012,8 @@ export function createUI(s, view, send, signal, save) {
       "confirm",
       suggestion.upgrade || suggestion.look
         ? "İncele"
-        : suggestion.back
-          ? "Ödülünü seç"
+        : suggestion.gift
+          ? giftWords()[suggestion.gift][1]
           : suggestion.pair || suggestion.ways
             ? "İki yolu gör"
             : suggestion.draw
@@ -1014,6 +1031,7 @@ export function createUI(s, view, send, signal, save) {
     const canCancel =
       placing ||
       (!!asked && !!selection.source) ||
+      !!suggestion.gift ||
       suggestion.confirm?.type === "BUILD_EDGE";
     get("cancel").hidden = !canCancel;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
@@ -1021,12 +1039,20 @@ export function createUI(s, view, send, signal, save) {
     const returnToPlan = !!feedback && !!weighing?.line && !!ghost;
     get("other").hidden =
       !returnToPlan &&
-      (!!feedback || !(selection.choice || suggestion.pick || suggestion.ask));
+      (!!feedback ||
+        !(
+          selection.choice ||
+          suggestion.pick ||
+          suggestion.ask ||
+          suggestion.gift
+        ));
     set(
       "other",
       returnToPlan
         ? "Plana dön"
-        : suggestion.ask || (suggestion.pick ? "Hat çiz" : "Diğer yol"),
+        : suggestion.gift
+          ? giftWords()[otherGift()][2]
+          : suggestion.ask || (suggestion.pick ? "Hat çiz" : "Diğer yol"),
     );
     get("hint").classList.toggle(
       "ask",
@@ -1112,7 +1138,7 @@ export function createUI(s, view, send, signal, save) {
 
       el.classList.toggle(
         "alert",
-        !news &&
+        (!news || !!low?.critical) &&
           !change &&
           !actual &&
           (endless ? !!low?.critical : cause || (!!short && n.unmet > 0)),
@@ -1126,7 +1152,10 @@ export function createUI(s, view, send, signal, save) {
       el.classList.toggle("gain", change > 0);
       el.classList.toggle("lose", change < 0);
       el.classList.toggle("calmer", calmer && !cause);
-      el.classList.toggle("news", news || makes.get(n.id) > n.rate);
+      el.classList.toggle(
+        "news",
+        (news && !low?.critical) || makes.get(n.id) > n.rate,
+      );
       el.classList.toggle("ahead", ahead);
       el.classList.toggle(
         "match",
@@ -1139,25 +1168,32 @@ export function createUI(s, view, send, signal, save) {
       el.classList.toggle(
         "hidden",
         // Two planned lines need their own names only, and so does a source.
-        comparing && !dialog.open
-          ? !ahead && n.id !== weighing.city && n.id !== weighing.factory
-          : (ranks.size > 0 || effects.size > 0) && !keep.includes(n)
-            ? true
-            : // Leave room for city labels on busy maps.
-              n.active
-              ? (endless || (!!n.built && manyHubs)) &&
-                n.type !== "C" &&
-                !fresh(n) &&
-                !cause &&
-                selection.source !== n &&
-                !matched.includes(n) &&
-                n.id !== suggestion.next
-              : !opensNext(s, n) &&
-                !planned &&
-                !ahead &&
-                n.id !== suggestion.next &&
-                // Hubs are placed for the whole map, so show every city first.
-                !(s.level.hubs && !endless && !s.edges.length),
+        s.choosing && looking
+          ? !news && !low?.critical && !seen.nodes.includes(n.id)
+          : comparing && !dialog.open
+            ? !ahead && n.id !== weighing.city && n.id !== weighing.factory
+            : (ranks.size > 0 ||
+                  effects.size > 0 ||
+                  (keep.length &&
+                    dialog.open &&
+                    dialog.classList.contains("plans"))) &&
+                !keep.includes(n)
+              ? true
+              : // Leave room for city labels on busy maps.
+                n.active
+                ? (endless || (!!n.built && manyHubs)) &&
+                  n.type !== "C" &&
+                  !fresh(n) &&
+                  !cause &&
+                  selection.source !== n &&
+                  !matched.includes(n) &&
+                  n.id !== suggestion.next
+                : !opensNext(s, n) &&
+                  !planned &&
+                  !ahead &&
+                  n.id !== suggestion.next &&
+                  // Hubs are placed for the whole map, so show every city first.
+                  !(s.level.hubs && !endless && !s.edges.length),
       );
       el.classList.toggle(
         "soon",
@@ -1273,6 +1309,7 @@ export function createUI(s, view, send, signal, save) {
     saving = chosen = null;
     outcome = null;
     looking = false;
+    seen = null;
     turns.clear();
     ui.mode = "build";
     view.fit();
@@ -2214,7 +2251,7 @@ export function createUI(s, view, send, signal, save) {
       left >= 0 && left < upgrade
         ? "Yükseltme için " + (upgrade - left) + " kredi eksik kalır."
         : upgrade
-          ? "Merkez iki şehre yetişmez. Yükseltmeyi hattan sonra onaylarsın."
+          ? "Önce hattı kur. İki şehre de paket yetişmesi için merkezi yükselt."
           : hub
             ? "Merkezin dağıtımı iki şehre de yeter."
             : "Merkezin yükü artmaz, yükseltme gerekmez.",
@@ -2231,7 +2268,7 @@ export function createUI(s, view, send, signal, save) {
       .filter(Boolean)
       .join(" ");
     modal(
-      name(city.id) + " · " + name(from.id) + " ile",
+      name(city.id) + " hattı",
       body,
       [
         [
@@ -2248,7 +2285,10 @@ export function createUI(s, view, send, signal, save) {
         ...(other
           ? [
               [
-                name(other.from.id) + "\u00a0· " + other.total + "\u00a0kredi",
+                (hub ? "Fabrikayı gör" : "Merkezi gör") +
+                  " " +
+                  other.total +
+                  "\u00a0kredi",
                 () => showWays(city, 1 - at),
               ],
             ]
@@ -2299,6 +2339,7 @@ export function createUI(s, view, send, signal, save) {
       { steps, total, left } = plans[at],
       other = plans[1 - at],
       [first] = steps,
+      upgrade = steps.find((c) => c.type === "UPGRADE_HUB"),
       last = steps.at(-1),
       { body, row, note } = sheet(),
       again = first.type === "REROUTE_EDGE" && first.from === e.from,
@@ -2323,7 +2364,7 @@ export function createUI(s, view, send, signal, save) {
     if (redrawn && stars[0] !== stars[1]) row("Yıldız", "★".repeat(stars[1]));
     note.textContent = redrawn
       ? at
-        ? "Diğer hatların yerinde kalır."
+        ? "Bu plan " + (other.total - total) + " kredi daha ucuz."
         : "Kurduğun hatların hiçbiri değişmez."
       : gets
         ? "10 turda " +
@@ -2342,11 +2383,27 @@ export function createUI(s, view, send, signal, save) {
               ? ", diğer planda yok."
               : ", diğer planda " + theirs.cost + ".")
           : "Teslimat ve sonraki hatlar aynı.";
-    const draw = () =>
-      ui.startLine(
-        s.nodes.find((n) => n.id === last.from),
-        s.nodes.find((n) => n.id === city),
+    const draw = () => ui.startLine(node(last.from), node(city));
+    const next = () => {
+      if (!upgrade) return draw();
+      modal(
+        name(upgrade.id) + " kapasitesi",
+        name(city) +
+          " için önce merkezi yükselt. Hat için ayrıca " +
+          last.cost +
+          " kredi ödeyeceksin.",
+        [
+          [
+            "Yükselt · " + upgrade.cost + "\u00a0kredi",
+            () => {
+              send(upgrade);
+              if (node(upgrade.id).upgraded) draw();
+            },
+          ],
+          ["Vazgeç", resume],
+        ],
       );
+    };
     modal(
       redrawn
         ? at
@@ -2363,7 +2420,9 @@ export function createUI(s, view, send, signal, save) {
               "\u00a0· " +
               (first.cost < 0 ? "+" + -first.cost : first.cost) +
               "\u00a0kredi"
-            : name(city) + "\u00a0· " + last.cost + "\u00a0kredi",
+            : upgrade
+              ? "Yükseltmeyi gör"
+              : "Hattı gör · " + last.cost + "\u00a0kredi",
           () => {
             ui.mode = "build";
             if (at) {
@@ -2371,15 +2430,12 @@ export function createUI(s, view, send, signal, save) {
               if (String(s.edges.at(-1)?.path) !== String(first.path)) return;
             }
             // The waiting city gets its own answer and its own price.
-            draw();
+            next();
           },
           left < 0,
         ],
         [
-          (redrawn ? (at ? "Koru" : "Değiştir") : "Diğer plan") +
-            "\u00a0· " +
-            other.total +
-            "\u00a0kredi",
+          "Diğer planı gör " + other.total + "\u00a0kredi",
           () => showPlans(e, two, 1 - at),
         ],
         ["Vazgeç", resume],
@@ -2994,7 +3050,8 @@ export function createUI(s, view, send, signal, save) {
   const beside = () =>
     innerHeight <= 480 &&
     innerWidth > innerHeight &&
-    (dialog.classList.contains("plans") || !!dialog.querySelector(".totals"));
+    (["plans", "gift"].some((c) => dialog.classList.contains(c)) ||
+      !!dialog.querySelector(".totals"));
   function dock() {
     dialog.classList.toggle("beside", beside());
     if (beside()) {
@@ -3019,7 +3076,8 @@ export function createUI(s, view, send, signal, save) {
       Math.round(innerHeight * (innerHeight > 690 ? 0.52 : 0.4)) + "px",
     );
     const edge = innerHeight - dialog.offsetHeight - 10;
-    const plan = !!dialog.querySelector(".totals");
+    const plan =
+      dialog.classList.contains("plans") || !!dialog.querySelector(".totals");
     if (plan) view.framePlan(0, edge);
     lift = plan
       ? 0
@@ -3078,7 +3136,7 @@ export function createUI(s, view, send, signal, save) {
         const two = routes,
           way = two ? ui.wayAt(e, two.paths) : undefined;
         if (way === null || (way && way === two.shown)) return;
-        follow(way ? two.go : resume);
+        follow(way ? two.go : s.choosing ? look : resume);
       }
     },
     { signal },
@@ -3094,7 +3152,10 @@ export function createUI(s, view, send, signal, save) {
   const movable = (id) =>
     validateCommand(s, { type: "MOVE_HUB", id }).reasonKey === "cell";
   const canPlace = (cell) =>
-    ["build", "hub"].includes(ui.mode) && validateCommand(s, settle(cell)).ok;
+    s.choosing
+      ? seen?.gift === "hub" && !!cell && open_(cell)
+      : ["build", "hub"].includes(ui.mode) &&
+        validateCommand(s, settle(cell)).ok;
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
@@ -3230,14 +3291,29 @@ export function createUI(s, view, send, signal, save) {
       );
     }
   }
+  // Each gift: what it adds to, the answer that takes it, the one that shows it on
+  // the map, and the number the player has now.
+  const giftWords = () => ({
+    credits: [
+      "Kredin",
+      "+" + rules.gifts.credits + " krediyi al",
+      "Krediyi gör",
+      s.credits,
+    ],
+    hub: ["Merkez hakkın", "Merkez hakkını al", "Merkezi gör", hubsLeft(s)],
+    bridge: ["Köprü hakkın", "Köprü hakkını al", "Köprüyü gör", bridgesLeft(s)],
+  });
+  const giftNames = {
+    credits: "kredi",
+    hub: "merkez hakkı",
+    bridge: "köprü hakkı",
+  };
+  const otherGift = () => offers(s).find((gift) => gift !== seen.gift);
   function chooseGift() {
-    const kinds = {
-        credits: ["kredi", s.credits],
-        hub: ["merkez hakkı", hubsLeft(s)],
-        bridge: ["köprü hakkı", bridgesLeft(s)],
-      },
-      gifts = offers(s),
+    const gifts = offers(s),
       news = forecast(s),
+      main = upcoming(s, seen?.id),
+      critical = waiting(s).find((c) => c.critical && c.id !== main?.id),
       body = document.createElement("div"),
       add = (to, tag, text) => {
         const el = document.createElement(tag);
@@ -3245,55 +3321,157 @@ export function createUI(s, view, send, signal, save) {
         to.append(el);
         return el;
       };
+    // The income is in the credits already, so it is told as something that came.
     const box = add(body, "div", "");
     box.className = "offer";
     for (const [label, value] of [
-      ["Hafta geliri ", "+" + weekIncome(s)],
+      ["Gelen gelir ", "+" + weekIncome(s)],
       ["Kredin ", s.credits],
     ])
       add(add(box, "div", label), "b", value);
     add(
       body,
       "div",
-      news.length
-        ? "Gelecek hafta\n" + news[0]
-        : "Gelecek hafta yeni bir şey yok.",
+      main
+        ? main.title + "." + (main.limit ? " " + main.limit : "")
+        : (news[0] ?? "Gelecek hafta yeni bir şey yok."),
     );
-    if (news.length > 1)
-      add(body, "small", "Haritada " + (news.length - 1) + " değişim daha var");
+    const more = news.length - 1;
+    if (more > 0 || critical)
+      add(
+        body,
+        "small",
+        [
+          critical && name(critical.id) + " şu an paket bekliyor.",
+          more > 0 && "Haritada " + more + " değişim daha var.",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
     looking = false;
     modal(
       s.stage + 1 + ". hafta bitti",
       body,
       [
         ...gifts.map((gift) => [
-          "+" + rules.gifts[gift] + " " + kinds[gift][0],
-          () => {
-            // A second tap must not answer for a week that has gone on.
-            if (!s.choosing) return;
-            calm = performance.now() + 400;
-            send({ type: "CHOOSE_GIFT", gift });
-            ui.cancel();
-          },
+          "+" + rules.gifts[gift] + " " + giftNames[gift],
+          () => takeGift(gift),
         ]),
-        ...(news.length ? [["Önce haritaya bak", look]] : []),
+        ...(main ? [["Önce haritaya bak", look]] : []),
       ],
-      "gift",
+      main ? "gift inspect pinned" : "gift",
     );
     // What the choice makes of the number the player has now.
     for (const [i, gift] of gifts.entries()) {
-      const now = kinds[gift][1];
-      add(
-        get("actions").children[i],
-        "small",
-        now + " → " + (now + rules.gifts[gift]),
-      );
+      const now = giftWords()[gift][3],
+        button = get("actions").children[i],
+        sum = add(button, "small", now + " → " + (now + rules.gifts[gift]));
+      sum.insertAdjacentHTML("afterbegin", svg(gift));
+    }
+    // The city in question stays in sight above the window.
+    if (main) {
+      mark([], [node(main.id)]);
+      pin();
     }
   }
-  // The same choice comes back with one tap. The week does not go on meanwhile.
+  // Look at one gift on the map. The week does not go on meanwhile, and the player
+  // can change the gift, the city and the place of a hub before taking anything.
   function look() {
     looking = true;
+    seen ??= { gift: offers(s)[0], id: upcoming(s).id };
     ui.cancel();
+  }
+  // Worked out when the gift, the city or the cell changes, never while drawing.
+  function weighGift(change = {}) {
+    const { gift, id, cell } = { ...seen, ...change },
+      main = upcoming(s, id),
+      plan = giftPlan(s, gift, id, cell);
+    seen = {
+      gift,
+      id,
+      cell,
+      plan,
+      title: main.title,
+      text: (main.limit ? main.limit + " " : "") + plan.text,
+      nodes: [id, plan.step?.from, plan.hub?.factory],
+    };
+  }
+  function showGift() {
+    if (!seen.plan) weighGift();
+    const { step, hub, bridges = [] } = seen.plan;
+    feedback = "";
+    selection = {};
+    lastInput = performance.now();
+    showSigns([]);
+    view.rebuild(
+      hub
+        ? { hub: hub.cell, entry: hub.entry, path: hub.path }
+        : step?.type === "BUILD_EDGE"
+          ? { path: step.path, ok: seen.plan.left >= 0 }
+          : step
+            ? { path: [], own: step.path.slice(1, -1) }
+            : undefined,
+    );
+    for (const cell of bridges) sign("Köprü", cell);
+    update();
+  }
+  // A tap on the map while the gift is weighed. Only the picture changes.
+  function glance(n, cell) {
+    if (!seen) return;
+    if (n?.type === "C" && s.level.stages[s.stage + 1].demand[n.id]) {
+      weighGift({ id: n.id });
+      showGift();
+    } else if (n) {
+      weighGift();
+      if (n.type !== "H" && (!n.active || opensNext(s, n))) {
+        seen.title = name(n.id);
+        seen.text = future(n);
+      }
+      showGift();
+      seen.plan = null;
+    } else if (seen.gift === "hub" && inside(cell)) {
+      const free = open_(cell);
+      if (free) weighGift({ cell });
+      showGift();
+      if (!free) {
+        view.cross(cell);
+        set("instruction", "Bu kare dolu veya ayrılmış. Boş bir kare seç.");
+      }
+    }
+  }
+  const inside = (cell) => cell.every((v) => v >= 0 && v < s.level.size);
+  // Whether the hub of this gift could stand here, also while nothing can be built.
+  const open_ = ([x, y]) =>
+    validateCommand({ ...s, choosing: false }, { type: "PLACE_HUB", x, y })
+      .reasonKey !== "cell";
+  // The only real step. What was shown on the map is offered next, checked again in
+  // the new week, and still waits for its own answer.
+  function takeGift(gift) {
+    // A second tap must not answer for a week that has gone on.
+    if (!s.choosing) return;
+    const plan = seen?.gift === gift && seen.plan;
+    // Counted from the picture of the new week, however long that takes to draw.
+    calm = Infinity;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => (calm = performance.now() + 400)),
+    );
+    looking = false;
+    seen = null;
+    send({ type: "CHOOSE_GIFT", gift });
+    ui.cancel();
+    if (!plan) return;
+    const { step, hub } = plan;
+    if (hub?.path) {
+      const [x, y] = hub.cell;
+      if (!validateCommand(s, { type: "PLACE_HUB", x, y }).ok) return;
+      ui.mode = "hub";
+      weighing = { city: hub.city, factory: hub.factory };
+      showHub(hub.cell);
+    } else if (step && validateCommand(s, step).ok) {
+      if (step.type === "WIDEN_LINE")
+        inspectLine(s.edges.find((e) => e.id === step.id));
+      else ui.startLine(node(step.from), node(step.to));
+    }
   }
   function finishEndless() {
     const best = save.best,
@@ -4009,6 +4187,8 @@ export function createUI(s, view, send, signal, save) {
   get("confirm").addEventListener(
     "click",
     () => {
+      // What comes after a gift stands under the same finger.
+      if (ui.calm()) return;
       const {
         confirm,
         upgrade,
@@ -4017,8 +4197,8 @@ export function createUI(s, view, send, signal, save) {
         draw: from,
         destination,
       } = suggestion;
-      if (suggestion.back) {
-        chooseGift();
+      if (suggestion.gift) {
+        takeGift(suggestion.gift);
         return;
       }
       if (suggestion.ways) {
@@ -4063,6 +4243,12 @@ export function createUI(s, view, send, signal, save) {
     { signal },
   );
   const drop = () => {
+    if (looking) {
+      looking = false;
+      ui.cancel();
+      chooseGift();
+      return;
+    }
     const hub = asked;
     if (ui.mode !== "remove") ui.mode = "build";
     ui.cancel();
@@ -4081,6 +4267,9 @@ export function createUI(s, view, send, signal, save) {
       if (feedback && weighing?.line && isHub(selection.command)) {
         const { x, y } = selection.command;
         showHub([x, y]);
+      } else if (suggestion.gift) {
+        weighGift({ gift: otherGift() });
+        showGift();
       } else if (suggestion.pick) drop();
       else if (suggestion.ask) askEnd();
       else ui.swap();

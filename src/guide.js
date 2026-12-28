@@ -2,6 +2,8 @@ import { rules } from "./config.js";
 import {
   alternative,
   applyCommand,
+  bridgeCells,
+  bridgesLeft,
   diagnosis,
   hubsLeft,
   kindOf,
@@ -48,13 +50,13 @@ export const supplier = (s, city) => {
     )
   );
 };
-// A hub that can hand out what this city asks for beside the cities it has.
-const room = (s, hub, city) =>
+// What the cities behind this hub ask for.
+const asked = (s, hub) =>
   s.edges
     .filter((e) => e.from === hub.id)
-    .reduce((sum, e) => sum + s.nodes.find((n) => n.id === e.to).demand, 0) +
-    city.demand <=
-  output(hub);
+    .reduce((sum, e) => sum + s.nodes.find((n) => n.id === e.to).demand, 0);
+// A hub that can hand out what this city asks for beside the cities it has.
+const room = (s, hub, city) => asked(s, hub) + city.demand <= output(hub);
 export const buildName = (s) =>
   s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
 // The cities of the endless map that lose time, the nearest loss first. Every
@@ -637,6 +639,220 @@ export function forecast(s) {
       );
   }
   return lines;
+}
+const roomOf = (s, id) =>
+  s.edges.filter((e) => e.to === id).reduce((v, e) => v + e.cap, 0);
+// The city of the next week to plan for: one that will ask for more than its lines
+// carry, then one that opens, then one that only grows. More production is no need.
+export function upcoming(s, id) {
+  const next = s.level.stages[s.stage + 1]?.demand ?? {},
+    cities = s.nodes.filter((n) => n.type === "C" && next[n.id] > 0),
+    over = (n) =>
+      growsTo(s, n) && roomOf(s, n.id) > 0 && roomOf(s, n.id) < next[n.id],
+    city =
+      cities.find((n) => n.id === id) ??
+      cities.find(over) ??
+      cities.find((n) => opensNext(s, n)) ??
+      cities.find((n) => waiting(s).some((c) => c.critical && c.id === n.id)) ??
+      cities.find((n) => growsTo(s, n));
+  if (!city) return;
+  const asks = next[city.id];
+  return {
+    id: city.id,
+    title:
+      nodeName(s, city.id) +
+      (!city.active
+        ? " açılıyor, " + asks + " paket isteyecek"
+        : growsTo(s, city)
+          ? " " + city.demand + " yerine " + asks + " paket isteyecek"
+          : " tur başına " + asks + " paket istiyor"),
+    limit: over(city)
+      ? "Gelen hat en çok " + roomOf(s, city.id) + " taşır."
+      : "",
+  };
+}
+// What a gift changes for one city of the next week. The week is opened by the real
+// command on a copy, so nothing here is paid, counted or saved. `step` is what the
+// player can go on with, and there is none where no real one was found.
+export function giftPlan(s, gift, id, cell) {
+  const run = structuredClone(s);
+  if (!applyCommand(run, { type: "CHOOSE_GIFT", gift }).ok) return;
+  const city = run.nodes.find((n) => n.id === id),
+    name = nodeName(s, id),
+    room = roomOf(run, id),
+    into = run.edges.filter((e) => e.to === id);
+  const enough = room >= city.demand && supplied(run).has(id);
+  if (gift === "hub") return hubGift(s, run, city, cell, enough);
+  if (enough)
+    return {
+      text:
+        name +
+        " için hat yeterli." +
+        (gift === "bridge" ? " Köprü hakkın sonraya kalır." : ""),
+    };
+  // One more line, or a second lane where the source can fill it.
+  const find = (state) =>
+      [
+        feeder(state, id),
+        ...into
+          .filter((e) => {
+            const from = state.nodes.find((n) => n.id === e.from);
+            return (
+              !e.wide &&
+              enoughMade(state, city) &&
+              (from.type === "P" || asked(state, from) <= output(from))
+            );
+          })
+          .map((e) => ({
+            line: { type: "WIDEN_LINE", id: e.id, path: e.path },
+            cost: e.cost,
+            rich: true,
+          })),
+      ]
+        // A second line from a source without cubes to spare brings nothing.
+        .filter((l) => l && (l.rich || !room))
+        .sort((a, b) => b.rich - a.rich || a.cost - b.cost)[0],
+    withRight = (more) =>
+      find({
+        ...run,
+        gifts: { ...run.gifts, bridge: run.gifts.bridge + more },
+      }),
+    best = find(run),
+    crossed = (l) =>
+      l?.line.type === "BUILD_EDGE" ? bridgeCells(run, l.line.path) : [];
+  if (!best) {
+    const far = gift === "bridge" && withRight(9);
+    return {
+      text: far
+        ? "Yol " +
+          crossed(far).length +
+          " köprü ister, bu ödülle hakkın " +
+          bridgesLeft(run) +
+          " olur."
+        : noLine(run, city) +
+          (gift === "credits" ? " Kredi bunu çözmez." : " Köprü bunu çözmez."),
+    };
+  }
+  const { line, cost } = best,
+    what =
+      line.type === "WIDEN_LINE"
+        ? "Hattı genişletmek " + cost + " kredi. "
+        : nodeName(s, line.from) + " → " + name + " " + cost + " kredi. ",
+    left = run.credits - cost,
+    plan = { step: { ...line, cost }, bridges: crossed(best), left };
+  if (gift === "credits")
+    return {
+      ...plan,
+      text:
+        what +
+        (s.credits >= cost
+          ? "Kredin zaten yetiyor, ödülle " + left + " kalır."
+          : left >= 0
+            ? "Şimdi " +
+              (cost - s.credits) +
+              " eksik, ödülle " +
+              left +
+              " kalır."
+            : "Ödülle bile " + -left + " eksik.") +
+        (best.rich ? "" : " Bu çıkışta artan paket yok."),
+    };
+  const used = plan.bridges.length,
+    plain = withRight(-1);
+  return {
+    ...plan,
+    text:
+      what +
+      (!used
+        ? "Köprü gerekmiyor, hakkın sonraya kalır."
+        : used <= bridgesLeft(s)
+          ? "Köprü hakkın zaten var, yenisi sonraya kalır."
+          : plain
+            ? "Bu hak olmadan " + plain.cost + " kredi."
+            : "Bu hak olmadan yol yok.") +
+      (left < 0 ? " " + -left + " kredi eksik." : ""),
+  };
+}
+// Why no useful line leads to this city. Each reason needs another answer.
+function noLine(s, city) {
+  const kind = kindOf(s, city),
+    lines = s.edges.filter((e) => e.to === city.id),
+    free = s.nodes.filter(
+      (n) =>
+        n.type !== "C" &&
+        canSend(s, n, kind) &&
+        !lines.some((e) => e.from === n.id),
+    );
+  return lines.length > 1
+    ? nodeName(s, city.id) + " zaten iki hattan besleniyor."
+    : !free.length
+      ? "Boşta " + kindNames[kind].toLowerCase() + " çıkış yok."
+      : lines.length && !free.some((n) => hasSpare(s, n))
+        ? "Artan " + kindNames[kind].toLowerCase() + " paket yok."
+        : "Şehre açık yol yok.";
+}
+// The gift of a hub on a cell the player picks, with both lines it would need. A hub
+// makes nothing, so its factory has to have cubes to spare.
+function hubGift(s, run, city, cell, enough) {
+  const had = hubsLeft(s),
+    [x, y] = cell ?? [],
+    kind = kindOf(run, city),
+    covered = nodeName(s, city.id) + " için hat yeterli.";
+  if (!cell)
+    return {
+      text:
+        (enough ? covered + " " : "") +
+        "Merkezi denemek için boş bir kareye dokun. " +
+        (had > 0
+          ? "Zaten " + had + " hakkın var."
+          : enough
+            ? ""
+            : "Hakkın yoksa merkez " + rules.hubPrice + " kredi."),
+    };
+  if (!validateCommand(run, { type: "PLACE_HUB", x, y }).ok)
+    return {
+      refused: true,
+      text: "Bu kare dolu veya ayrılmış. Boş bir kare seç.",
+    };
+  if (enough)
+    return { hub: { cell }, text: "Buraya merkez kurabilirsin. " + covered };
+  const direct = feeder(run, city.id);
+  const [best] = run.nodes
+    .filter((n) => n.type === "P" && canSend(run, n, kind))
+    .map((n) => ({
+      factory: n.id,
+      rich: hasSpare(run, n) || !roomOf(run, city.id),
+      line: hubLine(run, cell, city.id, n.id),
+    }))
+    .filter((l) => l.line && l.rich)
+    .sort((a, b) => a.line.cost - b.line.cost);
+  if (!best)
+    return {
+      hub: { cell },
+      text: noLine(run, city).replace("Şehre açık", "Bu kareden açık"),
+    };
+  const { entry, exit, cost, path } = best.line,
+    left = run.credits - cost;
+  return {
+    hub: {
+      cell,
+      city: city.id,
+      factory: best.factory,
+      entry: entry.path,
+      path,
+    },
+    left,
+    text:
+      "Merkez ücretsiz. Giriş " +
+      entry.cost +
+      ", çıkış " +
+      exit.cost +
+      " kredi." +
+      (left < 0
+        ? " " + -left + " eksik."
+        : direct
+          ? " Doğrudan hat " + direct.cost + "."
+          : ""),
+  };
 }
 // The room of the lines into a city, when the next stage asks for more of it.
 export function narrowNext(s, n) {

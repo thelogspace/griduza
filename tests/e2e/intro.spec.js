@@ -157,6 +157,7 @@ test("the second city shows both ways and each step has its own answer", async (
   // From the hint or from the city, the same card and nothing paid.
   await page.locator("#confirm").tap();
   await expect(dialog).toContainText("Toplam 34 kredi");
+  await expect(answer("Fabrikayı gör")).toBeInViewport({ ratio: 1 });
   await answer("Fabrika").tap();
   await expect(dialog).toContainText("Fabrika → Tekirdağ 20 kredi");
   await expect(dialog).toBeInViewport({ ratio: 1 });

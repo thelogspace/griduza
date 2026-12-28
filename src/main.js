@@ -1,12 +1,11 @@
 import "./style.css";
 import level from "./levels/intro.json";
-import { advance, applyCommand, hubsLeft } from "./game.js";
+import { advance, applyCommand, bridgesLeft, hubsLeft } from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { narrows, refusal } from "./guide.js";
 import { openSave } from "./save.js";
-import { rules } from "./config.js";
 const save = openSave(level);
 const s = save.state;
 const canvas = document.querySelector("canvas");
@@ -82,7 +81,8 @@ function send(c) {
     );
     el.classList.add("gained");
     setTimeout(() => el.classList.remove("gained"), 1600);
-    if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
+    if (c.gift === "credits") celebrateCredit();
+    else if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
   }
   if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = null;
   if (c.type === "RESET_LEVEL") second = null;
@@ -139,9 +139,11 @@ function report(c, change, path, node) {
     ui.float(
       c.gift === "credits"
         ? "Ödül +" + change + " kredi"
-        : "+" + rules.gifts[c.gift] + (c.gift === "hub" ? " merkez" : " köprü"),
+        : c.gift === "hub"
+          ? hubsLeft(s) - 1 + " → " + hubsLeft(s)
+          : bridgesLeft(s) - 1 + " → " + bridgesLeft(s),
       null,
-      "good" + (c.gift === "credits" ? "" : " right"),
+      "good" + (c.gift === "credits" ? "" : " right " + c.gift),
     );
   else if (c.type === "RESET_LEVEL") ui.float();
   // Not on the board, where it would hide one of the two marked places.

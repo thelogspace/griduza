@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.25",
+    "title": "Ödülünü önce haritada dene",
+    "items": [
+      "Sonsuz Ağ’da hafta bitince pencere gelecek haftanın asıl değişimini söyler. Hangi şehir kaç paket isteyecek, gelen hat yetecek mi, görürsün.",
+      "“Önce haritaya bak” ile iki ödülü ücretsiz dene. Krediyle hangi hattın kurulacağı, köprünün kaç kredi kazandırdığı haritada yazar.",
+      "Merkez hakkını denerken boş bir kareye dokun. Giriş ve çıkış hattının bedeli hemen görünür.",
+      "Ödülü alınca baktığın hat yeni haftada hazır bekler. Yalnız sen onaylarsan kurulur.",
+      "Gelecek hafta açılacak fabrika ve şehirler haritada soluk gövdeleriyle durur."
+    ]
+  },
+  {
     "version": "0.1.24",
     "title": "İlk kararı sen ver",
     "items": [
