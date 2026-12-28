@@ -1150,6 +1150,34 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.22 Rize bağlantısı ve geçitte yol seçimi
+
+- **İçerik:** “Rize için merkez planını gör” ve etiket düzeltmelerin de yayında.
+- **06 · merkez planı:** 20 + 20 + 26, sonra Fabrika 2 → Ordu 30. Toplam 144 ★★★, sürekli %100. Doğrudan plan da 144 ★★★.
+- **06 · planı kapatıp açmak:** İki sıra karşılaştırılıyor, ucuz eşleşme kalıyor.
+
+  | Plan (kredi 92)                | Önce Ordu seçilirse, eski | Şimdi, iki sırada da |
+  | ------------------------------ | ------------------------- | -------------------- |
+  | Yükseltmeden                   | 56, kalan 36              | 56, kalan 36         |
+  | Merkez 2 yükseltildikten sonra | 70, kalan 2               | 46, kalan 26         |
+
+- **05 · iki yol:** İkisi de bugün 26 kredi.
+
+  | Fabrika 2 → Muş  | Bitlis’in ikinci hattı (3. aşama) | İkisi birlikte |
+  | ---------------- | --------------------------------- | -------------- |
+  | 10. satır, Yol 1 | 40                                | 66             |
+  | 11. satır, Yol 2 | 28                                | 54             |
+
+- **05 · yeniden çizim örneği:** Yol 1’den 2’ye −26, iade +19, bugünkü fark −7. Bitlis 40 → 28 olduğundan toplam 5 kredi ucuz. Tersi 19 kredi pahalı.
+- **05 · harita:** Göl tam olarak kapalı 9 hücreyi dolduruyor. Kum şerit 6–10 × 10–11, hepsi boş hücre. Başka haritada yok.
+- **05 · dokunuş:** Öbür yolun ayrılan kısmı noktalı. Dokununca yalnız gösterim değişiyor. Kurulu hattın kartında da aynı. Ortak hücre, bina ve şehir adı yolu değiştirmiyor. Boş yere dokunmak veya sürüklemek önizlemeyi kapatıyor, ödeme almıyor.
+- **05 · sonuç:** Yeni hattın ilk paketinde kıyıda tek ışık, hareket azaltılınca sabit vurgu. İkinci hat çalışınca “Bitlis 3/3” gerçek akıştan geliyor, depo sayılmıyor, en çok 25 tur kalıyor.
+- **Yan etki:** Karşılaştırılan yolun gelecekteki fiyatı 02’de de etikette yazıyor: “Aydın · 14 kredi”. Aşama bilgisi alttaki metinde.
+- **Düzeltilen hatalar:** Yatayda Bitlis etiketi haritanın tepesine kaçıyordu. Bir karttan ötekine geçerken harita yarım saniye kartın altına düşüyor, hızlı ikinci dokunuş boşa gidiyordu. İlk develop kontrolünde bu yüzden bir test kaldı (`b7d3f25`), `0ee985c` ile düzeldi. Harita artık bütün kart geçişlerinde yerinde duruyor (`follow`).
+- **Kanıt:** 159 birim ve 71 tarayıcı testi. Görsel kontrol 320×568 ve 740×360. 0.1.21 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52366006962), [yayın](https://github.com/thelogspace/griduza/actions/runs/52367877159), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52367877196).
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Küçük ekranda iki yol bir hücre arayla duruyor, parmakla isabeti telefonda görmek gerek.
+- **Kod:** `guide.js` içinde `narrows`, `pairPlan`, `linePlan`; `input.js` içinde `pickWay`, `choose`; `ui.js` içinde `routes`, `received`; `main.js` içinde `pass`. Görüntüler yerelde `tmp/onceki-sonraki/0122-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.21 Ordu büyürken iki yakayı besle
 
 - **İçerik:** 0.1.20 incelemendeki kadraj, etiket ve ödeme düğmesi düzeltmelerin de yayında.
@@ -3984,3 +4012,31 @@ Sorunlu bir denemeyi çalışan özelliklerin önüne geçirme. Yeni genel siste
 ### Teslim
 
 - [x] **8 · Doğrula ve yayımla.** Bir başarılı ve bir sıkışan ağ yeterli. Mevcut testlere farklı kaynak seçimi ile kalan şehre etkisini ekle. 320×568 ve 740×360’ta iki yolun ve düğmelerin görünürlüğüne bak. Planı kapatınca önceki kamera korunmalı. Denge, yıldız, kayıt ve 07 köprüsü kararlarını koru. Beş sürüm notu, README_AI yayın akışı ve canlı doğrulama. Devre iki ağın maliyet ve teslimat farkını yaz. Uygulanmayan işi açık bırak. **Sonuç:** 158 birim ve 69 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi. Ayrıntı devirde.
+
+### 28 Aralık 2026 · Codex · 0.1.21 incelemesi
+
+- Canlı 200 ve 0.1.21. Yerelde 06’da “Rize için merkez planını gör” ile ikinci seçeneği açtım. Yükseltme ve iki yol geçici ağda doğrulanıyor. Fabrika 2’den Ordu’ya sonraki yolun fiziksel uygunluğu ayrıca denetleniyor. Planın 66 kredisi gelecekteki 30 krediyi içermiyor. Rize önce bağlanıyor. Etiketler numaralı şehirlere yer bırakıyor.
+- Bir birim ve iki tarayıcı testi geçti. 92 → 72 → 52 → 26 ve iptal doğrulandı. 320×568 görüntüler tmp/022-a.png ve tmp/022-b.png. Gerçek telefon ve tam kontrol yapılmadı. Claude 06’da kapanıp açılan planı kontrol etsin, 05’te geçidi harita üzerinden oynanabilir hâle getirsin. Yerel değişiklikler tek yayına dahil.
+
+## 0.1.22 görev arşivi
+
+**Teslim edildi, yayında.** İnceleme ve yeni paket Codex’te.
+
+0.1.21 yayında. Codex’in src/guide.js, src/ui.js, src/style.css, tests/unit/levels.test.js ve tests/e2e/levels.spec.js değişikliklerini dahil et. AGENTS.md ve CLAUDE.md ayrı. Bu pakette 06’yı kapat, ağırlığı 05’in harita üzerinde oynanışına ver. Yeni harita, para birimi, köprü veya bağımlılık ekleme.
+
+### 06 · İki farklı yatırımın sonucunu göster
+
+- [x] **1 · Merkez seçimini sonuna kadar doğrula.** pairViaHub ikinci aşamada Rize’ye Merkez 2’yi ayırıyor. Yeni akışta yükseltme 20, Rize 20, Ordu 26. Üçüncü planda Fabrika 2 → Ordu 30 ile toplam 144 ve sürekli %100’ü doğrula. Doğrudan plan da aynı yıldız hakkını korusun. Depoyla biten ağda %93’ü başarısızlık diye sunma. **Sonuç:** Merkez planı bölüm sonuna kadar oynandı: 144 kredi, ★★★, sürekli %100. Doğrudan plan aynı yıldızda.
+- [x] **2 · Sonraki adımı koru.** Yükseltmeden sonra planı kapatıp açan oyuncuda varsayılan öneriyi kontrol et. Ordu önce seçilince Merkez 2 → Ordu, Fabrika 1 → Rize gibi pahalı bir eşleşme çıkabiliyor. İki mevcut sırayı karşılaştır, öneride geçerli ucuz eşleşmeyi koru. Oyuncunun elle seçtiği yolu değiştirme. Kaydetme alanı ekleme. 92 kredilik ağda plan, iptal ve geri almayı mevcut testte kapsa. **Sonuç:** Yükseltmeden sonra iki sırada da 46 kredi. Önce 70 olabiliyordu. Kapatma ve geri alma testte.
+
+### 05 · Oyuncu geçidi görerek rota seçsin
+
+- [x] **3 · Geçidi arazide belirginleştir.** Van Gölü kıyısı ile güneydeki engeller arasında kalan yolları dar kıyı şeridi gibi göster. Mevcut su, ağaç ve taşları kullan. Açık hücreler ve kıyı çizgisi gerçek engel sınırlarıyla uyuşsun. Gölün içinden yol geçebileceği izlenimi doğmasın. Başka haritalara taşıma. **Sonuç:** Göl kapalı hücreleri, kum şerit açık hücreleri tam kaplıyor. Yalnız 05’te.
+- [x] **4 · Parmağınla rotayı seç.** Muş’un iki geçerli yolu varken mevcut karşılaştırmada alternatifin ayrıldığı kısmına dokunmak o yolu seçsin. Mevcut düğme de kalsın. Ortak hücreler, bina adları ve başka şehirlerin etiketleri yanlış seçim yapmasın. Sürükleme ve kamera hareketi satın alma yapmasın. Serbest çizim motoru yazma. **Sonuç:** Öbür yola dokunmak onu gösteriyor, ödeme düğmede. Düğme de duruyor.
+- [x] **5 · Bitlis’in yolunu haritada göster.** Seçili hattın geçici ağında Bitlis’e gerekli ikinci bağlantıyı hesapla. Geçit açıksa fiyatla birlikte ayrılan kısmı, tıkanıyorsa gerçekten kapanan hücreleri göster. Var olan alternatif yol hesabını kullan. Uzun ama geçerli yol varsa “kapalı” yazma. İki yol eşdeğerse sahte avantaj verme. **Sonuç:** Bitlis’in yolu ve fiyatı haritada: Yol 1 ile 40, Yol 2 ile 28 kredi. Uzun yol “kapalı” sayılmıyor.
+- [x] **6 · Kurulu hatta da aynı etkileşim.** Mevcut güzergâh değiştirme işlemi üzerinden eski yol soluk, yeni yol belirgin olsun. Haritadaki dokunuş ile düğme aynı sonucu üretsin. Değişim maliyetini gerçek iadeden hesapla. İptalde paket, kredi ve çizim yerinde kalsın. Para yalnız son onayda düşsün. **Sonuç:** Kurulu hattın kartında dokunuş ve düğme aynı sonucu veriyor. Fark −7, iptalde ağ aynı.
+- [x] **7 · Kararın sonucunu hissettir.** İlk paket yeni geçitten geçtiğinde kısa bir ışık izi kullan. Bitlis’in ek hattı çalışmaya başladığında talep göstergesini gerçek teslimatla güncelle. Her tur tekrarlanan metin veya hayalî ödül ekleme. Hareket azaltıldığında sabit vurguyla ayrım korunsun. **Sonuç:** İlk pakette tek ışık, azaltılmış harekette sabit vurgu. “Bitlis 3/3” gerçek akıştan.
+
+### Teslim
+
+- [x] **8 · Oynanabilir kanıt ve tek yayın.** 05’te iki yolun maliyetini, Bitlis’e kalan bağlantıyı ve bir yeniden çizim örneğini yaz. 320×568’de yolları ve yatayda 06 kartını kontrol et. Mevcut hedefli testleri genişlet. Tam kontrolü yayın adayında bir kez çalıştır. Beş sürüm notu, eski kayıt ve README_AI yayın akışını koru. Yıldız sınırlarını değiştirme. Canlı bağlantıyı ve açık işleri devret. **Sonuç:** 159 birim ve 71 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi. Ölçümler devirde.

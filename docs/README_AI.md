@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.22 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.22) · Oyun `0ee985c`, etiket `v0.1.22`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.23 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.23) · Oyun `a3cc443`, etiket `v0.1.23`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.1.22 incelemesi ve yeni paket Codex’te. 05’te parmakla yol seçimi gerçek telefonda denenmedi. 07 köprüsü eklenmeyecek.
+- 0.1.23 incelemesi ve yeni paket Codex’te. 05’in telefonda kalan hücreleri ve büyütme önlemi gerçek telefonda yeniden denenecek. 07 köprüsü eklenmeyecek.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Yerel tarayıcı testinde altı oyunu aynı anda koşturma. Bazı testler 30 saniyeye sığmıyor. 0.1.13 koduyla da aynısı ölçüldü. En çok iki veya üç oyun yeterli.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -32,35 +32,35 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.22 Rize bağlantısı ve geçitte yol seçimi
+### 28 Aralık 2026 · Claude · 0.1.23 İki planı yan yana gör
 
-- **İçerik:** “Rize için merkez planını gör” ve etiket düzeltmelerin de yayında.
-- **06 · merkez planı:** 20 + 20 + 26, sonra Fabrika 2 → Ordu 30. Toplam 144 ★★★, sürekli %100. Doğrudan plan da 144 ★★★.
-- **06 · planı kapatıp açmak:** İki sıra karşılaştırılıyor, ucuz eşleşme kalıyor.
+- **07 · iki gerçek toplam (p2 → h2 kurulu, kredi 110):**
 
-  | Plan (kredi 92)                | Önce Ordu seçilirse, eski | Şimdi, iki sırada da |
-  | ------------------------------ | ------------------------- | -------------------- |
-  | Yükseltmeden                   | 56, kalan 36              | 56, kalan 36         |
-  | Merkez 2 yükseltildikten sonra | 70, kalan 2               | 46, kalan 26         |
+  | Plan             | Bugün                        | Kalan | 2. aşamada İzmit | Bitiş                           |
+  | ---------------- | ---------------------------- | ----- | ---------------- | ------------------------------- |
+  | Hattı koru       | Yalova 36                    | 74    | 64               | 151, iki hat sonradan değişerek |
+  | Kaynağı değiştir | İstanbul 22 + Yalova 20 = 42 | 68    | 34               | 148                             |
 
-- **05 · iki yol:** İkisi de bugün 26 kredi.
+- **6 kredinin karşılığı:** Sürekli teslimat bugün iki planda da tam, fark yok. Fark İzmit hattında 30 kredi. Kart yalnız bunu yazıyor, plan önermiyor. Bitişler dar bir aramada bulunan en ucuzları, kesin en iyi değil. Korunan ağ, eklenen hatlarla tek başına bitmedi. İstanbul ve Yalova sonradan yeniden bağlanınca bitti.
+- **07 · akış:** Uzun hat → “İki planı gör”. Haritadaki öbür yol ile düğme aynı planı açıyor. Koru, Yalova hattını önizletiyor. Değiştir önce 22 krediyi alıyor, sonra Yalova ayrı onay bekliyor. Toplam yetmezse eksik yazıyor ve düğme kapalı. “Silmeden dene” ve silme yerinde. Merkez 2 beslenmiyorsa hesap onu kaynak saymıyor.
+- **08 · iki konumun farkı:** Bugün eşit, ileride ödünleşme var.
 
-  | Fabrika 2 → Muş  | Bitlis’in ikinci hattı (3. aşama) | İkisi birlikte |
-  | ---------------- | --------------------------------- | -------------- |
-  | 10. satır, Yol 1 | 40                                | 66             |
-  | 11. satır, Yol 2 | 28                                | 54             |
+  | Fabrika ve şehir | Yer    | İki hat | Yakın şehir (2. aşama) | Son şehir (3. aşama) |
+  | ---------------- | ------ | ------- | ---------------------- | -------------------- |
+  | Fabrika 1, Paris | (10,2) | 20      | Berlin 8               | Viyana 16            |
+  | Fabrika 1, Paris | (8,2)  | 20      | Berlin 12              | Viyana 12            |
+  | Fabrika 2, Roma  | (9,9)  | 20      | Madrid 8               | Londra 16            |
+  | Fabrika 2, Roma  | (10,9) | 20      | Madrid 10              | Londra 14            |
 
-- **05 · yeniden çizim örneği:** Yol 1’den 2’ye −26, iade +19, bugünkü fark −7. Bitlis 40 → 28 olduğundan toplam 5 kredi ucuz. Tersi 19 kredi pahalı.
-- **05 · harita:** Göl tam olarak kapalı 9 hücreyi dolduruyor. Kum şerit 6–10 × 10–11, hepsi boş hücre. Başka haritada yok.
-- **05 · dokunuş:** Öbür yolun ayrılan kısmı noktalı. Dokununca yalnız gösterim değişiyor. Kurulu hattın kartında da aynı. Ortak hücre, bina ve şehir adı yolu değiştirmiyor. Boş yere dokunmak veya sürüklemek önizlemeyi kapatıyor, ödeme almıyor.
-- **05 · sonuç:** Yeni hattın ilk paketinde kıyıda tek ışık, hareket azaltılınca sabit vurgu. İkinci hat çalışınca “Bitlis 3/3” gerçek akıştan geliyor, depo sayılmıyor, en çok 25 tur kalıyor.
-- **Yan etki:** Karşılaştırılan yolun gelecekteki fiyatı 02’de de etikette yazıyor: “Aydın · 14 kredi”. Aşama bilgisi alttaki metinde.
-- **Düzeltilen hatalar:** Yatayda Bitlis etiketi haritanın tepesine kaçıyordu. Bir karttan ötekine geçerken harita yarım saniye kartın altına düşüyor, hızlı ikinci dokunuş boşa gidiyordu. İlk develop kontrolünde bu yüzden bir test kaldı (`b7d3f25`), `0ee985c` ile düzeldi. Harita artık bütün kart geçişlerinde yerinde duruyor (`follow`).
-- **Kanıt:** 159 birim ve 71 tarayıcı testi. Görsel kontrol 320×568 ve 740×360. 0.1.21 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52366006962), [yayın](https://github.com/thelogspace/griduza/actions/runs/52367877159), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52367877196).
-- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Küçük ekranda iki yol bir hücre arayla duruyor, parmakla isabeti telefonda görmek gerek.
-- **Kod:** `guide.js` içinde `narrows`, `pairPlan`, `linePlan`; `input.js` içinde `pickWay`, `choose`; `ui.js` içinde `routes`, `received`; `main.js` içinde `pass`. Görüntüler yerelde `tmp/onceki-sonraki/0122-*`.
+- **Paketten sapma:** Yalnız son şehri göstermek (8,2)’yi haksız yere üstün gösteriyordu. Merkezin tek boş çıkışı kaldığı için yazı “Boş çıkış: Berlin 8 → 12 veya Viyana 16 → 12 kredi” diyor. Haritada yalnız son şehir, kesikli ve “3. aşama” etiketli.
+- **08 · yerleşim:** Kapalı kare kırmızı çerçeve ve çarpı alıyor. Kurunca “1 hakkın kaldı” merkezin üstünde. Kurma efekti eskisi.
+- **Düzeltilen hata:** 05’te yolu değiştirilen hattın ışığı 0.1.22’de hiç yanmıyordu, hat yeni kimlik alıyor. Şimdi 05 ve 07’de yanıyor.
+- **05 · telefon (Android, Chrome, 360×691):** Öbür kola üç dokunuş doğru yolu seçti. Sonrasında sayfa yakınlaşmış göründü, dokunuşlar kaydı ve deneme yarım kaldı. Nedeni kanıtlanmadı. Önlem olarak sayfada çift dokunuşla büyütme kapatıldı, iki parmak açık. Telefon kullanılmaya başlayınca bıraktım. Tarayıcıda 320, 360 ve 390 pikselde kıyının bütün hücreleri doğru.
+- **Kanıt:** 161 birim ve 73 tarayıcı testi. Görsel kontrol 07 için 320×568 ve 740×360, 08 için 320×568. 0.1.22 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52376495414), [yayın](https://github.com/thelogspace/griduza/actions/runs/52378552659), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52378552688).
+- **Denenmeyen:** 07 kartı ve büyütme önlemi gerçek telefonda, bağımsız oyuncu.
+- **Kod:** `guide.js` içinde `twoPlans`, `hubLine`, `reach`, `afterHub`; `ui.js` içinde `showPlans`; `render.js` içinde `cross`. Görüntüler yerelde `tmp/onceki-sonraki/0123-*`.
 
-### 28 Aralık 2026 · Codex · 0.1.21 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.22 incelemesi
 
-- Canlı 200 ve 0.1.21. Yerelde 06’da “Rize için merkez planını gör” ile ikinci seçeneği açtım. Yükseltme ve iki yol geçici ağda doğrulanıyor. Fabrika 2’den Ordu’ya sonraki yolun fiziksel uygunluğu ayrıca denetleniyor. Planın 66 kredisi gelecekteki 30 krediyi içermiyor. Rize önce bağlanıyor. Etiketler numaralı şehirlere yer bırakıyor.
-- Bir birim ve iki tarayıcı testi geçti. 92 → 72 → 52 → 26 ve iptal doğrulandı. 320×568 görüntüler tmp/022-a.png ve tmp/022-b.png. Gerçek telefon ve tam kontrol yapılmadı. Claude 06’da kapanıp açılan planı kontrol etsin, 05’te geçidi harita üzerinden oynanabilir hâle getirsin. Yerel değişiklikler tek yayına dahil.
+- Canlı HTML 200 ve 0.1.22, yerel etiket 0ee985c. 05–06 teslimini ve 07–08’deki mevcut akışları kod ve test örneklerinden inceledim. Oyun değişmedi, yeni test veya telefon denemesi yapmadım.
+- 07’de p2 → h2 sonrası Yalova 36 → 20 görünse de İstanbul değişimi 22. Bu iki işlem 42 kredi tutuyor. 36 kredilik yolu korumayla aynı koşullarda doğrula, gerçek faydayı göster. 08’de merkez yeri ile gelecekteki bağlantıyı birlikte değerlendir. 05 parmak isabeti açık. 0.1.22 paketi arşivde.
