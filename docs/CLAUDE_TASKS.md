@@ -1,33 +1,33 @@
-# Claude · 0.1.9 tamamlandı · Sonsuz Ağ’da bir hafta daha
+# Claude · 0.1.10 tamamlandı · Yola yer bırak, üretimi paylaştır
 
-Oyuncu bekleyen şehri fark etsin, doğru hattı bulsun, harcadığı kredinin sonucunu görsün. Bu paketin önceliği 1–4. Aynı oynanabilir ağda geliştir. 5–8 için aynı akışı sürdür. Yeni bina, para birimi, zorluk katsayısı veya kayıt alanı ekleme. Mevcut panel ve harita işaretlerini kullan. Her hedef altında bir cümle sonuç yeter.
+Oyuncu 02’de boş bir karenin gelecekteki değerini, 04’te iki fabrikanın farklı işlevlerini haritada görsün. İki bölümü de aynı sırayla bağlayıp geçme hissini kır. Önce 1–3 ve 5–6 ile oynanabilir kararı kur. Sonra görsel karşılığı tamamla. Her hedefe tek satır sonuç yeter.
 
-## Önce şehirdeki sorunu çöz
+## 02 · Aynı ücret, farklı gelecek
 
-- [x] **1 · İlk bakışta yön bul.** Sonsuz Ağ’da ilk ihtiyaç anında şehre dokununca onu besleyebilecek aynı türdeki kaynağı ve şehri birlikte vurgula. Yalnız renge dayanmayan ortak paket işareti kullan. Uygun fabrika çıkışı yoksa geçersiz hat önerme. Gelecek bina ile çalışan binayı ad, siluet ve hareket bakımından ayır. Yeni eğitim penceresi açma.
-      **Sonuç:** İlk ihtiyaçta şehir ve besleyebilecek fabrika aynı büyük küp veya topla işaretleniyor. Şehre dokununca geçerli en uygun yol, bedeli ve “Hat kur” geliyor. Boş çıkış yoksa hat önerilmiyor. Kapalı bina düz karede soluk adla, hareketsiz duruyor.
-- [x] **2 · Bekleyen şehirden soruna git.** Mevcut bekleme göstergesine dokununca son turlarda gelen paket ve talep aynı birimde görünsün. Bağlantı yoksa çizime, yetersiz hat varsa o hattın incelemesine geç. Nedeni belli değilse yalnız gözlenen açığı yaz. endWeek içinde bekleme tam veya kısmi açlıkta farklı hızlanıyor ve toparlanınca düşüyor. Tahmini süreyi kesin geri sayım gibi sunma.
-      **Sonuç:** Panelde “Son 10 turda 20 paket geldi, 30 paket istedi” yazıyor. Hat yoksa çizime, dar hat varsa o hatta geçiliyor. Süre “≈50 sn” diye yuvarlanıyor, bekleme düşerken etiket yeşile dönüyor.
-- [x] **3 · Genişletmenin değerini göster.** inspectLine içinde WIDEN_LINE ücretinin yanında kapasite değişimini ve gerçek teslimat farkını ayır. Mevcut kısa simülasyonu kopya üzerinde kullanabiliyorsan aynı başlangıçtan genişletmeli ve genişletmesiz karşılaştır. Hafta seçimi veya kayıp anında dur. Yeni simülasyon yazma. Üretim sınırlıysa yatırımın teslimatı artıracağı sözünü verme. Yeni hesap yalnız panel açılınca çalışsın.
-      **Sonuç:** Kapasite ile teslimat farkı ayrı satırda. Deneme iki kopyada yan yana 30 tur sürüyor, son 10 tur sayılıyor, hafta sonunda veya kayıpta duruyor. Üretim yetmiyorsa bunu yazıyor ve genişletmeyi öne çıkarmıyor.
-- [x] **4 · Yatırım haritada görülsün.** Genişleyen hattı normal yakınlıkta çift şerit veya belirgin farklı bir yüzeyle ayırt et. Yalnız değişen bölümde kısa yapım hareketi kullan. Gerçekten taşınan paketler ile kapasiteyi karıştırma. Şehrin beklemesi düşmeye başladığında mevcut toparlanma efektini bir kez kullan. Hareket azaltmada son biçim görünür kalsın.
-      **Sonuç:** Geniş hat ayırıcılı çift şerit, kaynaktan hedefe doğru döşeniyor. İkinci şerit ancak gerçekten fazla paket taşınınca doluyor. Toparlanma efekti bekleme belirgin düşünce bir kez çıkıyor.
+- [x] **1 · Sonraki hattı da göster.** Mevcut eş fiyatlı iki yol arasında geçiş yapılırken compareNext’in gerçekten hesapladığı Ada bağlantısını isteğe bağlı önizle. Gelecek hattın kaynağı ve kareleri nextLines’ın seçtiği aynı adaydan gelsin. Teklif değiştiğinde fiyat ve iz birlikte değişsin. Çizginin bir kısmı hesaplanamıyorsa uydurma. Öneri başına hesapla, kare başına arama yapma.
+      **Sonuç:** “Diğer yol”a dokununca `nextLines`ın seçtiği hat, kaynağı ve kareleriyle mor kesikli çiziliyor. Fiyat ve iz aynı kayıttan geliyor, öneri başına bir kez hesaplanıyor. Hat bulunamazsa iz çizilmiyor.
+- [x] **2 · Oyuncu kendisi kıyaslasın.** Bugün kurulacak hat, gelecekteki olası hat ve henüz açılmamış şehir ayrı görünsün. Birini kesikli, diğerini dolu çiz. Mevcut “Diğer yol” yeterli. Örnek ağda Ada için 14 ve 26 kredi farkı, en az bir farklı kare ve açılacağı aşama anlaşılmalı. Otomatik ucuz seçim, doğru cevap rozeti ve zorunlu öğretici yok.
+      **Sonuç:** Bugünkü hat dolu beyaz, sonraki kesikli mor, kapalı şehir kesikli çerçeveli “Ada · 3. aşama”. Yazı 14 ve 26 krediyi veriyor, seçim önerilmiyor.
+- [x] **3 · Seçimin karşılığını gör.** Onay yalnız bugünkü hattı kursun. İptal, başka kaynak seçimi ve Plan’dan dönüşte önizleme doğru temizlensin veya geri gelsin. Ada açılınca boş koridorun işe yaradığı gerçek bağlantıda kısa vurgu kullan. Arada ağ değişmişse eski tahmini fiyat ya da tasarruf diye sunma. Kayıt biçimini değiştirme.
+      **Sonuç:** Onay yalnız bugünkü hattı kuruyor, iptal izi siliyor, Plan’dan dönüş geri getiriyor. Ada hattı gerçekten boş bırakılan karelerden geçerse “Bıraktığın yol açık” çıkıyor, fiyat iddiası yok. Bu bilgi kaydedilmiyor, sayfa yenilenince unutuluyor.
+- [x] **4 · 02’nin silueti.** Çınar’ı alçak bahçeli mahalle, Pınar’ı yamaç evleri, Ada’yı kompakt meydan olarak mevcut render parçalarıyla ayırt et. Bir bakışta adları kapatmadan seçilebilsinler. Aktif olmayan mahalle çalışmasın. Kare, engel ve hit alanları sabit kalsın. Yalnız renk değişikliğini yeterli sayma.
+      **Sonuç:** Çınar bahçeli alçak evler, Pınar basamaklı yamaç, Ada saat kuleli meydan. Kare, engel ve dokunma alanı değişmedi.
 
-## Ardından sonraki haftayı planla
+## 04 · İki fabrikanın farklı işi
 
-- [x] **5 · Köprü hakkının bedeli.** Bir geçiş kullanan güzergâhta köprünün yerini ve onay sonrası kalan hakkı haritada göster. Köprüsüz geçerli yol da varsa mevcut rota hesabının ürettiği gerçek fiyat farkını ver. İki yol aynıysa seçenek çoğaltma. Onay öncesinde hiçbir hak tüketme. Kesişen paketler yanlış hatta atlıyor gibi görünmesin.
-      **Sonuç:** Köprünün yeri ve kalan hak haritada yazıyor. “Diğer yol” köprüsüz yolu gerçek fiyatıyla gösteriyor. Köprü yükseldi, alttaki paket altından geçiyor.
-- [x] **6 · Haftalık ödülden önce haritayı oku.** chooseGift ve forecast verileriyle gelecek haftanın açılacak binalarını veya büyüyecek şehrini haritada işaretle. Mevcut iki ödülü ve seçim sırasını koru. Oyuncu seçim yapmadan ihtiyaçları görebilsin. Dar ekranda panel hedefleri kapatırsa tek dokunuşla haritaya bakıp aynı seçime dönebilsin. Oyun bu sırada ilerlemesin.
-      **Sonuç:** Açılacak ve büyüyecek yerler haritada sarı işaretli. “Önce haritaya bak” ile bakılıyor, “Ödülünü seç” aynı seçime dönüyor. Bu sırada inşaat ve oynat kapalı.
-- [x] **7 · Gelir ve ödülü ayır.** Hafta kapanırken weekIncome zaten bakiyeye ekleniyor. Kazanılan tutarı tek altın ve gerçek miktarla göster. Seçim düğmelerinde yalnız ek avantajı belirt. Merkez veya köprü hakkı seçilirse ilgili sayaç değişsin. Seçim ekranında yeniden açılış aynı haftanın gelirini veya kutlamasını ikinci kez üretmesin.
-      **Sonuç:** Gelir tek altın ve gerçek tutarla, ödül penceresinden önce gösteriliyor. Seçilen hak sayacında görünüyor. Yeniden açılışta gelir ve kutlama tekrarlanmıyor.
-- [x] **8 · İkinci deneme için ipucu.** Kayıpta hangi şehirde neyin aksadığını yalnız eldeki verilerle açıkla. Tek bir somut öneri ver. “Aynı haritayı dene” aynı başlangıç düzenini korusun. Son hafta başarıyla tamamlanırsa kayıp dili kullanma. Yeni rekoru ve önceki dereceyi aynı ölçüyle karşılaştır.
-      **Sonuç:** Kayıpta gözlenen açık ve tek öneri var. İlk düğme aynı haritayı deniyor. Rekor yalnız toplam paketle karşılaştırılıyor.
+- [x] **5 · Fabrikalar uzaktan tanınsın.** Yayla tarafındaki sabit üreticiyi küçük atölye, Kumsal tarafındakini aşama ilerledikçe üretim kanatları devreye giren bir tesis yap. Mevcut stok silosu doluluğu göstermeye devam etsin. Üretim 2 → 2 → 2 ve 1 → 3 → 5 değerlerini bölüm verisinden oku. Hareket azaltmada son biçim doğrudan görünsün.
+      **Sonuç:** Fabrika 1 ahşap atölye. Fabrika 2 çelik tesis, 1 → 3 → 5 değerleri bölüm verisinden okunup iki kanat açıyor. Açılmamış kanadın yeri zeminde işaretli, stok silosu aynı.
+- [x] **6 · Zeytin’i kim besleyecek?** Şehir seçiliyken onu besleyen merkez üzerinden asıl fabrikayı ve mevcut akışı kısa süre vurgula. Yeni aşamada üretim ve ihtiyaç ayrışınca hangi tarafın zorlandığını gerçek teslimattan göster. Kaynakta üretim, hatta kapasite, depoda stok var. Bu üç sayıyı tek “hız” göstergesinde birleştirme.
+      **Sonuç:** Şehre dokununca hat, merkez ve asıl fabrika vurgulanıyor. Üretim, hat ve depo üç ayrı sayı. Altında iki fabrika tarafının son 10 turda ulaştırdığı ve istenen paket yazıyor. Yalnız Zeytin’de değil, 04’ün bütün şehirlerinde çalışıyor.
+- [x] **7 · Dağılımı deneyerek değiştir.** 07’de çalışan silmeden deneme ve alternatif önizleme akışını 04’te Zeytin için ulaşılır kıl. Mevcut rota ile başka geçerli kaynak arasındaki farkı swing sonucunda Yayla ve Kumsal dahil etkilenen şehirlerle göster. Bir şehir kazanırken diğeri kaybediyorsa ikisini de söyle. Geçerli alternatif yoksa kaynak uydurma. Hazır çözüm kurma.
+      **Sonuç:** “Başka kaynağı dene” 07’nin önizlemesini açıyor ve önce diğer fabrikayı seçiyor. 2. aşamada “Yayla 10 paket fazla, Kumsal 10 paket az alır” yazıyor. Geçerli kaynak yoksa düğme çıkmıyor.
+- [x] **8 · Doğru hamlenin görünür sonucu.** Fabrika 2’nin yeni kanadı aşama değişiminde bir kez açılsın. Zeytin gerçekten düzenli paket aldığında mevcut toparlanma efektini kullan. Kredi kazanılmayan anda altın çıkarma. Son aşamada ağ yeterliyse oyuncu ek uyarı olmadan çalışmasını izleyebilsin. Aynı animasyon yüklemede yeniden başlamasın.
+      **Sonuç:** Kanat aşama değişince bir kez iskeleyle kuruluyor, yüklemede tekrarlanmıyor. Zeytin düzelince mevcut toparlanma efekti çalışıyor. Altın yalnız gerçek ödülde.
 
-## Kısa kabul ve teslim
+## Sınırlar ve kısa kabul
 
-Codex’in 07 yerel değişikliklerini koru. 320 × 568’de alternatif güzergâhın üstüne gelen adlar için önce mevcut freest yerleşimini kullanmayı değerlendir. İki şehir ve düğmeler görünür kalmalı. Ayrı etiket sistemi ekleme.
+Sekiz harita, yerleşim, fiyat, eşik ve kayıtlar korunacak. 04’te ikinci fabrikayı taşıma. Yeni bina sınıfı, genel plan editörü, araştırma sistemi veya bağımlılık yok. Dar ekranda gelecek izi aktif hat seçimini engellerse yalnız basılı tutma veya mevcut Plan görünümünde göster. Harita okunurluğu öncelikli.
 
-Sonsuz Ağ’da sabit bir örnekte bekleyen şehir → hat inceleme → genişletme → toparlanmayı göster. İkinci örnekte sınırlayıcı üretim iken gereksiz genişletme önerilmediğini gözle. Hafta ödülünde yeniden açmayı aynı akışa dahil et. Bir önce ve sonra görünümü yerelde yeterli. Tekrarlı harita taraması yapma. Yayın adayında README_AI içindeki doğrulama ve GitHub adımlarını uygula. Son beş sürüm notunu koru.
+Codex’in yerel Sonsuz Ağ düzeltmesini ve birim testi değişikliklerini koru. Hızlı kabul için 02’de iki teklif, iptal ve tek ödeme, 04’te bir kaynak değişimi ve vazgeçme yeterli. Her bölümden normal telefon ölçeğinde bir karar anı görüntüsünü yerelde bırak. Yayın adayında README_AI kontrollerini bir kez tamamla, GitHub Pages ve eski kaydı doğrula. Son beş sürüm notunu koru.
 
-Gerçek cihaz uygunsa yalnız HTML. 07’deki alternatifin tek doğru çözüm sanılıp sanılmadığı ve 06’daki bütçenin anlaşılırlığı gönüllüler hazırsa gözlenir. Oyuncu yoksa sonucu açık bırak. Eski 06 harita deneylerini tekrarlama.
+Gönüllü varsa yardım vermeden 02’de neden bu yolu seçtiğini ve 04’te hangi fabrikaya güvendiğini sor. Önceki açık gözlemler 06 bütçesi, 07 alternatifin tek çözüm sanılması ve Sonsuz Ağ’da hazır hat önerisinin karar alanı. Ölçüm yoksa bunu açık yaz. Gönüllü veya cihaz bekleme.

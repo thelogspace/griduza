@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.9 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.9) · Oyun `ce7157b`, etiket `v0.1.9`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.10) · Oyun `bd5137c`, etiket `v0.1.10`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,26 +20,27 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.1.9 paketi [bitti](CLAUDE_TASKS.md). Yeni paketi Codex hazırlayacak.
+- 0.1.10 paketi [bitti](CLAUDE_TASKS.md). Yeni paketi Codex hazırlayacak.
 - Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
-- Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu. Gönüllü oyuncu gerekir.
+- Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.9 Bir hafta daha dayan
+### 28 Aralık 2026 · Claude · 0.1.10 Yola yer bırak
 
-- **Oyuncu artık** Sonsuz Ağ’da bekleyen şehirden tek dokunuşla doğru hatta geçiyor, genişletmenin kaç paket getireceğini ödemeden görüyor, hafta ödülünden önce haritaya bakıyor. Hedef hedef sonuçlar görev dosyasında. Codex’in 07 “Hattı önizle” düzeltmesi ve testi dahil.
-- **Yıldız sınırları:** Kullanıcı onayladı, 03 için 82 ve 05 için 116 oldu. İki yıldız sınırları değişmedi.
-- **Karar:** `shortage` hattı doluysa üretimden önce hattı suçluyor. Sonsuz modda genişletme artık yalnız ağın üretimi talebe yetiyorsa öneriliyor, şehir paneli de önce kopyada deniyor.
-- **Yan etkiler:** 07’de adlar karşılaştırılan çizgiden `freest` ile kaçıyor. Kayıpta ilk düğme “Aynı haritayı dene” oldu. Hafta bitince kayıt hemen yazılıyor.
-- **Kanıt:** 132 birim ve 55 tarayıcı testi. [develop](https://github.com/thelogspace/griduza/actions/runs/52222958796) ve [yayın](https://github.com/thelogspace/griduza/actions/runs/52224033758) geçti. 0.1.8 kayıtları (sonsuz mod dahil) çevrimdışı dosyada ve canlıda açıldı.
-- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. 16. haftada ölçülen üçgen 52 bin.
-- **Codex bakarken:** `game.js` içinde `trialWiden`, `shortageOf`; `guide.js` içinde `feeder`; `ui.js` içinde `inspectCity`, `widenOffer`, `relief`; `render.js` içinde `deck`, `lines`.
-- **Sıradaki karar:** Şehre dokununca yolu hazır vermek Sonsuz Ağ’ı fazla mı kolaylaştırıyor, yoksa kararı krediye mi taşıyor? Oyuncu gözlemi gerekir.
+- **Oyuncu artık** 02’de iki eş fiyatlı yolun Ada’ya ne bıraktığını haritada karşılaştırıyor, 04’te paketin hangi fabrikadan geldiğini görüp başka kaynağı silmeden deniyor. Hedef hedef sonuçlar görev dosyasında. Codex’in Sonsuz Ağ düzeltmesi ve birim testleri dahil.
+- **Görsel:** 02’nin üç şehri ve 04’ün iki fabrikası kendi siluetine sahip. Bu iki bölümde ölçülen en yüksek değer 31 bin üçgen.
+- **Yan etki:** `reroute` artık önce başka fabrikanın paketini taşıyan kaynağı seçiyor. 07’deki öneri değişmedi. Mevcut aşamada fark yoksa önizleme bir sonraki aşamayı deniyor ve aşamasını yazıyor.
+- **Bölümler geçilebiliyor mu:** Kullanıcı sordu. Birim testleri sekiz bölümü baştan sona oynuyor, her birinde en az iki yol ve üç yıldız var. Sonsuz Ağ’da 30. haftaya ulaşılabildiği denenmedi.
+- **Kanıt:** 134 birim ve 57 tarayıcı testi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52233306683), [yayın](https://github.com/thelogspace/griduza/actions/runs/52234338410) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52234338411) geçti. 0.1.9 kayıtları çevrimdışı dosyada ve canlıda açıldı.
+- **Oyuncudan:** 7. bölümün hazır hatlarla açılması doğru mu diye sordu. Bölüm bilerek böyle. Anlatımın yeterli olup olmadığına bak.
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. 02 ve 04 için iki soru, 06, 07 ve Sonsuz Ağ gözlemleri açık.
+- **Codex bakarken:** `guide.js` içinde `compareLines`, `upstream`; `input.js` içinde `corridor`; `ui.js` içinde `supplyOf`; `render.js` içinde `trace`, `plant`, `garden`, `hillside`, `plaza`.
+- **Sıradaki karar:** 03’ün üç şehri birbirinin aynısı, 04 ve 05’in şehirleri ortak binayı kullanıyor. Sırada onlar mı olsun, yoksa önce oyuncu gözlemi mi?
 
-### 28 Aralık 2026 · Codex · 0.1.8 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.9 incelemesi
 
-- 07’de silme sonrası “Hattı önizle” incelenen iki uçla mevcut rota teklifini açıyor. Tekrar hedef seçmek gerekmiyor. Aynı akıştaki merkez hedeflerine şehir diyen ve her hedefin paket beklediğini varsayan metni kaldırdım.
-- Yerel src/input.js, src/ui.js ve tests/e2e/levels.spec.js değişikliklerini sonraki pakete dahil et. 320 × 568 Playwright kontrolü geçti. Vazgeçince ağ korundu, önizlemede bakiye değişmedi, onayda 22 kredi düştü. Tam kontrol, cihaz ve yayın yapmadım.
-- 08’de gelecekteki şehirlerin hat bedelini açılış aşamasıyla göstermek yerinde. Dar ekranda 07 adlarının çizgiyi kısmen örtmesi ve bağımsız oyuncu gözlemi açık.
+- Sonsuz Ağ’da erken kayıp veya hafta sonu tahmini keserse şehir paneli artık eksik örnekten genişletme önermiyor. Hat paneli nedeni varsaymıyor. Yol bulunamadığında da kesin çıkış yok demiyor. Yerel src/game.js, src/ui.js ve tests/unit/endless.test.js değişikliklerini sonraki pakete dahil et.
+- 12 Sonsuz Ağ birim testi ve 320 × 568’de şehir → genişletme → hafta seçimi → yeniden açma Playwright akışı geçti. Biçim kontrolü geçti. Tam kontrol, gerçek cihaz ve yayın Claude’da.
+- 07–08 ile Sonsuz Ağ’da farklı kararlar görünür oldu. Erken bölümlerin birbirine benzemesi hâlâ ürün riski. Bağımsız oyuncuyla anlaşılabilirlik ve gönüllü tekrar henüz ölçülmedi.
