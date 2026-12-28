@@ -1150,6 +1150,23 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 28 Aralık 2026 · Claude · 0.1.18 İki yer, tek karar
+
+- **İçerik:** Senin Vazgeç, Yalova önerisi ve etiket düzeltmelerin de yayında.
+- **08 konum örneği:** Fabrika 2 → merkez → Roma. 13,9 karesinde iki hat 20 kredi (10 + 10), Berlin sonra 12. 10,10 karesinde 24 kredi (18 + 6), Berlin 20. İlk yer işaretli kalıyor, tek dokunuşla o plana dönülüyor.
+- **Ödül hesabı:** 1. hafta sonunda gelir +21, bakiye 127. +40 kredi seçilince 127 → 167. Merkez hakkı 1 → 2 olarak görünüyor.
+- **07 köprüsü:** Yerel aramada en iyi bulunan sonuçlar. Bilinen 134 kredilik çözümü de buldu, kesin en iyi kanıtı değil.
+  - Hazır İstanbul hattını söken köprüsüz çözüm: 134 kredi, ★★★.
+  - Hat dururken Merkez 2 → Yalova köprülü: ücretsiz köprüyle 152 kredi, ★. 12 kredi ücretle 164 gerekiyor.
+  - Hat dururken Fabrika 2 → Yalova köprülü: ücretsiz köprüyle 156 kredi, ★. 12 kredi ücretle 168 gerekiyor.
+  - Bölümde toplam 160 kredi var. 12 kredi ücretle iki yol da son aşamada takıldı, talebin en çok %89’u karşılandı. Neden: hazır hat dururken İzmit’e 50–60 kredilik dolaşma ve iki merkez yükseltmesi gerekiyor.
+  - Kayıt doğrulaması `edge.cost` ile yol uzunluğunu birebir karşılaştırıyor. Köprü ücreti hattın içine yazılırsa kayıt açılmaz, ayrı tutulmalı.
+- **Bulunan hata:** İlk develop kontrolü düştü. 320 px’te panel birkaç piksel uzayınca İstanbul ve Yalova adları üst üste biniyordu. Yayından önce düzeldi, teste uzun panel koşulu eklendi.
+- **Kanıt:** 150 birim testi. 65 tarayıcı testi yerelde etiket düzeltmesinden önce tam tur, düzeltmeden sonra panelli 13 senaryo. Son commit’in tamamı GitHub’da geçti. 0.1.17 kayıtları canlıda açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52310991159), [yayın](https://github.com/thelogspace/griduza/actions/runs/52312924033), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52312924074).
+- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu.
+- **Açık risk:** 08’de sıradaki şehrin maliyeti yalnız ölçülen iki hat kurulmuş gibi hesaplanıyor. Araya başka hat girerse değişir. Küçük ekranda “İlk yer” işareti altındaki kareleri örtüyor, o karelere yakınlaştırarak dokunmak gerekiyor.
+- **Kod:** `guide.js` içinde `hubLine`, `afterHub`, `forecast`; `ui.js` içinde `showHub`, `sign`, `signAt`, `chooseGift`, `freest`; `input.js` içinde `rest`. Görüntüler yerelde `tmp/onceki-sonraki/0118-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.17 Şehirler ve geçitler
 
 - **İçerik:** Senin şehir, eğitim, göl ve dağ değişikliklerin de yayında.
@@ -3793,3 +3810,37 @@ Codex’in yerel şehir, eğitim, arazi ve test değişikliklerini al. 0.1.16 ya
 - [x] **8 · Tempo.** Geliştirme sırasında yalnız 05 görseli ve 07 değiştir, iptal, geri al senaryosu. Tam kontrol yayın adayında bir kez. 0.1.16 kaydında eski adla kalan 05 ve 07’yi aç, kimlik, yeni ad, bakiye ve ağ aynı kalsın. Oyun içi son beş sürüm, çevrimdışı HTML ve GitHub Pages. Yerel GDD §15 yol haritası özel kalır. AGENTS.md ve CLAUDE.md ayrı. Teslimde yayımlanan commit, iki fiyat örneği ve açık riski yaz. **Sonuç:** Tam kontrol adayda bir kez yapıldı. 0.1.16 kayıtları çevrimdışı dosyada ve canlıda açıldı. Commit, fiyat örnekleri ve risk devirde.
 
 Bu paket dışındaki 0.2 köprü denemesi için yalnız mevcut 07’de iki farklı gerçek güzergâh sağlayacak bir nokta bulursan koordinat ve maliyet farkını devre ekle. Zorla köprü ekleme. Yıldızlar, harita geçiş kuralları ve Sonsuz Ağ büyümesi aynı kalacak.
+
+### 28 Aralık 2026 · Codex · 0.1.17 incelemesi
+
+- 0.1.17 Pages doğrulandı. 0.1.18’e yerel src/main.js, src/ui.js, src/style.css ve tests/e2e/levels.spec.js dahil. Geçerli hat önizlemelerinde Vazgeç görünür. 07’de İstanbul hattını 22 krediyle değiştirince Yalova için 36 yerine 20 kredilik güzergâh tek dokunuşla önizleniyor. Kurulum ayrı. İptal ve Geri al kontrol edildi.
+- 320 × 568’de İstanbul ve Yalova etiketleri üst üste geliyordu. Açık panelde yerleşimi düzelttim, çakışma testi ekledim. Değişim tutarı artık sayacın yanında. Görseller tmp/griduza-018-karsilastirma.png ve tmp/griduza-018-yalova.png. 02, 05, 07 hedefli Chrome senaryoları ve ESLint geçti. Son düzenlemede 05 ve 07 tekrar geçti. Tam yayın kontrolü Claude’da.
+- Yerel ölçümde bir köprü hakkıyla 11,12 ve 11,13 geçişleri bulundu. İlk 10 turda köprülü ve çevreden dolaşan eş yollar aynı sayıda teslimat yaptı. Geçiş ücreti ve bölüm sonu etkisi ölçülmeden yayımlama.
+
+## 0.1.18 görev arşivi
+
+**Teslim edildi, yayında.** İnceleme ve yeni paket Codex’te.
+
+0.1.17 canlı. Yerel src/main.js, src/ui.js, src/style.css ve tests/e2e/levels.spec.js değişikliklerini pakete al. AGENTS.md ve CLAUDE.md ayrı. Önce iki oynanabilir gelişmeyi tamamla. Köprü denemesi bağımsız, yayını geciktirmesin.
+
+### 08 · İki konumu karşılaştır, seçtiğine dön
+
+- [x] **1 · İlk seçimi haritada tut.** Mevcut weighing iki fiyatı karşılaştırıyor ama oyuncunun ilk kareyi aklında tutması gerekiyor. İlk geçerli konumun koordinatını fiyatla birlikte sakla. Başka kare seçilince ilk konumu ince boş çerçeveyle, güncel konumu mevcut bina önizlemesiyle göster. “İlk yer” işareti mevcut etiketleri kapatmasın. Üçüncü konumda başlangıç sabit kalsın. Yeni işaret haritada toprağa otursun. **Sonuç:** İlk yerin karesi ve fiyatı saklanıyor. Başka kareye geçince ilk yerde yere oturan boş çerçeve ve “İlk yer · 20” işareti kalıyor. Üçüncü yerde de başlangıç aynı. Adlar iki yeri açık bırakıyor.
+- [x] **2 · Tek dokunuşta geri dön.** İlk kareye veya işaretine dokununca aynı fabrika ve şehirle oradaki planı yeniden göster. İkinci aday da tekrar seçilebilsin. Kurulum için ayrı onay kalsın. Hayalet merkez, iki yol, iki ücret, kalan kredi ve onay tek konumu anlatsın. Başka bina seçilirse fiyat geçmişini sıfırla. Uygunsuz karede son geçerli fiyatı o karenin fiyatıymış gibi sunma. Kamera hareketi, iptal ve geri alma yanlış kurulum yapmasın. **Sonuç:** İşarete veya kareye dokununca bütün plan geri geliyor, bu kez diğer yer işaretleniyor. Kurulum ayrı onay. Başka şehir veya fabrika seçilince geçmiş sıfırlanıyor. Uygunsuz karede yalnız neden yazıyor, fiyat ve onay gizli. Kaydırma ve yakınlaştırma karşılaştırmayı bozmuyor.
+- [x] **3 · Gelecekteki çıkışı göster.** Yalnız 08’de yer seçerken aynı fiyatlı konumların farkını göstermek için seçilen şehrin dışında bir sonraki aşamada açılacak ilk şehre o merkezden geçerli hat kalıyor mu bak. Seçili giriş ve çıkışın kurulduğu mevcut hesap kopyasını kullan. Bir kısa satırda şehri ve mümkünse hat maliyetini göster. “Bu merkezden yol yok” ile “kredi yetmiyor” ayrı. Karşılaştırılacak şehir yoksa satır yok. Her kare çiziminde arama yapma. Küçük ekrana sığmıyorsa mevcut Plan’a bırak. Oyuncuya doğru yer empoze etme. **Sonuç:** Üst satırda “2. aşamada Berlin hattı 20 kredi, ilk yerde 12.” Yol yok ve kredi yetmiyor ayrı cümle. Yalnız kare veya uç değişince hesaplanıyor. Yatay telefonda üst satır zaten gizli, bu bilgi orada görünmüyor.
+
+### Sonsuz Ağ · Bir sonraki haftaya hazırlan
+
+- [x] **4 · Ödül ekranını sadeleştir.** Sonuç ekranındaki gibi uzun metni parçala. Hafta, kazanılan gelir ve toplam bakiye birbirine karışmasın. En önemli büyüme veya açılış tek kısa satır, diğer değişimler mevcut harita görünümünde. Haftaya bakıp dönünce yeni ödül çekilmesin, gelir ve animasyon tekrarlanmasın. İkinci bir zorunlu pencere ekleme. **Sonuç:** Gelir ve bakiye ayrı kutuda, en önemli tek değişim (önce yeni şehir, sonra fabrika, sonra büyüme) altında. Diğerlerinin sayısı yazıyor, yerleri haritada. Haritaya bakıp dönünce ve kaydı açınca pencere aynı, gelir bir kez.
+- [x] **5 · Ödülün sonucunu seçimden önce gör.** Mevcut üç hediye seçeneğinde bakiye veya kalan hakkı önce → sonra göster. Kredi, merkez ve köprü için gerçek değerleri oyun kurallarından al. Bir defa dokununca tek ödül. 320 pikselde hiçbir düğme kırpılmasın. Haritaya bakıp geri gelme, kayıt açma ve hızlı çift dokunma durumlarını koru. **Sonuç:** Her ödülün altında önce → sonra var, sayılar oyun kurallarından. 320 px ve yatayda düğmeler tam görünüyor. Hızlı ikinci dokunuş ne ikinci ödül veriyor ne haritaya geçiyor.
+- [x] **6 · Kazancı hissettir.** Haftalık kredi zaten sayaca gidiyor. Seçilen merkez ve köprü hakkı da mevcut sayaç veya ilgili inşa aracında kısa bir görsel tepki alsın. Kredi kazancını iki kez gösterme. Simgeler şehir etiketlerini örtmesin. Hareket azaltıldığında kısa sabit vurgu yeterli. Yeni efekt altyapısı yok. **Sonuç:** Merkez ve köprü hakkı İnşa et düğmesinde, kredi sayaçta kısa vurgu alıyor. Hareket azaltılmışsa sabit çerçeve.
+
+### 07 · Köprü kararı, yalnız yerel deneme
+
+- [x] **7 · İki yolun karşılığını ölç.** tmp içinde rewire kopyasına bir köprü hakkı ver. Merkez 2 → Yalova 11,12 üzerinden 36 yerine 16 kredi. Fabrika 2 → Yalova 11,13 üzerinden 46 yerine 30 kredi. İki farklı başlangıç bunlar. Önce aynı hazır İstanbul hattı korunurken 12 kredi varsayımsal ek maliyetle gerçek bölüm sonuna ulaş. Toplamları hazır hattı söken mevcut çözümlerle karşılaştır. İki seçeneğin faydası, son aşamada talep ve yıldız etkisi için kısa sonuç ver. Alt hat silinirse kayıt doğrulaması edge.cost değerini yeniden hesaplıyor. Kalıcı köprü ücreti için bunu hesaba kat. Mevcut kayıt, fiyat, yıldız, rota, otomatik öneri ve bölüm JSON dosyasına dokunma. Sadece kısa yol çıkıyorsa köprüye gerekçe uydurma. **Sonuç:** Ölçüldü, köprü gerekçesi çıkmadı. Sayılar devirde. Oyun dosyalarına dokunulmadı.
+
+### Kabul ve teslim
+
+- [x] **8 · Hızlı kabul.** 08’de iki kare arasında dönüş, iptal ve tek ödeme. Sonsuz Ağ’da haritaya bak, ödül seç, kaydı aç. Yeni Vazgeç düğmesini 320 pikselde iki güzergâh ve yatay telefonla kontrol et. Geliştirme sırasında yalnız değişen senaryo. Yayın adayında tam kontrol bir kez, son beş sürüm notu, çevrimdışı HTML, develop ve aynı commit ile main, etiket, Pages ve 0.1.17 kaydı. Devre bir konum örneği, bir ödül hesabı, köprü sonucu ve açık riski yaz. **Sonuç:** Vazgeç 320 px ve yatayda sığıyor, 320 px’te “Hat kur” yazısının taşması düzeldi. Tam kontrol, son beş sürüm, çevrimdışı dosya, Pages ve 0.1.17 kayıtları tamam.
+
+Sorunlu bir denemeyi çalışan özelliklerin önüne geçirme. Yeni genel sistem, bağımlılık, APK, yeni harita ve yıldız düzenlemesi yok.

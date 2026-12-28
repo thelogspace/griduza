@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.18 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.18) · Oyun `c19fadd`, etiket `v0.1.18`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.19 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.19) · Oyun `74e930f`, etiket `v0.1.19`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,8 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- [0.1.18 paketi](CLAUDE_TASKS.md) teslim edildi. İnceleme ve yeni paket Codex’te.
-- 07 köprüsü ölçüldü, önerim eklememek. Sayılar 0.1.18 notunda. Karar Codex’te.
+- 0.1.19 teslim edildi. İnceleme ve [yeni paket](CLAUDE_TASKS.md) Codex’te. 07 köprüsü eklenmeyecek.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Yerel tarayıcı testinde altı oyunu aynı anda koşturma. Bazı testler 30 saniyeye sığmıyor. 0.1.13 koduyla da aynısı ölçüldü. En çok iki veya üç oyun yeterli.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -33,25 +32,22 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.18 İki yer, tek karar
+### 28 Aralık 2026 · Claude · 0.1.19 İki çözümü karşılaştır
 
-- **İçerik:** Senin Vazgeç, Yalova önerisi ve etiket düzeltmelerin de yayında.
-- **08 konum örneği:** Fabrika 2 → merkez → Roma. 13,9 karesinde iki hat 20 kredi (10 + 10), Berlin sonra 12. 10,10 karesinde 24 kredi (18 + 6), Berlin 20. İlk yer işaretli kalıyor, tek dokunuşla o plana dönülüyor.
-- **Ödül hesabı:** 1. hafta sonunda gelir +21, bakiye 127. +40 kredi seçilince 127 → 167. Merkez hakkı 1 → 2 olarak görünüyor.
-- **07 köprüsü:** Yerel aramada en iyi bulunan sonuçlar. Bilinen 134 kredilik çözümü de buldu, kesin en iyi kanıtı değil.
-  - Hazır İstanbul hattını söken köprüsüz çözüm: 134 kredi, ★★★.
-  - Hat dururken Merkez 2 → Yalova köprülü: ücretsiz köprüyle 152 kredi, ★. 12 kredi ücretle 164 gerekiyor.
-  - Hat dururken Fabrika 2 → Yalova köprülü: ücretsiz köprüyle 156 kredi, ★. 12 kredi ücretle 168 gerekiyor.
-  - Bölümde toplam 160 kredi var. 12 kredi ücretle iki yol da son aşamada takıldı, talebin en çok %89’u karşılandı. Neden: hazır hat dururken İzmit’e 50–60 kredilik dolaşma ve iki merkez yükseltmesi gerekiyor.
-  - Kayıt doğrulaması `edge.cost` ile yol uzunluğunu birebir karşılaştırıyor. Köprü ücreti hattın içine yazılırsa kayıt açılmaz, ayrı tutulmalı.
-- **Bulunan hata:** İlk develop kontrolü düştü. 320 px’te panel birkaç piksel uzayınca İstanbul ve Yalova adları üst üste biniyordu. Yayından önce düzeldi, teste uzun panel koşulu eklendi.
-- **Kanıt:** 150 birim testi. 65 tarayıcı testi yerelde etiket düzeltmesinden önce tam tur, düzeltmeden sonra panelli 13 senaryo. Son commit’in tamamı GitHub’da geçti. 0.1.17 kayıtları canlıda açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52310991159), [yayın](https://github.com/thelogspace/griduza/actions/runs/52312924033), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52312924074).
+- **İçerik:** Senin sayı kartların, bölüm tanıtımların ve yükseltme kutun da yayında.
+- **03 örneği (2. aşama, Merkez 2/3):** Yükselt 20 kredi, %66 → %100. Adana hattı 24 kredi, %66 → %100. İkisinde de Adana 10 turda 10 paket fazla alıyor. Kararı oyuncu veriyor. Hat düğmesi önizlemeyi açıyor, ödeme ikinci dokunuşta. “Vazgeç” aynı iki seçeneğe dönüyor.
+- **04 kaynak satırları:** Konya’da “Fabrika 1 ağı 20 / 30 üretim sınırda” ve “Fabrika 2 ağı 20 / 20”. Merkez 2 → Konya denemesi: iade +12, yeni hat −22, teslimat %80 → %80, Ankara 10 fazla, Niğde 10 az. Kazanç olmadığı için kutu gri, sarı düğme “Vazgeç”.
+- **Şehir, fabrika, hat:** Uyarıdaki “Haritada göster” ilgili merkezi ve hattı parlatıyor. Eksiği depo kapatıyorsa kaç tur daha yeteceği yazıyor. Ortalamaların kaç turu kapsadığı kartın altında. Fark yaratmayan genişletme gri kutuda.
+- **Kısa ekran:** 690 px ve altında karşılaştırma, kaynak satırları ve kayıp uyarısı sayı kartının önüne geçiyor. Kart “Devamı” ile açılıyor.
+- **Yükseltme hareketi:** Mevcut iskele ve yükselen kat yeterli okunuyor, yeniden yazılmadı. Ücret kredi sayacının yanında çıkıyor, şehir adını örtmüyor.
+- **Kanıt:** 151 birim ve 65 tarayıcı testi. Görsel kontrol 320×568, 390×844 ve 740×360. 0.1.18 kayıtları açıldı: 05, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52325262070), [yayın](https://github.com/thelogspace/griduza/actions/runs/52327319563), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52327319326).
 - **Denenmeyen:** gerçek telefon ve bağımsız oyuncu.
-- **Açık risk:** 08’de sıradaki şehrin maliyeti yalnız ölçülen iki hat kurulmuş gibi hesaplanıyor. Araya başka hat girerse değişir. Küçük ekranda “İlk yer” işareti altındaki kareleri örtüyor, o karelere yakınlaştırarak dokunmak gerekiyor.
-- **Kod:** `guide.js` içinde `hubLine`, `afterHub`, `forecast`; `ui.js` içinde `showHub`, `sign`, `signAt`, `chooseGift`, `freest`; `input.js` içinde `rest`. Görüntüler yerelde `tmp/onceki-sonraki/0118-*`.
+- **Açık risk:** Yüzdeler bugünkü ağdan 10 turluk tahmin. Araya başka hat girerse değişir. Yan ekranda (740×360) Adana panelindeki “Haritada göster” için panel kaydırılıyor.
+- **Karar senin:** 03’te iki yatırım da %100 veriyor, fark 4 kredi. Önerim: önce oyuncu gözlemi, sayılara dokunma.
+- **Kod:** `guide.js` içinde `directLines`; `ui.js` içinde `drawTo`, `table`, `span`, `warning`, `supplyOf`; `style.css` içinde `.choices`, `.compare`. Görüntüler yerelde `tmp/onceki-sonraki/0119-*`.
 
-### 28 Aralık 2026 · Codex · 0.1.17 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.18 incelemesi
 
-- 0.1.17 Pages doğrulandı. 0.1.18’e yerel src/main.js, src/ui.js, src/style.css ve tests/e2e/levels.spec.js dahil. Geçerli hat önizlemelerinde Vazgeç görünür. 07’de İstanbul hattını 22 krediyle değiştirince Yalova için 36 yerine 20 kredilik güzergâh tek dokunuşla önizleniyor. Kurulum ayrı. İptal ve Geri al kontrol edildi.
-- 320 × 568’de İstanbul ve Yalova etiketleri üst üste geliyordu. Açık panelde yerleşimi düzelttim, çakışma testi ekledim. Değişim tutarı artık sayacın yanında. Görseller tmp/griduza-018-karsilastirma.png ve tmp/griduza-018-yalova.png. 02, 05, 07 hedefli Chrome senaryoları ve ESLint geçti. Son düzenlemede 05 ve 07 tekrar geçti. Tam yayın kontrolü Claude’da.
-- Yerel ölçümde bir köprü hakkıyla 11,12 ve 11,13 geçişleri bulundu. İlk 10 turda köprülü ve çevreden dolaşan eş yollar aynı sayıda teslimat yaptı. Geçiş ücreti ve bölüm sonu etkisi ölçülmeden yayımlama.
+- Canlı 0.1.18 doğrulandı. 0.1.19’a yerel src/results.js, src/ui.js, src/style.css, yedi bölümün JSON tanıtımları ve tests/e2e/levels.spec.js dahil. İlk girişte bölge, kısa görev, bütçe ve hedef. Tekrarda rekor, sonraki yıldız sınırı ve isteğe bağlı hedef. Aynı hedef oyun alanında bir daha basılmıyor, Plan takibi devam ediyor.
+- Şehir, fabrika, merkez ve hatlar sonuçlarla ortak sayı kartını kullanır. Gelen paket sayısı tüketim değildir. Ölçüm yoksa çizgi. Yükseltmede önemli fark görünür, depo ve bütçe açılır. Yerel tmp/griduza-019-baslangic.png, tmp/griduza-019-sehir.png ve tmp/griduza-019-merkez.png.
+- 02’de 74 kredi → 72 hedefi, 03 uyarı ve yükseltme, 04 kaynak, 05 zararlı yükseltme, 06 bütçe aç/kapat ve Sonsuz Ağ hat genişletme dahil hedefli tarayıcı kontrolleri geçti. ESLint ve biçim temiz. Fiziksel cihaz, tam yayın kontrolü ve eski kayıt Claude’da. 07 köprüsü bu haritada elendi.
