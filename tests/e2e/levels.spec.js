@@ -1805,8 +1805,10 @@ test("level 8 weighs both lines of a hub and pays for one thing at a time", asyn
   await expect(confirm).toHaveText("Hat kur · " + entry + " kredi");
   await confirm.tap();
   await expect(credits).toHaveText(String(120 - entry));
-  await tap(page, "b1");
-  await tap(page, "c3");
+  await expect(step).toHaveText(/^Merkez → /);
+  await expect(confirm).toHaveText("Hattı önizle");
+  await confirm.tap();
+  await expect(credits).toHaveText(String(120 - entry));
   await expect(confirm).toHaveText("Hat kur · " + exit + " kredi");
   await confirm.tap();
   await expect(credits).toHaveText(String(120 - entry - exit));
@@ -2052,6 +2054,130 @@ test("level 5 marks who gains and who pays for a second line", async ({
     "İkinci hattan paket geldi",
     { timeout: 15000 },
   );
+  expect(errors).toEqual([]);
+});
+test("level 5 moves a standing line aside once and takes it back once", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      4,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+        ["p2", "c3"],
+      ],
+      0,
+    ),
+    dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    before = Number(await credits.textContent()),
+    lines = await savedLines(page, "far-point"),
+    look = async (id) => {
+      await page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+      await dialog.getByText("Yolu değiştir").tap();
+    };
+  await look("tile6,10");
+  await expect(dialog).toContainText(
+    "3. aşamada Göller için ikinci hat 40 → 28",
+  );
+  await expect(dialog).toContainText(before + " → " + (before - 7));
+  const change = dialog.getByText("Yolu değiştir · −7 kredi");
+  for (const answer of await dialog.locator("#actions button").all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/detour.png" });
+  // Looking and leaving is free.
+  await dialog.getByText("Vazgeç").tap();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "far-point")).toEqual(lines);
+  await look("tile6,10");
+  await change.tap();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText(String(before - 7));
+  const moved = await savedLines(page, "far-point");
+  expect(moved.map((l) => l.slice(0, 2))).toEqual(
+    lines.map((l) => l.slice(0, 2)),
+  );
+  expect(moved[2][2]).toContain("6,11");
+  await page.screenshot({ path: "test-results/detour-done.png" });
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "far-point")).toEqual(lines);
+  expect(errors).toEqual([]);
+});
+test("level 8 moves an empty hub without spending the last right", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    dialog = page.locator("dialog"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      ),
+    hubs = () =>
+      page.evaluate(() => {
+        dispatchEvent(new Event("pagehide"));
+        return JSON.parse(
+          localStorage.getItem("griduza.intro"),
+        ).levels.master.state.nodes.flatMap((n) =>
+          n.built ? [n.id + " " + n.x + "," + n.y] : [],
+        );
+      });
+  // The first tap picks the hub for a line, the second one opens it.
+  const start = async () => {
+    await cell("b1");
+    await cell("b1");
+    await dialog.getByText("Taşı", { exact: true }).tap();
+  };
+  // The first one is measured to a city that is still closed.
+  await cell("tile13,9");
+  await page.locator("#other").tap();
+  await tap(page, "c6");
+  await page.locator("#other").tap();
+  await tap(page, "p2");
+  await expect(step).toHaveText(/^İki hat/);
+  await confirm.tap();
+  await expect(step).toHaveText("Fabrika 2 → Merkez");
+  await cell("tile10,2");
+  await confirm.tap();
+  await expect(page.locator("#label-b2")).toHaveCount(1);
+  await start();
+  await expect(step).toHaveText("Merkez 1 nereye taşınsın?");
+  await expect(page.locator("#cancel")).toBeInViewport({ ratio: 1 });
+  await cell("b1");
+  await expect(page.locator("#instruction")).toContainText("zaten burada");
+  await cell("tile9,6");
+  await expect(page.locator("#instruction")).toContainText("bir engel var");
+  await cell("tile9,9");
+  await expect(confirm).toHaveText("Buraya taşı · Ücretsiz");
+  for (const id of ["#cancel", "#confirm"])
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/move-hub.png" });
+  await page.locator("#cancel").tap();
+  // Still at its old place, so the line measured from there is offered again.
+  await expect(step).toHaveText("Fabrika 2 → Merkez 1");
+  await start();
+  await cell("tile9,9");
+  await confirm.tap();
+  await expect(confirm).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText("120");
+  await expect(step).not.toContainText("→");
+  await page.locator("#undo").tap();
+  await start();
+  await cell("tile9,9");
+  await confirm.tap();
+  await page.screenshot({ path: "test-results/moved-hub.png" });
+  await page.waitForTimeout(300);
+  await page.reload();
+  await ready(page);
+  expect(await hubs()).toEqual(["b1 9,9", "b2 10,2"]);
   expect(errors).toEqual([]);
 });
 test("the upper floors of a tower belong to its city, the cell behind to a hub", async ({

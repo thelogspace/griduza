@@ -35,6 +35,7 @@ import {
   compareNext,
   linePlan,
   lineText,
+  detour,
   hubLine,
   longWay,
   nextLines,
@@ -1257,6 +1258,80 @@ it("counts the way into a hub before the way out of it", () => {
   // A factory without a free exit gives no price, not half of one.
   free.edges = ["x", "y"].map((id) => ({ id, from: "p1", to: id, path: [] }));
   expect(hubLine(free, [6, 8], "c3", "p1")).toBeUndefined();
+});
+it("moves a line to its other way in one step that one undo takes back", () => {
+  let s = createState(levels["far-point"]);
+  for (const line of ["p1 h1", "h1 c1", "p2 c3"]) link(s, line);
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  const edge = s.edges.at(-1),
+    before = structuredClone(s),
+    way = detour(s, edge);
+  expect(s).toEqual(before);
+  // Paid today, and apart from it what Göller asks in the last stage.
+  expect(way).toMatchObject({ cost: 26, refund: 19, net: 7 });
+  expect(way.later).toMatchObject({
+    id: "c2",
+    second: true,
+    stage: 2,
+    was: 40,
+    cost: 28,
+  });
+  // Selling and building by hand ends in the same game.
+  const hand = structuredClone(s);
+  applyCommand(hand, { type: "DELETE_EDGE", id: edge.id });
+  const { from, to } = edge;
+  applyCommand(hand, { type: "BUILD_EDGE", from, to, path: way.path });
+  expect(applyCommand(s, way.command)).toMatchObject({ ok: true, cost: 7 });
+  expect({ ...s, undo: null }).toEqual({ ...hand, undo: null });
+  expect(reload(s).edges).toEqual(s.edges);
+  // The way back is offered from the new line, at the same difference.
+  expect(detour(s, s.edges.at(-1)).net).toBe(7);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect({ ...s, speed: 1 }).toEqual({ ...before, undo: null });
+  // Refused without a change: too few credits, the same way, a line given free.
+  s.credits = 6;
+  const poor = structuredClone(s);
+  expect(applyCommand(s, way.command).reasonKey).toBe("funds");
+  expect(applyCommand(s, { ...way.command, path: edge.path }).reasonKey).toBe(
+    "path",
+  );
+  expect(s).toEqual(poor);
+  s = createState(levels.rewire);
+  expect(detour(s, s.edges[0])).toBeUndefined();
+  expect(
+    applyCommand(s, { type: "REROUTE_EDGE", id: s.edges[0].id, path: [] })
+      .reasonKey,
+  ).toBe("edge");
+});
+it("moves an empty hub for nothing, also when no hub is left", () => {
+  const s = createState(levels.master),
+    move = (id, x, y) => applyCommand(s, { type: "MOVE_HUB", id, x, y });
+  for (const [x, y] of [
+    [10, 2],
+    [13, 9],
+  ])
+    applyCommand(s, { type: "PLACE_HUB", x, y });
+  const before = structuredClone(s);
+  // Its own cell, a rock and a building.
+  for (const [x, y] of [
+    [13, 9],
+    [6, 6],
+    [8, 9],
+  ])
+    expect(move("b2", x, y).reasonKey).toBe("cell");
+  expect(s).toEqual(before);
+  expect(move("b2", 9, 9)).toMatchObject({ ok: true, cost: 0 });
+  expect(s.nodes.at(-1)).toEqual({ ...before.nodes.at(-1), x: 9, y: 9 });
+  expect([s.credits, s.spent]).toEqual([before.credits, before.spent]);
+  expect(reload(s).nodes.at(-1)).toMatchObject({ id: "b2", x: 9, y: 9 });
+  applyCommand(s, { type: "UNDO" });
+  expect(s.nodes).toEqual(before.nodes);
+  link(s, "p1 b1");
+  expect(move("b1", 9, 9).reasonKey).toBe("linked");
+  applyCommand(s, { type: "UPGRADE_HUB", id: "b2" });
+  expect(move("b2", 9, 9).reasonKey).toBe("hub");
+  expect(move("c1", 9, 9).reasonKey).toBe("hub");
 });
 it("says how an optional goal stands before the level ends", () => {
   const s = createState(levels["tight-network"]);

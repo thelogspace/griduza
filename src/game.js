@@ -386,6 +386,34 @@ export function validateCommand(s, c) {
     const worth = (n.upgraded ? r.upgrade : 0) + (n.paid ? r.hubPrice : 0);
     return valid(worth ? -Math.floor(worth * r.refund) : 0);
   }
+  // Only an empty hub that was free and has no lines goes to another cell.
+  if (c.type === "MOVE_HUB") {
+    const n = node(s, c.id);
+    if (!n?.built || n.paid || n.upgraded || n.stock || s.level.endless)
+      return invalid("hub");
+    if (s.edges.some((e) => e.from === n.id || e.to === n.id))
+      return invalid("linked");
+    return inside(s, [c.x, c.y]) && !blocked(s).has(c.x + "," + c.y)
+      ? valid(0)
+      : invalid("cell");
+  }
+  // Selling a line and building it again along another way, in one step.
+  if (c.type === "REROUTE_EDGE") {
+    const e = s.edges.find((e) => e.id === c.id);
+    if (!e?.cost || e.wide) return invalid("edge");
+    if (String(e.path) === String(c.path)) return invalid("path");
+    const refund = Math.floor(e.cost * r.refund),
+      { from, to } = e,
+      built = validateCommand(
+        {
+          ...s,
+          edges: s.edges.filter((o) => o !== e),
+          credits: s.credits + refund,
+        },
+        { type: "BUILD_EDGE", from, to, path: c.path },
+      );
+    return built.ok ? { ...built, cost: built.cost - refund } : built;
+  }
   if (c.type === "WIDEN_LINE") {
     const e = s.edges.find((e) => e.id === c.id);
     if (!e || e.wide || !s.level.endless) return invalid("edge");
@@ -504,6 +532,14 @@ export function applyCommand(s, c) {
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
     } else if (c.type === "DELETE_EDGE")
       s.edges = s.edges.filter((e) => e.id !== c.id);
+    else if (c.type === "REROUTE_EDGE") {
+      const { from, to } = s.edges.find((e) => e.id === c.id);
+      s.edges = s.edges.filter((e) => e.id !== c.id);
+      addEdge(s, { from, to, path: c.path }, (c.path.length - 1) * r.step);
+    } else if (c.type === "MOVE_HUB")
+      s.nodes = s.nodes.map((n) =>
+        n.id === c.id ? { ...n, x: c.x, y: c.y } : n,
+      );
     else if (c.type === "PLACE_HUB") {
       let i = 1;
       while (node(s, "b" + i)) i++;

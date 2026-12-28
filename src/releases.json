@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.15",
+    "title": "Fikrini değiştirebilirsin",
+    "items": [
+      "Uzak Nokta’da kurduğun bir hattı silmeden başka yola alabilirsin. Hatta dokun, “Yolu değiştir” de. Eski ve yeni yol haritada birlikte görünür.",
+      "Onaylamadan önce yeni yolun bedelini, eski yolun iadesini ve Göller’in ileride kaç krediye bağlanacağını görürsün.",
+      "Tek onay yolu değiştirir, tek “Geri al” eskisine döndürür. Kredin yetmezse hat yerinde kalır.",
+      "Grid Ustası’nda yanlış kareye kurduğun merkezi ücretsiz taşı. Hat bağlamadığın ve yükseltmediğin merkeze iki kez dokun, “Taşı” de. Merkez hakkın azalmaz.",
+      "Merkezin iki hattını birlikte ölçtüysen, ilk hattı kurunca şehre giden ikinci hattı da tek dokunuşla önizlersin."
+    ]
+  },
+  {
     "version": "0.1.14",
     "title": "Aynı haritada başka bir çözüm",
     "items": [

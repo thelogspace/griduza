@@ -1148,6 +1148,11 @@ export function createView(canvas, s) {
         add(parts, x, 0.12, z, 0.58, 0.02, 0.58, 0xbad0b5);
         continue;
       }
+      // It is about to stand somewhere else.
+      if (n.id === away) {
+        depot(cell, 0xd8cec6, false, 0xeee7e0);
+        continue;
+      }
       // Endless mode colours both ends of a delivery alike.
       const tone = s.level.endless ? tones[kindOf(s, n)] : null;
       box(0.11, 1.21, 0.18, 1.21, navy);
@@ -1440,7 +1445,7 @@ export function createView(canvas, s) {
     } else underline(watched?.());
   }
   // Cells the player asked to keep in sight while nothing else is shown.
-  let watched;
+  let watched, away;
   function underline(cells = []) {
     for (const [x, z] of cells)
       // Amber would be lost on the sand of level 4.
@@ -1610,6 +1615,11 @@ export function createView(canvas, s) {
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,
     watch: (cells) => (watched = cells),
+    // The hub that is being moved is pale until it stands again.
+    away(id) {
+      away = id;
+      rebuild();
+    },
     reset() {
       growing = null;
       fx.reset();

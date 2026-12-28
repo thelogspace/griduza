@@ -64,6 +64,12 @@ function send(c) {
   if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
   if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
   if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
+  if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
+  if (c.type === "REROUTE_EDGE") {
+    const old = edge.path.map(String);
+    for (const p of c.path)
+      if (!old.includes(String(p))) view.play("tile" + p, "connect");
+  }
   // The counter of what was chosen answers, the credits have their own.
   if (c.type === "CHOOSE_GIFT" && !still())
     document
@@ -106,6 +112,7 @@ function report(c, change, path, node) {
       "good",
     );
   else if (c.type === "RESET_LEVEL") ui.float();
+  else if (c.type === "MOVE_HUB") ui.float("Taşındı", cell, "good");
   else if (change < 0)
     ui.float(
       "−" + -change + " kredi",

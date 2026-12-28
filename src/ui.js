@@ -66,6 +66,7 @@ import {
   strained,
   verdict,
   mastery,
+  detour,
   waiting,
   flowRatio,
   hubLine,
@@ -331,6 +332,8 @@ export function createUI(s, view, send, signal, save) {
     // The city, and the factory if the player wants both lines, that a hub which
     // is not built yet is measured to, with their first price.
     weighing = null,
+    // The hub that is looking for another cell.
+    moving = null,
     // The player follows the optional goal of a finished level on the board.
     tracking = false,
     // The other way the player looked at before deleting a line.
@@ -500,16 +503,22 @@ export function createUI(s, view, send, signal, save) {
     idle = pulsed = false;
     feedback = "";
     if (!source) asked = null;
-    if (command?.type !== "PLACE_HUB") {
+    if (moving && (ui.mode !== "hub" || !movable(moving))) {
+      if (ui.mode === "hub") ui.mode = "build";
+      moving = null;
+      view.away(null);
+    }
+    if (!isHub(command)) {
       weighing = null;
       // The hub that was only shown goes with its hint.
-      if (selection.command?.type === "PLACE_HUB") view.rebuild();
+      if (isHub(selection.command)) view.rebuild();
     }
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
     selection = { source, target, result, command, focus, choice, after };
     selection.later = later;
     selection.weigh = weighing;
+    selection.moving = moving;
     selection.tip = tip === "shown" && !endless;
     showSigns(target && result?.bridges ? command.path : []);
     update();
@@ -700,23 +709,36 @@ export function createUI(s, view, send, signal, save) {
           : "Gelecek hafta yeni bir şey yok.",
         back: true,
       };
-    // After a deletion, start the line that was looked at with one tap.
+    // Continue the measured pair only when its entry was actually built.
+    if (onward?.city && onward.next !== s.nextId) {
+      const entry = s.edges.at(-1);
+      if (
+        entry?.id === onward.next &&
+        entry.from === onward.from &&
+        entry.to === onward.to &&
+        s.nodes.some((n) => n.id === onward.city && n.active)
+      )
+        onward = { from: entry.to, to: onward.city, next: s.nextId, entry };
+    }
     if (
       onward &&
       (onward.next !== s.nextId ||
         s.completed ||
+        (onward.entry && !s.edges.includes(onward.entry)) ||
         !s.nodes.some((n) => n.id === onward.to) ||
         s.edges.some((e) => e.id === onward.id))
     )
       onward = null;
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
-      const { from, to, first } = onward;
+      const { from, to, city, entry } = onward;
       if (!selection.source && !selection.command && !selection.focus)
         suggestion = {
           title: name(from) + " → " + name(to),
-          text: first
+          text: city
             ? "Merkez hazır. İstersen ilk hattın yoluna bak."
-            : "Alternatif hattı kurmadan önce inceleyebilirsin.",
+            : entry
+              ? "İlk hat hazır. Şehre giden hattı önizleyebilirsin."
+              : "Alternatif hattı kurmadan önce inceleyebilirsin.",
           next: from,
           draw: s.nodes.find((n) => n.id === from),
           destination: s.nodes.find((n) => n.id === to),
@@ -766,6 +788,8 @@ export function createUI(s, view, send, signal, save) {
           " · Köprü hakkın " +
           bridgesLeft(s) +
           (hubsLeft(s) > 0 ? "" : "\nEk merkez " + rules.hubPrice + " kredi.");
+    else if (suggestion.move)
+      purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
     else if (suggestion.hub)
       purpose = hubsLeft(s) + " ücretsiz merkez hakkın var.";
     if (s.notice)
@@ -815,14 +839,16 @@ export function createUI(s, view, send, signal, save) {
           ? "Ödülünü seç"
           : suggestion.draw
             ? "Hattı önizle"
-            : suggestion.pick
-              ? "Merkez · " + hubPrice()
-              : suggestion.hub
-                ? "Merkez kur · " + hubPrice()
-                : "Hat kur · " + suggestion.cost + " kredi",
+            : suggestion.move
+              ? "Buraya taşı · Ücretsiz"
+              : suggestion.pick
+                ? "Merkez · " + hubPrice()
+                : suggestion.hub
+                  ? "Merkez kur · " + hubPrice()
+                  : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
-      ghost = suggestion.confirm?.type === "PLACE_HUB" && suggestion.confirm;
+      ghost = isHub(suggestion.confirm) && suggestion.confirm;
     const back = !!asked && !!selection.source;
     get("cancel").hidden = !placing && !back;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
@@ -1054,15 +1080,25 @@ export function createUI(s, view, send, signal, save) {
     mark([], open, preview);
     pin();
   }
+  // The last thing built can still be taken back at its full price.
+  const takeBack = (e) =>
+    e.cost > 0 &&
+    s.undo?.cost === e.cost &&
+    !s.undo.edges.some((o) => o.id === e.id)
+      ? [
+          [
+            "Geri al · İade +" + e.cost + " kredi",
+            () => {
+              ui.mode = "build";
+              send({ type: "UNDO" });
+            },
+          ],
+        ]
+      : [];
   function remove(e, other) {
     const c = { type: "DELETE_EDGE", id: e.id },
       refund = -validateCommand(s, c).cost,
-      cities = cutOff(s, e).map((n) => name(n.id)),
-      // The last thing built can still be taken back at its full price.
-      fresh =
-        e.cost > 0 &&
-        s.undo?.cost === e.cost &&
-        !s.undo.edges.some((o) => o.id === e.id);
+      cities = cutOff(s, e).map((n) => name(n.id));
     const text =
       name(e.from) +
       " → " +
@@ -1075,17 +1111,7 @@ export function createUI(s, view, send, signal, save) {
       "Hat silinsin mi?",
       text,
       [
-        ...(fresh
-          ? [
-              [
-                "Geri al · İade +" + e.cost + " kredi",
-                () => {
-                  ui.mode = "build";
-                  send({ type: "UNDO" });
-                },
-              ],
-            ]
-          : []),
+        ...takeBack(e),
         // First, so the opening focus is never on the sale.
         ...(intro || endless
           ? []
@@ -1379,8 +1405,76 @@ export function createUI(s, view, send, signal, save) {
           " gerekiyor."
       : "";
   }
+  // The same line along another way: what it costs today, and apart from that
+  // what a later line would cost then. One answer changes it.
+  function showDetour(e, way) {
+    const { command, cost, refund, net, later, own } = way,
+      lack = net - s.credits,
+      body = document.createElement("div"),
+      box = document.createElement("div"),
+      note = document.createElement("div"),
+      row = (label, value) => {
+        const el = document.createElement("div"),
+          b = document.createElement("b");
+        b.textContent = value;
+        el.append(label + " ", b);
+        box.append(el);
+      };
+    box.className = "offer";
+    row("Yeni yol", "−" + cost);
+    row("Eski yolun iadesi", "+" + refund);
+    row(
+      "Kredin",
+      s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
+    );
+    const stars = [s.spent, s.spent + net].map((v) => starsFor(s.level, v));
+    if (stars[0] !== stars[1])
+      row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
+    note.textContent = later
+      ? "Tahmin: " +
+        (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
+        name(later.id) +
+        (later.second ? " için ikinci hat " : " hattı ") +
+        later.was +
+        " → " +
+        later.cost +
+        " kredi."
+      : own.length + " kare değişir. Sonraki hatların tahmini fiyatı aynı.";
+    body.append(box, note);
+    modal(
+      name(e.to) + " hattı · başka yol",
+      body,
+      [
+        [
+          "Yolu değiştir · " +
+            (net > 0 ? "−" + net : net < 0 ? "+" + -net : 0) +
+            " kredi",
+          () => {
+            ui.mode = "build";
+            send(command);
+          },
+          lack > 0,
+        ],
+        ...takeBack(e),
+        ["Vazgeç", resume],
+      ],
+      "inspect pinned detour",
+    );
+    const { from, to, path } = way;
+    onBoard(e, {
+      from,
+      to,
+      path,
+      own,
+      ok: true,
+      solid: true,
+      fade: e.id,
+      later: later?.path,
+    });
+  }
   function inspectLine(e) {
-    const actions = [
+    const way = detour(s, e),
+      actions = [
         ...(intro || endless
           ? []
           : [
@@ -1389,6 +1483,7 @@ export function createUI(s, view, send, signal, save) {
                 () => showTrial(s.stage + Number(!!s.notice), e),
               ],
             ]),
+        ...(way ? [["Yolu değiştir", () => showDetour(e, way)]] : []),
         ["Kapat", resume],
       ],
       body = document.createElement("div");
@@ -1636,6 +1731,16 @@ export function createUI(s, view, send, signal, save) {
         actions.push(upgrade);
       else actions.unshift(upgrade);
     }
+    if (movable(n.id))
+      actions.push([
+        "Taşı",
+        () => {
+          ui.mode = "hub";
+          moving = n.id;
+          view.away(n.id);
+          resume();
+        },
+      ]);
     if (n.built && validateCommand(s, { type: "REMOVE_HUB", id: n.id }).ok)
       actions.push([
         "Merkezi kaldır",
@@ -1820,9 +1925,17 @@ export function createUI(s, view, send, signal, save) {
     { signal },
   );
 
-  const canPlace = ([x, y]) =>
-    ["build", "hub"].includes(ui.mode) &&
-    validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
+  const isHub = (c) => ["PLACE_HUB", "MOVE_HUB"].includes(c?.type);
+  // A new hub on this cell, or the one that is being moved.
+  const settle = ([x, y]) =>
+    moving
+      ? { type: "MOVE_HUB", id: moving, x, y }
+      : { type: "PLACE_HUB", x, y };
+  // Every cell refuses for its own reason, so any other one means that it cannot.
+  const movable = (id) =>
+    validateCommand(s, { type: "MOVE_HUB", id }).reasonKey === "cell";
+  const canPlace = (cell) =>
+    ["build", "hub"].includes(ui.mode) && validateCommand(s, settle(cell)).ok;
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
@@ -1833,8 +1946,7 @@ export function createUI(s, view, send, signal, save) {
   // The pale hub and, when a city is picked, the line it would need. The price is
   // worked out only when the cell or the city changes.
   function showHub(cell) {
-    const [x, y] = cell,
-      command = { type: "PLACE_HUB", x, y };
+    const command = settle(cell);
     if (weighing?.city) {
       weighing.line = hubLine(s, cell, weighing.city, weighing.factory);
       weighing.first ??= weighing.line?.cost;
@@ -1891,27 +2003,30 @@ export function createUI(s, view, send, signal, save) {
   // worth a message, because the player may have meant something else.
   function explainPlace([x, y]) {
     const placing = ui.mode === "hub",
-      { reasonKey } = validateCommand(s, { type: "PLACE_HUB", x, y });
+      { reasonKey } = validateCommand(s, settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
     else if (placing && reasonKey === "cell") {
       const at = (p) => String(p) === x + "," + y,
         n = s.nodes.find((n) => at([n.x, n.y]));
+      view.play(n?.id ?? "tile" + [x, y], "invalid");
       message(
         (n
-          ? n.active
-            ? "Burada bir bina var."
-            : endless
-              ? name(n.id) + " · " + future(n)
-              : name(n.id) +
-                " için ayrıldı, " +
-                opensAt(s, n) +
-                ". aşamada açılacak."
+          ? n.id === moving
+            ? "Merkez zaten burada."
+            : n.active
+              ? "Burada bir bina var."
+              : endless
+                ? name(n.id) + " · " + future(n)
+                : name(n.id) +
+                  " için ayrıldı, " +
+                  opensAt(s, n) +
+                  ". aşamada açılacak."
           : s.edges.some((e) => e.path.some(at))
             ? "Buradan bir hat geçiyor."
             : s.level.obstacles.some(at)
               ? "Bu karede bir engel var."
               : "Haritanın dışındasın.") + " Boş bir kare seç.",
-        "Buraya kurulamaz",
+        moving ? "Buraya taşınamaz" : "Buraya kurulamaz",
       );
     }
   }
@@ -2666,6 +2781,7 @@ export function createUI(s, view, send, signal, save) {
       }
       if (pick || confirm) ui.mode = "build";
       const factory = confirm && weighing?.line?.entry && weighing.factory;
+      const targetCity = factory && weighing.city;
       ui.cancel();
       if (pick) {
         if (lackOfHub()) poor();
@@ -2674,15 +2790,22 @@ export function createUI(s, view, send, signal, save) {
           guide();
         }
       } else if (confirm) {
+        // A line that was measured from the old place is no longer offered.
+        if (confirm.type === "MOVE_HUB") onward = null;
         send(confirm);
         const hub = s.nodes.at(-1);
         // Only the hub was paid for. Its first line waits for the player.
         if (factory && hub.x === confirm.x && hub.y === confirm.y) {
-          onward = { from: factory, to: hub.id, next: s.nextId, first: true };
+          onward = {
+            from: factory,
+            to: hub.id,
+            next: s.nextId,
+            city: targetCity,
+          };
           guide();
         }
       } else if (from) {
-        onward = null;
+        if (!onward?.city) onward = null;
         ui.startLine(from, destination);
       } else if (upgrade || city)
         inspect(s.nodes.find((n) => n.id === (upgrade || city)));

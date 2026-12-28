@@ -1,5 +1,6 @@
 import { rules } from "./config.js";
 import {
+  alternative,
   applyCommand,
   diagnosis,
   hubsLeft,
@@ -103,8 +104,9 @@ const canSend = (s, n, kind) =>
   s.edges.filter((e) => e.from === n.id).length < 2 &&
   kindOf(s, n) === kind;
 export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command, focus, choice, tip, after, weigh } =
-    selection;
+  const { source, target, result, command, focus, choice, tip, after } =
+      selection,
+    { weigh, moving } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -143,6 +145,23 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       confirm: command,
       cost: result.cost,
       hub: true,
+    };
+  if (command?.type === "MOVE_HUB")
+    return {
+      title: name(moving) + " taşınıyor",
+      text: "Eski yeri boşalır. Hakkın ve kredin değişmez.",
+      confirm: command,
+      cost: 0,
+      hub: true,
+      move: true,
+    };
+  if (mode === "hub" && moving)
+    return {
+      title: name(moving) + " nereye taşınsın?",
+      text: "Boş bir kareye dokun.",
+      placing: true,
+      hub: true,
+      move: true,
     };
   if (command?.type === "PLACE_HUB")
     return {
@@ -821,6 +840,45 @@ export function reroute(s, edge) {
       makers(n.id).some((id) => !old.includes(id)),
     );
   return best && { ...best, sale, refund: run.credits - s.credits };
+}
+// Another way between the same two buildings, for a line that stands already.
+// Counts today's price apart from what a later line would cost then. Level 5 has
+// the choice worth making: which passage stays free for Göller.
+export function detour(s, edge) {
+  if (s.levelId !== "far-point" || !edge.cost) return;
+  const { id, from, to } = edge,
+    run = structuredClone(s);
+  run.credits = Infinity;
+  if (!applyCommand(run, { type: "DELETE_EDGE", id }).ok) return;
+  const first = route(run, from, to),
+    path = [first, alternative(run, from, to, first)].find(
+      (p) =>
+        p &&
+        String(p) !== String(edge.path) &&
+        validateCommand(run, { type: "BUILD_EDGE", from, to, path: p }).ok,
+    );
+  if (!path) return;
+  const command = { type: "REROUTE_EDGE", id, path },
+    cost = (path.length - 1) * rules.step,
+    refund = Math.floor(edge.cost * rules.refund),
+    old = edge.path.map(String),
+    now = nextLines(s, [], 3);
+  return {
+    command,
+    from,
+    to,
+    path,
+    cost,
+    refund,
+    net: cost - refund,
+    own: path.filter((p) => !old.includes(String(p))),
+    later: nextLines(s, command, 3)
+      .map((l) => ({
+        ...l,
+        was: now.find((o) => o.id === l.id && o.second === l.second)?.cost,
+      }))
+      .find((l) => l.cost && l.was && l.was !== l.cost),
+  };
 }
 // Open cities whose first line gets another price after these commands.
 export function pricesAfter(s, commands) {
