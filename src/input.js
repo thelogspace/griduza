@@ -149,7 +149,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     proposal = c;
     const choice = offer?.paths[1] && offer.paths.indexOf(path) + 1;
     // The two lines can be one cell apart, so mark the cells only this one uses.
-    let own = [],
+    // While the line has no end yet, the cell it would go on from.
+    let own = target ? [] : path.slice(-1),
       other = [];
     if (choice) {
       const apart = (path, from) => {
@@ -446,6 +447,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         : (s.edges.find((e) =>
             e.path.slice(1, -1).some((q) => String(q) === String(loc)),
           ) ?? (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
+    const stray = !drag && !source && ui.stray(n, edge);
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
@@ -456,6 +458,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       else clear();
     } else if (ui.weigh(n)) {
       // It is measured from the shown hub, which stays where it is.
+    } else if (stray) {
+      // The factory answers instead of a card.
     } else if (ui.mode === "build" && source) {
       if (start.fresh && ui.troubled(n)) {
         clear();

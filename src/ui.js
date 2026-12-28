@@ -132,7 +132,7 @@ const tips = {
   "double-demand": "İkinci çıkışı boş bırak. Mersin için gerekebilir.",
   "tight-network":
     "Paketlerin nereden geldiğini görmek için şehre dokun. Fabrika 1’in üretimi sabit.",
-  "far-point": "Önce Van’a hat çek. Ardından Muş için iki yolu karşılaştır.",
+  "far-point": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
 };
 export function createUI(s, view, send, signal, save) {
   const settings = save.settings;
@@ -329,6 +329,27 @@ export function createUI(s, view, send, signal, save) {
     float,
     // From now on the name of this city shows what really arrives, for a while.
     count: (id) => (counting = { id, from: s.tick - 1 }),
+    // Before the first line a tap beside the factories only shows where to begin.
+    // In the first level that is also so for a city, whose card says nothing yet.
+    stray(n, edge) {
+      if (
+        ui.mode !== "build" ||
+        endless ||
+        s.level.hubs ||
+        s.edges.length ||
+        edge ||
+        (n && !(intro && n.type === "C"))
+      )
+        return false;
+      for (const p of s.nodes)
+        if (p.type === "P" && p.active) view.play(p.id, "factory");
+      if (n)
+        message(
+          "Paket fabrikadan çıkar. Oradan bir hat çiz.",
+          "Önce fabrikaya dokun",
+        );
+      return true;
+    },
     // The building a warning is about. A tap on it opens the reasons at once.
     troubled: (n) => !!n && shortNow(s)?.cause === n,
   };
@@ -452,7 +473,9 @@ export function createUI(s, view, send, signal, save) {
   function roofHeight(n) {
     if (n.type === "H") return n.upgraded ? 2.4 : 1.7;
     // Only cities outgrow this. The names of the factories keep their places.
-    return n.type === "C" ? Math.max(2.05, view.top(n) + 0.18) : 2.05;
+    return n.type === "C"
+      ? Math.max(2.05, view.top(n) + 0.18 + view.above(n))
+      : 2.05 + view.above(n);
   }
   function position() {
     if (dialog.open && (anchor || keep.length)) pin(anchor);
@@ -3453,7 +3476,7 @@ export function createUI(s, view, send, signal, save) {
     // Counted from the picture of the new week, however long that takes to draw.
     calm = Infinity;
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => (calm = performance.now() + 400)),
+      requestAnimationFrame(() => (calm = performance.now() + 600)),
     );
     looking = false;
     seen = null;

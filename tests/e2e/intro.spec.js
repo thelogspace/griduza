@@ -46,7 +46,7 @@ test("touch preview, pause, undo, two connections and first delivery", async ({
   await tap("h");
   await tap("c1");
   await tap("c1");
-  await page.locator("#play").tap();
+  // Nothing is pressed: the game goes on once the line was not undone.
   await expect(page.locator("#progress")).not.toHaveText("0 / 40");
   await page.screenshot({ path: "test-results/flow.png" });
   const stats = await page.evaluate(() => window.__stats());
@@ -222,8 +222,6 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await next("h");
   await next("c1");
   await page.locator("#confirm").tap();
-  await expect(page.locator("#play")).toHaveClass(/next/);
-  await page.locator("#play").tap();
   await expect(page.locator("#progress")).not.toHaveText("0 / 40");
   await page.locator("#play").tap();
   const before = await page.locator("#progress").textContent();
@@ -260,8 +258,10 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   await touch("tree0", "tree");
   await touch("tile3,8", "tile");
   await touch("rock0", "rock");
+  // A city cannot start a line: it answers with the first step, not a card.
   await touch("c1", "city");
-  await page.getByText("Kapat", { exact: true }).tap();
+  await expect(page.locator("#hint")).toContainText("Önce fabrikaya dokun");
+  await expect(page.locator("dialog")).toBeHidden();
   await touch("h", "hub");
   await touch("tile3,8", "tile");
   await touch("p", "factory");
@@ -333,5 +333,24 @@ test("settings pause the game and preserve speed; thin lines are selectable", as
   await expect(page.locator("dialog")).toContainText("Hat silinsin mi?");
   await page.getByRole("button", { name: "Vazgeç" }).tap();
   await expect(page.locator("#credits")).toHaveText("114");
+  expect(errors).toEqual([]);
+});
+
+test("a game paused before the second line stays paused in the first level", async ({
+  page,
+}) => {
+  const errors = await load(page);
+  const tap = async (id) => {
+    const b = await page.locator("#label-" + id).boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  for (const id of ["p", "h", "h"]) await tap(id);
+  await expect(page.locator("#play")).toHaveText("Duraklat");
+  await page.locator("#play").tap();
+  for (const id of ["h", "c1", "c1"]) await tap(id);
+  await expect(page.locator("#credits")).toHaveText("106");
+  await expect(page.locator("#play")).toHaveClass(/next/);
+  await page.waitForTimeout(3500);
+  await expect(page.locator("#play")).toHaveText("Başlat");
   expect(errors).toEqual([]);
 });

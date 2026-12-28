@@ -534,7 +534,7 @@ for (const [name, swap, total, stars, spent] of [
     await expect(dialog).toContainText("ilk kez bitirdin");
     // Both networks lead İzmir through a hub, so this is only a suggestion.
     await expect(dialog.locator(".mastery")).toHaveText(
-      "Ustalık hedefi · İzmir’e yalnızca fabrikadan hat çek.",
+      "Ustalık hedefi · İzmir’e yalnızca fabrikadan hat çiz.",
     );
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
@@ -1091,8 +1091,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await expect(stage).toHaveText("Plan 1/3");
   await page.locator("#build").tap();
   // Nor is a line that is still under the finger.
-  const from = await page.locator("#label-p1").boundingBox();
-  await page.mouse.move(from.x + 10, from.y + 5);
+  await page.mouse.move(...(await at("p1")));
   await page.mouse.down();
   const to = await page.locator("#label-c1").boundingBox();
   await page.mouse.move(to.x + 10, to.y + 5, { steps: 8 });
@@ -2383,7 +2382,7 @@ test("a finished level offers another goal and follows it on the board", async (
   });
   await page.reload();
   await ready(page);
-  const goal = "İzmir’e yalnızca fabrikadan hat çek.",
+  const goal = "İzmir’e yalnızca fabrikadan hat çiz.",
     purpose = page.locator("#purpose"),
     dialog = page.locator("dialog");
   await expect(dialog.locator(".mastery")).toContainText(goal);

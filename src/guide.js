@@ -295,7 +295,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (!s.edges.length && !endless)
     return enabled && intro
       ? step(
-          "Şehir ilk paketlerini bekliyor",
+          "Edirne ilk paketlerini bekliyor",
           "Fabrikadan dağıtım merkezine bir hat çiz.",
           "p",
           "Önce bacalı sarı fabrikaya, sonra turkuaz merkeze dokun.",
@@ -329,7 +329,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (intro && missing?.id === "c1" && linked("h"))
     return step(
       "Paketler merkeze ulaşıyor",
-      "Merkezden Edirne’ye hat çek.",
+      "Merkezden Edirne’ye hat çiz.",
       "h",
       "Önce turkuaz merkeze, sonra Edirne’ye dokun.",
     );
@@ -2008,8 +2008,8 @@ export function mastery(s) {
       dry = lines.find((e) => !fed.has(e.from));
     return {
       goal: direct
-        ? "İzmir’e yalnızca fabrikadan hat çek."
-        : "Konya’ya yalnızca merkezden hat çek.",
+        ? "İzmir’e yalnızca fabrikadan hat çiz."
+        : "Konya’ya yalnızca merkezden hat çiz.",
       success: direct
         ? "İzmir’i doğrudan fabrikaya bağladın."
         : "Konya’yı yalnızca merkeze bağladın.",
@@ -2119,7 +2119,7 @@ export function lossReason(s) {
       name +
       " bir fabrikaya bağlı değildi.\nBir dahaki sefere ona daha erken " +
       kindNames[city.kind].toLowerCase() +
-      " bir fabrikadan hat çek."
+      " bir fabrikadan hat çiz."
     );
   // Another network can be short as well. Only this city's own one counts.
   const short = shortageOf(s, city);
@@ -2167,7 +2167,7 @@ function advice(s, city, short) {
       nodeName(s, narrow.from) + " → " + name(city) + " hattını erken genişlet."
     );
   return lines.length < 2
-    ? "buraya " + colour + " ikinci bir hat çek."
+    ? "buraya " + colour + " ikinci bir hat çiz."
     : name(city) + " büyümeden kredi ayır.";
 }
 // A line that is gone may have brought cubes too, so a sum would be wrong.

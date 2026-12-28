@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.26",
+    "title": "İlk paketini uğurla",
+    "items": [
+      "İlk Hat’ta Edirne’nin hattını kurunca oyun kendiliğinden akar. İlk paketin şehre varışını izlersin, istersen önce geri alırsın.",
+      "Fabrikada bekleyen paket dolu küp, şehrin alamadığı paket boş yuva olarak binanın üstünde durur.",
+      "Hat çizerken oklar paketin nereden çıkıp nereye gireceğini gösterir. Parmağının altındaki son kare belli olur.",
+      "Boş yere veya şehre dokunarak başlarsan fabrika parlar ve ilk adımı hatırlatır."
+    ]
+  },
+  {
     "version": "0.1.25",
     "title": "Ödülünü önce haritada dene",
     "items": [

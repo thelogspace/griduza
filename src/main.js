@@ -45,10 +45,11 @@ function effect(hz) {
   osc.start();
   osc.stop(now + 0.15);
 }
+let onward = null;
 function send(c) {
   const edge = s.edges.find((e) => e.id === c.id),
     node = s.nodes.find((n) => n.id === c.id),
-    { credits } = s;
+    { credits, speed } = s;
   const result = applyCommand(s, c);
   if (!result.ok) {
     if (!s.completed) {
@@ -58,6 +59,18 @@ function send(c) {
     }
     return;
   }
+  // In the first level the line to the city only holds what the first one began for
+  // as long as it takes to undo it. A game the player paused stays paused.
+  const go = speed || onward?.speed,
+    built = c.type === "BUILD_EDGE";
+  onward =
+    s.levelId === "intro" && go && !s.total && (built || c.type === "UNDO")
+      ? {
+          undo: s.undo,
+          speed: go,
+          at: built ? performance.now() + 2500 : Infinity,
+        }
+      : null;
   report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
   if (c.type === "WIDEN_LINE") view.widen(c.id);
@@ -220,6 +233,13 @@ function frame(now) {
   const dt = Math.min(100, now - last);
   last = now;
   if (document.hidden) return;
+  if (
+    onward &&
+    now >= onward.at &&
+    s.undo === onward.undo &&
+    !document.querySelector("dialog[open]")
+  )
+    send({ type: "SET_SPEED", speed: onward.speed });
   const stage = s.stage,
     done = s.completed,
     notice = s.notice,

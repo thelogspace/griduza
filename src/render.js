@@ -1483,6 +1483,55 @@ export function createView(canvas, s) {
     }
     fx.end();
   }
+  // A city that got less in one of the last turns shows a nest for every cube it
+  // asks for, filled as far as cubes came. It goes once all of them come.
+  const lately = new Map();
+  let counted = -1;
+  function lacking() {
+    if (counted === s.tick) return;
+    // Another game or an undone tick starts anew.
+    if (s.tick < counted) lately.clear();
+    counted = s.tick;
+    for (const n of s.nodes)
+      if (n.demand)
+        lately.set(n.id, [...(lately.get(n.id) ?? []), n.unmet].slice(-5));
+  }
+  const nests = (n) =>
+    s.level.endless || s.completed || !n.demand
+      ? 0
+      : !n.stock && !s.edges.some((e) => e.to === n.id)
+        ? n.demand
+        : Math.max(0, ...(lately.get(n.id) ?? []));
+  const ready = (n) =>
+    n.type === "P" &&
+    n.active &&
+    !s.level.endless &&
+    !s.completed &&
+    !s.edges.some((e) => e.from === n.id);
+  // Side by side on the screen, above the roof.
+  function nest(n, i, count) {
+    const off = 0.42 * (i - (count - 1) / 2);
+    return [n.x + off, (tops.get(n.id) ?? 1.6) + 0.6, n.y - off];
+  }
+  function orders() {
+    if (s.level.endless) return;
+    lacking();
+    for (const n of s.nodes) {
+      const empty = nests(n);
+      for (let i = 0; empty && i < n.demand; i++) {
+        const [x, y, z] = nest(n, i, n.demand);
+        add(cargo, x, y, z, 0.62, 0.12, 0.62, navy);
+        if (i < n.demand - empty)
+          add(cargo, x, y + 0.24, z, 0.42, 0.36, 0.42, 0xffbb00);
+        else add(cargo, x, y + 0.04, z, 0.42, 0.1, 0.42, white);
+      }
+      // What a factory has ready while no line takes it away.
+      if (ready(n)) {
+        const [x, y, z] = nest(n, 0, 1);
+        add(cargo, x, y, z, 0.5, 0.46, 0.5, 0xffbb00);
+      }
+    }
+  }
   // Moving goods share one batch with the cubes on the lines: what a hub has in
   // store, and the smoke of a factory that has room to produce.
   function goods(time, reduce) {
@@ -1641,6 +1690,27 @@ export function createView(canvas, s) {
       }
     }
   }
+  // Where the cubes will leave and arrive, as an arrow on the first and last cell.
+  function arrows(path) {
+    for (const i of new Set([1, path.length - 2])) {
+      if (i < 1 || !path[i + 1]) continue;
+      const [a, b] = path[i],
+        [u, v] = path[i + 1],
+        [dx, dz] = [u - a, v - b];
+      for (const side of [-1, 1])
+        add(
+          glow,
+          a - 0.05 * dx + side * 0.17 * dz,
+          0.34,
+          b - 0.05 * dz + side * 0.17 * dx,
+          0.62,
+          0.08,
+          0.18,
+          navy,
+          Math.atan2(-dz, dx) + side * (dx ? 0.785 : -0.785),
+        );
+    }
+  }
   // The line offered now, drawn through while a later one is dashed beside it.
   function solidLine(path) {
     for (let i = 1; i < path.length; i++) {
@@ -1749,6 +1819,7 @@ export function createView(canvas, s) {
     } else if (preview) {
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
+      if (preview.ok) arrows(preview.path);
       if (preview.later) trace(preview.later);
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
@@ -1950,6 +2021,7 @@ export function createView(canvas, s) {
     if (seen !== looks()) buildings();
     cargo.count = 0;
     goods(time, reduce);
+    orders();
     for (const e of s.edges) {
       if (!e.flow || e.id === faded) continue;
       const length = e.path.length - 1,
@@ -2001,6 +2073,8 @@ export function createView(canvas, s) {
     project,
     grew,
     top: (n) => tops.get(n.id) ?? 0,
+    // What stands above a roof now, so the name goes higher.
+    above: (n) => (nests(n) || ready(n) ? 0.95 : 0),
     scale: () => unit,
     draw,
     rebuild,
