@@ -9,7 +9,7 @@ function part(tag, text, style) {
 }
 
 // Each number carries its unit or its span, so it needs no second line below.
-function figures(items) {
+export function figures(items) {
   const row = part("dl", "", "figures");
   for (const [label, value, unit] of items) {
     const cell = document.createElement("div"),
@@ -19,6 +19,65 @@ function figures(items) {
     row.append(cell);
   }
   return row;
+}
+
+// Keep the first visit about the route. A replay adds one target to beat.
+export function briefing(s, best, number) {
+  const body = document.createDocumentFragment();
+  const region = [
+    "Trakya",
+    "Ege",
+    "Akdeniz",
+    "İç Anadolu",
+    "Doğu Anadolu",
+    "Karadeniz",
+    "Marmara",
+    "Avrupa",
+  ][number - 1];
+  body.append(
+    part("div", region, "region"),
+    part("div", s.level.brief, "brief"),
+  );
+  if (!best) {
+    body.append(
+      figures([
+        ["Başlangıç", s.credits, "kredi"],
+        ["İlk hedef", s.level.stages[0].target, "paket"],
+        ["★★★", starLimit(s.level, 3), "kredi sınırı"],
+      ]),
+    );
+    return body;
+  }
+  const { stars, spent } = best;
+  const next = stars + 1;
+  const record = figures([
+    ["En iyi sonuç", "★".repeat(stars) + "☆".repeat(3 - stars)],
+    ["Harcama", spent + " kredi"],
+  ]);
+  record.classList.add("personal");
+  body.append(record);
+  if (stars < 3) {
+    const limit = starLimit(s.level, next);
+    const goal = part("div", "", "target-cost");
+    goal.append(
+      part(
+        "strong",
+        (next === 2 ? "İkinci" : "Üçüncü") +
+          " yıldız için en fazla " +
+          limit +
+          " kredi",
+      ),
+      part("span", "Bu kez " + (spent - limit) + " kredi daha az harca."),
+    );
+    body.append(goal);
+  }
+  const challenge = mastery(s);
+  if (challenge) {
+    const extra = part("div", "", "mastery");
+    extra.append(part("strong", "İsteğe bağlı hedef"), challenge.goal);
+    body.append(extra);
+  }
+  return body;
 }
 
 // A result that cannot be stored is never announced as a record.

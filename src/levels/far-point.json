@@ -2,7 +2,7 @@
   "id": "far-point",
   "version": 4,
   "name": "Uzak Nokta",
-  "brief": "Bitlis büyüdüğünde tek hat yetmeyecek. Muş’a yol çizerken dağ geçidinde ikinci bir hat için yer bırak.",
+  "brief": "Muş’a yol çizerken geçitte Bitlis’in ikinci hattı için yer bırak.",
   "size": 16,
   "goldBudget": 125,
   "starBudget": 116,

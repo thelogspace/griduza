@@ -370,7 +370,12 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
     "Merkez dağıtımı yetmiyor · 2/3",
   );
   await page.locator("#confirm").tap();
-  await expect(page.locator("dialog")).toContainText("%66 → %100");
+  // The upgrade and the straight line stand side by side, on the smallest phone too.
+  const ways = page.locator("dialog .choices");
+  await expect(ways).toContainText(/Yükselt\s*20 kredi\s*%66 → %100/);
+  await expect(ways).toContainText(/Adana hattı\s*\d+ kredi\s*%66 → %100/);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(ways).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/upgrade.png" });
   await close(page);
   await expect(credits).toHaveText(before);
@@ -1328,22 +1333,32 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await expect(dialog).toBeHidden();
   // The waiting city names its source and leads to it.
   await tap(page, "c1");
-  await expect(dialog).toContainText(
-    "Merkez 10 paket gönderdi, 20 paket gerekiyordu",
-  );
+  await expect(dialog.locator(".figures dd")).toHaveText([
+    "2",
+    "10 / 20",
+    /\d+ \/ \d+/,
+  ]);
+  await page.screenshot({ path: "test-results/city.png" });
+  // The warning shows on the map where the packages get stuck.
+  await dialog.getByText("Haritada göster").tap();
+  await expect(page.locator(".label.match")).toHaveText(/Merkez/);
   await dialog.getByText("Merkez · İncele").tap();
   await expect(dialog).toContainText("Adana 10 paket fazla alır");
   // A line given up leads back to the same choice.
-  await dialog.getByText("Fabrika ile hat çiz").tap();
-  await tap(page, "c1");
+  const offer = page.locator("#actions").getByText(/^Adana hattı\s· \d+/),
+    price = (await offer.textContent()).match(/\d+/)[0];
+  await offer.tap();
+  await expect(step).toContainText("Fabrika → Adana");
+  await expect(page.locator("#confirm")).toHaveText(`Hat kur · ${price} kredi`);
   await page.locator("#cancel").tap();
   await expect(dialog).toContainText("Adana 10 paket fazla alır");
   await expect(page.locator("#credits")).toHaveText(credits);
-  await dialog.getByText("Fabrika ile hat çiz").tap();
-  await expect(step).toHaveText("Fabrika seçildi");
-  await tap(page, "c1");
+  await offer.tap();
   await expect(step).toContainText("Fabrika → Adana");
   await expect(page.locator("#credits")).toHaveText(credits);
+  // Exactly the price that was shown is paid, and only after the second tap.
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#credits")).toHaveText(String(credits - price));
   expect(errors).toEqual([]);
 });
 test("endless names leave the factory behind them free to tap", async ({
@@ -1587,11 +1602,18 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
   const before = await page.locator("#credits").textContent();
   for (const id of ["h1", "h1"]) await tap(page, id);
   const offer = page.locator("dialog .offer");
+  const details = offer.locator("details");
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator("summary").tap();
+  await expect(details).toHaveAttribute("open", "");
+  await expect(details).toContainText("Depo kapasitesi");
   await expect(offer).toContainText(before + " → " + (before - 20));
   await expect(offer).toContainText(
     /Sonraki hatların tahmini maliyeti .*Ordu\s\d+\skredi/,
   );
   // The same prices stand on the map, above the panel, until it closes.
+  await details.locator("summary").tap();
+  await expect(details).not.toHaveAttribute("open", "");
   const price = page.locator("#label-c2.next");
   await expect(price).toHaveText(/^Ordu · \d+ kredi$/);
   await expect(page.locator("#label-c4.next")).toHaveText(/^Rize · \d+ kredi$/);
@@ -1875,22 +1897,37 @@ test("a finished level offers another goal and follows it on the board", async (
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  // Level 2 is open and was finished before.
-  const errors = await load(page, 2);
+  const errors = await load(page, 1);
+  await expect(page.locator(".briefing .mastery")).toHaveCount(0);
+  await expect(page.locator(".briefing .figures dd")).toHaveText([
+    "120",
+    "40",
+    "66",
+  ]);
   await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js");
     const save = openSave();
-    if (!save.select("short-path", save.state)) throw Error("select");
+    save.best = { stars: 1, spent: 74 };
+    if (!save.write()) throw Error("save");
   });
   await page.reload();
   await ready(page);
   const goal = "İzmir’e yalnızca fabrikadan hat çek.",
     purpose = page.locator("#purpose"),
     dialog = page.locator("dialog");
-  await expect(dialog).toContainText("İstersen: " + goal);
+  await expect(dialog.locator(".mastery")).toContainText(goal);
+  await expect(dialog.locator(".personal dd")).toHaveText(["★☆☆", "74 kredi"]);
+  await expect(dialog.locator(".target-cost")).toContainText(
+    "en fazla 72 kredi",
+  );
+  await expect(dialog.locator(".target-cost")).toContainText("2 kredi daha az");
+  await expect(dialog.locator("#actions button").first()).toBeInViewport({
+    ratio: 1,
+  });
   await page.screenshot({ path: "test-results/goal-welcome.png" });
   await page.getByText("Başla", { exact: true }).tap();
-  await expect(purpose).toContainText(goal);
+  await expect(purpose).toContainText("En iyi sonucun");
+  await expect(purpose).not.toContainText(goal);
   await page.screenshot({ path: "test-results/goal-start.png" });
   await page.locator("#plan").tap();
   await expect(dialog).toContainText("Henüz uymuyor");
@@ -1933,7 +1970,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(page.locator("#label-c1")).not.toHaveClass(/alert/);
   await expect(page.locator("#step")).toHaveText("Tokyo az paket alıyor · 2/3");
   await page.locator("#confirm").tap();
-  await expect(dialog).toContainText("20 paket geldi, 30 paket istedi");
+  await expect(dialog.locator(".figures dd").nth(1)).toHaveText("20 / 30");
   await first.tap();
   await expect(dialog).toContainText("Kapasite 2 → 4");
   await expect(dialog).toContainText("Tokyo 10 paket fazla");
@@ -2030,17 +2067,22 @@ test("level 4 names the factory behind Konya and tries the other one", async ({
     before = await credits.textContent(),
     lines = await savedLines(page, "tight-network");
   await tap(page, "c2");
-  await expect(dialog).toContainText("Fabrika 1 üretimi 2 paket/tur");
-  await expect(dialog.locator(".supply")).toContainText(
-    /Ortalama .*paket\/tur/,
+  // Both networks are told in the same way and the short one says why.
+  const supply = dialog.locator(".supply");
+  await expect(supply).toBeInViewport({ ratio: 1 });
+  await expect(supply).toContainText(
+    /Fabrika 1 ağı\s*20 \/ 30\s*üretim sınırda/,
   );
-  await expect(dialog.locator(".lack")).toContainText("Fabrika 1 tarafı");
+  await expect(supply).toContainText(/Fabrika 2 ağı\s*20 \/ 20/);
   await expect(page.locator(".label.match")).toHaveText(/Fabrika 1/);
   await dialog.getByText("Başka kaynağı dene").tap();
   await expect(page.locator("#title")).toHaveText("Merkez 2 → Konya");
   await expect(dialog).toContainText(
     /Ankara \d+ paket fazla, Niğde \d+ paket az/,
   );
+  // One city wins what the other loses, so nothing is praised here.
+  await expect(dialog.locator(".offer")).toHaveClass(/flat/);
+  await expect(page.locator("#actions .primary")).toHaveText("Vazgeç");
   await dialog.getByText("Vazgeç").tap();
   await expect(dialog).toBeHidden();
   await expect(credits).toHaveText(before);

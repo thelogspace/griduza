@@ -2,7 +2,7 @@
   "id": "double-demand",
   "version": 2,
   "name": "Çift Talep",
-  "brief": "Adana’nın talebi artıyor. Sırada Mersin ve Hatay var. Fabrikanın iki çıkışıyla üç şehre nasıl paket ulaştırırsın?",
+  "brief": "Adana büyüyor. Fabrikanın iki çıkışından Mersin ve Hatay’a da paket ulaştır.",
   "size": 14,
   "goldBudget": 90,
   "starBudget": 82,

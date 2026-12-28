@@ -2,7 +2,7 @@
   "id": "short-path",
   "version": 3,
   "name": "Kısa Yol",
-  "brief": "Manisa ve Aydın yakında paket isteyecek. Aynı maliyetle iki yol var. Hangisi sonraki hatlar için yer bırakır?",
+  "brief": "İki yolun maliyeti aynı. Hangisi Manisa ve Aydın için yer bırakır?",
   "size": 14,
   "goldBudget": 72,
   "starBudget": 66,

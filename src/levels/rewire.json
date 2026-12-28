@@ -2,7 +2,7 @@
   "id": "rewire",
   "version": 2,
   "name": "Yeniden Bağla",
-  "brief": "Üç hazır hattın var. İstanbul’a teslimat sürerken Yalova’ya yol aç. Hazır hatları silersen kredi iadesi alamazsın.",
+  "brief": "İstanbul’a teslimatı kesmeden Yalova’ya yol aç. Hazır hatları silersen iade alamazsın.",
   "size": 18,
   "goldBudget": 148,
   "obstacles": [

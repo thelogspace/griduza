@@ -834,6 +834,30 @@ function hasSpare(s, n) {
 }
 // The line that helps this building, also when the credits do not reach yet.
 export const feeder = (s, to) => cheapestLine({ ...s, credits: Infinity }, to);
+// Lines straight from a factory to the short cities of this hub, one for each city
+// and only those that could be built now. The very path that is offered later.
+export function directLines(s, hub) {
+  const kind = kindOf(s, hub),
+    lacks = (n) =>
+      n.unmet > 0 ||
+      (countable(s) && arrived(s, n) < s.history.length * n.demand);
+  return s.edges
+    .filter((e) => e.from === hub.id)
+    .map((e) => s.nodes.find((n) => n.id === e.to))
+    .filter((n) => n.type === "C" && lacks(n))
+    .flatMap(({ id }) => {
+      const [best] = s.nodes
+        .filter((p) => p.type === "P" && canSend(s, p, kind))
+        .map((p) => {
+          const path = route(s, p.id, id),
+            line = { type: "BUILD_EDGE", from: p.id, to: id, path };
+          return { id, line, ...validateCommand(s, line) };
+        })
+        .filter((l) => l.ok)
+        .sort((a, b) => a.cost - b.cost);
+      return best ? [best] : [];
+    });
+}
 // Another way to supply the end of this line once it is gone. Everything happens
 // on a copy.
 export function reroute(s, edge) {

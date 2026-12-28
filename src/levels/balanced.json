@@ -2,7 +2,7 @@
   "id": "balanced",
   "version": 3,
   "name": "Dengeli Dağıtım",
-  "brief": "Ordu ve Rize aynı anda paket istemeye başlayacak. Merkezleri yükseltirsen iki şehre de hat çekecek kredin kalır mı?",
+  "brief": "Ordu ve Rize aynı anda açılacak. İki yeni hat için ne kadar kredi ayırmalısın?",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [

@@ -20,6 +20,7 @@ import {
 import {
   budget,
   cutOff,
+  directLines,
   explain,
   guidance,
   makesNext,
@@ -823,6 +824,27 @@ it("compares an upgrade even while a doubled line is blamed", () => {
   expect([trial(s, 1).percent, trialUpgrade(s, "h1", 1).percent]).toEqual([
     66, 100,
   ]);
+});
+it("offers a straight line beside an upgrade only when it could be built", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  const hub = s.nodes.find((n) => n.id === "h1"),
+    before = structuredClone(s),
+    [way, ...others] = directLines(s, hub);
+  expect(others).toEqual([]);
+  expect(way.line.path).toEqual(route(s, "p1", way.id));
+  // Both investments are tried from the same network over the same stage.
+  expect([
+    trial(s, 1).percent,
+    trialUpgrade(s, "h1", 1).percent,
+    trialLine(s, way.line, 1).percent,
+  ]).toEqual([66, 100, 100]);
+  expect(s).toEqual(before);
+  expect(directLines({ ...s, credits: way.cost - 1 }, hub)).toEqual([]);
+  // The estimate is the line that gets built, and then nobody is short of it.
+  expect(applyCommand(s, way.line).ok).toBe(true);
+  expect(before.credits - s.credits).toBe(way.cost);
+  expect(directLines(s, hub)).toEqual([]);
 });
 it("does not take deliveries from stock for a recovery", () => {
   const { upgrade } = solutions["double-demand"];

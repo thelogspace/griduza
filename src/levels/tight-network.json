@@ -2,7 +2,7 @@
   "id": "tight-network",
   "version": 2,
   "name": "Sıkışan Ağ",
-  "brief": "Niğde yakınındaki fabrika üretimini artıracak. Ankara yakınındaki fabrikanın üretimi sabit kalacak. Konya büyüdüğünde paketler nereden gelecek?",
+  "brief": "Yalnızca Niğde yakınındaki fabrika üretimini artıracak. Konya’ya hangi fabrika paket göndersin?",
   "size": 14,
   "goldBudget": 112,
   "starBudget": 108,

@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.19",
+    "title": "İki çözümü karşılaştır",
+    "items": [
+      "Çift Talep’te merkezi yükseltmekle fabrikadan yeni hat çekmeyi yan yana görürsün: kaç kredi, ne kadar teslimat. Kararı sen verirsin.",
+      "Karşılaştırdığın hattı tek dokunuşla haritada denersin. “Vazgeç” dersen kredin durur, iki seçeneğe geri dönersin.",
+      "Sıkışan Ağ’da Konya’ya dokununca iki fabrikanın ağına gelen ve gereken paketler görünür. Hangisi sınırda, hemen anlarsın.",
+      "Şehir, fabrika, merkez ve hat bilgileri üç kısa sayıda toplandı. Uyarıya dokununca sorunun yeri haritada parlar.",
+      "Her bölüm, o bölümün kararını anlatan kısa bir tanıtımla açılır."
+    ]
+  },
+  {
     "version": "0.1.18",
     "title": "İki yer, tek karar",
     "items": [

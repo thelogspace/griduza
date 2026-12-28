@@ -2,7 +2,7 @@
   "id": "master",
   "version": 2,
   "name": "Grid Ustası",
-  "brief": "Yedi şehir, üç fabrika ve iki merkez hakkın var. Kurmadan önce iki konumun maliyetini karşılaştır. Viyana ve Londra için de yol bırak.",
+  "brief": "Yedi şehir için iki merkez kurabilirsin. Viyana ve Londra için de yol bırak.",
   "size": 20,
   "goldBudget": 154,
   "starBudget": 150,
