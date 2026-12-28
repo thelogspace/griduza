@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.10",
+    "title": "Yola yer bırak",
+    "items": [
+      "Kısa Yol’da “Diğer yol”a dokununca sıradaki şehre kalan yol da haritada kesikli çizilir. İki seçimin geleceğini gözünle karşılaştırırsın.",
+      "Boş bıraktığın yolu sonradan kullanınca oyun bunu haritada gösterir.",
+      "Kısa Yol’un üç şehri artık farklı: bahçeli evler, yamaç mahallesi ve saat kuleli meydan.",
+      "Sıkışan Ağ’da Fabrika 1 küçük bir atölye. Fabrika 2’nin üretimi arttıkça yeni kanadı açılır.",
+      "Sıkışan Ağ’da bir şehre dokun: paketin hangi fabrikadan geldiğini gör, başka kaynağı silmeden dene. Kazanan ve kaybeden şehirler yazar."
+    ]
+  },
+  {
     "version": "0.1.9",
     "title": "Bir hafta daha dayan",
     "items": [

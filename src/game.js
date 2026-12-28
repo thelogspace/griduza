@@ -259,7 +259,8 @@ export function trialWiden(s, id) {
         : [],
     ),
   }));
-  return { ticks: Math.min(10, runs[0].log.length), now, then };
+  const ticks = Math.min(10, runs[0].log.length);
+  return { ticks, fullSample: ticks === 10, now, then };
 }
 function upgrade(hub) {
   hub.cap += r.upgradeCap;

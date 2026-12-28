@@ -7,7 +7,7 @@
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
-import { compareNext } from "./guide.js";
+import { compareLines, nextText } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -19,7 +19,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     // The offered lines and the building they lead to. Empty while dragging.
     offer,
     // An offer set aside while the plan is open.
-    held;
+    held,
+    // The player has asked for the other line, so what comes later is drawn too.
+    comparing = false,
+    // The two lines shown last, and the cells that the chosen one left free for
+    // a later city. Only kept while the page is open.
+    seen,
+    left;
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -105,13 +111,57 @@ export function bindInput(canvas, s, view, ui, signal) {
       const other = new Set(offer.paths[2 - choice].map(String));
       own = path.filter((q) => !other.has(String(q)));
     }
-    view.rebuild({ ok: !target || result.ok, path, own });
-    ui.guide(source, target, result, c, null, choice, offer?.after[choice - 1]);
+    const later = comparing && choice ? offer.later[choice - 1] : undefined;
+    view.rebuild({
+      ok: !target || result.ok,
+      path,
+      own,
+      later: later?.path,
+      solid: !!later,
+    });
+    ui.guide(
+      source,
+      target,
+      result,
+      c,
+      null,
+      choice,
+      offer?.after[choice - 1],
+      later,
+    );
+  }
+  // Remembers what a line left free, and tells which of those cells a later line
+  // to that city really runs through.
+  function corridor(c) {
+    const same = (path) => String(path) === String(c.path);
+    if (left && c.to === left.to) {
+      const used = s.edges.some((e) => String(e.path) === left.line)
+        ? c.path.filter((p) => left.cells.includes(String(p)))
+        : [];
+      left = null;
+      return used;
+    }
+    const mine = seen?.paths.find(same);
+    if (mine)
+      left = {
+        to: seen.to,
+        line: String(mine),
+        cells: seen.paths
+          .find((path) => path !== mine)
+          .map(String)
+          .filter((p) => !mine.map(String).includes(p)),
+      };
+    return [];
   }
   function suggest(target) {
     const first = route(s, source.id, target.id),
       second = alternative(s, source.id, target.id, first);
-    offer = { target, paths: second ? [first, second] : [first], after: [] };
+    offer = {
+      target,
+      paths: second ? [first, second] : [first],
+      after: [],
+      later: [],
+    };
     // Once for the offer, not on every frame.
     if (second && s.level.endless) {
       const used = bridgeCells(s, first).length,
@@ -124,8 +174,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           " kredi fazla.",
         "Köprü hakkın kalır. Köprülü yol " + rules.step * more + " kredi ucuz.",
       ];
-    } else if (second)
-      offer.after = compareNext(
+    } else if (second) {
+      offer.later = compareLines(
         s,
         offer.paths.map((path) => ({
           type: "BUILD_EDGE",
@@ -134,11 +184,16 @@ export function bindInput(canvas, s, view, ui, signal) {
           path,
         })),
       );
+      offer.after = offer.later.map((line) => nextText(s, line));
+      if (offer.later.length)
+        seen = { paths: offer.paths, to: offer.later[0].id };
+    }
     preview(target, first);
   }
   // Show the other offered line. Only the preview changes.
   function swap() {
     if (!offer?.paths[1]) return;
+    comparing = true;
     const { target, paths } = offer;
     preview(
       target,
@@ -371,5 +426,5 @@ export function bindInput(canvas, s, view, ui, signal) {
     },
   }))
     canvas.addEventListener(event, fn, { signal });
-  return { cancel, swap, startLine, ready, hold, pending, restore };
+  return { cancel, swap, corridor, startLine, ready, hold, pending, restore };
 }

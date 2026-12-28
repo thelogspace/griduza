@@ -19,7 +19,7 @@ import {
   CylinderGeometry,
   BoxGeometry,
 } from "three";
-import { bridgeCells, kindOf, opensNext } from "./game.js";
+import { bridgeCells, kindOf, opensNext, rateOf } from "./game.js";
 import { reachOf } from "./endless.js";
 import { growsTo } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -412,6 +412,7 @@ export function createView(canvas, s) {
     lime = 0x80d414;
   // Two cities have a landmark of their own. Neither stands in front of a line.
   const special = {
+    "short-path": { c1: "garden", c2: "hillside", c3: "plaza" },
     balanced: { c2: "terrace", c4: "courtyard" },
     rewire: { c4: "harbour" },
     master: { c1: "spire" },
@@ -442,9 +443,82 @@ export function createView(canvas, s) {
       box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
       box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
     }
-    // The empty silo at the front corner. goods() fills it with the stock.
+    silo({ box });
+  }
+  // The empty silo at the front corner. goods() fills it with the stock.
+  function silo({ box }) {
     box(0.92, 0.35, 1.3, 0.35, navy, 0.42, 0.42);
     box(1.6, 0.41, 0.09, 0.41, white, 0.42, 0.42);
+  }
+  // The stage rates of a factory in the level that tells its two apart, each one
+  // once. The first is the plain building, every further one opens a wing.
+  const wings = (n, stage = s.stage) =>
+    s.levelId === "tight-network" && n.type === "P"
+      ? new Set(s.level.stages.slice(0, stage + 1).map((a) => rateOf(a, n)))
+          .size - 1
+      : 0;
+  // A factory that never grows: a wooden workshop under one gable roof. Chimney
+  // and silo stand where goods() expects them.
+  function workshop({ box, side }) {
+    box(0.42, 1.09, 0.26, 1.09, 0xb67443);
+    box(0.74, 0.74, 0.44, 0.8, 0xffe2b0, -0.14, -0.12);
+    for (const sign of [-1, 1])
+      box(
+        1.07,
+        0.56,
+        0.12,
+        0.98,
+        0xe4622c,
+        -0.14 + sign * 0.2,
+        -0.12,
+        -sign * 0.6,
+      );
+    side(0.72, 0.3, 0.38, 0.04, brick, -0.14, 0.3);
+    side(0.72, 0.04, 0.2, 0.42, glass, 0.24, -0.14);
+    box(1.3, 0.22, 1, 0.22, brick, -0.4, -0.3);
+    box(1.82, 0.28, 0.1, 0.28, white, -0.4, -0.3);
+    // Planks and a crate in the yard, no machines.
+    for (const i of [0, 1, 2])
+      box(0.6 + 0.08 * i, 0.5, 0.07, 0.12, 0xe0a55e, -0.24, 0.45);
+    silo({ box });
+  }
+  // One that grows with the stages: steel halls, and marked ground where the next
+  // wing will stand.
+  function plant({ box, side }, n) {
+    const open = wings(n),
+      all = wings(n, s.level.stages.length - 1),
+      hall = (dx, dz, w, d, h, roof) => {
+        box(0.5 + h / 2, w, h, d, 0xe9eef5, dx, dz);
+        box(0.54 + h, w + 0.07, 0.1, d + 0.07, roof, dx, dz);
+        side(0.62 + h / 2, w - 0.12, 0.14, 0.03, lamp, dx, dz + d / 2);
+        side(0.62 + h / 2, 0.03, 0.14, d - 0.12, lamp, dx + w / 2, dz);
+      };
+    box(0.42, 1.12, 0.28, 1.12, 0x46618a);
+    hall(-0.27, -0.27, 0.54, 0.54, 0.62, amber);
+    box(1.52, 0.2, 0.7, 0.2, 0x46618a, -0.4, -0.3);
+    box(1.84, 0.26, 0.1, 0.26, amber, -0.4, -0.3);
+    const places = [
+      // A tall hall with a second stack.
+      [0.3, -0.29, 0.44, 0.48, 0.98],
+      // A long low hall in front with vents on the roof.
+      [-0.24, 0.33, 0.6, 0.38, 0.4],
+    ];
+    for (const [i, [dx, dz, w, d, h]] of places.slice(0, all).entries()) {
+      if (i >= open) {
+        box(0.57, w, 0.03, d, amber, dx, dz);
+        box(0.58, w - 0.12, 0.04, d - 0.12, 0x46618a, dx, dz);
+        continue;
+      }
+      hall(dx, dz, w, d, h, 0xffc321);
+      if (i)
+        for (const v of [-0.18, 0.02, 0.2])
+          box(1.05, 0.11, 0.16, 0.2, white, dx + v, dz);
+      else {
+        box(1.85, 0.17, 0.62, 0.17, 0x46618a, dx, dz);
+        box(2.18, 0.23, 0.1, 0.23, amber, dx, dz);
+      }
+    }
+    silo({ box });
   }
   // An open depot. The cubes in store lie on its roof, see goods().
   function depot({ box }, wall, upgraded, trim = white) {
@@ -579,6 +653,95 @@ export function createView(canvas, s) {
     for (const dz of grown ? [0.12, 0.42] : [0.06, 0.26, 0.46])
       box(0.62, grown ? 0.5 : 0.98, 0.14, 0.11, 0xa678ff, grown ? 0.26 : 0, dz);
   }
+  // A house with a gable roof. The ridge runs from back to front.
+  function gable({ box, side }, dx, dz, w, h, roof, windows) {
+    box(0.55 + h / 2, w, h, w, white, dx, dz);
+    for (const sign of [-1, 1])
+      box(
+        0.6 + h + w * 0.16,
+        w * 0.72,
+        0.09,
+        w + 0.1,
+        roof,
+        dx + sign * w * 0.27,
+        dz,
+        -sign * 0.62,
+      );
+    side(0.56 + h / 2, w * 0.4, h * 0.45, 0.03, windows, dx, dz + w / 2);
+    side(0.56 + h / 2, 0.03, h * 0.45, w * 0.5, windows, dx + w / 2, dz);
+  }
+  // Cottages between hedges and vegetable beds, low and wide.
+  function garden(cell, n) {
+    const { box } = cell,
+      windows = lit(n) ? lamp : glass;
+    box(0.42, 1.16, 0.28, 1.16, 0x6fc43a);
+    gable(cell, -0.3, -0.3, 0.42, 0.26, 0xf35335, windows);
+    gable(cell, 0.3, -0.28, 0.36, 0.2, 0xff8a3c, windows);
+    if (n.demand > 1) gable(cell, -0.32, 0.28, 0.36, 0.2, 0xff8a3c, windows);
+    else box(0.63, 0.4, 0.14, 0.34, 0x3fae4f, -0.32, 0.28);
+    for (const [i, dz] of [0.12, 0.29, 0.46].entries()) {
+      box(0.58, 0.56, 0.05, 0.12, 0x8a5a33, 0.22, dz);
+      for (const dx of [0.02, 0.21, 0.4])
+        box(0.65, 0.12, 0.12, 0.1, [0xffc321, 0xff5c7a, 0xffffff][i], dx, dz);
+    }
+    box(0.72, 0.09, 0.32, 0.09, brick, 0, -0.42);
+    box(1, 0.3, 0.32, 0.3, 0x1f8f55, 0, -0.42);
+  }
+  // Blue roofs on stone steps that climb to the back.
+  function hillside(cell, n) {
+    const { box, side } = cell,
+      windows = lit(n) ? lamp : glass,
+      house = (y, dx, dz, w) => {
+        box(y + 0.14, w, 0.28, 0.27, white, dx, dz);
+        box(y + 0.31, w + 0.07, 0.08, 0.33, 0x2f7fe0, dx, dz);
+        side(y + 0.15, w - 0.12, 0.12, 0.03, windows, dx, dz + 0.135);
+        side(y + 0.15, 0.03, 0.12, 0.15, windows, dx + w / 2, dz);
+      };
+    box(0.42, 1.14, 0.28, 1.14, 0xc9a27a);
+    box(0.68, 1.1, 0.28, 0.74, 0xd9b48c, 0, -0.18);
+    box(0.95, 1.06, 0.3, 0.38, 0xe8c9a4, 0, -0.35);
+    for (const dx of [-0.29, 0.27]) {
+      house(1.1, dx, -0.35, 0.4);
+      house(0.82, -dx * 0.9, 0.02, 0.36);
+    }
+    if (n.demand > 1) house(1.46, -0.29, -0.35, 0.3);
+    house(0.56, 0.28, 0.38, 0.38);
+    // The stair up the hill.
+    for (const i of [0, 1, 2, 3])
+      box(0.6 + 0.07 * i, 0.2, 0.08, 0.1, white, -0.24, 0.5 - 0.09 * i);
+  }
+  // A paved square with stalls and one slim clock tower.
+  function plaza({ box, side }, n) {
+    const on = lit(n);
+    box(0.42, 1.14, 0.28, 1.14, 0xf6d590);
+    box(0.57, 0.98, 0.04, 0.98, 0xfff1cd);
+    for (const [dx, dz, w, d] of [
+      [0.2, -0.42, 0.62, 0.22],
+      [-0.42, 0.2, 0.22, 0.62],
+    ]) {
+      box(0.74, w, 0.34, d, white, dx, dz);
+      box(0.94, w + 0.07, 0.08, d + 0.07, 0x00a99a, dx, dz);
+      if (w > d)
+        side(0.72, w - 0.12, 0.2, 0.03, on ? lamp : glass, dx, dz + d / 2);
+      else side(0.72, 0.03, 0.2, d - 0.12, on ? lamp : glass, dx + w / 2, dz);
+    }
+    box(1.2, 0.26, 1.28, 0.26, 0xffe9c9, -0.36, -0.36);
+    side(1.62, 0.17, 0.17, 0.03, on ? lamp : white, -0.36, -0.22);
+    side(1.62, 0.03, 0.17, 0.17, on ? lamp : white, -0.22, -0.36);
+    box(1.88, 0.34, 0.1, 0.34, 0x00a99a, -0.36, -0.36);
+    box(2.02, 0.16, 0.2, 0.16, 0xffc321, -0.36, -0.36);
+    // The fountain and two striped stalls.
+    box(0.64, 0.34, 0.12, 0.34, 0x8fb7cc, 0.02, 0.02);
+    box(0.7, 0.24, 0.05, 0.24, 0x43c8eb, 0.02, 0.02);
+    for (const [dx, dz, tint] of [
+      [0.36, 0.06, 0xff5c7a],
+      [0.1, 0.4, 0xffa411],
+      [0.4, 0.4, 0x7a45e0],
+    ]) {
+      box(0.7, 0.2, 0.2, 0.2, brick, dx, dz);
+      box(0.86, 0.29, 0.09, 0.29, tint, dx, dz);
+    }
+  }
   // Low houses around a yard with an almond tree in bloom. It never gets tall.
   function courtyard({ box, side }, n) {
     const windows = lit(n) ? lamp : glass,
@@ -598,6 +761,9 @@ export function createView(canvas, s) {
     box(1.27, 0.28, 0.16, 0.28, 0xffdfec, 0.2, 0.18);
   }
   function city(cell, n, tone, extra) {
+    if (extra === "garden") return garden(cell, n);
+    if (extra === "hillside") return hillside(cell, n);
+    if (extra === "plaza") return plaza(cell, n);
     if (extra === "terrace") return terrace(cell, n);
     if (extra === "courtyard") return courtyard(cell, n);
     if (s.levelId === "intro") return cottage(cell, n);
@@ -695,7 +861,9 @@ export function createView(canvas, s) {
         } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
         else face(0.42, 0.7, 0.12, glass, 0.55);
       }
-      if (t === "P") factory(cell, tone);
+      if (t === "P" && s.levelId === "tight-network")
+        (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
+      else if (t === "P") factory(cell, tone);
       else if (t === "H") depot(cell, mint, n.upgraded);
       else city(cell, n, tone, special?.[n.id]);
     }
@@ -859,6 +1027,46 @@ export function createView(canvas, s) {
       }
     }
   }
+  // The line offered now, drawn through while a later one is dashed beside it.
+  function solidLine(path) {
+    for (let i = 1; i < path.length; i++) {
+      const [x, z] = path[i - 1],
+        [u, v] = path[i];
+      add(
+        glow,
+        (x + u) / 2,
+        0.24,
+        (z + v) / 2,
+        Math.abs(u - x) + 0.26,
+        0.08,
+        Math.abs(v - z) + 0.26,
+        snow ? 0x007f8c : 0xffffff,
+      );
+    }
+  }
+  // A line that may follow, to a city that can still be closed.
+  function trace(path) {
+    for (let i = 1; i < path.length; i++) {
+      const [x, z] = path[i - 1],
+        [u, v] = path[i];
+      for (const t of [0.25, 0.75])
+        add(
+          glow,
+          x + t * (u - x),
+          0.2,
+          z + t * (v - z),
+          u === x ? 0.2 : 0.3,
+          0.1,
+          v === z ? 0.2 : 0.3,
+          0x6b2fd6,
+        );
+    }
+    const [x, z] = path.at(-1);
+    if (s.nodes.some((n) => !n.active && n.x === x && n.y === z)) {
+      add(glow, x, 0.03, z, 1.5, 0.08, 1.5, 0x6b2fd6);
+      add(glow, x, 0.05, z, 1.24, 0.08, 1.24, 0xffffff);
+    }
+  }
   const kindOfEdge = (e) =>
     kindOf(
       s,
@@ -913,11 +1121,23 @@ export function createView(canvas, s) {
       depot(at(x, z), 0x9cf0e2, false, 0xffffff);
       if (preview.path) network(preview.path, true);
     } else if (preview) {
-      network(preview.path, true, preview.ok);
+      if (preview.solid && preview.ok) solidLine(preview.path);
+      else network(preview.path, true, preview.ok);
+      if (preview.later) trace(preview.later);
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       for (const [x, z] of preview.own ?? [])
-        add(glow, x, 0.05, z, 0.9, 0.08, 0.9, amber);
+        // Amber would be lost on the sand of level 4.
+        add(
+          glow,
+          x,
+          0.05,
+          z,
+          0.9,
+          0.08,
+          0.9,
+          s.levelId === "tight-network" ? 0xffffff : amber,
+        );
     }
   }
   let width,
@@ -1065,6 +1285,7 @@ export function createView(canvas, s) {
   return {
     pick,
     project,
+    wings,
     scale: () => unit,
     draw,
     rebuild,

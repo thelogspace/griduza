@@ -69,6 +69,12 @@ function send(c) {
   if (c.type === "BUILD_EDGE") {
     view.play(c.to, "connect");
     for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
+    // The room an earlier choice left is really used now.
+    const free = ui.corridor(c);
+    if (free.length) {
+      for (const p of free) view.play("tile" + p, "relief");
+      ui.float("✓ Bıraktığın yol açık", free[free.length >> 1], "good");
+    }
   }
   ui.guide();
   save.write(s);
@@ -183,6 +189,8 @@ function frame(now) {
       for (const n of s.nodes)
         if (n.demand > s.level.stages[stage].demand[n.id])
           view.play(n.id, "city");
+        else if (view.wings(n) > view.wings(n, stage))
+          view.play(n.id, "upgrade");
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);

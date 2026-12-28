@@ -294,6 +294,15 @@ dialog.gift #actions {
 .label.news:before {
   outline: 1px solid var(--ink);
 }
+/* Still closed, but a compared line shows the way to it. */
+.label.ahead {
+  background: #fffdf5;
+  border: 2px dashed #6b2fd6;
+  color: #4d1fa8;
+}
+.label.ahead:after {
+  border-top-color: #6b2fd6;
+}
 /* A city and its source carry the same large cube or ball. */
 .label.match {
   outline: 3px solid #ffc321;
@@ -1232,6 +1241,12 @@ button.result::after {
   border-radius: 12px;
   background: #d2f6e7;
   color: #07564e;
+}
+.supply .side {
+  flex: 1 0 100%;
+}
+.supply .lack {
+  color: #a13416;
 }
 .float {
   position: absolute;

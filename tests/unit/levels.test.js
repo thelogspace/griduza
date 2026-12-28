@@ -25,6 +25,7 @@ import {
   spare,
   supplied,
   swing,
+  compareLines,
   compareNext,
   linePlan,
   lineText,
@@ -1148,6 +1149,35 @@ it("shows another way for a line without selling it", () => {
   applyCommand(s, line);
   expect(s.credits).toBe(before.credits + refund - cost);
   expect(reroute({ ...before, credits: 5 }, long)).toBeUndefined();
+});
+it("draws the very line behind the price of the next city", () => {
+  const s = createState(levels["short-path"]);
+  for (const line of ["p1 h1 2,3", "h1 c1"]) applyCommand(s, command(s, line));
+  const first = route(s, "p1", "h2"),
+    offer = [first, alternative(s, "p1", "h2", first)].map((path) => ({
+      type: "BUILD_EDGE",
+      from: "p1",
+      to: "h2",
+      path,
+    })),
+    lines = compareLines(s, offer);
+  expect(lines.map((l) => l.cost).sort()).toEqual([14, 26]);
+  for (const { id, cost, path, stage } of lines) {
+    expect([id, stage]).toEqual(["c3", 2]);
+    expect(2 * (path.length - 1)).toBe(cost);
+    expect(path.at(-1)).toEqual([10, 6]);
+  }
+  expect(String(lines[0].path)).not.toBe(String(lines[1].path));
+});
+it("tries another factory first when a city should change its source", () => {
+  const s = createState(levels["tight-network"]);
+  for (const line of solutions["tight-network"].shared[0])
+    applyCommand(s, command(s, line));
+  const cut = s.edges.find((e) => e.to === "c2"),
+    before = structuredClone(s);
+  // The hub of the second factory, although the first one could draw a new line.
+  expect(reroute(s, cut).line).toMatchObject({ from: "h2", to: "c2" });
+  expect(s).toEqual(before);
 });
 it("measures one line from a hub that is not built", () => {
   const s = createState(levels.master),

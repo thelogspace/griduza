@@ -1764,3 +1764,74 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });
+
+test("level 2 draws what each line leaves for Ada and pays for one line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const lines = [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ];
+  const errors = await openWith(page, 1, lines, 0),
+    credits = page.locator("#credits"),
+    note = page.locator("#instruction"),
+    ahead = page.locator(".label.ahead"),
+    before = Number(await credits.textContent());
+  await tap(page, "p1");
+  await tap(page, "h2");
+  await expect(ahead).toHaveCount(0);
+  await page.locator("#other").tap();
+  await expect(ahead).toHaveText("Ada · 3. aşama");
+  const second = await note.textContent();
+  await page.locator("#other").tap();
+  await expect(ahead).toHaveText("Ada · 3. aşama");
+  const first = await note.textContent();
+  expect([first, second].map((t) => t.match(/hattı (\d+)/)[1]).sort()).toEqual([
+    "14",
+    "26",
+  ]);
+  // The name stays above the hint on a small phone.
+  const name = await ahead.boundingBox(),
+    hint = await page.locator("#hint").boundingBox();
+  expect(name.y + name.height).toBeLessThanOrEqual(hint.y);
+  await tap(page, "p1");
+  await expect(ahead).toHaveCount(0);
+  await expect(credits).toHaveText(String(before));
+  // Later offers show it at once, and only today's line is paid.
+  await page.keyboard.press("Escape");
+  await tap(page, "p1");
+  await tap(page, "h2");
+  await expect(ahead).toHaveCount(1);
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 14));
+  await expect(ahead).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("level 4 names the factory behind Zeytin and tries the other one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  await openStage(page, tight, [], 25);
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    before = await credits.textContent(),
+    lines = await savedLines(page, "tight-network");
+  await tap(page, "c2");
+  await expect(dialog).toContainText("Fabrika 1 üretimi 2 paket/tur");
+  await expect(dialog.locator(".lack")).toContainText("Fabrika 1 tarafı");
+  await expect(page.locator(".label.match")).toHaveText(/Fabrika 1/);
+  await dialog.getByText("Başka kaynağı dene").tap();
+  await expect(page.locator("#title")).toHaveText("Merkez 2 → Zeytin");
+  await expect(dialog).toContainText(
+    /Yayla \d+ paket fazla, Kumsal \d+ paket az/,
+  );
+  await dialog.getByText("Vazgeç").tap();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText(before);
+  expect(await savedLines(page, "tight-network")).toEqual(lines);
+  expect(errors).toEqual([]);
+});

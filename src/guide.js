@@ -588,14 +588,26 @@ export function nextLines(s, command, span = 2) {
         second = into.length > 0;
       if (best) applyCommand(run, best);
       if (!list.some((l) => l.id === id && l.second === second))
-        list.push({ id, cost: best?.cost ?? null, second, stage: now + i });
+        list.push({
+          id,
+          cost: best?.cost ?? null,
+          second,
+          stage: now + i,
+          // The very line behind the price, for a trace on the board.
+          path: best?.path ?? null,
+        });
     }
   }
   return list;
 }
 // The cheapest line to this building from one that has cubes to send. On the
 // endless map a source that can keep up with one more line comes first.
-function cheapestLine(s, to, skip) {
+function cheapestLine(
+  s,
+  to,
+  skip,
+  prefer = (n) => !s.level.endless || hasSpare(s, n),
+) {
   const fed = supplied(s),
     kind = kindOf(
       s,
@@ -613,7 +625,7 @@ function cheapestLine(s, to, skip) {
         path: route(s, n.id, to),
       },
       { ok, cost } = validateCommand(s, line),
-      rich = !s.level.endless || hasSpare(s, n);
+      rich = prefer(n);
     if (
       ok &&
       (!best || rich > best.rich || (rich === best.rich && cost < best.cost))
@@ -621,6 +633,14 @@ function cheapestLine(s, to, skip) {
       best = { line, cost, rich };
   }
   return best;
+}
+// This building and all that send cubes to it, from the nearest to the factories.
+export function upstream(s, id) {
+  const found = new Set([s.nodes.find((n) => n.id === id)]);
+  for (const n of found)
+    for (const e of s.edges)
+      if (e.to === n.id) found.add(s.nodes.find((o) => o.id === e.from));
+  return [...found];
 }
 // More is made than asked for among the buildings joined to this one, and a hub
 // still has room in its output.
@@ -643,7 +663,15 @@ export function reroute(s, edge) {
   const sale = { type: "DELETE_EDGE", id: edge.id },
     run = structuredClone(s);
   if (!applyCommand(run, sale).ok) return;
-  const best = cheapestLine(run, edge.to, edge.from);
+  // Cubes of another factory make a real difference, so such a source comes first.
+  const makers = (id) =>
+      upstream(s, id)
+        .filter((n) => n.type === "P")
+        .map((n) => n.id),
+    old = makers(edge.from),
+    best = cheapestLine(run, edge.to, edge.from, (n) =>
+      makers(n.id).some((id) => !old.includes(id)),
+    );
   return best && { ...best, sale, refund: run.credits - s.credits };
 }
 // Open cities whose first line gets another price after these commands.
@@ -730,7 +758,7 @@ export const lineText = (s, { id, cost, second }, word = " ") =>
   (cost !== null && !second ? word : " için ") +
   (second ? "ikinci " : "") +
   (cost === null ? "hat bulunamadı" : (second ? "hat " : "") + cost + " kredi");
-const nextText = (s, line) =>
+export const nextText = (s, line) =>
   "Bu yolla " +
   (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "") +
   lineText(s, line, " hattı ") +
@@ -739,7 +767,9 @@ const nextText = (s, line) =>
 // next line differs most, for each of them. It never says which one to take.
 // A line that is only needed later counts when the nearer ones cost the same,
 // and only once every open city has its lines. Before that it is a wild guess.
-export function compareNext(s, commands, span = 2) {
+export const compareNext = (s, commands) =>
+  compareLines(s, commands).map((n) => nextText(s, n));
+export function compareLines(s, commands, span = 2) {
   const [a, b] = commands.map((c) => nextLines(s, c, span)),
     twin = (city) =>
       b.find((o) => o.id === city.id && o.second === city.second),
@@ -752,9 +782,9 @@ export function compareNext(s, commands, span = 2) {
   if (!first || !gap(first))
     return s.stage + span < s.level.stages.length &&
       !nextLines(s, commands[0], 1).length
-      ? compareNext(s, commands, span + 1)
+      ? compareLines(s, commands, span + 1)
       : [];
-  return [first, twin(first)].map((n) => nextText(s, n));
+  return [first, twin(first)];
 }
 // The line that is longest compared with an empty map, once a level is over.
 export function longWay(s) {

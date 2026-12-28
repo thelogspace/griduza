@@ -150,7 +150,8 @@ it("tries a wider line without touching the game and stops with the week", () =>
   const [{ id }] = s.edges,
     before = structuredClone(s),
     got = (t) => t.cities.find((c) => c.id === "c1").delivered;
-  const { ticks, now, then } = trialWiden(s, id);
+  const { ticks, fullSample, now, then } = trialWiden(s, id);
+  expect(fullSample).toBe(true);
   expect([ticks, got(now), got(then)]).toEqual([10, 20, 30]);
   expect(s).toEqual(before);
   // A full store must not pass for a factory that can keep up.
@@ -159,10 +160,10 @@ it("tries a wider line without touching the game and stops with the week", () =>
   const short = trialWiden(s, id);
   expect(got(short.then)).toBe(got(short.now));
   s.stageTicks = rules.weekTicks - 4;
-  expect(trialWiden(s, id).ticks).toBe(4);
+  expect(trialWiden(s, id)).toMatchObject({ ticks: 4, fullSample: false });
   node(s, "c2").wait = rules.patience - 4;
   s.stageTicks = 0;
-  expect(trialWiden(s, id).ticks).toBe(2);
+  expect(trialWiden(s, id)).toMatchObject({ ticks: 2, fullSample: false });
 });
 it("offers the way without a bridge beside the one that needs it", () => {
   const s = board();
