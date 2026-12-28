@@ -109,11 +109,7 @@ function send(c) {
     if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
   }
   if (c.type === "BUILD_EDGE") {
-    if (
-      !s.level.endless &&
-      s.nodes.find((n) => n.id === c.to).type === "C" &&
-      s.edges.filter((e) => e.to === c.to).length > 1
-    )
+    if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
       second = s.edges.at(-1).id;
     view.play(c.to, "connect");
     for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
@@ -299,8 +295,10 @@ function frame(now) {
       const [x, y] = line.path.at(-1),
         [a, b] = line.path.at(-2);
       if (!still()) view.play(line.to, "unload", [a - x, b - y]);
-      ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
-      ui.count(line.to);
+      if (s.edges.filter((e) => e.to === line.to).length > 1) {
+        ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
+        ui.count(line.to);
+      }
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);

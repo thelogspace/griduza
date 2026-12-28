@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.27",
+    "title": "Yükselt mi, çıkışı mı kullan?",
+    "items": [
+      "Fabrikaya veya merkeze dokununca iki çıkışı haritada görünür. Küp dolu çıkış, boş yuva yeni bir hatta hazır çıkıştır.",
+      "Merkeze dokununca yükseltmenin ekleyeceği parça binanın üstünde soluk durur. Ödemeden önce ne alacağını görürsün.",
+      "Çift Talep’te Hatay’a kalan yol kesikli çizilir. Son çıkışı dolduran bir hat seçersen o yol da gider.",
+      "Yükseltilen merkez iki kapıdan yükler. Yeni bağlanan şehir ilk paketlerini hattın ucundan içeri alır."
+    ]
+  },
+  {
     "version": "0.1.26",
     "title": "İlk paketini uğurla",
     "items": [

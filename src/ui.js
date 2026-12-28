@@ -441,7 +441,8 @@ export function createUI(s, view, send, signal, save) {
     lift = 0,
     lifted = 0;
   function mark(lines = [], nodes = [], preview = null, pair = []) {
-    if (!lines.length && !nodes.length && !keep.length) return;
+    if (!lines.length && !nodes.length && !keep.length && !preview && !drawn)
+      return;
     matched = pair;
     marks = new Map();
     effects = new Map();
@@ -1673,6 +1674,14 @@ export function createUI(s, view, send, signal, save) {
   // From a waiting city straight to the building that can help it: the full hub
   // behind the shortage, or one with a free exit. Too little production has no
   // upgrade to offer, only another factory.
+  // The first step of a way that the credits do not reach.
+  function unpaid(steps) {
+    let { credits } = s;
+    const step = steps.find((c) => (credits -= c.cost) < 0);
+    return step.type === "UPGRADE_HUB"
+      ? name(step.id) + " yükseltmesine"
+      : name(step.to) + " hattına";
+  }
   // The ways into a full network, or to a second source in level 6, counted again
   // only when the network changed.
   function rescues(city) {
@@ -2990,7 +2999,8 @@ export function createUI(s, view, send, signal, save) {
           (plans.length
             ? "Bir hattı değiştirerek yer açabilirsin."
             : far && far.credits < 1000
-              ? "Hattı değiştirmek için de " +
+              ? unpaid(far.steps) +
+                " kredi yetmiyor. Toplam " +
                 (1000 - far.credits) +
                 " kredi gerekiyor."
               : "Tek bir hattı değiştirmek yetmiyor."),
@@ -3064,7 +3074,19 @@ export function createUI(s, view, send, signal, save) {
       );
       for (const o of supply.feeding) view.play(o.id);
     }
-    if (offer) mark(offer.lines);
+    // The exits of this building, and what an upgrade would add to it.
+    if (n.active && n.type !== "C")
+      mark(offer ? offer.lines : [], [], {
+        path: [],
+        exits: n.id,
+        raise: offer && n.id,
+        later:
+          offer && s.levelId === "double-demand"
+            ? offer.lines.find(
+                (l) => l.path && !s.edges.some((e) => e.to === l.id),
+              )?.path
+            : null,
+      });
     pin(n);
   }
   // The cities a hub panel counts lines for stay in sight above it: the panel

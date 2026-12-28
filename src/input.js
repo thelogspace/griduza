@@ -7,7 +7,7 @@
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
-import { compareLines, gate, nextText, nodeName } from "./guide.js";
+import { compareLines, gate, nextLines, nextText, nodeName } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,
@@ -161,14 +161,24 @@ export function bindInput(canvas, s, view, ui, signal) {
       other = apart(offer.paths[2 - choice], path);
     }
     const later = comparing && choice ? offer.later[choice - 1] : undefined,
-      cells = later ? offer.gate : [];
+      cells = later ? offer.gate : [],
+      // Level 3: the line this one still leaves for a city that waits for its first.
+      next =
+        !choice && target && result.ok && s.levelId === "double-demand"
+          ? nextLines(s, c).find(
+              (l) =>
+                l.path &&
+                l.id !== target.id &&
+                !s.edges.some((e) => e.to === l.id),
+            )
+          : undefined;
     view.rebuild({
       ok: !target || result.ok,
       path,
       own,
       other,
-      later: later?.path,
-      solid: !!later,
+      later: (later ?? next)?.path,
+      solid: !!(later ?? next),
       gate: cells,
       shut:
         cells.length > 0 &&
@@ -278,7 +288,10 @@ export function bindInput(canvas, s, view, ui, signal) {
     source = n;
     trail = [cell(n)];
     if (target) suggest(target);
-    else ui.guide(source);
+    else {
+      view.rebuild({ path: [], exits: n.id });
+      ui.guide(source);
+    }
   }
   function down(e) {
     if (e.button !== 0 || ui.calm()) return;

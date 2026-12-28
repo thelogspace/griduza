@@ -770,9 +770,11 @@ export function createView(canvas, s) {
       box(0.79, 0.1, 0.2, 1.16, trim, d, 0);
       box(0.79, 1.16, 0.2, 0.1, trim, 0, d);
     }
-    if (!upgraded) return;
-    // A gantry over the store doubles the output. It stands clear of the cubes
-    // and is as wide as the building, so the hub is told by its outline.
+    if (upgraded) gantry({ box });
+  }
+  // The part an upgrade adds. Over the store, clear of the cubes and as wide as
+  // the building, so the hub is told by its outline.
+  function gantry({ box }) {
     box(0.57, 1.18, 0.12, 1.18, amber);
     for (const dx of [-0.52, 0.52]) {
       for (const dz of [-0.52, 0.52]) box(1.42, 0.13, 1.3, 0.13, amber, dx, dz);
@@ -1465,11 +1467,23 @@ export function createView(canvas, s) {
         [1, 0],
         [0, 1],
       ]) {
-        const face = (y, w, h, tint, out) =>
-          side(y, dx ? 0.04 : w, h, dx ? w : 0.04, tint, dx * out, dz * out);
+        const face = (y, w, h, tint, out, along = 0) =>
+          side(
+            y,
+            dx ? 0.04 : w,
+            h,
+            dx ? w : 0.04,
+            tint,
+            dx * out + dz * along,
+            dz * out + dx * along,
+          );
         if (gates.includes(x + dx + "," + (z + dz))) {
           face(0.44, 0.62, 0.38, white, 0.55);
-          face(0.42, 0.48, 0.34, navy, 0.575);
+          // An upgraded hub loads through two doors.
+          if (n.upgraded)
+            for (const along of [-0.14, 0.14])
+              face(0.42, 0.22, 0.34, lamp, 0.575, along);
+          else face(0.42, 0.48, 0.34, navy, 0.575);
           face(0.66, 0.66, 0.07, t === "P" ? brick : mint, 0.59);
         } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
         else face(0.42, 0.7, 0.12, glass, 0.55);
@@ -1691,6 +1705,47 @@ export function createView(canvas, s) {
     }
   }
   // Where the cubes will leave and arrive, as an arrow on the first and last cell.
+  // The two exits of a building: a cube in the socket where a line leaves, or would
+  // leave with this preview, and an empty socket for each exit that is left.
+  let sockets;
+  function exits(n, path, fade) {
+    const { size, obstacles } = s.level,
+      side = ([x, z]) => [Math.sign(x - n.x), Math.sign(z - n.y)].join(),
+      edges = s.edges.filter((e) => e.id !== fade),
+      used = edges.filter((e) => e.from === n.id).map((e) => side(e.path[1])),
+      taken = edges
+        .filter((e) => e.to === n.id)
+        .map((e) => side(e.path.at(-2)));
+    if (path?.[1]) used.push(side(path[1]));
+    const free = [
+      [1, 0],
+      [0, 1],
+      [-1, 0],
+      [0, -1],
+    ].filter(([dx, dz]) => {
+      const x = n.x + dx,
+        z = n.y + dz;
+      return (
+        Math.min(x, z) >= 0 &&
+        Math.max(x, z) < size &&
+        ![...used, ...taken].includes([dx, dz].join()) &&
+        !s.nodes.some((o) => o.x === x && o.y === z) &&
+        !obstacles.some((o) => o[0] === x && o[1] === z)
+      );
+    });
+    for (const [i, d] of [
+      ...used,
+      ...free.map(String).slice(0, Math.max(0, 2 - used.length)),
+    ].entries()) {
+      const [dx, dz] = d.split(","),
+        x = n.x + 0.86 * dx,
+        z = n.y + 0.86 * dz;
+      add(glow, x, 0.32, z, 0.5, 0.1, 0.5, navy);
+      if (i < used.length) add(glow, x, 0.46, z, 0.32, 0.3, 0.32, 0xffbb00);
+      else add(glow, x, 0.36, z, 0.32, 0.08, 0.32, 0xffffff);
+    }
+    sockets = [n.id, used.length, Math.max(0, 2 - used.length)].join(" ");
+  }
   function arrows(path) {
     for (const i of new Set([1, path.length - 2])) {
       if (i < 1 || !path[i + 1]) continue;
@@ -1800,6 +1855,21 @@ export function createView(canvas, s) {
           add(glow, n.x, 0.03, n.y, 1.7, 0.08, 1.7, amber);
           add(glow, n.x, 0.05, n.y, 1.5, 0.08, 1.5, 0xffffff);
         }
+    const near =
+      preview &&
+      s.nodes.find((n) =>
+        preview.path?.length
+          ? String([n.x, n.y]) === String(preview.path[0])
+          : n.id === preview.exits,
+      );
+    if (near && near.type !== "C") exits(near, preview.path, preview.fade);
+    // What an upgrade would add to this hub, in pale colours on its roof.
+    if (preview?.raise) {
+      const { x, y } = s.nodes.find((n) => n.id === preview.raise);
+      pale = true;
+      gantry(at(x, y));
+      pale = false;
+    }
     const after = preview ?? flash;
     frames(after?.free);
     if (after?.hub) {
@@ -2079,7 +2149,7 @@ export function createView(canvas, s) {
     draw,
     rebuild,
     loop: (f) => renderer.setAnimationLoop(f),
-    stats: () => ({ ...renderer.info.render, ...fx.stats() }),
+    stats: () => ({ ...renderer.info.render, ...fx.stats(), exits: sockets }),
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,
     watch: (cells) => (watched = cells),

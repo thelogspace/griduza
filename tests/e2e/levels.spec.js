@@ -402,7 +402,15 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
     })
     .toBe(true);
   await page.screenshot({ path: "test-results/upgrade.png" });
+  // On the board the straight line fills the last exit of the factory.
+  const exits = () => page.evaluate(() => window.__stats().exits);
+  expect(await exits()).toBe("h1 2 0");
+  await page.locator("#actions button", { hasText: "Adana hattı" }).tap();
+  await expect.poll(exits).toBe("p1 2 0");
+  await page.locator("#cancel").tap();
   await close(page);
+  await tap(page, "p1");
+  await expect.poll(exits).toBe("p1 1 1");
   await expect(credits).toHaveText(before);
   await expect(page.locator("#play")).toHaveText("Duraklat");
   expect(errors).toEqual([]);
