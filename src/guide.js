@@ -1122,6 +1122,14 @@ export function upstream(s, id) {
       if (e.to === n.id) found.add(s.nodes.find((o) => o.id === e.from));
   return [...found];
 }
+// This building and all that its lines reach.
+export function fedBy(s, id) {
+  const found = new Set([s.nodes.find((n) => n.id === id)]);
+  for (const n of found)
+    for (const e of s.edges)
+      if (e.from === n.id) found.add(s.nodes.find((o) => o.id === e.to));
+  return found;
+}
 // More is made than asked for among the buildings joined to this one, and a hub
 // still has room in its output.
 function hasSpare(s, n) {

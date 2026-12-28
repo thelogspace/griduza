@@ -2776,10 +2776,22 @@ test("level 4 names the factory behind Konya and tries the other one", async ({
   // One city wins what the other loses, so nothing is praised here.
   await expect(dialog.locator(".offer")).toHaveClass(/flat/);
   await expect(page.locator("#actions .primary")).toHaveText("Vazgeç");
+  // The name of the city that pays says so.
+  await expect(page.locator("#label-c3")).toContainText(/Niğde ▼−\d+/);
   await dialog.getByText("Vazgeç").tap();
   await expect(dialog).toBeHidden();
   await expect(credits).toHaveText(before);
   expect(await savedLines(page, "tight-network")).toEqual(lines);
+  // A factory shows the cities it feeds, a free cell ends that.
+  await tap(page, "p1");
+  await expect(page.locator(".label.match")).toHaveText([/Ankara/, /Konya/]);
+  await close(page);
+  await tap(page, "p2");
+  await expect(page.locator(".label.match")).toHaveText(/Niğde/);
+  await page.touchscreen.tap(
+    ...(await page.evaluate(() => window.__stats().spots["tile8,12"])),
+  );
+  await expect(page.locator(".label.match")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 test("level 3 shows once that Adana wants more", async ({ page }) => {

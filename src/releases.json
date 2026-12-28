@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.28",
+    "title": "Kimi hangi fabrika besliyor?",
+    "items": [
+      "Birden çok fabrikalı bölümlerde fabrikaya dokununca yalnız onun hatları ve beslediği şehirler öne çıkar. Boş kareye dokununca harita eskisine döner.",
+      "Sıkışan Ağ’da Fabrika 1’in hatları turuncu ve çizgili. Bir şehre paketin nereden geldiğini yoldan anlarsın.",
+      "Konya’ya başka kaynak denerken en çok paket kaybeden şehrin adında kaybı yazar.",
+      "İç Anadolu yenilendi. Kuzeyde açık renkli plato, güneyde tarlalar, ortada peri bacaları var."
+    ]
+  },
+  {
     "version": "0.1.27",
     "title": "Yükselt mi, çıkışı mı kullan?",
     "items": [

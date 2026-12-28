@@ -61,6 +61,7 @@ import {
   countable,
   explain,
   feeder,
+  fedBy,
   forecast,
   giftPlan,
   growsTo,
@@ -1104,6 +1105,14 @@ export function createUI(s, view, send, signal, save) {
         weighing?.factory &&
         !weighing.asks &&
         weighing.line;
+    // The cities behind the factory that is looked at.
+    const near = dialog.open ? anchor : !selection.command && selection.source,
+      feeds =
+        !endless &&
+        near?.type === "P" &&
+        s.nodes.filter((n) => n.type === "P" && n.active).length > 1
+          ? fedBy(s, near.id)
+          : null;
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -1183,10 +1192,12 @@ export function createUI(s, view, send, signal, save) {
       el.classList.toggle("ahead", ahead);
       el.classList.toggle(
         "match",
-        keep.length
-          ? matched.includes(n)
-          : (!!suggestion.match &&
-              (n.id === suggestion.match || n.id === suggestion.next)) ||
+        n.type === "C" && feeds?.has(n)
+          ? true
+          : keep.length
+            ? matched.includes(n)
+            : (!!suggestion.match &&
+                (n.id === suggestion.match || n.id === suggestion.next)) ||
               !!goal?.nodes.includes(n.id),
       );
       el.classList.toggle(
@@ -3079,7 +3090,7 @@ export function createUI(s, view, send, signal, save) {
       mark(offer ? offer.lines : [], [], {
         path: [],
         exits: n.id,
-        raise: offer && n.id,
+        raise: offer?.helps && n.id,
         later:
           offer && s.levelId === "double-demand"
             ? offer.lines.find(
@@ -3923,19 +3934,23 @@ export function createUI(s, view, send, signal, save) {
       return {
         ...swing(s, before, after),
         percent: [before.percent, after.percent],
+        // The one city that pays most, for its name on the board.
+        worst: after.cities
+          .map((c, j) => [c.id, c.delivered - before.cities[j].delivered])
+          .sort((a, b) => a[1] - b[1])[0],
         loses: after.cities.some(
           (c, j) => c.delivered < before.cities[j].delivered,
         ),
       };
     };
     let at = stage,
-      { text, loses, total, percent } = change(at);
+      { text, loses, total, percent, worst } = change(at);
     // The value of another source often shows only once the cities have grown.
     if (!text && at + 1 < s.level.stages.length) {
       const next = change(at + 1);
       if (next.text) {
         at++;
-        ({ text, loses, total, percent } = next);
+        ({ text, loses, total, percent, worst } = next);
       }
     }
     // Room on the short panel of level 7 is taken by the change itself.
@@ -3981,6 +3996,12 @@ export function createUI(s, view, send, signal, save) {
       "inspect pinned" + (direct ? " detour swap" : ""),
     );
     onBoard(cut, { ...line, ok: true, fade: cut.id });
+    if (s.levelId === "tight-network" && worst[1] < 0) {
+      keep.push(node(worst[0]));
+      effects = new Map([worst]);
+      update();
+      pin();
+    }
   }
   function help() {
     const tip = tips[s.levelId];

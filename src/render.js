@@ -21,7 +21,7 @@ import {
 } from "three";
 import { bridgeCells, kindOf, opensNext, rateOf } from "./game.js";
 import { reachOf } from "./endless.js";
-import { growsTo, narrows } from "./guide.js";
+import { fedBy, growsTo, narrows, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
 // everything that faces away on all three axes. Boxes are scaled but never turned.
@@ -177,15 +177,21 @@ export function createView(canvas, s) {
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
       const patch = Math.sin(x * 0.7) + Math.cos(z * 0.9) + random() * 0.35;
-      const tint = sand.has(x + "," + z)
-        ? (x + z) % 2
-          ? 0xf6d590
-          : 0xecc67c
-        : patch > 1.78
-          ? accent
-          : (x + z) % 2
-            ? light
-            : dark;
+      // Level 4: a pale dry plateau in the north, warm fields in the south.
+      const plateau = s.levelId === "tight-network" && z < 7,
+        tint = plateau
+          ? (x + z) % 2
+            ? 0xf8e8c8
+            : 0xeed9b0
+          : sand.has(x + "," + z)
+            ? (x + z) % 2
+              ? 0xf6d590
+              : 0xecc67c
+            : patch > 1.78
+              ? accent
+              : (x + z) % 2
+                ? light
+                : dark;
       fx.group("tile" + x + "," + z, "tile", x, z);
       add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
       if (random() < 0.32) {
@@ -571,6 +577,48 @@ export function createView(canvas, s) {
       continue;
     }
     add(land, x, 0.03, z, 0.98, 0.1, 0.98, shadowTint);
+    if (s.levelId === "tight-network") {
+      // The rock chimneys of the plateau, each under its dark cap.
+      fx.group("block" + i, "rock", x, z, 0.8);
+      for (const [dx, dz, h] of [
+        [-0.16, -0.14, [0.95, 1.3, 0.8][i % 3]],
+        [0.24, 0.2, [0.7, 0.55, 0.9][i % 3]],
+      ]) {
+        add(
+          pine,
+          x + dx,
+          h / 2,
+          z + dz,
+          0.72 * h,
+          h * 1.25,
+          0.72 * h,
+          0xf3dcb4,
+        );
+        add(
+          round,
+          x + dx,
+          0.22 * h,
+          z + dz,
+          0.6 * h,
+          0.44 * h,
+          0.6 * h,
+          0xdfb987,
+        );
+        add(
+          crown,
+          x + dx,
+          0.94 * h,
+          z + dz,
+          0.4 * h,
+          0.26 * h,
+          0.4 * h,
+          0x8a4a2c,
+          i,
+        );
+      }
+      fx.end();
+      continue;
+    }
     if (s.levelId === "far-point") {
       // The high ridge stays behind the pass. Low foothills keep both exits visible.
       const height = (z < 7 ? 1.18 : 0.5) + (i % 4) * 0.14;
@@ -1806,15 +1854,14 @@ export function createView(canvas, s) {
       add(glow, x, 0.05, z, 1.24, 0.08, 1.24, 0xffffff);
     }
   }
-  const kindOfEdge = (e) =>
-    kindOf(
-      s,
-      s.nodes.find((n) => n.id === e.from),
-    ) ?? 0;
+  const node = (id) => s.nodes.find((n) => n.id === id);
+  const kindOfEdge = (e) => kindOf(s, node(e.from)) ?? 0;
   let needsFrame = true;
   let framed = s.stage;
   // A line shown as if it were gone. Only the picture changes.
-  let faded;
+  let faded,
+    // The buildings one factory feeds, while the player looks at it.
+    fed;
   // The line that is being widened, and how much of it is done.
   let growing = null;
   function lines() {
@@ -1823,7 +1870,34 @@ export function createView(canvas, s) {
     for (const e of s.edges) {
       const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined,
         half = growing?.id === e.id;
-      network(e.path, false, true, e.wide && !half, tint, e.id === faded);
+      // Level 4 asks which factory feeds whom, so the lines of the first one are
+      // orange like its roof and have ties across.
+      const first =
+        s.levelId === "tight-network" &&
+        upstream(s, e.from).some((n) => n.id === "p1");
+      network(
+        e.path,
+        false,
+        true,
+        e.wide && !half,
+        first ? 0xe4622c : tint,
+        e.id === faded || (fed && !fed.has(node(e.from))),
+      );
+      if (first)
+        for (let i = 1; i < e.path.length; i++) {
+          const [x, z] = e.path[i - 1],
+            [u, v] = e.path[i];
+          add(
+            belt,
+            (x + u) / 2,
+            0.19,
+            (z + v) / 2,
+            u === x ? 0.42 : 0.1,
+            0.06,
+            v === z ? 0.42 : 0.1,
+            white,
+          );
+        }
       if (half)
         network(
           e.path.slice(0, 1 + Math.ceil(growing.t * (e.path.length - 1))),
@@ -1847,6 +1921,14 @@ export function createView(canvas, s) {
     buildings();
     glow.count = 0;
     faded = preview?.fade;
+    fed =
+      !s.level.endless &&
+      preview?.exits &&
+      node(preview.exits).type === "P" &&
+      s.nodes.filter((n) => n.type === "P" && n.active).length > 1 &&
+      s.edges.some((e) => e.from === preview.exits)
+        ? fedBy(s, preview.exits)
+        : null;
     lines();
     // Between two weeks the map shows where the next one brings something.
     if (s.choosing)
