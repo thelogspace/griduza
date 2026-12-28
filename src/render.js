@@ -174,6 +174,9 @@ export function createView(canvas, s) {
   );
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sand = new Set(narrows(s).map(String));
+  // Level 6: a stony pass at both ends of the ridge.
+  if (s.levelId === "balanced")
+    for (const z of [6, 7, 8]) for (const x of [6, 11]) sand.add(x + "," + z);
   for (let x = 0; x < size; x++)
     for (let z = 0; z < size; z++) {
       const patch = Math.sin(x * 0.7) + Math.cos(z * 0.9) + random() * 0.35;
@@ -616,6 +619,28 @@ export function createView(canvas, s) {
           i,
         );
       }
+      fx.end();
+      continue;
+    }
+    if (s.levelId === "balanced") {
+      // One mountain ridge above the Black Sea, higher at the back, with terraced
+      // tea gardens at its foot.
+      const h = [1.5, 1.25, 1, 0.75][i];
+      fx.group("block" + i, "rock", x, z, h);
+      add(crown, x, 0.1, z, 1.04, 0.5, 1.02, 0x3c7f58, i);
+      add(pine, x - 0.04, h / 2, z - 0.06, 1.02, h, 0.96, 0x57647a, i);
+      add(pine, x - 0.04, h * 0.84, z - 0.06, 0.46, h * 0.44, 0.44, white, i);
+      for (const [k, tint] of [0x58bc45, 0x9bdd33].entries())
+        add(
+          detail,
+          x,
+          0.13 + 0.11 * k,
+          z + 0.4 - 0.1 * k,
+          0.86 - 0.16 * k,
+          0.1,
+          0.13,
+          tint,
+        );
       fx.end();
       continue;
     }
@@ -1792,7 +1817,9 @@ export function createView(canvas, s) {
       if (i < used.length) add(glow, x, 0.46, z, 0.32, 0.3, 0.32, 0xffbb00);
       else add(glow, x, 0.36, z, 0.32, 0.08, 0.32, 0xffffff);
     }
-    sockets = [n.id, used.length, Math.max(0, 2 - used.length)].join(" ");
+    sockets +=
+      (sockets && ", ") +
+      [n.id, used.length, Math.max(0, 2 - used.length)].join(" ");
   }
   function arrows(path) {
     for (const i of new Set([1, path.length - 2])) {
@@ -1944,7 +1971,17 @@ export function createView(canvas, s) {
           ? String([n.x, n.y]) === String(preview.path[0])
           : n.id === preview.exits,
       );
+    sockets = "";
     if (near && near.type !== "C") exits(near, preview.path, preview.fade);
+    // The other factory of a plan for two lines.
+    for (const n of (preview?.also ?? []).map(node))
+      if (n !== near)
+        exits(
+          n,
+          String(preview.later?.[0]) === String([n.x, n.y])
+            ? preview.later
+            : null,
+        );
     // What an upgrade would add to this hub, in pale colours on its roof.
     if (preview?.raise) {
       const { x, y } = s.nodes.find((n) => n.id === preview.raise);

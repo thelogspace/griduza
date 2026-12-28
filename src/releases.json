@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.29",
+    "title": "İki vadi, iki plan",
+    "items": [
+      "Dengeli Dağıtım’da iki plan Ordu büyüyünce ne isteyeceğini de söyler. Bugün ucuz olan yarın 40, pahalı olan 30 kredi isteyebilir.",
+      "Plan açıkken fabrikaların boş çıkışları haritada görünür. Ordu için ayırdığın çıkışı yerinde görürsün.",
+      "Karadeniz’e çay bahçeli bir dağ sırtı geldi. İki ucundaki taşlı geçitten hat geçer.",
+      "Kapalı kareye çarpan çizim artık bozulmaz. Kalem engelin yanından kayar, hattın devam eder."
+    ]
+  },
+  {
     "version": "0.1.28",
     "title": "Kimi hangi fabrika besliyor?",
     "items": [

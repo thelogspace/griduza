@@ -1725,8 +1725,15 @@ test("level 6 plans both new lines and pays them one by one", async ({
   await expect(dialog.getByText("Rize için merkez planını gör")).toBeInViewport(
     { ratio: 1 },
   );
+  // What Ordu asks for later is told apart from today's sum, and the free exit of
+  // the second plan stands on the board.
+  const exits = () => page.evaluate(() => window.__stats().exits);
+  await expect(offer).toContainText("yükseltme ve hat 40 kredi");
+  expect(await exits()).toBe("p1 2 0, p2 2 0");
   await dialog.getByText("Rize için merkez planını gör").tap();
   await expect(offer).toContainText("Toplam 66 kredi");
+  await expect(offer).toContainText("Fabrika 2 hattı 30 kredi");
+  expect(await exits()).toBe("h2 2 0, p2 1 1");
   await expect(offer).toContainText("Kredin 92 → 26");
   await expect(credits).toHaveText("92");
   await dialog.getByText("Geri", { exact: true }).tap();

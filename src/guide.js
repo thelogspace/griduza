@@ -1,5 +1,6 @@
 import { rules } from "./config.js";
 import {
+  advance,
   alternative,
   applyCommand,
   bridgeCells,
@@ -1121,6 +1122,26 @@ export function upstream(s, id) {
     for (const e of s.edges)
       if (e.to === n.id) found.add(s.nodes.find((o) => o.id === e.from));
   return [...found];
+}
+// What the city that grows next asks for first, once this plan stands: the plan is
+// played to the next stage on a copy.
+export function whenGrown(s, { command, lines }, id) {
+  const run = structuredClone(s),
+    steps = lines.map((l) => ({
+      type: "BUILD_EDGE",
+      from: l.from,
+      to: l.id,
+      path: l.path,
+    }));
+  if (command) steps.unshift(command);
+  if (!steps.every((c) => applyCommand(run, c).ok)) return;
+  run.speed = 1;
+  for (let i = 0; i < 900 && !run.notice && !run.completed; i++) tick(run);
+  while (run.notice) advance(run, 100);
+  return sourcesFor(
+    run,
+    run.nodes.find((n) => n.id === id),
+  )[0]?.steps;
 }
 // This building and all that its lines reach.
 export function fedBy(s, id) {

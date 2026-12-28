@@ -62,6 +62,7 @@ import {
   explain,
   feeder,
   fedBy,
+  whenGrown,
   forecast,
   giftPlan,
   growsTo,
@@ -203,8 +204,10 @@ export function createUI(s, view, send, signal, save) {
         else if (hit(u, v, body, body + rise))
           cost += city && !hit(u, v + rise, 0, 0) ? 1.5 : 4;
       }
+      // Numbered names have a ring around them.
+      const ring = ranks.size ? 6 : -2;
       for (const [u, v, w] of taken)
-        if (hit(u, v, w - 2, h / 2 - 2))
+        if (hit(u, v, w + ring, h / 2 + ring))
           cost += ranks.size || selection.later?.id === n.id ? 40 : 8;
       // A name moves aside for the line that is being compared.
       for (const p of shown) {
@@ -1956,10 +1959,24 @@ export function createUI(s, view, send, signal, save) {
             " paket ister." +
             (free ? "" : " Fabrika çıkışları dolacak.");
         box.append(note);
+        // What today's saving leads to, never as part of today's sum.
+        const steps = whenGrown(s, plan, grows.id),
+          then =
+            steps &&
+            name(grows.id) +
+              " büyüyünce " +
+              (steps.length > 1
+                ? "yükseltme ve hat "
+                : name(steps[0].from) + " hattı ") +
+              steps.reduce((sum, c) => sum + c.cost, 0) +
+              " kredi.";
+        if (then)
+          note.textContent = (via || free ? "" : "Çıkış kalmaz. ") + then;
         const alt = !via && !free && pairViaHub(s, plan);
         if (alt) {
           rows.querySelector("small").remove();
-          note.textContent = name(grows.id) + " için fabrika çıkışı kalmaz.";
+          if (!then)
+            note.textContent = name(grows.id) + " için fabrika çıkışı kalmaz.";
           const tryHub = document.createElement("button");
           tryHub.className = "diagnosis try-hub";
           tryHub.textContent = name(alt.city) + " için merkez planını gör";
@@ -2020,13 +2037,16 @@ export function createUI(s, view, send, signal, save) {
     const drawnLines = lines.filter((l) => l.path);
     mark(
       drawnLines.map((l) => ({ ...l, rank: lines.indexOf(l) + 1 })),
-      s.nodes.filter((n) => lines.some((l) => l.from === n.id)),
+      s.nodes.filter(
+        (n) => n.id === via?.from || lines.some((l) => l.from === n.id),
+      ),
       now.path && {
         path: now.path,
         own: [],
         ok: true,
         solid: true,
         later: then.path,
+        also: [via?.from ?? then.from],
       },
     );
     pin();

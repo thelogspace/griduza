@@ -677,6 +677,10 @@ p {
   bottom: -13px;
   border-top-color: #ffc321;
 }
+.label.next.below:after {
+  top: -13px;
+  bottom: auto;
+}
 .label.active:not(.next) {
   outline-color: white;
 }

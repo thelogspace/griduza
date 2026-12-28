@@ -330,6 +330,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       startLine(n);
     }
   }
+  const closed = (q) => s.level.obstacles.some((o) => String(o) === String(q));
+  // The closed cell the pen has already answered.
+  let stuck;
   function move(e) {
     if (!fingers.has(e.pointerId)) return;
     const old = fingers.get(e.pointerId),
@@ -371,9 +374,21 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     let [x, y] = trail.at(-1);
     while (x !== dest[0] || y !== dest[1]) {
-      if (Math.abs(x - dest[0]) >= Math.abs(y - dest[1]))
-        x += Math.sign(dest[0] - x);
-      else y += Math.sign(dest[1] - y);
+      const across = [x + Math.sign(dest[0] - x), y],
+        down = [x, y + Math.sign(dest[1] - y)],
+        // Closed ground stops the pen. It slides along it, so the free cells beside
+        // it go on with the same line.
+        next = (
+          Math.abs(x - dest[0]) >= Math.abs(y - dest[1])
+            ? [across, down]
+            : [down, across]
+        ).find((q) => String(q) !== String([x, y]) && !closed(q));
+      if (!next) {
+        if (stuck !== String(dest)) view.play("tile" + [x, y], "invalid");
+        stuck = String(dest);
+        break;
+      }
+      [x, y] = next;
       // Coming back to a cell drops the loop, which could never be built.
       const seen = trail.findIndex((q) => String(q) === String([x, y]));
       if (seen < 0) trail.push([x, y]);
