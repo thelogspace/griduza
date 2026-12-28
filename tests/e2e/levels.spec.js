@@ -156,6 +156,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText("kendi rengindeki şehirleri");
   await page.getByText("Başla", { exact: true }).tap();
+  await expect(page.locator("#progress")).toHaveText("30 sn kaldı · 0 paket");
   const touch = async (id) => {
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
     await page.touchscreen.tap(x, y);
@@ -488,9 +489,17 @@ for (const [name, swap, total, stars, spent] of [
     // The long line is named, without telling what to build instead.
     const long = dialog.getByText("Merkez 2 → Ada hattı boş haritadaki");
     await expect(long).toHaveCount(swap ? 0 : 1);
+    await expect(dialog).toContainText("ilk kez bitirdin");
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();
+    // The result to beat, and the next star only while there is one.
+    const best = page.locator("#purpose");
+    await expect(best).toContainText(
+      "En iyi sonucun " + stars + " · " + spent + " kredi.",
+    );
+    if (swap) await expect(best).not.toContainText("için en çok");
+    else await expect(best).toContainText("★★ için en çok 72 kredi");
     expect(errors).toEqual([]);
   });
 test("comparing two lines spends nothing and never builds by surprise", async ({
@@ -1742,8 +1751,12 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   const dialog = page.locator("dialog"),
     first = page.locator("#actions button").first();
   await page.locator("#play").tap();
-  await expect(page.locator("#label-c1")).toContainText("≈");
-  await tap(page, "c1");
+  // Early it is only a number. The hint is about the same city, one tap away.
+  await expect(page.locator("#label-c1")).toHaveText("Çınar 2/3");
+  await expect(page.locator("#label-c1")).toHaveClass(/low/);
+  await expect(page.locator("#label-c1")).not.toHaveClass(/alert/);
+  await expect(page.locator("#step")).toHaveText("Çınar az paket alıyor · 2/3");
+  await page.locator("#confirm").tap();
   await expect(dialog).toContainText("20 paket geldi, 30 paket istedi");
   await first.tap();
   await expect(dialog).toContainText("Kapasite 2 → 4");
@@ -1751,10 +1764,9 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(first).toHaveText("Hattı genişlet · 22 kredi");
   await first.tap();
   await page.locator("#play").tap();
-  await expect(page.locator(".float.delivery")).toHaveText(
-    "✓ Bekleme azalıyor",
-    { timeout: 20000 },
-  );
+  await expect(page.locator(".float.delivery")).toHaveText("Bekleme azalıyor", {
+    timeout: 20000,
+  });
   // The week ends: one payment, a look at the map, the same choice again.
   await expect(dialog).toContainText("5. hafta bitti", { timeout: 60000 });
   const credits = await page.locator("#credits").textContent();

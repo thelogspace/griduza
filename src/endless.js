@@ -25,7 +25,7 @@ export const reachOf = (week) => Math.min(8.5, 5 + week * 0.7);
 export function randomSeed() {
   return 1 + Math.floor(Math.random() * 2147483645);
 }
-export function makeEndless(seed) {
+export function makeEndless(seed, version = 2) {
   let value = seed;
   const random = () => (value = (value * 16807) % 2147483647) / 2147483647;
   const pick = (list) => list[Math.floor(random() * list.length)];
@@ -65,24 +65,38 @@ export function makeEndless(seed) {
   }
   const demand = {},
     rate = {},
+    pending = [],
     stages = [];
+  let planned = demand;
   for (let week = 0; week < weeks; week++) {
     for (const n of nodes) {
       const open = start[n.id] <= week;
       if (n.type === "C") demand[n.id] = open ? demand[n.id] || 1 : 0;
       else rate[n.id] = open ? rate[n.id] || 2 : 0;
     }
-    // Existing cities grow in most weeks, faster later on.
+    // Keep the original seeded growth schedule. From week 22, new games
+    // spread each week's increases over separate weeks in city order.
+    if (version === 2 && week === 21) planned = { ...demand };
+    const changes = [];
     for (
       let i = 0;
       i < (week < 3 ? 0 : week < 8 ? 1 : week < 14 ? 2 : 3);
       i++
     ) {
       const grown = nodes.filter(
-        (n) => n.type === "C" && start[n.id] < week && demand[n.id] < 8,
+        (n) => n.type === "C" && start[n.id] < week && planned[n.id] < 8,
       );
-      if (grown.length) demand[pick(grown).id]++;
+      if (grown.length) {
+        const id = pick(grown).id;
+        planned[id]++;
+        if (planned !== demand) changes.push(id);
+      }
     }
+    if (changes.length)
+      pending.push(
+        ...changes.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
+      );
+    if (pending.length) demand[pending.shift()]++;
     // Producers follow, so that every week can be supplied.
     for (const kind of [0, 1]) {
       const of = (type) =>
@@ -106,7 +120,7 @@ export function makeEndless(seed) {
   }
   return {
     id: "endless",
-    version: 1,
+    version,
     endless: true,
     seed,
     name: "Sonsuz Ağ",

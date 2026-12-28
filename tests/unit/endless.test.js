@@ -15,7 +15,14 @@ import {
   validateCommand,
 } from "../../src/game.js";
 import { makeEndless } from "../../src/endless.js";
-import { feeder, guidance, lossReason } from "../../src/guide.js";
+import {
+  feeder,
+  guidance,
+  lossReason,
+  mostUrgent,
+  shortNow,
+  waiting,
+} from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
@@ -83,6 +90,38 @@ it("builds a valid map from every seed and repeats it exactly", () => {
           sum("C", stage.demand),
         );
       }
+  }
+});
+it("slows growth from week 22 only on new maps and keeps saved rules", () => {
+  for (const seed of [1, 2]) {
+    const old = makeEndless(seed, 1),
+      fresh = makeEndless(seed);
+    expect(fresh.version).toBe(2);
+    expect(fresh.nodes).toEqual(old.nodes);
+    expect(fresh.obstacles).toEqual(old.obstacles);
+    expect(fresh.stages.slice(0, 21)).toEqual(old.stages.slice(0, 21));
+    for (const level of [old, fresh]) {
+      const increases = level.version === 1 ? 3 : 1;
+      for (let i = 21; i < 30; i++) {
+        const demand = level.stages[i].demand;
+        const delta = Object.keys(demand).map(
+          (id) => demand[id] - level.stages[i - 1].demand[id],
+        );
+        expect(delta.reduce((a, b) => a + b)).toBe(increases);
+        if (level.version === 2) expect(delta.filter(Boolean)).toEqual([1]);
+      }
+      const s = createState(level);
+      s.stage = 28;
+      s.tick = 28 * rules.weekTicks;
+      for (const n of s.nodes) {
+        n.active = true;
+        n.rate = level.stages[s.stage].rate[n.id] ?? 0;
+        n.demand = level.stages[s.stage].demand[n.id] ?? 0;
+      }
+      const restored = reload(s);
+      expect(restored.stage).toBe(28);
+      expect(restored.level).toEqual(level);
+    }
   }
 });
 it("only joins matching colours, also through a hub", () => {
@@ -288,4 +327,46 @@ it("keeps saving after the tenth hub", () => {
         applyCommand(s, { type: "PLACE_HUB", x, y });
   expect(s.nodes.at(-1).id).toBe("b11");
   expect(reload(s).nodes.filter((n) => n.built)).toHaveLength(11);
+});
+it("puts the nearest loss first and tells too little from nothing", () => {
+  const s = board();
+  expect(build(s, "p1", "c1").ok).toBe(true);
+  s.speed = 1;
+  const run = (n) => {
+    for (let i = 0; i < n; i++) tick(s);
+  };
+  run(60);
+  // A gets two of three, B nothing at all, so B runs out twice as fast.
+  expect(waiting(s)).toMatchObject([
+    { id: "c2", gives: 0, critical: true },
+    { id: "c1", gives: 2, critical: false },
+  ]);
+  expect(guidance(s, "build", {}, true)).toMatchObject({
+    title: "B paket bekliyor",
+    look: "c2",
+  });
+  // The wait counts, not only the pace. The hint and its reason move together.
+  node(s, "c1").wait = 390;
+  expect(mostUrgent(s).id).toBe("c1");
+  expect(guidance(s, "build", {}, true)).toMatchObject({
+    title: "A az paket alıyor · 2/3",
+    look: "c1",
+  });
+  expect(shortNow(s).cause.id).toBe("c1");
+  // A player who draws a line is not interrupted.
+  const source = node(s, "p2");
+  expect(guidance(s, "build", { source }, true).title).toContain("seçildi");
+  // Linked again, B leaves the list by itself while it still has turns to win back.
+  node(s, "c1").wait = 0;
+  expect(build(s, "p2", "c2").ok).toBe(true);
+  expect(mostUrgent(s)).toBeUndefined();
+  s.speed = 1;
+  run(8);
+  expect(node(s, "c2").wait).toBeGreaterThan(20);
+  expect(waiting(s).map((c) => c.id)).not.toContain("c2");
+});
+it("retries a map with the rules it was started with", () => {
+  const s = createState(makeEndless(3, 1));
+  applyCommand(s, { type: "RESET_LEVEL" });
+  expect(reload({ ...s, tick: 1 }).levelVersion).toBe(1);
 });

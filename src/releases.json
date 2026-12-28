@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.13",
+    "title": "Sıradaki hamle sende",
+    "items": [
+      "Sonsuz Ağ’da yeni açtığın haritalar 22. haftadan sonra daha yavaş büyür. Süren oyunun ve aynı haritayı tekrar denemen eski kurallarla sürer.",
+      "Sonsuz Ağ’da önce hangi şehre bakacağın belli: kaybetmeye en yakın şehir kırmızı olur, alttaki yazı da onu gösterir. Diğer şehirlerde kaç paket geldiği yazar.",
+      "Haftanın kalan süresi çubukta yazar, gelirin hafta sonunda geleceği de belli.",
+      "Sıkışan Ağ ve Uzak Nokta’da aşama biterken sıradaki sorun haritada görünür: hangi fabrika yerinde sayacak, hangi şehre tek hat yetmeyecek. Çözümü sen bulursun.",
+      "Bitirdiğin bir bölüme dönünce en iyi sonucun başta yazar. Kendini geçersen kaç kredi az harcadığını görürsün."
+    ]
+  },
+  {
     "version": "0.1.12",
     "title": "Haritaya bak, talebi oku",
     "items": [

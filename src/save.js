@@ -179,9 +179,9 @@ function decodeBest(best) {
   return best;
 }
 // Endless maps are not stored. Their seed builds the same map again.
-const find = (id, seed) =>
+const find = (id, seed, version) =>
   id === "endless"
-    ? makeEndless(seed ?? randomSeed())
+    ? makeEndless(seed ?? randomSeed(), version === 1 ? 1 : undefined)
     : levels.find((l) => l.id === id);
 // The first level stays at the root because older saves and the Android store expect it there.
 // Every other level lives in "levels", keyed by id.
@@ -201,7 +201,7 @@ function decode(raw) {
   for (const id of [...Object.keys(stored), active]) {
     const { state, best } = stored[id] ?? {};
     if (state?.seed) check(integer(state.seed) && state.seed < 2147483647);
-    const level = find(id, state?.seed);
+    const level = find(id, state?.seed, state?.levelVersion);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
     const usable = state && !(state.levelVersion < level.version);

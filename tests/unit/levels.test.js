@@ -22,6 +22,10 @@ import {
   cutOff,
   explain,
   guidance,
+  makesNext,
+  narrowNext,
+  strained,
+  verdict,
   refusal,
   spare,
   supplied,
@@ -1217,4 +1221,46 @@ it("measures one line from a hub that is not built", () => {
   applyCommand(s, { type: "PLACE_HUB", x: 11, y: 9 });
   const shown = hubLine(before, [11, 9], "c3");
   expect(route(s, "b1", "c3")).toEqual(shown.path);
+});
+it("shows what the next stage does to the network that stands now", () => {
+  const four = createState(levels["tight-network"]);
+  for (const line of ["p1 h1", "h1 c1", "h1 c2", "p2 c3"]) link(four, line);
+  expect([...makesNext(four)]).toEqual([
+    ["p1", 2],
+    ["p2", 3],
+  ]);
+  expect(strained(four)).toEqual({ id: "p1", rate: 2, asked: 3 });
+  // With Zeytin on the other side nothing is too much for the first factory.
+  applyCommand(four, {
+    type: "DELETE_EDGE",
+    id: four.edges.find((e) => e.to === "c2").id,
+  });
+  link(four, "p2 c2");
+  expect(strained(four)).toBeUndefined();
+  const five = createState(levels["far-point"]);
+  expect(makesNext(five).size).toBe(0);
+  five.stage = 1;
+  for (const n of five.nodes) {
+    n.active = true;
+    n.demand = five.level.stages[1].demand[n.id] ?? 0;
+  }
+  const lake = five.nodes.find((n) => n.id === "c2");
+  expect(narrowNext(five, lake)).toBe(0);
+  link(five, "p1 c2");
+  expect(narrowNext(five, lake)).toBe(2);
+  // A second line that is ready needs no word.
+  link(five, "h1 c2");
+  expect(narrowNext(five, lake)).toBe(0);
+});
+it("compares a result only with a real best one", () => {
+  const best = { stars: 2, spent: 90 };
+  expect(verdict(null, { stars: 1, spent: 99 })).toContain("ilk kez");
+  expect(verdict(best, { stars: 2, spent: 84 })).toBe(
+    "Yeni rekor! Aynı yıldızla önceki en iyinden 6 kredi daha az harcadın.",
+  );
+  expect(verdict(best, { stars: 3, spent: 80 })).toContain("★★ → ★★★");
+  expect(verdict(best, best)).toBe("En iyi sonucun da 90 kredi.");
+  expect(verdict(best, { stars: 1, spent: 101 })).toBe(
+    "En iyi sonucun 90 kredi. Bu kez 11 kredi fazla harcadın.",
+  );
 });

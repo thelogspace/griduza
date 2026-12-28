@@ -274,6 +274,18 @@ dialog.gift #actions {
 .label.alert:after {
   border-top-color: #c8371f;
 }
+/* Too little comes, but there is time. Calm, and not the red of a near loss. */
+.label.low {
+  border: 1px dashed #ffc98a;
+  color: #ffdcb0;
+}
+.label.first {
+  outline: 2px solid white;
+}
+.label.first,
+.label.alert {
+  z-index: 1;
+}
 /* Cubes arrive again, so the warning turns calm before it goes away. */
 .label.calmer {
   background: #00695f;

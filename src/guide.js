@@ -42,6 +42,62 @@ export const supplier = (s, city) => {
 };
 export const buildName = (s) =>
   s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
+// The cities of the endless map that lose time, the nearest loss first. Every
+// number is the city's own, over its last five turns: what came, and how many
+// turns are left at that pace. The labels, the hint and the panel all read this.
+export function waiting(s) {
+  if (!s.level.endless) return [];
+  const last = s.history.slice(-5),
+    fed = supplied(s);
+  return s.nodes
+    .filter((n) => n.demand > 0)
+    .map((n) => {
+      const lines = s.edges.filter((e) => e.to === n.id),
+        linked = fed.has(n.id),
+        // An edit makes the last turns out of date for a city with a source.
+        known = !linked || (last.length > 0 && !s.edited),
+        came =
+          linked && known
+            ? lines.reduce(
+                (sum, e) =>
+                  last.reduce((v, h) => v + (h.flows[e.id] ?? 0), sum),
+                0,
+              ) / last.length
+            : 0,
+        none = known ? !came : n.unmet > 0 && n.unmet === n.demand,
+        left = (rules.patience - n.wait) / (none ? 2 : 1);
+      return {
+        id: n.id,
+        linked,
+        lines: lines.length,
+        calm: linked && (n.wait <= rules.patience / 20 || came >= n.demand),
+        // Fewer turns left than one week lasts.
+        critical: left <= rules.weekTicks,
+        left,
+        gives: !known
+          ? null
+          : came
+            ? Math.min(n.demand - 1, Math.max(1, Math.round(came)))
+            : 0,
+      };
+    })
+    .filter((c) => !c.calm)
+    .sort((a, b) => a.left - b.left || b.lines - a.lines);
+}
+// The one to help first. After an edit a linked city waits for its next cubes.
+export const mostUrgent = (s) =>
+  waiting(s).find((c) => !(c.linked && s.edited));
+// The shortage to explain now: on the endless map the one of that same city.
+export function shortNow(s) {
+  if (!s.level.endless) return diagnosis(s);
+  const city = s.bottleneck && !s.edited && mostUrgent(s);
+  return city
+    ? shortageOf(
+        s,
+        s.nodes.find((n) => n.id === city.id),
+      )
+    : undefined;
+}
 const canSend = (s, n, kind) =>
   n.active &&
   s.edges.filter((e) => e.from === n.id).length < 2 &&
@@ -52,11 +108,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
-  const missing = s.nodes.find(
-    (n) => n.active && n.type === "C" && !linked(n.id),
-  );
+  const { endless } = s.level,
+    urgent = endless && mostUrgent(s);
+  const missing = endless
+    ? urgent && !urgent.lines && s.nodes.find((n) => n.id === urgent.id)
+    : s.nodes.find((n) => n.active && n.type === "C" && !linked(n.id));
   const from = missing && supplier(s, missing);
-  const { endless } = s.level;
   const step = (title, text, next, tip) => ({
     title,
     text: enabled && idle && tip ? tip : text,
@@ -182,7 +239,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (s.notice)
     return step(
       "Aşama tamam · Ödül +" + rules.reward + " kredi",
-      growth(s) +
+      outlook(s) +
         (s.speed
           ? " " + Math.ceil(s.notice / 1000) + " sn"
           : " Sürdürmek için Başlat’a dokun."),
@@ -206,11 +263,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
             ? "Fabrikadan şehre uzanan bir yol kur."
             : "Bir fabrikaya dokun. İleriyi görmek için Plan’a bak.",
         );
+  // One tap from the hint to the city it is about, once the network has run.
+  const look = s.tick ? urgent?.id : null;
   const starved = s.nodes.find(
     (n) =>
-      n.type === "H" && !linked(n.id) && s.edges.some((e) => e.from === n.id),
+      n.type === "H" &&
+      !linked(n.id) &&
+      s.edges.some((e) => e.from === n.id && (!endless || e.to === urgent?.id)),
   );
-  if (starved) {
+  if (starved && !urgent?.linked) {
     const kind = kindOf(s, starved),
       from = producer(s, kind);
     return step(
@@ -239,11 +300,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
               " paketin yolunu gör."
           : "Boşta " +
               kindNames[kindOf(s, missing)].toLowerCase() +
-              " çıkış yok. Bir hattı silebilir veya merkez kurabilirsin.",
+              " çıkış yok. Merkez paket üretmez, önce bir hattı sil.",
         from?.id,
       ),
       // The city and its source carry the same mark.
       match: enabled && from ? missing.id : null,
+      look,
     };
   if (missing)
     return step(
@@ -253,7 +315,32 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       from?.id,
     );
   // Shown while paused too, so the player can stop and think about it.
-  const short = diagnosis(s);
+  const short = shortNow(s);
+  if (urgent) {
+    const { id, gives } = urgent,
+      { demand } = s.nodes.find((n) => n.id === id),
+      cause = short?.cause;
+    return {
+      ...step(
+        name(id) +
+          (gives ? " az paket alıyor · " : " paket alamıyor · ") +
+          (gives ?? 0) +
+          "/" +
+          demand,
+        !cause
+          ? "Şehre dokun, gelen paketi ve hattı gör."
+          : cause.type === "C"
+            ? explain(s, short).text
+            : explain(s, short).title +
+              "." +
+              (cause.type === "P" && !spare(s, short)
+                ? " Boşta uygun fabrika yok."
+                : ""),
+        cause?.type === "P" ? null : (cause?.id ?? id),
+      ),
+      look,
+    };
+  }
   if (short) {
     const { cause } = short,
       { title, text } = explain(s, short);
@@ -283,13 +370,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       steady: true,
     };
   const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio),
-    soon = 2 * s.stageDelivered >= s.level.stages[s.stage].target && growth(s);
+    soon = 2 * s.stageDelivered >= s.level.stages[s.stage].target && outlook(s);
   return {
     ...step(
       s.stageDelivered ? "Teslimat sürüyor" : "Paketler yolda",
       soon || "Son 10 turda karşılanan talep " + actual,
     ),
     steady: true,
+    // The names on the board count up to the next stage as well.
+    preview: !!soon,
   };
 }
 // What was spent and which stars it still allows. With a cost, the total after
@@ -438,6 +527,67 @@ export function forecast(s) {
       );
   }
   return lines;
+}
+// The room of the lines into a city, when the next stage asks for more of it.
+export function narrowNext(s, n) {
+  const room = s.edges
+      .filter((e) => e.to === n.id)
+      .reduce((v, e) => v + e.cap, 0),
+    next = s.level.stages[s.stage + 1]?.demand[n.id];
+  return !s.level.endless && room && next > room ? room : 0;
+}
+// What each factory makes in the next stage, in a level where one of them stands
+// still while another grows. Nothing where they all do the same.
+export function makesNext(s) {
+  const next = s.level.stages[s.stage + 1],
+    list = s.nodes
+      .filter((n) => next && n.type === "P" && n.active)
+      .map((n) => [n.id, rateOf(next, n), rateOf(next, n) > n.rate]);
+  return new Map(
+    !s.level.endless && new Set(list.map(([, , grows]) => grows)).size > 1
+      ? list.map(([id, rate]) => [id, rate])
+      : [],
+  );
+}
+// A factory that stands still and will not keep up with the cities it feeds alone.
+export function strained(s) {
+  const next = s.level.stages[s.stage + 1];
+  for (const [id, rate] of makesNext(s)) {
+    const factory = s.nodes.find((n) => n.id === id),
+      joined = network(s, factory),
+      asked = joined.reduce((v, n) => v + (next.demand[n.id] ?? 0), 0);
+    if (
+      rate === factory.rate &&
+      asked > rate &&
+      joined.filter((n) => n.type === "P").length === 1
+    )
+      return { id, rate, asked };
+  }
+}
+// The next stage against the network that stands now: the limit it will meet, or
+// only the new numbers. It names no solution.
+function outlook(s) {
+  const city = s.nodes.find((n) => n.type === "C" && narrowNext(s, n)),
+    factory = strained(s);
+  if (city)
+    return (
+      nodeName(s, city.id) +
+      " gelecek aşamada " +
+      s.level.stages[s.stage + 1].demand[city.id] +
+      " paket isteyecek, hattı en çok " +
+      narrowNext(s, city) +
+      " taşır."
+    );
+  if (factory)
+    return (
+      nodeName(s, factory.id) +
+      " gelecek aşamada " +
+      factory.rate +
+      " pakette kalacak, şehirleri " +
+      factory.asked +
+      " isteyecek."
+    );
+  return growth(s);
 }
 // What the cities will ask for in the next stage. Empty in the last one.
 function growth(s) {
@@ -785,6 +935,30 @@ export function compareLines(s, commands, span = 2) {
       ? compareLines(s, commands, span + 1)
       : [];
   return [first, twin(first)];
+}
+// A finished level against the best result before it. Spending less is a record,
+// never a payment, so the credits are always "daha az harcadın".
+export function verdict(best, { stars, spent }) {
+  if (!best) return "Bu bölümü ilk kez bitirdin!";
+  const gap = Math.abs(best.spent - spent),
+    row = (n) => "★".repeat(n);
+  if (stars > best.stars || (stars === best.stars && spent < best.spent))
+    return (
+      "Yeni rekor! " +
+      (stars > best.stars
+        ? row(best.stars) + " → " + row(stars) + ", önceki"
+        : "Aynı yıldızla önceki") +
+      " en iyinden " +
+      gap +
+      " kredi daha az harcadın."
+    );
+  return (
+    "En iyi sonucun " +
+    (gap ? "" : "da ") +
+    best.spent +
+    " kredi." +
+    (spent > best.spent ? " Bu kez " + gap + " kredi fazla harcadın." : "")
+  );
 }
 // The line that is longest compared with an empty map, once a level is over.
 export function longWay(s) {
