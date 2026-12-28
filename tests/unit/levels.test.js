@@ -21,6 +21,11 @@ import {
   budget,
   cutOff,
   directLines,
+  lastExit,
+  blockade,
+  rescue,
+  openPair,
+  pairPlan,
   explain,
   guidance,
   makesNext,
@@ -833,6 +838,15 @@ it("offers a straight line beside an upgrade only when it could be built", () =>
     [way, ...others] = directLines(s, hub);
   expect(others).toEqual([]);
   expect(way.line.path).toEqual(route(s, "p1", way.id));
+  expect(lastExit(s, way.line)?.id).toBe("c3");
+  expect(
+    lastExit({ ...s, edges: s.edges.slice(0, -1) }, way.line),
+  ).toBeUndefined();
+  expect(lastExit({ ...s, stage: 2 }, way.line)).toBeUndefined();
+  expect(nextLines(s, way.line)).toMatchObject([{ id: "c3", cost: null }]);
+  expect(nextLines(s, { type: "UPGRADE_HUB", id: hub.id })).toMatchObject([
+    { id: "c3", cost: 18 },
+  ]);
   // Both investments are tried from the same network over the same stage.
   expect([
     trial(s, 1).percent,
@@ -845,6 +859,123 @@ it("offers a straight line beside an upgrade only when it could be built", () =>
   expect(applyCommand(s, way.line).ok).toBe(true);
   expect(before.credits - s.credits).toBe(way.cost);
   expect(directLines(s, hub)).toEqual([]);
+});
+// Both exits of the factory and of the hub are taken when Hatay opens.
+const jammed = () => {
+  const s = createState(levels["double-demand"]),
+    go = (stage) => {
+      s.speed = 1;
+      for (let i = 0; i < 9000 && s.stage < stage; i++) advance(s, 100);
+      expect(s.stage).toBe(stage);
+    };
+  for (const line of ["p1 h1", "h1 c1"]) link(s, line);
+  go(1);
+  for (const line of ["h1 c2", "p1 c1"]) link(s, line);
+  go(2);
+  s.speed = 0;
+  return s;
+};
+it("tells a full network from missing credits and a shut way", () => {
+  const s = jammed(),
+    city = s.nodes.find((n) => n.id === "c3");
+  expect(blockade(s, city)).toEqual({ key: "ports" });
+  const free = { ...s, edges: s.edges.filter((e) => e.from !== "p1") };
+  free.edges.push(s.edges.find((e) => e.to === "h1"));
+  expect(blockade(free, city)).toBeUndefined();
+  expect(blockade({ ...free, credits: 10 }, city)).toEqual({
+    key: "funds",
+    lack: 8,
+  });
+  const around = [
+    [4, 11],
+    [6, 11],
+    [5, 10],
+    [5, 12],
+  ];
+  const obstacles = [...s.level.obstacles, ...around];
+  const shut = { ...free, level: { ...s.level, obstacles } };
+  expect(blockade(shut, city)).toEqual({ key: "path" });
+});
+it("finds payable ways out of a full network and finishes with both", () => {
+  const start = jammed(),
+    city = start.nodes.find((n) => n.id === "c3"),
+    before = structuredClone(start),
+    ways = rescue(start, city);
+  expect(start).toEqual(before);
+  expect(
+    ways.map((w) => [
+      w.cut.from + w.cut.to,
+      w.steps.map((c) => c.cost),
+      w.credits,
+      w.spent,
+    ]),
+  ).toEqual([
+    ["p1c1", [-18, 20, 18], 76, 84],
+    ["h1c1", [-12, 20, 38], 50, 110],
+  ]);
+  // A way whose last step cannot be paid is not offered.
+  expect(rescue({ ...start, credits: 45 }, city)).toHaveLength(1);
+  expect(rescue({ ...start, credits: 10 }, city)).toEqual([]);
+  for (const way of ways) {
+    const s = structuredClone(start);
+    for (const [i, step] of way.steps.entries()) {
+      // After every step the rest of the same way is what is left to do.
+      expect(rescue(s, city)[0].steps.length).toBe(3 - i);
+      expect(applyCommand(s, step).cost).toBe(step.cost);
+    }
+    expect([s.credits, s.spent]).toEqual([way.credits, way.spent]);
+    expect(rescue(s, city)).toEqual([]);
+    s.speed = 1;
+    for (let i = 0; i < 9000 && !s.completed; i++) advance(s, 100);
+    expect(s.completed).toBe(true);
+  }
+});
+it("finishes level 3 with an upgrade that leaves an exit for Hatay", () => {
+  const { upgrade } = solutions["double-demand"];
+  const s = stuck("double-demand", [upgrade[0]], [upgrade[1][0]]);
+  expect(applyCommand(s, { type: "UPGRADE_HUB", id: "h1" }).ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 9000 && s.stage < 2; i++) advance(s, 100);
+  const city = s.nodes.find((n) => n.id === "c3");
+  expect(blockade(s, city)).toBeUndefined();
+  link(s, "p1 c3");
+  s.speed = 1;
+  for (let i = 0; i < 9000 && !s.completed; i++) advance(s, 100);
+  expect(s.completed).toBe(true);
+});
+it("plans two lines in either order without using a cell or exit twice", () => {
+  const s = createState(levels.balanced);
+  for (const line of ["p1 h1", "h1 c1", "p2 h2", "h2 c3"]) link(s, line);
+  expect(openPair(s)).toEqual([]);
+  s.speed = 1;
+  for (let i = 0; i < 9000 && s.stage < 1; i++) advance(s, 100);
+  s.speed = 0;
+  expect(openPair(s).map((n) => n.id)).toEqual(["c2", "c4"]);
+  for (const first of ["c2", "c4"]) {
+    const run = structuredClone(s),
+      plan = pairPlan(run, first);
+    expect(run).toEqual(s);
+    expect(plan.lines[0].id).toBe(first);
+    expect([plan.total, plan.left]).toEqual([56, 36]);
+    for (const { from, id: to, path, cost } of plan.lines) {
+      const built = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
+      expect(built).toMatchObject({ ok: true, cost });
+    }
+    expect(run.credits).toBe(plan.left);
+    expect(openPair(run)).toEqual([]);
+  }
+  // With one exit left the second line gets no invented price.
+  const last = structuredClone(s);
+  for (const [from, to] of [
+    ["p1", "c3"],
+    ["h1", "c3"],
+    ["h2", "c1"],
+  ])
+    last.edges.push({ id: from + to, from, to, path: [], cap: 2, cost: 0 });
+  const plan = pairPlan(last, "c4");
+  expect(plan).toMatchObject({ bare: { id: "c2" }, why: "ports" });
+  expect(plan.lines[0]).toMatchObject({ id: "c4", from: "p2", cost: 30 });
+  expect(plan.total).toBeUndefined();
 });
 it("does not take deliveries from stock for a recovery", () => {
   const { upgrade } = solutions["double-demand"];

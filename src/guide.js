@@ -11,9 +11,11 @@ import {
   output,
   rateOf,
   route,
+  trial,
   shortageOf,
   starLimit,
   starsFor,
+  tick,
   validateCommand,
 } from "./game.js";
 // A producer of this colour that can start another line now.
@@ -196,7 +198,9 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (command && target) {
     if (!result.ok)
       return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
+    const blockedCity = lastExit(s, command);
     return {
+      blockedCity,
       title:
         name(source.id) +
         " → " +
@@ -204,13 +208,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         (result.bridges && !choice ? " · " + result.bridges + " köprü" : "") +
         (choice ? " · Yol " + choice + "/2" : ""),
       // Two actions need the room, so only the first pair is explained.
-      text: after
-        ? (tip ? "Maliyet aynı. " : "") + after
-        : tip
-          ? "Maliyet aynı, bıraktığı geçit farklı."
-          : choice
-            ? ""
-            : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
+      text: blockedCity
+        ? name(blockedCity.id) + " için boş çıkış kalmayacak."
+        : after
+          ? (tip ? "Maliyet aynı. " : "") + after
+          : tip
+            ? "Maliyet aynı, bıraktığı geçit farklı."
+            : choice
+              ? ""
+              : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
       next: target.id,
       confirm: command,
       cost: result.cost,
@@ -329,6 +335,33 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       // The city and its source carry the same mark.
       match: enabled && from ? missing.id : null,
       look,
+    };
+  const [one, two] = openPair(s);
+  if (two && from)
+    return {
+      ...step(
+        name(one.id) + " ve " + name(two.id) + " bekliyor",
+        "İki hattın toplamına bak.",
+      ),
+      pair: one.id,
+    };
+  // A full network is told apart from one that only waits for the next line.
+  const block =
+    missing && s.levelId === "double-demand" && blockade(s, missing);
+  if (block)
+    return {
+      ...step(
+        name(missing.id) +
+          {
+            ports: " için boş çıkış yok",
+            path: " için yol kapalı",
+            funds: " hattına kredi yetmiyor",
+          }[block.key],
+        block.key === "funds"
+          ? block.lack + " kredi eksik."
+          : "Değiştirebileceğin hattı gör.",
+      ),
+      look: missing.id,
     };
   if (missing)
     return step(
@@ -834,6 +867,123 @@ function hasSpare(s, n) {
 }
 // The line that helps this building, also when the credits do not reach yet.
 export const feeder = (s, to) => cheapestLine({ ...s, credits: Infinity }, to);
+// Level 3 has a fixed factory and hub. A fourth outgoing line leaves
+// the next city without a connection until the player changes the network.
+export function lastExit(s, line) {
+  if (s.levelId !== "double-demand" || line.type !== "BUILD_EDGE") return;
+  const city = s.nodes.find((n) => n.type === "C" && opensNext(s, n));
+  if (!city) return;
+  const free = s.nodes.some(
+    (n) =>
+      n.type !== "C" &&
+      s.edges.filter((e) => e.from === n.id).length +
+        Number(line.from === n.id) <
+        2,
+  );
+  if (!free) return city;
+}
+// Why no line can be built to this open city now: every exit is taken, the way is
+// shut, or the credits do not reach.
+export function blockade(s, city) {
+  const best = feeder(s, city.id);
+  if (best) {
+    const lack = best.cost - s.credits;
+    return lack > 0 ? { key: "funds", lack } : undefined;
+  }
+  const fed = supplied(s),
+    free = s.nodes.some(
+      (n) =>
+        n.type !== "C" &&
+        fed.has(n.id) &&
+        s.edges.filter((e) => e.from === n.id).length < 2,
+    );
+  return { key: free ? "path" : "ports" };
+}
+// Ways to bring an open city into a full network of level 3: at most one line
+// sold, one hub upgraded and one line built, in this order and with the credits
+// at hand. Every way is tried on a copy and only counts when all open cities
+// then get what the stage asks for. The one that leaves most credits comes first.
+export function rescue(s, city) {
+  if (
+    s.levelId !== "double-demand" ||
+    s.completed ||
+    !city.active ||
+    s.edges.some((e) => e.to === city.id)
+  )
+    return [];
+  const found = [],
+    hubs = s.nodes.filter((n) => n.type === "H" && !n.upgraded);
+  for (const cut of [null, ...s.edges])
+    for (const hub of [null, ...hubs])
+      for (const { id: from } of s.nodes.filter((n) => n.type !== "C")) {
+        const run = structuredClone(s),
+          steps = [],
+          go = (c) => {
+            const { ok, cost } = applyCommand(run, c);
+            if (ok) steps.push({ ...c, cost });
+            return ok;
+          };
+        if (cut && !go({ type: "DELETE_EDGE", id: cut.id })) continue;
+        if (hub && !go({ type: "UPGRADE_HUB", id: hub.id })) continue;
+        const path = route(run, from, city.id);
+        if (!go({ type: "BUILD_EDGE", from, to: city.id, path })) continue;
+        const fed = supplied(run);
+        if (run.nodes.some((n) => n.demand > 0 && !fed.has(n.id))) continue;
+        // Cubes in the cities would hide a flow that is too thin, and it takes
+        // some turns until the new lines show what they really bring.
+        const { credits, spent } = run;
+        for (const n of run.nodes) if (n.type === "C") n.stock = 0;
+        // Reaching the target must not end this copy.
+        run.stageDelivered = -Infinity;
+        run.speed = 1;
+        for (let i = 0; i < 20; i++) tick(run);
+        const { percent } = trial(run, s.stage);
+        if (percent < s.level.stages[s.stage].min) continue;
+        found.push({ cut, steps, line: steps.at(-1), credits, spent });
+      }
+  // Nothing is sold without need, and each sale is told once.
+  const kept = found.some((p) => !p.cut) ? found.filter((p) => !p.cut) : found;
+  return kept
+    .sort((a, b) => b.credits - a.credits)
+    .filter((p, i, all) => all.findIndex((o) => o.cut === p.cut) === i)
+    .slice(0, 2);
+}
+// Level 6 opens two cities at once. Both of them, while neither has a line.
+export function openPair(s) {
+  if (s.levelId !== "balanced") return [];
+  const open = s.nodes.filter(
+    (n) => n.type === "C" && n.active && !s.edges.some((e) => e.to === n.id),
+  );
+  return open.length === 2 ? open : [];
+}
+// The lines to both, the chosen city first. The second one is measured on a copy
+// in which the first one stands, so no exit and no cell is counted twice.
+export function pairPlan(s, first) {
+  const ids = openPair(s).map((n) => n.id),
+    // The copy is only sorted, because lines are planned in this order.
+    nodes = [...s.nodes].sort((a, b) => (b.id === first) - (a.id === first)),
+    lines = nextLines({ ...s, nodes }, [], 1)
+      .filter((l) => ids.includes(l.id) && !l.second)
+      .map((l) => ({
+        ...l,
+        from: s.nodes.find((n) => String([n.x, n.y]) === String(l.path?.[0]))
+          ?.id,
+      })),
+    bare = lines.find((l) => l.cost === null);
+  if (lines.length < 2 || !bare) {
+    const total = lines.reduce((sum, l) => sum + l.cost, 0);
+    return { lines, total, left: s.credits - total };
+  }
+  const run = structuredClone({ ...s, credits: Infinity });
+  if (bare !== lines[0])
+    applyCommand(run, {
+      type: "BUILD_EDGE",
+      from: lines[0].from,
+      to: lines[0].id,
+      path: lines[0].path,
+    });
+  return { lines, bare, why: blockade(run, bare)?.key };
+}
 // Lines straight from a factory to the short cities of this hub, one for each city
 // and only those that could be built now. The very path that is offered later.
 export function directLines(s, hub) {

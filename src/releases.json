@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.20",
+    "title": "Sıkışan ağı kurtar",
+    "items": [
+      "Çift Talep’te bütün çıkışlar dolunca Hatay’a dokun. Hangi hattı değiştirebileceğini, bedelini ve sonucunu silmeden önce görürsün.",
+      "Kurtarma adım adım ilerler. Silme, yükseltme ve yeni hat için ayrı ayrı onay verirsin, “Geri al” son adımı geri getirir.",
+      "Dengeli Dağıtım’da Ordu ve Rize hatlarını aynı haritada planlarsın. İkisinin toplamı ve kalan kredin baştan bellidir.",
+      "Önce hangi şehre hat çekeceğini sen seçersin. Yalnız o hattın bedelini ödersin, diğeri onayını bekler.",
+      "Bir hat son boş çıkışı dolduracaksa oyun kurmadan önce uyarır."
+    ]
+  },
+  {
     "version": "0.1.19",
     "title": "İki çözümü karşılaştır",
     "items": [
