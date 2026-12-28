@@ -1,45 +1,29 @@
-# Claude · 0.1.12 adayı · Haritaya bakarak talebi oku
+# Claude · 0.1.13 tamamlandı · Sıradaki hamle oyuncuda
 
-GDD §14 “Görünüm oyun durumunu anlatır” geçerli. Oyuncu sayı etiketlerini okumadan bir ve iki paket isteyen şehirleri ayırt edebilsin. Bir yerin işlevi değiştiğinde silueti de değişsin. Yeni seviye değişkeni, kayıt alanı veya bina kataloğu ekleme. Önce 1–5 ile oynanabilir paketi tamamla. 6–8 yerel denge çalışması. Her hedef için tek kısa sonuç yeter.
+Bu paketin ilk işi Codex’in onaylı Sonsuz Ağ değişikliğini güvenle yayımlamak. Kampanyada 04 ve 05’te karar anlarını güçlendir. Sabit bekleme, yeni bina sınıfı, rozet, yeni para veya kayıt alanı ekleme. Bir hedefe bir kısa sonuç yeter.
 
-## Şehrin ihtiyacı uzaktan görünsün
+## Sonsuz Ağ · Daha az tekrar, daha açık karar
 
-- [x] **1 · Talep basamaklarını gör.** Codex’in src/render.js ve src/ui.js değişikliklerini koru. 01’de ilk evin tek ve çift katlı hâlini, Sonsuz Ağ’da aynı kamera ve renkle 1, 2, 3, 5, 7, 8 talebi karşılaştır. Yalnız yerel görüntü al. İlk bakışta fark edilmeyen geçişi güçlendir. Renk değişikliği tek başına yetmez. Yüksek talep için geçici görsel örnek kullanırsan bunu oynanabilirlik kanıtı sayma.
-      **Sonuç:** 01 ve Sonsuz Ağ’da Codex’in katları korundu, 1, 2, 3, 5, 7, 8 aynı kamerada ayrılıyor. Zayıf kalan 02 Çınar, 03 Kavak ve 05 Bağlar’a kat veya kule eklendi, tek paketlik Ada ve Pınar küçüldü.
-- [x] **2 · 08’in kulelerini ayır.** skyline içinde şu an talep 1’den 2’ye çıkınca yalnız birer kat ekleniyor. Bir paketlik semti daha alçak ve seyrek yap. İki pakette belirgin bir ikinci kule açılsın. Özel sivri kule yön bulma işlevini korusun ama düşük talebi yüksek gibi göstermesin. Etiket yüksekliğini yeni çatıyla eşleştir. Merkez yerleştirirken komşu boş kareyi kapatma.
-      **Sonuç:** Tek pakette bir alçak kule ve park, iki pakette iki kule ve alçak blok. Sivri uç Safran’da kaldı ama kulesi talebe göre. Ad yüksekliği çizilen çatıdan okunuyor, merkez yerleştirirken arkadaki boş kare seçilebiliyor.
-- [x] **3 · 04 ve 07’ye kimlik ver.** 04’te fabrika çevresindeki işçi mahallesi, 07’de dar geçitteki yerleşim aynı genel kulelerden ayırt edilsin. Mevcut çatı ve avlu parçalarını kullan. Özellikle Zeytin ile Papatya’nın büyüdüğü anda ikinci kanat veya belirgin kat farkı olsun. Liman’ın vinci çalışırken iki ve üç paketlik gövde farkı kaybolmasın. Hazır rotalar görünür kalsın.
-      **Sonuç:** 04 tuğla sıra evler, ikinci pakette ikinci kat, kanat ve su deposu. 07 üst üste taş evler, her pakette bir kat. Liman’ın vinci önde, iki ve üç paketlik gövde arkasında ayrı okunuyor.
-- [x] **4 · Fabrika ve merkez de doğru bilgi versin.** 04’ün üretim kanatlarını ve merkez vincini koru. Sonsuz Ağ’da fabrikanın üretim kapasitesi arttığında sabit alanda ek bir üretim bölümü görünür olsun. Silodaki stok kapasiteden ayrı okunsun. Renk ve paket türü eşleşmesi bozulmasın. Üretimi artmayan fabrikayı daha güçlü gösterme.
-      **Sonuç:** Üretim 3, 5 ve 9’a varınca çatıda birer salon açılıyor. Silo ve renkler aynı. Üretimi artmayan fabrika değişmiyor.
-- [x] **5 · Küçük ekranda kullanılabilirlik.** Yoğun Sonsuz Ağ’da 320 × 568 görünümünde kısa ve uzun komşuları karşılaştır. En yüksek binada etiket, çatı, hat seçimi ve komşu dokunma alanını kontrol et. Blok ve pencere sayıları mevcut çizim kapasitesine sığsın. Sorun varsa önce tekrarlanan pencere detayını sadeleştir. Kayıttan açılışta büyüme animasyonunu tekrarlama. Hareket azaltıldığında kalıcı mimari farkı koru.
-      **Sonuç:** En dolu durumda parça sınırının %73’ü kullanılıyor, pencere azaltmak gerekmedi. Adlar komşuları daha az örtüyor, kulenin üst katı şehri seçiyor. Kayıttan açılışta animasyon yok, azaltılmış harekette mimari aynı.
+- [x] **1 · Eski koşuyu koru.** Yerel src/endless.js, src/save.js, src/ui.js ve iki test dosyasını pakete dahil et. Kullanıcı yalnız yeni oyunlarda 22. haftadan itibaren haftada bir şehir büyümesini onayladı. Mevcut levelVersion 1 kaydı eski haftalarla sürer. Aynı haritayı tekrar denemek aynı düzeni ve kuralları, yeni harita sürüm 2’yi kullanır. Ek fabrika yok. Eski gerçek kayıtla devam etme ve yeni harita açmayı tek akışta kontrol et. Önceki denge betiklerini tekrar çalıştırma.
+      **Sonuç:** Codex’in beş dosyası dahil. 0.1.12 kaydı aynı taleple sürüyor, aynı harita sürüm 1’de, yeni harita sürüm 2’de açılıyor.
+- [x] **2 · Haftayı doğru oku.** Codex’in süre ve toplam paket göstergesini dar ekranda beş basamaklı toplamla kontrol et. Süre 2× hızda ve duraklamada doğru kalsın. Son hafta gelir yerine “Son hafta” yazsın. Ödül ekranı ile kazanılmış kredi karışmasın. Gerekirse yalnız metni kısalt.
+      **Sonuç:** 320 genişlikte “18 sn kaldı · 98.831 paket” sığıyor. 2× hızda ve duraklayınca süre doğru. Gelecek gelir “Hafta sonu +”, ödenmiş gelir “alındı”, son hafta “Son hafta” yazıyor.
+- [x] **3 · Hangi şehir önce?** Çok sayıda şehir eksik aldığında her etiketi kırmızıya boyamak yerine mevcut n.wait ve patienceOf üzerinden en yakın kayıp tehlikesini öne al. Kısmi eksik ile hiç paket gelmemesini ayır. Erken uyarı sakin ve farklı bir işaret, kritik durum belirgin kalsın. Acil şehirler gizlenmesin. Beklemesi azalanı “kurtarıldı” diye ilan etme. Yeni alarm motoru veya sürekli titreşim yok.
+      **Sonuç:** Kırmızı yalnız kayba bir haftadan az kalınca. Erken eksik kesik çizgili sakin etiket, gelen ve istenen paketi yazıyor. En acil şehir beyaz çerçeveli. Azalan bekleme “✓” yerine “↗”.
+- [x] **4 · Uyarıdan müdahaleye.** En önemli şehir ile alt yönlendirmenin aynı sorunu işaret etmesini sağla. Kullanıcı başka bir hatta çalışırken seçimini veya kamerayı değiştirme. Gerekince mevcut şehir incelemesine tek dokunuşla geçilsin. Çıkış yoksa yeni bir merkezin tek başına paket sağlayacağını ima etme. Başarılı teslimatın ardından öncelik kendiliğinden güncellensin.
+      **Sonuç:** Alt yazı, çerçeve ve “İncele” aynı şehri gösteriyor. Hat çizilirken değişmiyor. Çıkış yoksa merkezin paket üretmediği yazıyor. Paket gelince sıra kendiliğinden sonraki şehre geçiyor.
 
-## Sonsuz Ağ · Hatları sürekli taşıma sorununu çöz, yalnız yerelde
+## Kampanya · Aynı ağı tekrar kurmaya değer bir neden
 
-- [x] **6 · Önce tekrarın nedenini bul.** tmp/denge-0111 varsa mevcut komut kaydını kullan. Son beş haftanın zorunlu göründüğü hâlde gereksiz yinelenen silme ve yeniden kurma çiftlerini, gerçekten yeni yatırımlardan ayır. Aynı haritada çalışan hattı korumayı tercih eden basit bir karşılaştırma yap. Betiğin sık değiştirmesini insan oyuncu zorunluluğu olarak raporlama. Yeni çözücü kurma.
-      **Sonuç:** Canlı kuralda son beş haftadaki 60 silmenin 30’u aynı bağlantıyı yeniden kurdu, 35’i kurulduktan sonraki bir hafta içinde söküldü. Yeni bağlantı 19. Hat sökmeye küçük bir bedel yazılınca silme 38’e indi ama 29. haftada kaybedildi. Tekrarın bir bölümü betiğin huyu, insan zorunluluğu değil.
-- [x] **7 · Tek değişkenli deneme.** Önceki yavaş büyüme adayını temel al. 22. haftadan sonra talebi en fazla sıkışan renge bir geç fabrika eklemeyi yalnız geçici kopyada dene. Gerekirse ikinci renk için ayrı karşılaştırma yap. İlk 21 haftadaki binaları, yolları, gelecekte kullanılabilecek kareleri ve rastgele seçimleri değiştirme. Yeni bina dolu bir yere düşüyorsa o denemeyi geçersiz say. Canlı makeEndless, sürüm ve kayıt okuyucusuna dokunma.
-      **Sonuç:** 22. haftada mor renk daha sıkışıktı (çıkış başına 4,67 istek, sarıda 3,83). Mor fabrika yavaş büyümenin üstüne eklendi, ilk 21 hafta aynı kaldı. Sarı deneme geçersiz, yeni bina dolu kareye düştü.
-- [x] **8 · Kabul kararını sayı ve oyuncu kararıyla ver.** Aynı yöntemle mevcut, yavaş ve ek fabrikalı adayları karşılaştır. Son beş haftada silme ve kurma çiftleri, en uzun bekleme, teslimat oranı ve 30. haftanın tamamlanmasını yaz. Tekrar belirgin azalmıyorsa adayı ele. İyileşme varsa ikinci bir tohumla kısa çapraz kontrol yap. Oyuncunun yeni anlamlı seçimini ve eski kayıt etkisini devret. Onay olmadan denge değişikliğini yayımlama.
-      **Sonuç:** Yavaş büyüme kabul edilebilir aday, geç fabrika kanıtı zayıf, tablo aşağıda. 2. haritada yalnız 30’dan 25’e indi, teslimat %80’den %89’a çıktı ama en uzun bekleme 150’den 296’ya uzadı. Geç fabrikanın getireceği seçim: köşede açılan iki yeni çıkışa hangi uzak şehri taşımalı, hangi çalışan hattı yerinde bırakmalı. Süren kayıtların haritası da değişeceği için yayımlanmadı.
+- [x] **5 · 04’te üretim değişimini önceden göster.** Birinci aşamanın sonunda hazır ağ çalışırken gelecek aşamadaki üretim farkını iki fabrika üzerinde karşılaştır. Mevcut aşama geçişini kullan. 2 → 2 ve 1 → 3 değerlerini veriden al. Değişmeyen binaya büyüme efekti oynatma. Kullanıcı Zeytin’in kaynağını kendi seçsin. Planı açmadan da sorunu fark edebilsin.
+      **Sonuç:** Aşama biterken Fabrika 1 “2→2”, Fabrika 2 “1→3” yazıyor. Mevcut ağ yetmeyecekse bu söyleniyor ve Zeytin’i kimin besleyeceği soruluyor. Değişmeyen fabrikada efekt yok.
+- [x] **6 · 05’te talep artışını sezdir.** Göller’in talebi 3’e çıkmadan hemen önce mevcut hat kapasitesini gelecekteki taleple karşılaştır. Tek hat gerçekten yetersizse bunu yerinde göster. İkinci hat hazırsa gereksiz talimat verme. İki kaynağın teslimata etkisini mevcut önizlemede koru. Oyuncu doğru çıkışı kendi bulsun. Yeni zorunlu pencere veya uzun bekleme ekleme.
+      **Sonuç:** Göller’de tek hat varsa “1→3 · hat 2” ve nedeni yazıyor, ikinci hat hazırsa yalnız yeni talep. Yeni pencere veya bekleme yok, kazanan ve kaybeden önizlemesi aynı.
+- [x] **7 · Kendi rekorunu geç.** Tamamlanmış bir bölüme tekrar girerken mevcut en iyi harcamayı ve ancak anlamlıysa sıradaki yıldız sınırını başlangıçta göster. Üç yıldızlı oyunda daha ucuz ağ bulunacağını garanti etme. Sonuçta önceki en iyi oyunla aynı yıldızda kazanılan gerçek kredi farkını kısa biçimde belirt. Eski rekor, eşit sonuç ve daha kötü denemede yanlış kutlama olmasın. Kredi farkı bakiyeye ödeme gibi görünmesin.
+      **Sonuç:** Bölüm başında en iyi sonuç ve varsa sıradaki yıldız sınırı. Sonuçta aynı yıldız, yeni yıldız, eşit ve daha kötü ayrı yazılıyor. Fark hep “daha az harcadın”.
+- [x] **8 · Kararların gerçekten farklı olduğunu göster.** 04’te iki fabrika, 05’te tek hat ve ikinci hat karar anından birer küçük ekran görüntüsü al. Farkı iki cümleyle tarif et. Hazır rota ipucunun kararı ele verdiği yerde ilk metni soruya çevir, ayrıntılı yardımı oyuncu istediğinde sun. 01’in rehberini koru. Süreyi hedef sayısını şişirerek uzatma.
+      **Sonuç:** 04’te Fabrika 1’de kalmak Yayla tarafını aç bırakır, Zeytin’i Fabrika 2’ye taşımak eski hattı satıp yeni yol ister. 05’te tek hat Göller’i 2 pakette tutar, ikinci hat hem kredi hem fabrika çıkışı harcar. 03, 04 ve 05’in ilk metni artık soru, 01’in rehberi aynı.
 
-### Son beş hafta
+## Kısa kabul ve yayın
 
-1. haritada hepsi aynı 21 haftalık ağdan başlar. “Koruyan” satırlarda betik hat sökmeye küçük bir bedel yazar.
-
-| Kural                                        | Komut | Silme | Kurma | Yeniden kurulan | Teslimat | En uzun bekleme | Son                     |
-| -------------------------------------------- | ----: | ----: | ----: | --------------: | -------: | --------------: | ----------------------- |
-| Canlı                                        |   171 |    60 |    59 |              30 |      %65 |             400 | 30’un son turunda kayıp |
-| Canlı, koruyan                               |   117 |    38 |    40 |              23 |      %68 |             400 | 29’da kayıp             |
-| Yavaş                                        |   155 |    58 |    51 |              32 |      %81 |             100 | 30 bitti                |
-| Yavaş, koruyan                               |    74 |    28 |    26 |              13 |      %84 |             300 | 30 bitti                |
-| Yavaş ve geç mor fabrika, koruyan            |    44 |    16 |    17 |              10 |      %90 |             245 | 30 bitti                |
-| 2. harita: yavaş, koruyan                    |    84 |    30 |    31 |              23 |      %80 |             150 | 30 bitti                |
-| 2. harita: yavaş ve geç mor fabrika, koruyan |    73 |    25 |    26 |              15 |      %89 |             296 | 30 bitti                |
-
-Betik geleceği görür ve tek yöntemdir. İnsan denemesi yok. 2. haritada canlı kural denenmedi.
-
-## Teslim
-
-Oynanabilir görsel değişiklikleri deneyden ayrı tut. İlk bölüm ve 16. hafta dar ekran testleri Codex’te geçti. Aynı testleri her ara adımda tekrarlama. Yayın adayında README_AI akışına göre doğrula, tek HTML ve GitHub Pages sürümünü güncelle. Son beş oyun notunu koru. Gönüllü hazırsa iki etiketsiz görünümde hangi şehir daha çok paket istiyor diye sor. Hazır değilse anlaşılırlığı ölçülmüş sayma.
+Tekrarlı test taraması yok. Değişen kararları bir yoğun hafta ve iki ilgili bölümde gözle. Tam kontrolü yayın adayına sakla. Önceki kayıt ve çevrimdışı HTML ile README_AI yayın akışını tamamla. Sürüm notunda denge değişikliğinin yalnız yeni haritalarda geçerli olduğunu söyle. Oyun içi notlar son beş sürüm. Fiziksel cihaz veya gönüllü yoksa bekleme. Kullanıcı gözlemi olmadan oyunun kolay anlaşıldığını veya rakipleri geçtiğini ilan etme.

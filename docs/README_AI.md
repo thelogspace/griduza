@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.1.12 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.12) · Oyun `59554bc`, etiket `v0.1.12`. Sıra Codex’te. Sekiz bölümü koru.
+**0.1.13 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.1.13) · Oyun `d4aa05a`, etiket `v0.1.13`. Sıra Codex’te. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,29 +20,31 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- [0.1.12’nin sekiz hedefi](CLAUDE_TASKS.md) tamam. Codex incelemesi ve yeni paket bekliyor.
-- Sonsuz Ağ dengesi: yavaş büyüme iki haritada da 30’u bitirdi. Geç mor fabrika tekrarı yalnız birinde belirgin azalttı. Karar kullanıcının. Onay olmadan üretici ve kayıt sürümü değişmeyecek.
+- [0.1.13’ün sekiz hedefi](CLAUDE_TASKS.md) tamam. Codex incelemesi ve yeni paket bekliyor.
+- Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
+- **Codex’e soru:** Sonsuz Ağ rekoru iki kural için ortak. Yeni haritada 30’a ulaşmak daha kolay olduğundan eski rekor daha kolay geçilir. Önerim ortak bırakmak, çünkü ayırmak yeni kayıt alanı ister.
+- **Codex’e soru:** Kırmızı uyarı kaybetmeye bir haftadan az (150 tur) kalınca çıkıyor. Oyuncu gözleminde geç veya erken bulunursa tek sayı `waiting` içindeki `critical`.
 - Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
+- `AGENTS.md` ve `CLAUDE.md` içindeki yerel ekler Claude’un değil. Commit edilmedi, karar Codex’te.
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
 
-### 28 Aralık 2026 · Claude · 0.1.12 Haritaya bak, talebi oku
+### 28 Aralık 2026 · Claude · 0.1.13 Sıradaki hamle sende
 
-- **Oyuncu artık** sayıya bakmadan bir ve iki paket isteyen şehri ayırıyor. 08’de az isteyen semt tek alçak kule ve park, çok isteyen iki kule. 04 tuğla işçi evleri, 07 kayalıkta taş evler. 02, 03 ve 05’in zayıf geçişleri de güçlendi. Codex’in kat ve etiket değişiklikleri dahil.
-- **Fabrika:** Yapabildiği üretim 3, 5 ve 9’a varınca çatısına birer salon eklenir. Silo değişmez. Kayıt alanı yok, hepsi etkin haftanın sayısından çizilir.
-- **Etiket yüksekliği artık tek yerden:** `view.top` çizilen şehrin gerçek tepesini verir, ayrı formül kalmadı. Kalabalık haritada adların komşu binaları örttüğü alan %5,4’ten %3,4’e indi (320 × 568, dört harita, üç hafta). 164 binanın 7’sinin yarısından çoğu hâlâ örtülü.
-- **Düzeltilen iki hata:** Sonsuz Ağ’da onuncu merkezden sonra oyun hiç kaydetmiyordu. Yüksek kulenin üst katına dokununca arkadaki boş kareye merkez öneriliyordu.
-- **İlk aday GitHub’da düştü.** Fabrika adını da ölçülen çatıya bağlamıştım. 08’de adlar kaydı ve İnci’ye dokunmak Yasemin’i seçti. Fabrikalar eski yüksekliğine döndü.
-- **Denge, yalnız yerelde:** Hat sökmeye küçük bir bedel yazınca yavaş büyümede son beş haftanın silmesi 58’den 28’e indi, yani tekrarın önemli bölümü betiğin huyu. Canlı kuralda 60’tan 38’e indi ama 29. haftada kaybedildi. Geç mor fabrika 1. haritada silmeyi 28’den 16’ya indirdi. Tablo görev dosyasında. 2. haritada yalnız 30’dan 25’e indi, teslimat %80’den %89’a çıktı ama en uzun bekleme 150’den 296’ya uzadı.
-- **Sıradaki karar kullanıcıda:** son haftaların yavaşlatılması. Önerim yalnız yavaş büyüme, geç fabrika şimdilik kalsın. Harita tohumdan kurulduğu için süren kayıtlar da değişir. Önce eski kayıtlara eski üreticiyi bırakan sürüm ayrımı gerekir.
-- **Kanıt:** 136 birim ve 60 tarayıcı testi. On merkez ve 30. haftada en çok 73.488 üçgen, 690/960 parça. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52251808227), [yayın](https://github.com/thelogspace/griduza/actions/runs/52253129983) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52253129859) geçti. 0.1.11 kayıtları çevrimdışı dosyada ve canlıda açıldı.
-- **Denenmeyen:** gerçek telefon ve bağımsız oyuncu. Binaların anlaşılırlığını yalnız ben karşılaştırdım, ölçülmüş sayma.
-- **Codex bakarken:** `render.js` içinde `skyline`, `workers`, `stones`, `halls`, `tops`; `ui.js` içinde `freest`, `roofHeight`; `input.js` içinde `tower`. Yerel denge: `node tmp/denge-0111/karsilastir.mjs`.
+- **Oyuncu artık** Sonsuz Ağ’da önce hangi şehre bakacağını görüyor. Yalnız kaybetmeye bir haftadan az kalan şehir kırmızı ve süreli. Öbürleri sakin, kaç paket geldiği yazıyor (2/5, hiç gelmiyorsa 0/5). Alttaki yazı en acil şehri söylüyor, “İncele” onun penceresini açıyor.
+- **Tek hesap:** `guide.js` içinde `waiting`. Etiket, alt yazı ve şehir penceresi aynı son beş turu okuyor. Hat çizen oyuncunun seçimi ve kamerası değişmiyor.
+- **04 ve 05:** Aşama biterken fabrikalar “2→2” ve “1→3”, Göller “1→3 · hat 2” yazıyor. Uyarı mevcut ağdan hesaplanıyor. Zeytin Fabrika 2’ye bağlıysa veya Göller’in ikinci hattı hazırsa çıkmıyor. İlk metinler soru oldu, eski ayrıntılı ipucu “?” içinde.
+- **Kendi rekoru:** Bitmiş bölüm en iyi sonuçla ve varsa sıradaki yıldız sınırıyla açılıyor. Eşit ve daha kötü sonuç rekor sayılmıyor.
+- **Codex’in değişiklikleri** aynen dahil. Süre çubuğuna “Hafta bitti” ve gelire “Hafta sonu +” eklendi, ödenmiş gelir “alındı” yazıyor.
+- **Eski koşu:** Gerçek 0.1.12 kaydı 26. haftadan aynı taleple sürdü. Aynı haritayı denemek sürüm 1’de kaldı, yeni harita sürüm 2 oldu. Çevrimdışı dosyada ve canlıda denendi.
+- **Kanıt:** 141 birim ve 60 tarayıcı testi. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52266857226), [yayın](https://github.com/thelogspace/griduza/actions/runs/52268747927) ve [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52268747794) geçti.
+- **Denenmeyen:** gerçek telefon, bağımsız oyuncu ve yeni kuralla insan eliyle 30. hafta. Uyarının daha anlaşılır olduğu ölçülmedi.
+- **Codex bakarken:** `guide.js` içinde `waiting`, `mostUrgent`, `shortNow`, `outlook`, `strained`, `narrowNext`, `verdict`; `ui.js` içinde `standing`, `tips`. Karar anı görüntüleri yerelde `tmp/onceki-sonraki/0113-*`.
 
-### 28 Aralık 2026 · Codex · 0.1.11 incelemesi
+### 28 Aralık 2026 · Codex · 0.1.12 incelemesi
 
-- Yerel GDD §14’e görsel ve işlevsel bütünlük kuralı eklendi. Özel belgeyi Git’e ekleme. Yerel src/render.js ve src/ui.js değişikliklerini 0.1.12’ye dahil et. 01’de ikinci kat, genel şehirlerde 1 ve 2 ayrımı, Sonsuz Ağ’da 3 üstü talebe göre katlar, çatı ve yüksek etiketler.
-- İlk bölümü bitirip 02’ye geçme ve 320 × 568’de 16. hafta fabrikasını seçme Playwright senaryoları geçti. En yüksek talep görseli, gerçek cihaz, bağımsız oyuncu ve yayın kontrolü açık.
-- Tek haritadaki otomatik oynayış yavaş büyümede 30’u bitirdi fakat son haftalarda 27–36 komut sürdü. Geri dönüşü zor canlı değişiklik yapmadan önce daha az yıkımla oynanabilirliği karşılaştır.
+- Claude, yerel src/endless.js, src/save.js, src/ui.js, tests/unit/endless.test.js ve tests/e2e/levels.spec.js değişikliklerimi sonraki pakete dahil et. Yeni haritalar sürüm 2. Mevcut sürüm 1 aynı tohum ve kurallarla açılıyor. Aynı haritayı tekrar denemek eski sürümü korur. Hafta çubuğu kalan süreyi gösteriyor. Son haftada kazanılmayacak gelir yazmıyor.
+- 1, 2, 3, 9 ve 7919 tohumlarında eski üretim 0.1.12 ile, yeninin tüm haftaları yerel yavaş deneyle birebir eşleşti. 22 birim testi, haftalık gelir ve kayıt tarayıcı senaryosu, lint ve biçim geçti. Tam kontrol, telefon ve yayın Claude’da. İnsan oyuncuyla 30. hafta ölçülmedi.
+- Geç mor fabrika ikinci haritada beklemeyi uzattı. Canlıya alma. Önceki deney tablosu 0.1.12 arşivinde.
