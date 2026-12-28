@@ -74,16 +74,16 @@ export function waiting(s) {
         // Fewer turns left than one week lasts.
         critical: left <= rules.weekTicks,
         left,
-        gives: !known
-          ? null
-          : came
-            ? Math.min(n.demand - 1, Math.max(1, Math.round(came)))
-            : 0,
+        gives: known ? came : null,
       };
     })
     .filter((c) => !c.calm)
     .sort((a, b) => a.left - b.left || b.lines - a.lines);
 }
+// A partial supply is still a delivery, even for a city asking for one.
+const flowNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
+export const flowRatio = (gives, demand) =>
+  flowNumber.format(gives) + "/" + demand;
 // The one to help first. After an edit a linked city waits for its next cubes.
 export const mostUrgent = (s) =>
   waiting(s).find((c) => !(c.linked && s.edited));
@@ -324,9 +324,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       ...step(
         name(id) +
           (gives ? " az paket alıyor · " : " paket alamıyor · ") +
-          (gives ?? 0) +
-          "/" +
-          demand,
+          flowRatio(gives, demand),
         !cause
           ? "Şehre dokun, gelen paketi ve hattı gör."
           : cause.type === "C"
@@ -836,30 +834,65 @@ export function pricesAfter(s, commands) {
 }
 // The line to one city from a hub that is only being considered. A city that
 // opens later can be measured too, because hubs are placed before it does.
-export function hubLine(s, [x, y], city) {
+// With a factory both lines are counted, the way in first. It is really built on
+// the copy, so the way out never counts the same cells again.
+export function hubLine(s, [x, y], city, factory) {
   const run = structuredClone(s);
   run.credits = Infinity;
   if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return;
-  const { id } = run.nodes.at(-1),
-    path = route(run, id, city);
+  const { id } = run.nodes.at(-1);
   run.nodes.find((n) => n.id === city).active = true;
-  const { ok, cost } = validateCommand(run, {
-    type: "BUILD_EDGE",
-    from: id,
-    to: city,
-    path,
-  });
-  return ok ? { cost, path } : undefined;
+  const lay = (from, to) => {
+    const path = route(run, from, to),
+      { ok, cost } = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
+    return ok ? { cost, path } : undefined;
+  };
+  const entry = factory && lay(factory, id);
+  if (factory && !entry) return;
+  const exit = lay(id, city);
+  if (!exit) return;
+  return entry ? { ...exit, cost: entry.cost + exit.cost, entry, exit } : exit;
 }
 // One price only. It never says that a cell is the best one for the network.
-function weighed(s, { city, line, first, moved }) {
-  if (!city)
+function weighed(s, { city, factory, asks, line, first, moved }) {
+  if (asks === "city")
     return {
       title: "Hangi şehre?",
       text: "Şehre dokun, buradan hattın bedelini gör.",
     };
+  if (asks)
+    return {
+      title: "Hangi fabrikadan?",
+      text: "Fabrikaya dokun, iki hattın toplamını gör.",
+      next: city,
+    };
   const n = s.nodes.find((n) => n.id === city),
     later = n.active ? "" : " Şehir " + opensAt(s, n) + ". aşamada açılır.";
+  if (factory) {
+    const ends = nodeName(s, factory) + " → " + nodeName(s, city),
+      full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
+    return {
+      title: line
+        ? "İki hat " + (moved ? first + " → " : "") + line.cost + " kredi"
+        : ends + " çizilemedi",
+      // Only this order was tried, so it never says that there is no way at all.
+      text: line
+        ? "Giriş " +
+          line.entry.cost +
+          " · çıkış " +
+          line.exit.cost +
+          "." +
+          later
+        : full("from", factory)
+          ? nodeName(s, factory) + " iki hat çıkarıyor. Başka fabrikaya dokun."
+          : full("to", city)
+            ? nodeName(s, city) + " iki hattan besleniyor. Başka şehre dokun."
+            : "Önce giriş, sonra çıkış denendi. Başka bir boş kareye bak.",
+      next: city,
+      match: factory,
+      ask: "Uçları değiştir",
+    };
+  }
   return {
     title:
       nodeName(s, city) +
@@ -872,7 +905,7 @@ function weighed(s, { city, line, first, moved }) {
           ? "Fabrikadan merkeze hat hariç."
           : "Fabrikadan merkeze hat hariç. Başka kareyi de dene.") + later,
     next: city,
-    ask: "Başka şehir",
+    ask: "Fabrika seç",
   };
 }
 // The lines of the nearest stage that needs any, and the credits left once this
@@ -935,6 +968,53 @@ export function compareLines(s, commands, span = 2) {
       ? compareLines(s, commands, span + 1)
       : [];
   return [first, twin(first)];
+}
+// Optional replay goals depend only on the network at the finish. Before that,
+// `now` says how it stands, with the buildings and the cells it is about.
+export function mastery(s) {
+  if (s.levelId === "balanced") {
+    const hubs = s.nodes.filter((n) => n.type === "H"),
+      up = hubs.find((n) => n.upgraded);
+    return {
+      goal: "Hiçbir merkezi yükseltmeden bitir.",
+      success: "Merkezleri yükseltmeden bitirdin.",
+      met: !up,
+      now: up ? nodeName(s, up.id) + " yükseltildi" : "Yükseltilen merkez yok",
+      nodes: hubs.filter((n) => !n.upgraded).map((n) => n.id),
+      cells: [],
+    };
+  }
+  if (s.levelId === "short-path" || s.levelId === "tight-network") {
+    const direct = s.levelId === "short-path",
+      city = direct ? "c1" : "c2",
+      lines = s.edges.filter((e) => e.to === city),
+      fed = supplied(s),
+      type = direct ? "P" : "H",
+      suits = (e) => s.nodes.some((n) => n.id === e.from && n.type === type),
+      other = lines.find((e) => !suits(e)),
+      dry = lines.find((e) => !fed.has(e.from));
+    return {
+      goal: direct
+        ? "Çınar’ı yalnızca fabrikadan doğrudan besle."
+        : "Zeytin’i yalnızca merkez üzerinden besle.",
+      success: direct
+        ? "Çınar’ı doğrudan fabrikaya bağladın."
+        : "Zeytin’i merkez üzerinden besledin.",
+      met: lines.length > 0 && !other && !dry,
+      now: !lines.length
+        ? nodeName(s, city) + " henüz bağlı değil"
+        : other
+          ? nodeName(s, city) +
+            (direct ? "’a merkezden hat geliyor" : "’e fabrikadan hat geliyor")
+          : dry
+            ? nodeName(s, dry.from) + " paket almıyor"
+            : nodeName(s, city) +
+              (direct ? " fabrikaya" : " merkeze") +
+              " bağlı",
+      nodes: [city, ...lines.map((e) => e.from)],
+      cells: lines.filter(suits).flatMap((e) => e.path.slice(1, -1)),
+    };
+  }
 }
 // A finished level against the best result before it. Spending less is a record,
 // never a payment, so the credits are always "daha az harcadın".

@@ -241,7 +241,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (ui.mode === "pick") ui.mode = "build";
     const n = hit(p);
     start = { p, n, travel: 0 };
-    if (ui.mode === "build" && !source && n?.active && n.type !== "C") {
+    if (
+      ui.mode === "build" &&
+      !source &&
+      n?.active &&
+      n.type !== "C" &&
+      !ui.weighs(n)
+    ) {
       start.fresh = true;
       startLine(n);
     }
@@ -367,7 +373,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         ui.command(c);
       } else clear();
     } else if (ui.weigh(n)) {
-      // The city is measured from the shown hub, which stays where it is.
+      // It is measured from the shown hub, which stays where it is.
     } else if (ui.mode === "build" && source) {
       if (start.fresh && ui.troubled(n)) {
         clear();

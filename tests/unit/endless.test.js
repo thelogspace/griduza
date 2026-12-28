@@ -328,6 +328,22 @@ it("keeps saving after the tenth hub", () => {
   expect(s.nodes.at(-1).id).toBe("b11");
   expect(reload(s).nodes.filter((n) => n.built)).toHaveLength(11);
 });
+it("keeps partial deliveries visible when a city needs one package", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  build(s, "p2", "c2");
+  const city = node(s, "c1");
+  city.demand = 1;
+  city.wait = 40;
+  s.edited = false;
+  s.history = [1, 0, 1, 0, 1].map((flow) => ({
+    flows: { [s.edges[0].id]: flow },
+  }));
+  expect(mostUrgent(s)).toMatchObject({ id: "c1", gives: 0.6 });
+  expect(guidance(s, "build", {}, true).title).toContain(
+    "az paket alıyor · 0,6/1",
+  );
+});
 it("puts the nearest loss first and tells too little from nothing", () => {
   const s = board();
   expect(build(s, "p1", "c1").ok).toBe(true);

@@ -476,12 +476,21 @@ for (const [name, swap, total, stars, spent] of [
       new RegExp("^" + stars + "\\n[^]*" + spent + " kredi harcandı"),
     );
     await expect(dialog.locator(".earned")).toHaveCount(stars.length);
-    // Every way on fits on a phone held sideways.
+    // Every way on fits on a small phone and on one held sideways.
     const upright = page.viewportSize();
-    await page.setViewportSize({ width: 780, height: 300 });
-    await expect(dialog.locator("#actions button")).toHaveCount(3);
-    for (const way of await dialog.locator("#actions button").all())
-      await expect(way).toBeInViewport({ ratio: 1 });
+    for (const [width, height] of [
+      [320, 568],
+      [780, 300],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(dialog.locator("#actions button")).toHaveCount(3);
+      for (const way of await dialog.locator("#actions button").all())
+        await expect(way).toBeInViewport({ ratio: 1 });
+      if (width === 320)
+        await page.screenshot({
+          path: "test-results/ending-" + spent + ".png",
+        });
+    }
     await page.setViewportSize(upright);
     // Only a missing star names the difference.
     const gap = dialog.getByText("★★ için 2 kredi daha az harca");
@@ -490,6 +499,10 @@ for (const [name, swap, total, stars, spent] of [
     const long = dialog.getByText("Merkez 2 → Ada hattı boş haritadaki");
     await expect(long).toHaveCount(swap ? 0 : 1);
     await expect(dialog).toContainText("ilk kez bitirdin");
+    // Both networks lead Çınar through a hub, so this is only a suggestion.
+    await expect(dialog.locator(".mastery")).toHaveText(
+      "Yeni deneme için öneri · Çınar’ı yalnızca fabrikadan doğrudan besle.",
+    );
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();
@@ -1736,6 +1749,110 @@ test("level 8 compares the line to one city from two cells", async ({
   expect(errors).toEqual([]);
 });
 
+test("level 8 weighs both lines of a hub and pays for one thing at a time", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    ask = page.locator("#other"),
+    credits = page.locator("#credits"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  const both = async () => {
+    await cell("tile13,9");
+    await ask.tap();
+    await tap(page, "c3");
+    await expect(ask).toHaveText("Fabrika seç");
+    await ask.tap();
+    await expect(step).toHaveText("Hangi fabrikadan?");
+    await tap(page, "p2");
+    await expect(step).toHaveText(/^İki hat \d+ kredi$/);
+  };
+  await both();
+  const first = (await step.textContent()).match(/\d+/)[0];
+  await cell("tile10,10");
+  await expect(step).toHaveText(
+    new RegExp("^İki hat " + first + " → \\d+ kredi$"),
+  );
+  const [entry, exit] = (await page.locator("#instruction").textContent())
+    .match(/\d+/g)
+    .map(Number);
+  await expect(step).toContainText("→ " + (entry + exit) + " kredi");
+  for (const id of ["#cancel", "#confirm", "#other"])
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/two-ends.png" });
+  // Another end starts a new comparison.
+  await cell("c1");
+  await expect(step).toHaveText(/^İki hat \d+ kredi$/);
+  await page.locator("#cancel").tap();
+  await expect(credits).toHaveText("120");
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  await both();
+  await cell("tile10,10");
+  await confirm.tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(credits).toHaveText("120");
+  expect(await savedLines(page, "master")).toEqual([]);
+  // Then the two lines cost what was shown.
+  await expect(step).toHaveText("Fabrika 2 → Merkez");
+  await expect(confirm).toHaveText("Hattı önizle");
+  await confirm.tap();
+  await expect(confirm).toHaveText("Hat kur · " + entry + " kredi");
+  await confirm.tap();
+  await expect(credits).toHaveText(String(120 - entry));
+  await tap(page, "b1");
+  await tap(page, "c3");
+  await expect(confirm).toHaveText("Hat kur · " + exit + " kredi");
+  await confirm.tap();
+  await expect(credits).toHaveText(String(120 - entry - exit));
+  expect(errors).toEqual([]);
+});
+test("a finished level offers another goal and follows it on the board", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  // Level 2 is open and was finished before.
+  const errors = await load(page, 2);
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const save = openSave();
+    if (!save.select("short-path", save.state)) throw Error("select");
+  });
+  await page.reload();
+  await ready(page);
+  const goal = "Çınar’ı yalnızca fabrikadan doğrudan besle.",
+    purpose = page.locator("#purpose"),
+    dialog = page.locator("dialog");
+  await expect(dialog).toContainText("İstersen: " + goal);
+  await page.screenshot({ path: "test-results/goal-welcome.png" });
+  await page.getByText("Başla", { exact: true }).tap();
+  await expect(purpose).toContainText(goal);
+  await page.screenshot({ path: "test-results/goal-start.png" });
+  await page.locator("#plan").tap();
+  await expect(dialog).toContainText("Henüz uymuyor");
+  await page.getByText("Haritada takip et").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/goal-plan.png" });
+  await page.getByText("Haritada takip et").tap();
+  await expect(purpose).toContainText("○ Ustalık · Çınar henüz bağlı değil.");
+  await tap(page, "p1");
+  await tap(page, "c1");
+  await page.locator("#confirm").tap();
+  await expect(purpose).toContainText("✓ Ustalık sürüyor · Çınar fabrikaya");
+  await expect(page.locator("#label-c1")).toHaveClass(/match/);
+  await page.screenshot({ path: "test-results/goal-follow.png" });
+  await page.locator("#undo").tap();
+  await expect(purpose).toContainText("○ Ustalık · Çınar henüz bağlı değil.");
+  await page.locator("#plan").tap();
+  await page.getByText("Takibi bırak").tap();
+  await expect(purpose).not.toContainText("○ Ustalık");
+  await expect(page.locator("#label-c1")).not.toHaveClass(/match/);
+  expect(errors).toEqual([]);
+});
 test("a waiting city leads to its line, the wider line and the calm after it", async ({
   page,
 }) => {

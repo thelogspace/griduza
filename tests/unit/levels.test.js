@@ -26,6 +26,7 @@ import {
   narrowNext,
   strained,
   verdict,
+  mastery,
   refusal,
   spare,
   supplied,
@@ -249,6 +250,13 @@ describe.each(Object.keys(solutions))("%s", (id) => {
   it.each(Object.keys(solutions[id]))("can be finished: %s", (name) => {
     const s = play(levels[id], solutions[id][name]);
     expect(s.completed).toBe(true);
+    const goals = {
+      "short-path": "bypass",
+      "tight-network": "shared",
+      balanced: "lean",
+    };
+    if (goals[id]) expect(mastery(s).met).toBe(name === goals[id]);
+    else expect(mastery(s)).toBeUndefined();
     expect(s.ratio).toBeGreaterThanOrEqual(0.95);
     expect(s.grant).toBe(120);
   });
@@ -1221,6 +1229,44 @@ it("measures one line from a hub that is not built", () => {
   applyCommand(s, { type: "PLACE_HUB", x: 11, y: 9 });
   const shown = hubLine(before, [11, 9], "c3");
   expect(route(s, "b1", "c3")).toEqual(shown.path);
+});
+it("counts the way into a hub before the way out of it", () => {
+  const free = createState(levels.master);
+  // Every pair of ends that is offered can really be built in that order.
+  for (const cell of [
+    [13, 9],
+    [6, 8],
+    [10, 10],
+    [2, 9],
+  ])
+    for (const from of ["p1", "p2", "p3"])
+      for (const to of ["c1", "c3", "c5"]) {
+        const s = structuredClone(free),
+          line = hubLine(s, cell, to, from);
+        expect(s).toEqual(free);
+        expect(line.cost).toBe(line.entry.cost + line.exit.cost);
+        applyCommand(s, { type: "PLACE_HUB", x: cell[0], y: cell[1] });
+        for (const [a, b, { path, cost }] of [
+          [from, "b1", line.entry],
+          ["b1", to, line.exit],
+        ])
+          expect(
+            applyCommand(s, { type: "BUILD_EDGE", from: a, to: b, path }),
+          ).toMatchObject({ ok: true, cost });
+      }
+  // A factory without a free exit gives no price, not half of one.
+  free.edges = ["x", "y"].map((id) => ({ id, from: "p1", to: id, path: [] }));
+  expect(hubLine(free, [6, 8], "c3", "p1")).toBeUndefined();
+});
+it("says how an optional goal stands before the level ends", () => {
+  const s = createState(levels["tight-network"]);
+  expect(mastery(s)).toMatchObject({ met: false, nodes: ["c2"], cells: [] });
+  link(s, "h1 c2");
+  expect(mastery(s).now).toBe("Merkez 1 paket almıyor");
+  link(s, "p1 h1");
+  expect(mastery(s)).toMatchObject({ met: true, nodes: ["c2", "h1"] });
+  link(s, "p2 c2");
+  expect(mastery(s).now).toBe("Zeytin’e fabrikadan hat geliyor");
 });
 it("shows what the next stage does to the network that stands now", () => {
   const four = createState(levels["tight-network"]);

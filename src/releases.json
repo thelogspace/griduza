@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.14",
+    "title": "Aynı haritada başka bir çözüm",
+    "items": [
+      "Kısa Yol, Sıkışan Ağ ve Dengeli Dağıtım’ı bitirince isteğe bağlı bir ustalık hedefi açılır. Aynı haritayı bambaşka bir ağla bitirmeyi dene.",
+      "Hedefi Plan’dan “Haritada takip et” ile aç. İlgili binalar ve hatlar işaretlenir, ağını değiştirdikçe hedefe uyup uymadığın yazar.",
+      "Hedefi tutturarak bitirirsen sonuç ekranı bunu ayrıca gösterir. Yıldızların ve kredin değişmez.",
+      "Grid Ustası’nda merkezin yerini seçerken şehirden sonra “Fabrika seç”e dokun. Giriş ve çıkış hattının toplamını kare kare karşılaştırırsın.",
+      "Merkezi kurunca, seçtiğin fabrikadan gelen ilk hattı tek dokunuşla önizleyebilirsin. Sen onaylamadan hiçbir hat kurulmaz."
+    ]
+  },
+  {
     "version": "0.1.13",
     "title": "Sıradaki hamle sende",
     "items": [

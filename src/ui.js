@@ -65,7 +65,9 @@ import {
   shortNow,
   strained,
   verdict,
+  mastery,
   waiting,
+  flowRatio,
   hubLine,
   kindNames,
   arrived,
@@ -259,9 +261,10 @@ export function createUI(s, view, send, signal, save) {
     canPlace: (cell) => canPlace(cell),
     place,
     weigh,
-    // True when the next tap on a city, or on its name, measures the line to it,
-    // false when the city is known. Nothing when no line is being measured.
-    asking: () => (weighing ? !weighing.city : undefined),
+    weighs,
+    // True when the next tap on a building, or on its name, answers which one to
+    // measure, false when that is known. Nothing when no line is being measured.
+    asking: () => (weighing ? !!weighing.asks : undefined),
     explainPlace,
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
@@ -325,8 +328,11 @@ export function createUI(s, view, send, signal, save) {
     turns = new Map(),
     // Signs on the cells where the offered line needs a bridge.
     signs = [],
-    // The city a hub that is not built yet is measured to, with its first price.
+    // The city, and the factory if the player wants both lines, that a hub which
+    // is not built yet is measured to, with their first price.
     weighing = null,
+    // The player follows the optional goal of a finished level on the board.
+    tracking = false,
     // The other way the player looked at before deleting a line.
     onward = null,
     // How far the board has moved up to keep them in sight, and should.
@@ -699,15 +705,18 @@ export function createUI(s, view, send, signal, save) {
       onward &&
       (onward.next !== s.nextId ||
         s.completed ||
+        !s.nodes.some((n) => n.id === onward.to) ||
         s.edges.some((e) => e.id === onward.id))
     )
       onward = null;
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
-      const { from, to } = onward;
+      const { from, to, first } = onward;
       if (!selection.source && !selection.command && !selection.focus)
         suggestion = {
           title: name(from) + " → " + name(to),
-          text: "Alternatif hattı kurmadan önce inceleyebilirsin.",
+          text: first
+            ? "Merkez hazır. İstersen ilk hattın yoluna bak."
+            : "Alternatif hattı kurmadan önce inceleyebilirsin.",
           next: from,
           draw: s.nodes.find((n) => n.id === from),
           destination: s.nodes.find((n) => n.id === to),
@@ -765,7 +774,19 @@ export function createUI(s, view, send, signal, save) {
           ? "Zeytin’in paketini hangi fabrika göndersin?"
           : "Hedefe ulaştın! Depolardaki paketler sende kalacak.";
     // A level that was finished before opens with the result to beat.
-    if (!endless && save.best && !started(s)) purpose = standing();
+    const goal = followed(),
+      played = !endless && !started(s);
+    if (save.best && played) purpose = standing();
+    if (goal && !s.notice && !needsRatio)
+      purpose =
+        (selection.target && selection.result.ok
+          ? purpose
+          : played
+            ? goal.goal
+            : budget(s)) +
+        (goal.met ? "\n✓ Ustalık sürüyor · " : "\n○ Ustalık · ") +
+        goal.now +
+        ".";
     set("purpose", purpose);
     set(
       "step",
@@ -859,7 +880,7 @@ export function createUI(s, view, send, signal, save) {
               : low?.critical
                 ? " ≈" + patienceOf(low) + " sn"
                 : low && low.gives !== null
-                  ? " " + low.gives + "/" + n.demand
+                  ? " " + flowRatio(low.gives, n.demand)
                   : "") +
         (change
           ? " " + (change > 0 ? "▲+" : "▼−") + Math.abs(change)
@@ -900,8 +921,9 @@ export function createUI(s, view, send, signal, save) {
         "match",
         keep.length
           ? matched.includes(n)
-          : !!suggestion.match &&
-              (n.id === suggestion.match || n.id === suggestion.next),
+          : (!!suggestion.match &&
+              (n.id === suggestion.match || n.id === suggestion.next)) ||
+              !!goal?.nodes.includes(n.id),
       );
       el.classList.toggle(
         "hidden",
@@ -930,7 +952,7 @@ export function createUI(s, view, send, signal, save) {
         "faint",
         !!ghost &&
           !ui.asking() &&
-          weighing?.city !== n.id &&
+          ![weighing?.city, weighing?.factory].includes(n.id) &&
           Math.hypot(n.x - ghost.x, n.y - ghost.y) < 4,
       );
       // The colour only matters where cities have different ones.
@@ -1814,23 +1836,43 @@ export function createUI(s, view, send, signal, save) {
     const [x, y] = cell,
       command = { type: "PLACE_HUB", x, y };
     if (weighing?.city) {
-      weighing.line = hubLine(s, cell, weighing.city);
+      weighing.line = hubLine(s, cell, weighing.city, weighing.factory);
       weighing.first ??= weighing.line?.cost;
     }
     guide(null, null, validateCommand(s, command), command);
-    view.rebuild({ hub: cell, path: weighing?.line?.path });
+    const { path, entry } = weighing?.line ?? {};
+    view.rebuild({ hub: cell, path, entry: entry?.path });
   }
-  // Measure the shown hub to this city. False when nothing is being measured.
+  // A factory counts once the player has asked for both lines.
+  function weighs(n) {
+    if (!weighing || !n) return false;
+    const both = weighing.factory || weighing.asks === "factory";
+    return n.type === "C" || (n.type === "P" && n.active && !!both);
+  }
+  // Measure the shown hub to this building. False when nothing is measured. New
+  // ends start a new comparison.
   function weigh(n) {
-    const { command } = selection;
-    if (!weighing || n?.type !== "C") return false;
-    if (n.id !== weighing.city) weighing = { city: n.id };
+    if (!weighs(n)) return false;
+    const { command } = selection,
+      { city, factory, asks } = weighing,
+      end = n.type === "C" ? "city" : "factory";
+    if (n.id === weighing[end]) weighing.asks = null;
+    else
+      weighing = {
+        city,
+        factory,
+        // Another city does not answer which factory.
+        asks: end === "city" && asks === "factory" ? asks : null,
+        [end]: n.id,
+      };
     showHub([command.x, command.y]);
     return true;
   }
-  function askCity() {
+  // First the city, then on request the factory, then both anew.
+  function askEnd() {
     const { x, y } = selection.command;
-    weighing = {};
+    if (weighing?.city && !weighing.factory) weighing.asks = "factory";
+    else weighing = { asks: "city" };
     showHub([x, y]);
   }
   const lackOfHub = () =>
@@ -2007,6 +2049,15 @@ export function createUI(s, view, send, signal, save) {
           : "") +
         (next ? "" : "\nBütün seviyeleri tamamladın!"),
     );
+    const challenge = mastery(s);
+    if (challenge) {
+      const note = document.createElement("div");
+      note.className = "mastery" + (challenge.met ? " met" : "");
+      note.textContent = challenge.met
+        ? "✓ Ustalık · " + challenge.success
+        : "Yeni deneme için öneri · " + challenge.goal;
+      result.append(note);
+    }
     modal(s.level.name + " tamamlandı", result, actions, "ending");
   }
   // The best result so far and the next star, only while there is one to gain.
@@ -2027,9 +2078,13 @@ export function createUI(s, view, send, signal, save) {
           " için en çok " +
           starLimit(s.level, stars + 1) +
           " kredi harca."
-        : "")
+        : "") +
+      (mastery(s) ? "\nİstersen: " + mastery(s).goal : "")
     );
   }
+  // The optional goal the player chose to follow, until the level ends.
+  const followed = () => (tracking && !s.completed ? mastery(s) : undefined);
+  view.watch(() => followed()?.cells);
   const canSwitch = () =>
     !["unavailable", "broken", "future"].includes(save.status);
   // A page load rebuilds the board, scene and listeners for the chosen level.
@@ -2153,6 +2208,32 @@ export function createUI(s, view, send, signal, save) {
     body.append(
       "Tur başına paket sayısı. Yeşil sütun bu aşama, çizgi henüz açılmamış şehir.",
       table,
+    );
+    const challenge = save.best && mastery(s);
+    if (challenge) {
+      const box = document.createElement("div"),
+        btn = document.createElement("button");
+      box.className = "mastery" + (challenge.met ? " met" : "");
+      box.append(
+        "İsteğe bağlı ustalık · " +
+          challenge.goal +
+          "\n" +
+          (challenge.met ? "✓ Şu an uyuyor · " : "○ Henüz uymuyor · ") +
+          challenge.now +
+          ".",
+        btn,
+      );
+      btn.textContent = tracking ? "Takibi bırak" : "Haritada takip et";
+      btn.onclick = () => {
+        tracking = !tracking;
+        dialog.close();
+        mark();
+        view.rebuild();
+        resume();
+      };
+      body.append(box);
+    }
+    body.append(
       "Bir şehir hattı tur başına 2 paket taşır. Merkez tur başına 2, yükseltilince 4 paket dağıtır.",
     );
     const stage = s.stage + Number(!!s.notice),
@@ -2584,6 +2665,7 @@ export function createUI(s, view, send, signal, save) {
         return;
       }
       if (pick || confirm) ui.mode = "build";
+      const factory = confirm && weighing?.line?.entry && weighing.factory;
       ui.cancel();
       if (pick) {
         if (lackOfHub()) poor();
@@ -2591,8 +2673,15 @@ export function createUI(s, view, send, signal, save) {
           ui.mode = "hub";
           guide();
         }
-      } else if (confirm) send(confirm);
-      else if (from) {
+      } else if (confirm) {
+        send(confirm);
+        const hub = s.nodes.at(-1);
+        // Only the hub was paid for. Its first line waits for the player.
+        if (factory && hub.x === confirm.x && hub.y === confirm.y) {
+          onward = { from: factory, to: hub.id, next: s.nextId, first: true };
+          guide();
+        }
+      } else if (from) {
         onward = null;
         ui.startLine(from, destination);
       } else if (upgrade || city)
@@ -2615,7 +2704,7 @@ export function createUI(s, view, send, signal, save) {
   );
   get("other").addEventListener(
     "click",
-    () => (suggestion.pick ? drop() : suggestion.ask ? askCity() : ui.swap()),
+    () => (suggestion.pick ? drop() : suggestion.ask ? askEnd() : ui.swap()),
     { signal },
   );
   handlers.remove = () => {

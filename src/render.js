@@ -1428,6 +1428,7 @@ export function createView(canvas, s) {
       add(glow, x, 0.03, z, 1.3, 0.08, 1.3, amber);
       add(glow, x, 0.05, z, 1.16, 0.08, 1.16, 0xffffff);
       depot(at(x, z), 0x9cf0e2, false, 0xffffff);
+      if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
     } else if (preview) {
       if (preview.solid && preview.ok) solidLine(preview.path);
@@ -1435,19 +1436,24 @@ export function createView(canvas, s) {
       if (preview.later) trace(preview.later);
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
-      for (const [x, z] of preview.own ?? [])
-        // Amber would be lost on the sand of level 4.
-        add(
-          glow,
-          x,
-          0.05,
-          z,
-          0.9,
-          0.08,
-          0.9,
-          s.levelId === "tight-network" ? 0xffffff : amber,
-        );
-    }
+      underline(preview.own);
+    } else underline(watched?.());
+  }
+  // Cells the player asked to keep in sight while nothing else is shown.
+  let watched;
+  function underline(cells = []) {
+    for (const [x, z] of cells)
+      // Amber would be lost on the sand of level 4.
+      add(
+        glow,
+        x,
+        0.05,
+        z,
+        0.9,
+        0.08,
+        0.9,
+        s.levelId === "tight-network" ? 0xffffff : amber,
+      );
   }
   let width,
     height,
@@ -1603,6 +1609,7 @@ export function createView(canvas, s) {
     stats: () => ({ ...renderer.info.render, ...fx.stats() }),
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,
+    watch: (cells) => (watched = cells),
     reset() {
       growing = null;
       fx.reset();
