@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.9",
+    "title": "Bir hafta daha dayan",
+    "items": [
+      "Sonsuz Ağ’da bekleyen şehre dokun: kaç paket geldiğini, hangi fabrikanın besleyebileceğini ve yolunu haritada gör, tek dokunuşla hattı kur.",
+      "Bir hattı genişletmeden önce kaç paket fazla geleceği yazar. Genişleyen hat çift şeritli olur, şehrin beklemesi azalınca haber verir.",
+      "Köprüler yükseldi, paketler altından geçiyor. Köprülü ve köprüsüz yolun fiyatını kurmadan karşılaştırırsın.",
+      "Hafta ödülünü seçmeden önce haritaya bakabilirsin. Gelecek hafta açılacak ve büyüyecek yerler işaretli.",
+      "Ağ durunca bir sonraki deneme için tek bir öneri alırsın. 3. bölümde 82, 5. bölümde 116 krediye kadar harcayan üç yıldız alır."
+    ]
+  },
+  {
     "version": "0.1.8",
     "title": "Önce haritada dene",
     "items": [

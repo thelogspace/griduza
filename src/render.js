@@ -19,8 +19,9 @@ import {
   CylinderGeometry,
   BoxGeometry,
 } from "three";
-import { kindOf } from "./game.js";
+import { bridgeCells, kindOf, opensNext } from "./game.js";
 import { reachOf } from "./endless.js";
+import { growsTo } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
 // everything that faces away on all three axes. Boxes are scaled but never turned.
@@ -403,7 +404,7 @@ export function createView(canvas, s) {
   const blocks = batch(0, 640),
     parts = batch(6, 960),
     belt = batch(6, 2400),
-    cargo = batch(0, 420),
+    cargo = batch(0, 720),
     glow = batch(1, 700, flat);
   const brick = 0xc46315,
     glass = 0x205479,
@@ -761,16 +762,54 @@ export function createView(canvas, s) {
         if (used.has(p)) bridges.set(p, e.id);
         else used.add(p);
   }
-  function deck({ path, id }) {
+  // A raised deck with a ramp at each end. The lower line stays open below it.
+  function deck({ path, wide }, over, rail = white) {
     for (let i = 1; i < path.length - 1; i++) {
-      if (bridges.get(String(path[i])) !== id) continue;
+      if (!over(path[i])) continue;
       const [x, z] = path[i],
-        along = path[i - 1][0] !== x;
-      const slab = (y, h, length, w, col) =>
-        add(belt, x, y, z, along ? length : w, h, along ? w : length, col);
-      slab(0.3, 0.1, 1.24, 0.62, white);
-      slab(0.37, 0.05, 1.24, 0.42, navy);
+        along = path[i - 1][0] !== x,
+        w = wide ? 0.86 : 0.66,
+        turn = along ? 0 : Math.PI / 2;
+      const slab = (y, h, width, col) => {
+        add(belt, x, y, z, 0.84, h, width, col, turn);
+        for (const side of [-1, 1]) {
+          if (over(path[i + side])) continue;
+          // Which way the ramp points on the map, whatever way the line runs.
+          const [u, v] = path[i + side],
+            dir = along ? u - x : z - v;
+          add(
+            belt,
+            x + 0.7 * (u - x),
+            y - 0.2,
+            z + 0.7 * (v - z),
+            0.72,
+            h,
+            width,
+            col,
+            turn,
+            -dir * 0.59,
+          );
+        }
+      };
+      slab(0.6, 0.1, w, rail);
+      slab(0.63, 0.1, w - 0.22, navy);
     }
+  }
+  // How high cubes ride here: up the ramp, over the deck and down again.
+  function rise(e, t) {
+    const i = Math.round(t),
+      d = Math.min(
+        ...[i - 1, i, i + 1].map((j) =>
+          bridges.get(String(e.path[j])) === e.id ? Math.abs(t - j) : 1,
+        ),
+      );
+    return 0.48 * Math.min(1, Math.max(0, (1 - d) / 0.6));
+  }
+  // True while a cube is below the deck of a newer line.
+  function under(e, t) {
+    const i = Math.round(t),
+      on = bridges.get(String(e.path[i]));
+    return on !== undefined && on !== e.id && i > 0 && Math.abs(t - i) < 0.34;
   }
   function network(
     path,
@@ -799,10 +838,12 @@ export function createView(canvas, s) {
             ok ? (snow ? 0x007f8c : 0xffffff) : 0xeb492e,
           );
       } else {
+        // A wide line shows two lanes with a light divider between them.
         for (const [w, h, col] of [
-          [wide ? 0.78 : 0.55, 0.12, pale ? 0xb9a8a0 : navy],
-          [wide ? 0.6 : 0.36, 0.155, pale ? 0xd8cec6 : mint],
-          [wide ? 0.36 : 0.18, 0.18, pale ? 0xc8bbb3 : tint],
+          [wide ? 0.88 : 0.55, 0.12, pale ? 0xb9a8a0 : navy],
+          [wide ? 0.72 : 0.36, 0.155, pale ? 0xd8cec6 : mint],
+          [wide ? 0.6 : 0.18, 0.18, pale ? 0xc8bbb3 : tint],
+          ...(wide ? [[0.14, 0.2, white]] : []),
         ]) {
           add(
             belt,
@@ -827,6 +868,26 @@ export function createView(canvas, s) {
   let framed = s.stage;
   // A line shown as if it were gone. Only the picture changes.
   let faded;
+  // The line that is being widened, and how much of it is done.
+  let growing = null;
+  function lines() {
+    belt.count = 0;
+    findBridges();
+    for (const e of s.edges) {
+      const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined,
+        half = growing?.id === e.id;
+      network(e.path, false, true, e.wide && !half, tint, e.id === faded);
+      if (half)
+        network(
+          e.path.slice(0, 1 + Math.ceil(growing.t * (e.path.length - 1))),
+          false,
+          true,
+          true,
+          tint,
+        );
+      deck(e, (p) => bridges.get(String(p)) === e.id);
+    }
+  }
   function rebuild(preview) {
     needsFrame = true;
     if (framed !== s.stage) {
@@ -834,14 +895,16 @@ export function createView(canvas, s) {
       resize();
     }
     buildings();
-    belt.count = glow.count = 0;
+    glow.count = 0;
     faded = preview?.fade;
-    findBridges();
-    for (const e of s.edges) {
-      const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined;
-      network(e.path, false, true, e.wide, tint, e.id === faded);
-      deck(e);
-    }
+    lines();
+    // Between two weeks the map shows where the next one brings something.
+    if (s.choosing)
+      for (const n of s.nodes)
+        if (opensNext(s, n) || growsTo(s, n)) {
+          add(glow, n.x, 0.03, n.y, 1.7, 0.08, 1.7, amber);
+          add(glow, n.x, 0.05, n.y, 1.5, 0.08, 1.5, 0xffffff);
+        }
     if (preview?.hub) {
       // Not built yet: the same shape in pale colours on a marked cell.
       const [x, z] = preview.hub;
@@ -851,6 +914,8 @@ export function createView(canvas, s) {
       if (preview.path) network(preview.path, true);
     } else if (preview) {
       network(preview.path, true, preview.ok);
+      const over = new Set(bridgeCells(s, preview.path).map(String));
+      deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       for (const [x, z] of preview.own ?? [])
         add(glow, x, 0.05, z, 0.9, 0.08, 0.9, amber);
     }
@@ -918,8 +983,14 @@ export function createView(canvas, s) {
   // Face the camera. The shared cargo clock stops on pause and reduced motion.
   const rotor = mill ? batch(1, 5) : null;
   function draw(time, dt, reduce) {
-    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed) return;
+    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed && !growing) return;
     needsFrame = false;
+    if (growing) {
+      growing.t += dt / 800;
+      if (reduce || growing.t >= 1 || !s.edges.some((e) => e.id === growing.id))
+        growing = null;
+      lines();
+    }
     if (rotor) {
       rotor.count = 0;
       const x = lx + 0.5,
@@ -948,24 +1019,45 @@ export function createView(canvas, s) {
     for (const e of s.edges) {
       if (!e.flow || e.id === faded) continue;
       const length = e.path.length - 1,
-        count = Math.min(4, Math.ceil(length / 1.4));
-      for (let j = 0; j < count; j++) {
-        const t = (time * 0.003 + (j * length) / count) % length,
-          i = Math.floor(t),
-          a = e.path[i],
-          b = e.path[i + 1];
-        const near = String(t - i < 0.5 ? a : b);
-        add(
-          cargo,
-          a[0] + (b[0] - a[0]) * (t - i),
-          bridges.get(near) === e.id ? 0.56 : 0.38,
-          a[1] + (b[1] - a[1]) * (t - i),
-          0.34,
-          0.34,
-          0.34,
-          s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
-        );
-      }
+        // The second lane stays empty until more is really carried.
+        lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
+        count = Math.min(4, Math.ceil(length / 1.4)),
+        w = e.wide ? 0.27 : 0.34,
+        place = (t) => {
+          const i = Math.min(length - 1, Math.floor(Math.max(0, t))),
+            [a, b] = [e.path[i], e.path[i + 1]];
+          return [0, 1].map((k) => a[k] + (b[k] - a[k]) * (t - i));
+        };
+      for (let j = 0; j < count; j++)
+        for (const lane of lanes) {
+          const t =
+            (time * 0.003 + ((j + (lane < 0 ? 0.5 : 0)) * length) / count) %
+            length;
+          if (under(e, t)) continue;
+          let [x, z] = place(t);
+          if (lane) {
+            // Beside the middle, and round a corner without a jump.
+            const [a, b] = [place(t - 0.25), place(t + 0.25)];
+            x -= lane * 0.4 * (b[1] - a[1]);
+            z += lane * 0.4 * (b[0] - a[0]);
+          }
+          add(
+            cargo,
+            x,
+            0.38 + rise(e, t),
+            z,
+            w,
+            w,
+            w,
+            s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
+          );
+        }
+    }
+    if (growing) {
+      // The builder at the end of the finished part.
+      const { path } = s.edges.find((e) => e.id === growing.id) ?? {},
+        [x, z] = path[Math.ceil(growing.t * (path.length - 1))];
+      add(cargo, x, 0.42, z, 0.95, 0.42, 0.95, 0xffc321);
     }
     renderer.render(scene, camera);
   }
@@ -980,7 +1072,14 @@ export function createView(canvas, s) {
     stats: () => ({ ...renderer.info.render, ...fx.stats() }),
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,
-    reset: fx.reset,
+    reset() {
+      growing = null;
+      fx.reset();
+    },
+    // Shows the second lane being laid along this line.
+    widen(id) {
+      growing = { id, t: 0 };
+    },
     move(dx, dy, scale = 1) {
       panX += dx;
       panY += dy;

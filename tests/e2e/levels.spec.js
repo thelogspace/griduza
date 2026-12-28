@@ -1466,11 +1466,12 @@ for (const [seed, factory] of [
       expect(errors).toEqual([]);
     },
   );
-async function openWeek(page, seed, stage) {
+async function openWeek(page, seed, stage, lines = []) {
   await page.evaluate(
-    async ([seed, stage]) => {
+    async ([seed, stage, lines]) => {
       const { openSave } = await import("/src/save.js");
-      const { createState } = await import("/src/game.js");
+      const { applyCommand, createState, route, tick } =
+        await import("/src/game.js");
       const { makeEndless } = await import("/src/endless.js");
       let save = openSave();
       if (!save.select("endless", save.state)) throw Error("select");
@@ -1484,9 +1485,24 @@ async function openWeek(page, seed, stage) {
         n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
       }
       s.tick = 1;
+      if (lines.length) {
+        s.credits += 60;
+        s.earned += 60;
+        for (const [from, to] of lines) {
+          const path = route(s, from, to);
+          if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
+            throw Error(from + to);
+        }
+        for (let i = 0; i < 90; i++) {
+          s.speed = 1;
+          tick(s);
+        }
+        // A city that has been short for long.
+        s.nodes.find((n) => n.id === "c1").wait = 150;
+      }
       if (!save.write(s)) throw Error("write");
     },
-    [seed, stage],
+    [seed, stage, lines],
   );
   await page.reload();
   await ready(page);
@@ -1657,9 +1673,10 @@ test("level 7 shows another way before the long line is deleted", async ({
   await dialog.getByText("Silme kararına dön").tap();
   await dialog.getByText("Sil", { exact: true }).tap();
   await expect(credits).toHaveText(before);
-  await expect(page.locator("#confirm")).toHaveText("Merkez 2 ile çiz");
+  await expect(page.locator("#step")).toHaveText("Merkez 2 → Liman");
+  await expect(page.locator("#confirm")).toHaveText("Hattı önizle");
   await page.locator("#confirm").tap();
-  await tap(page, "c4");
+  await expect(credits).toHaveText(before);
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 22 kredi");
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(String(before - 22));
@@ -1701,5 +1718,49 @@ test("level 8 compares the line to one city from two cells", async ({
   await expect(page.locator("#credits")).toHaveText("120");
   await expect(page.locator("#instruction")).toContainText("1 hakkın var");
   expect(await savedLines(page, "master")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("a waiting city leads to its line, the wider line and the calm after it", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  await openWeek(page, 5, 4, [
+    ["p1", "c1"],
+    ["p1", "c2"],
+    ["p2", "c3"],
+    ["p2", "c4"],
+  ]);
+  const dialog = page.locator("dialog"),
+    first = page.locator("#actions button").first();
+  await page.locator("#play").tap();
+  await expect(page.locator("#label-c1")).toContainText("≈");
+  await tap(page, "c1");
+  await expect(dialog).toContainText("20 paket geldi, 30 paket istedi");
+  await first.tap();
+  await expect(dialog).toContainText("Kapasite 2 → 4");
+  await expect(dialog).toContainText("Çınar 10 paket fazla");
+  await expect(first).toHaveText("Hattı genişlet · 22 kredi");
+  await first.tap();
+  await page.locator("#play").tap();
+  await expect(page.locator(".float.delivery")).toHaveText(
+    "✓ Bekleme azalıyor",
+    { timeout: 20000 },
+  );
+  // The week ends: one payment, a look at the map, the same choice again.
+  await expect(dialog).toContainText("5. hafta bitti", { timeout: 60000 });
+  const credits = await page.locator("#credits").textContent();
+  await dialog.getByText("Önce haritaya bak").tap();
+  await expect(page.locator("#label-p3")).toContainText("yeni");
+  await expect(page.locator("#play")).toBeDisabled();
+  await page.locator("#confirm").tap();
+  await expect(dialog).toContainText("5. hafta bitti");
+  await page.reload();
+  await ready(page);
+  await first.tap();
+  await expect(dialog).toContainText("5. hafta bitti");
+  await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });

@@ -10,7 +10,7 @@ import {
   output,
   rateOf,
   route,
-  shortage,
+  shortageOf,
   starLimit,
   starsFor,
   validateCommand,
@@ -125,7 +125,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
         name(source.id) +
         " → " +
         name(target.id) +
-        (result.bridges ? " · " + result.bridges + " köprü" : "") +
+        (result.bridges && !choice ? " · " + result.bridges + " köprü" : "") +
         (choice ? " · Yol " + choice + "/2" : ""),
       // Two actions need the room, so only the first pair is explained.
       text: after
@@ -230,13 +230,21 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       "Önce turkuaz merkeze, sonra yeşil şehre dokun.",
     );
   if (missing && endless)
-    return step(
-      name(missing.id) + " paket bekliyor",
-      kindNames[kindOf(s, missing)] +
-        " bir fabrikadan veya merkezden hat çiz." +
-        (from ? "" : " Boş kareye merkez kurabilirsin."),
-      from?.id,
-    );
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        from
+          ? "Şehre dokun, " +
+              kindNames[kindOf(s, missing)].toLowerCase() +
+              " paketin yolunu gör."
+          : "Boşta " +
+              kindNames[kindOf(s, missing)].toLowerCase() +
+              " çıkış yok. Bir hattı silebilir veya merkez kurabilirsin.",
+        from?.id,
+      ),
+      // The city and its source carry the same mark.
+      match: enabled && from ? missing.id : null,
+    };
   if (missing)
     return step(
       name(missing.id) + " paket bekliyor",
@@ -363,7 +371,10 @@ export function explain(s, short) {
   if (cause.type === "C") {
     const lines = s.edges.filter((e) => e.to === cause.id),
       ways = [
-        s.level.endless && lines.some((e) => !e.wide) && "Hattı genişlet",
+        s.level.endless &&
+          lines.some((e) => !e.wide) &&
+          enoughMade(s, cause) &&
+          "Hattı genişlet",
         lines.length < 2 &&
           "Başka bir fabrikadan veya merkezden ikinci hattı çiz",
       ].filter(Boolean);
@@ -400,10 +411,19 @@ export function explain(s, short) {
         : "Merkezi yükselt. Boşta uygun fabrika yok.",
   };
 }
+// What an open city will ask for next week, when that is more than now.
+export function growsTo(s, n) {
+  const next = s.level.stages[s.stage + 1]?.demand[n.id];
+  return n.type === "C" && n.active && next > n.demand ? next : 0;
+}
+// A wider line only helps while the factories behind it can fill it.
+function enoughMade(s, n) {
+  const sum = (k) => network(s, n).reduce((v, o) => v + o[k], 0);
+  return sum("rate") >= sum("demand");
+}
 // What the next week brings, one line for each change.
 export function forecast(s) {
-  const next = s.level.stages[s.stage + 1],
-    lines = [];
+  const lines = [];
   for (const n of s.nodes) {
     const colour = kindNames[n.kind]?.toLowerCase();
     if (opensNext(s, n))
@@ -412,9 +432,9 @@ export function forecast(s) {
           ? "Yeni " + colour + " fabrika: " + nodeName(s, n.id)
           : "Yeni " + colour + " şehir: " + nodeName(s, n.id),
       );
-    else if (n.type === "C" && n.active && next.demand[n.id] > n.demand)
+    else if (growsTo(s, n))
       lines.push(
-        nodeName(s, n.id) + " büyüyor: " + n.demand + "→" + next.demand[n.id],
+        nodeName(s, n.id) + " büyüyor: " + n.demand + "→" + growsTo(s, n),
       );
   }
   return lines;
@@ -573,25 +593,57 @@ export function nextLines(s, command, span = 2) {
   }
   return list;
 }
-// Another way to supply the end of this line once it is gone: the cheapest line
-// from a building that has cubes to send. Everything happens on a copy.
+// The cheapest line to this building from one that has cubes to send. On the
+// endless map a source that can keep up with one more line comes first.
+function cheapestLine(s, to, skip) {
+  const fed = supplied(s),
+    kind = kindOf(
+      s,
+      s.nodes.find((n) => n.id === to),
+    );
+  let best;
+  for (const n of s.nodes) {
+    if (n.type === "C" || n.id === skip || n.id === to || !fed.has(n.id))
+      continue;
+    if (kind !== undefined && !canSend(s, n, kind)) continue;
+    const line = {
+        type: "BUILD_EDGE",
+        from: n.id,
+        to,
+        path: route(s, n.id, to),
+      },
+      { ok, cost } = validateCommand(s, line),
+      rich = !s.level.endless || hasSpare(s, n);
+    if (
+      ok &&
+      (!best || rich > best.rich || (rich === best.rich && cost < best.cost))
+    )
+      best = { line, cost, rich };
+  }
+  return best;
+}
+// More is made than asked for among the buildings joined to this one, and a hub
+// still has room in its output.
+function hasSpare(s, n) {
+  const sum = (list, k) => list.reduce((v, n) => v + n[k], 0),
+    joined = network(s, n),
+    ends = s.edges
+      .filter((e) => e.from === n.id)
+      .map((e) => s.nodes.find((o) => o.id === e.to));
+  return (
+    sum(joined, "rate") > sum(joined, "demand") &&
+    (n.type !== "H" || sum(ends, "demand") < output(n))
+  );
+}
+// The line that helps this building, also when the credits do not reach yet.
+export const feeder = (s, to) => cheapestLine({ ...s, credits: Infinity }, to);
+// Another way to supply the end of this line once it is gone. Everything happens
+// on a copy.
 export function reroute(s, edge) {
   const sale = { type: "DELETE_EDGE", id: edge.id },
     run = structuredClone(s);
   if (!applyCommand(run, sale).ok) return;
-  const fed = supplied(run);
-  let best;
-  for (const { id, type } of run.nodes) {
-    if (type === "C" || id === edge.from || !fed.has(id)) continue;
-    const line = {
-        type: "BUILD_EDGE",
-        from: id,
-        to: edge.to,
-        path: route(run, id, edge.to),
-      },
-      { ok, cost } = validateCommand(run, line);
-    if (ok && !(best?.cost <= cost)) best = { line, cost };
-  }
+  const best = cheapestLine(run, edge.to, edge.from);
   return best && { ...best, sale, refund: run.credits - s.credits };
 }
 // Open cities whose first line gets another price after these commands.
@@ -747,6 +799,7 @@ export const arrived = (
     0,
   );
 // Why an endless run ended, only from what is known about the lost city.
+// One suggestion at the end, taken from the same numbers.
 export function lossReason(s) {
   const city = s.nodes.find((n) => n.id === s.lost),
     name = nodeName(s, city.id);
@@ -758,24 +811,11 @@ export function lossReason(s) {
       kindNames[city.kind].toLowerCase() +
       " bir fabrikadan hat çek."
     );
-  // A line that is gone may have brought cubes too, so the sum would be wrong.
-  const known =
-    s.history.length > 0 &&
-    s.history.every((h) =>
-      Object.keys(h.flows ?? {}).every((id) =>
-        s.edges.some((e) => String(e.id) === id),
-      ),
-    );
   // Another network can be short as well. Only this city's own one counts.
-  const nodes = network(s, city),
-    short = shortage({
-      ...s,
-      nodes,
-      edges: s.edges.filter((e) => nodes.some((n) => n.id === e.from)),
-    });
+  const short = shortageOf(s, city);
   return (
     name +
-    (known
+    (countable(s)
       ? " son " +
         s.history.length +
         " turda " +
@@ -790,9 +830,44 @@ export function lossReason(s) {
         ? "\nGelen hatlar tur başına en çok " +
           short.gives +
           " paket taşıyordu."
-        : "\n" + explain(s, short).title)
+        : "\n" + explain(s, short).title) +
+    "\nBir dahaki sefere " +
+    advice(s, city, short)
   );
 }
+function advice(s, city, short) {
+  const name = (n) => nodeName(s, n.id),
+    colour = kindNames[city.kind].toLowerCase();
+  if (!short) return "bekleme yazısı çıkınca önce bu şehre bak.";
+  const { cause } = short;
+  if (cause.type === "H")
+    return cause.upgraded
+      ? "bir şehri başka merkeze bağla."
+      : name(cause) + " için yükseltmeyi öne al.";
+  if (cause.type === "P") {
+    const other = spare(s, short);
+    return other
+      ? name(other) + " binasının boş çıkışını bu ağa bağla."
+      : name(cause) + " binasına daha az şehir bağla.";
+  }
+  const lines = s.edges.filter((e) => e.to === city.id),
+    narrow = lines.find((e) => !e.wide);
+  if (narrow && enoughMade(s, city))
+    return (
+      nodeName(s, narrow.from) + " → " + name(city) + " hattını erken genişlet."
+    );
+  return lines.length < 2
+    ? "buraya " + colour + " ikinci bir hat çek."
+    : name(city) + " büyümeden kredi ayır.";
+}
+// A line that is gone may have brought cubes too, so a sum would be wrong.
+export const countable = (s) =>
+  s.history.length > 0 &&
+  s.history.every((h) =>
+    Object.keys(h.flows ?? {}).every((id) =>
+      s.edges.some((e) => String(e.id) === id),
+    ),
+  );
 // Open cities that would be left without any line from a factory.
 export function cutOff(s, edge) {
   const before = supplied(s),

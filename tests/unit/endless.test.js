@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  alternative,
   applyCommand,
   bridgesLeft,
   createState,
@@ -10,10 +11,11 @@ import {
   route,
   shortage,
   tick,
+  trialWiden,
   validateCommand,
 } from "../../src/game.js";
 import { makeEndless } from "../../src/endless.js";
-import { guidance, lossReason } from "../../src/guide.js";
+import { feeder, guidance, lossReason } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
@@ -142,6 +144,46 @@ it("sells a wider line and extra hubs, and refunds part of them", () => {
   expect(applyCommand(s, { type: "PLACE_HUB", x: 2, y: 8 }).cost).toBe(50);
   expect(applyCommand(s, { type: "REMOVE_HUB", id: "b2" }).cost).toBe(-37);
 });
+it("tries a wider line without touching the game and stops with the week", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  const [{ id }] = s.edges,
+    before = structuredClone(s),
+    got = (t) => t.cities.find((c) => c.id === "c1").delivered;
+  const { ticks, now, then } = trialWiden(s, id);
+  expect([ticks, got(now), got(then)]).toEqual([10, 20, 30]);
+  expect(s).toEqual(before);
+  // A full store must not pass for a factory that can keep up.
+  node(s, "p1").rate = 2;
+  node(s, "p1").stock = 12;
+  const short = trialWiden(s, id);
+  expect(got(short.then)).toBe(got(short.now));
+  s.stageTicks = rules.weekTicks - 4;
+  expect(trialWiden(s, id).ticks).toBe(4);
+  node(s, "c2").wait = rules.patience - 4;
+  s.stageTicks = 0;
+  expect(trialWiden(s, id).ticks).toBe(2);
+});
+it("offers the way without a bridge beside the one that needs it", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  const over = route(s, "p2", "c2"),
+    plain = alternative(s, "p2", "c2", over);
+  const check = (path) =>
+    validateCommand(s, { type: "BUILD_EDGE", from: "p2", to: "c2", path });
+  expect(check(over)).toMatchObject({ ok: true, bridges: 1 });
+  expect(check(plain).ok).toBe(true);
+  expect(check(plain).bridges).toBeUndefined();
+  expect(alternative(s, "p2", "c2", plain)).toBeUndefined();
+});
+it("leads a waiting city to a valid source of its colour only", () => {
+  const s = board();
+  expect(feeder(s, "c2").line).toMatchObject({ from: "p2", to: "c2" });
+  s.credits = 0;
+  expect(feeder(s, "c2").cost).toBe(18);
+  node(s, "p2").active = false;
+  expect(feeder(s, "c2")).toBeUndefined();
+});
 it("saves and restores a run in the middle of a week", () => {
   for (const seed of seeds.slice(0, 12)) {
     const s = createState(makeEndless(seed));
@@ -222,6 +264,7 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("Çınar");
   s.lost = "c1";
   expect(lossReason(s)).toContain("Gelen hatlar tur başına en çok");
+  expect(lossReason(s).match(/Bir dahaki sefere/g)).toHaveLength(1);
   // With a line deleted, its cubes are unknown, so no sum is claimed.
   s.speed = 0;
   line("p1", "c3");

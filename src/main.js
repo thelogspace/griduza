@@ -54,12 +54,18 @@ function send(c) {
   }
   report(c, s.credits - credits, c.path ?? edge?.path, node);
   if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
+  if (c.type === "WIDEN_LINE") view.widen(c.id);
   view.rebuild();
   if (c.type === "RESET_LEVEL")
     document.querySelectorAll(".bonus").forEach((el) => el.remove());
   if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
   if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
   if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
+  // The counter of what was chosen answers, the credits have their own.
+  if (c.type === "CHOOSE_GIFT" && !still())
+    document
+      .querySelector(c.gift === "credits" ? ".cash" : "#purpose")
+      .animate([{}, { transform: "scale(1.15)" }, {}], 450);
   if (c.type === "BUILD_EDGE") {
     view.play(c.to, "connect");
     for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
@@ -93,7 +99,7 @@ function report(c, change, path, node) {
 }
 // The balance changes once in the simulation. This coin only celebrates it.
 function celebrateCredit() {
-  if (reduced.matches || save.settings.reduced) return;
+  if (still()) return;
   const counter = document.querySelector(".cash i"),
     to = counter.getBoundingClientRect(),
     origin = document.querySelector("section > svg").getBoundingClientRect(),
@@ -145,6 +151,7 @@ let last = 0,
   checkpoint = 0;
 let lastPulse = -Infinity;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const still = () => reduced.matches || save.settings.reduced;
 function frame(now) {
   const dt = Math.min(100, now - last);
   last = now;
@@ -152,6 +159,7 @@ function frame(now) {
   const stage = s.stage,
     done = s.completed,
     notice = s.notice,
+    choosing = s.choosing,
     delivered = s.total,
     { credits } = s;
   if (s.speed) {
@@ -190,8 +198,20 @@ function frame(now) {
         "good",
       );
     }
+    const paid = !choosing && s.choosing;
+    if (paid) {
+      // The week is paid here, once. The window with the gift comes after it.
+      ui.payday(still() ? 0 : 1100);
+      view.rebuild();
+      celebrateCredit();
+      ui.float(
+        "Hafta geliri +" + (s.credits - credits) + " kredi",
+        null,
+        "good",
+      );
+    }
     if (s.lost) effect(175);
-    else if ((!notice && s.notice) || s.completed) {
+    else if ((!notice && s.notice) || s.completed || paid) {
       effect(900);
       document.body.classList.remove("celebrate");
       requestAnimationFrame(() => document.body.classList.add("celebrate"));
@@ -205,6 +225,7 @@ function frame(now) {
       now - checkpoint >= 5000 ||
       stage !== s.stage ||
       !!notice !== !!s.notice ||
+      paid ||
       s.completed
     ) {
       save.write(s);

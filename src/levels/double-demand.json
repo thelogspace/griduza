@@ -5,6 +5,7 @@
   "brief": "Defne büyüyor, Kavak ve Söğüt sırada. Fabrikadan yalnız iki hat çıkabilir. Üç şehre nasıl yeteceksin?",
   "size": 14,
   "goldBudget": 90,
+  "starBudget": 82,
   "obstacles": [
     [7, 6],
     [8, 6]

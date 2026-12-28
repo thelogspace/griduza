@@ -1,4 +1,12 @@
-﻿import { alternative, cell, route, validateCommand } from "./game.js";
+﻿import {
+  alternative,
+  bridgeCells,
+  bridgesLeft,
+  cell,
+  route,
+  validateCommand,
+} from "./game.js";
+import { rules } from "./config.js";
 import { compareNext } from "./guide.js";
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
@@ -105,7 +113,18 @@ export function bindInput(canvas, s, view, ui, signal) {
       second = alternative(s, source.id, target.id, first);
     offer = { target, paths: second ? [first, second] : [first], after: [] };
     // Once for the offer, not on every frame.
-    if (second)
+    if (second && s.level.endless) {
+      const used = bridgeCells(s, first).length,
+        more = second.length - first.length;
+      offer.after = [
+        "Köprü hakkın " +
+          (bridgesLeft(s) - used) +
+          " kalır. Köprüsüz yol " +
+          rules.step * more +
+          " kredi fazla.",
+        "Köprü hakkın kalır. Köprülü yol " + rules.step * more + " kredi ucuz.",
+      ];
+    } else if (second)
       offer.after = compareNext(
         s,
         offer.paths.map((path) => ({
@@ -126,10 +145,11 @@ export function bindInput(canvas, s, view, ui, signal) {
       paths.find((path) => path !== proposal.path),
     );
   }
-  function startLine(n) {
+  function startLine(n, target) {
     source = n;
     trail = [cell(n)];
-    ui.guide(source);
+    if (target) suggest(target);
+    else ui.guide(source);
   }
   function down(e) {
     if (e.button !== 0) return;
@@ -139,6 +159,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (fingers.size > 1) {
       pinching = true;
       clear();
+      return;
+    }
+    // Between two weeks the map is only there to be read.
+    if (s.choosing) {
+      start = { p, travel: 0 };
       return;
     }
     // A tap on the board answers the question what to build.
@@ -249,6 +274,11 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     if (!start) return;
+    if (s.choosing) {
+      start = null;
+      drag = false;
+      return;
+    }
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);

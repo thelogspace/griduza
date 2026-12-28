@@ -229,6 +229,38 @@ export function trialLine(s, commands, stage) {
   if ([commands].flat().every((c) => applyCommand(run, c).ok))
     return trial(run, stage);
 }
+// What a wider line would deliver, on two copies that start alike and run side by
+// side. Both stop where the week or the game would end. Only the last ten ticks
+// count, because cubes in store hide what the factories can really keep up.
+export function trialWiden(s, id) {
+  const runs = [false, true].map((wide) => {
+    const run = structuredClone(s);
+    run.credits = Infinity;
+    if (wide) applyCommand(run, { type: "WIDEN_LINE", id });
+    run.speed = 1;
+    return { run, log: [] };
+  });
+  for (let i = 0; i < 30; i++) {
+    if (runs.some(({ run }) => run.completed || run.choosing)) break;
+    for (const { run, log } of runs) {
+      tick(run);
+      log.push(run.nodes.map((n) => n.demand - n.unmet));
+    }
+  }
+  const [now, then] = runs.map(({ run, log }) => ({
+    cities: run.nodes.flatMap((n, i) =>
+      n.demand > 0
+        ? [
+            {
+              id: n.id,
+              delivered: log.slice(-10).reduce((v, l) => v + l[i], 0),
+            },
+          ]
+        : [],
+    ),
+  }));
+  return { ticks: Math.min(10, runs[0].log.length), now, then };
+}
 function upgrade(hub) {
   hub.cap += r.upgradeCap;
   hub.upgraded = true;
@@ -242,9 +274,15 @@ export function route(s, from, to) {
   return !plain.length || over.length + 6 <= plain.length ? over : plain;
 }
 // A second line for the campaign: same price, other cells. The same search from
-// the other end finds it. Nothing when there is no such line.
+// the other end finds it. Nothing when there is no such line. The endless map has
+// bridges instead: there the other line is the one that needs none.
 export function alternative(s, from, to, first) {
-  if (s.level.endless || s.levelId === "intro") return;
+  if (s.levelId === "intro") return;
+  if (s.level.endless) {
+    if (!bridgeCells(s, first).length) return;
+    const plain = search(s, from, to, new Map());
+    return plain.length ? plain : undefined;
+  }
   const path = search(s, to, from, new Map()).reverse();
   if (
     path.length === first.length &&
@@ -252,6 +290,11 @@ export function alternative(s, from, to, first) {
     validateCommand(s, { type: "BUILD_EDGE", from, to, path }).ok
   )
     return path;
+}
+// Cells where this line would pass over one that stands already.
+export function bridgeCells(s, path) {
+  const used = new Set(s.edges.flatMap(inner));
+  return path.slice(1, -1).filter((p) => used.has(String(p)));
 }
 function search(s, from, to, cross) {
   const a = node(s, from),
@@ -566,6 +609,17 @@ export function shortage(s) {
       needs = sum(joined, "demand");
     if (cause && gives < needs) return { cause, gives, needs, joined };
   }
+}
+// The same for one city alone, whatever else is short on the map.
+export function shortageOf(s, city) {
+  const nodes = network(s, city).map((n) =>
+    n.type === "C" && n !== city ? { ...n, unmet: 0 } : n,
+  );
+  return shortage({
+    ...s,
+    nodes,
+    edges: s.edges.filter((e) => nodes.some((n) => n.id === e.from)),
+  });
 }
 // The shortage to show now. After an edit the last tick describes an old network,
 // so there is nothing to show until the flow runs again. Undo brings it back.

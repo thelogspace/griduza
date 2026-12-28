@@ -5,6 +5,7 @@
   "brief": "Göller hızla büyüyecek ve tek hat ona yetmeyecek. Bir hat tur başına en çok 2 paket taşır, kayaların altındaki geçit de dar.",
   "size": 16,
   "goldBudget": 125,
+  "starBudget": 116,
   "obstacles": [
     [7, 5],
     [7, 6],
