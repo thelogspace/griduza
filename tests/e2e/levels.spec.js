@@ -2587,7 +2587,17 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
     bitlis = page.locator("#label-c2"),
     before = Number(await credits.textContent()),
     spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
-    touch = async (id) => page.touchscreen.tap(...(await spot(id)));
+    // The board glides up when a card opens. Aim once it stands still.
+    still = async (id) => {
+      let was, now;
+      do {
+        was = now;
+        await page.waitForTimeout(100);
+        now = await spot(id);
+      } while (String(was) !== String(now));
+      return now;
+    },
+    touch = async (id) => page.touchscreen.tap(...(await still(id)));
   await tap(page, "p2");
   await tap(page, "c3");
   await expect(step).toContainText("Yol 1/2");
@@ -2616,8 +2626,23 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
   // The same touch on a standing line does what its button does.
   await touch("tile6,10");
   await expect(dialog).toContainText("Fabrika 2 → Muş");
+  // The next card does not drop the board behind itself, not even for a moment.
+  const [, high] = await still("tile8,10");
+  await page.evaluate(() => {
+    window.__low = 0;
+    const watch = () => {
+      window.__low = Math.max(
+        window.__low,
+        window.__stats().spots["tile8,10"][1],
+      );
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
   await touch("tile8,11");
   await expect(dialog).toContainText("Bugünkü fark");
+  await still("tile8,10");
+  expect(await page.evaluate(() => window.__low)).toBeLessThan(high + 12);
   await expect(dialog).toContainText("40 → 28");
   await touch("tile8,10");
   await expect(dialog.getByText("Yolu değiştir")).toBeVisible();

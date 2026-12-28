@@ -1212,21 +1212,29 @@ export function createUI(s, view, send, signal, save) {
       btn.textContent = text;
       btn.disabled = !!disabled;
       if (!get("actions").children.length) btn.className = "primary";
-      btn.onclick = () => {
-        dialog.close();
-        mark();
-        nested = true;
-        try {
-          action();
-        } finally {
-          nested = false;
-        }
-      };
+      btn.onclick = () => follow(action);
       get("actions").append(btn);
     }
     dialog.showModal();
     dialog.scrollTop = 0;
     more();
+  }
+  // Leave this card for what comes next. When that is another card over the board,
+  // the board stays where it is, so a quick second tap finds what it aims at.
+  function follow(action) {
+    const at = lifted;
+    dialog.close();
+    mark();
+    nested = true;
+    try {
+      action();
+    } finally {
+      nested = false;
+    }
+    if (!dialog.open || !lift || !at) return;
+    lifted = at;
+    view.lift(at);
+    position();
   }
   // Says that a panel goes on below its buttons.
   function more() {
@@ -2791,14 +2799,7 @@ export function createUI(s, view, send, signal, save) {
         const two = routes,
           way = two ? ui.wayAt(e, two.paths) : undefined;
         if (way === null || (way && way === two.shown)) return;
-        dialog.close();
-        mark();
-        nested = true;
-        try {
-          (way ? two.go : resume)();
-        } finally {
-          nested = false;
-        }
+        follow(way ? two.go : resume);
       }
     },
     { signal },
