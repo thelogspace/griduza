@@ -346,6 +346,10 @@ export function createUI(s, view, send, signal, save) {
     // Ten real turns after a paid step, next to what the same turns would have
     // brought without it. Whatever is done next takes it away.
     measured(m) {
+      const visible = floats.find(({ el }) =>
+        el.classList.contains("measured"),
+      );
+      if (visible) unfloat(visible);
       last = null;
       if (!m || intro) return;
       const target = s.nodes.find((n) => n.id === m.id),
@@ -1366,7 +1370,7 @@ export function createUI(s, view, send, signal, save) {
         !!pair &&
         !!weighing?.line?.entry &&
         !weighing.asks &&
-        !!s.level.stages[s.stage + 1];
+        !!s.level.stages[s.stage + Number(!!s.notice) + 1];
     const twin = !feedback && !goal2 && canPair();
     get("via").hidden = !(pass || goal2 || twin || beyond) || dialog.open;
     get("via").classList.toggle("aside", beyond);
@@ -4051,6 +4055,8 @@ export function createUI(s, view, send, signal, save) {
       key = JSON.stringify([
         s.stage,
         !!s.notice,
+        s.credits,
+        s.nodes.map((n) => [n.stock, n.rr, n.upgraded]),
         s.edges.map((e) => e.id),
         [now, kept.drafts].map((list) =>
           list.map((d) => [d.cell, d.line?.entry?.path, d.line?.exit?.path]),

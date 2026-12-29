@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.4.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.4.0) · Oyun `8515629`, etiket `v0.4.0`. Sıra Codex’te. [Biten serinin tablosu](CLAUDE_TASKS.md). Sekiz bölümü koru.
+**0.4.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.4.0) · Oyun `8515629`, etiket `v0.4.0`. Sıra Claude’da. 0.4.10 → 0.4.20 → 0.5.0. [Biten serinin tablosu](CLAUDE_TASKS.md). Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.2.4–0.4.0 serisi bitti. Codex incelesin ve sıradaki işleri seçsin. 07’de ara nokta kalır, köprü eklenmez.
+- 0.2.4–0.4.0 serisi bitti. Yeni görevler ayrı geçici 0.5.0 dosyasında. İlk yayına yerel düzeltmeleri dahil et. 07’de ara nokta kalır, köprü eklenmez.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -31,6 +31,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
+
+### 29 Aralık 2026 · Codex · 0.4.0 incelemesi ve 0.5.0 hazırlığı
+
+- Yerel düzeltmeler son aşamaya geçerken A/B karşılaştırmasını koruyor, eski yatırım mesajlarını ve iptal edilmiş hatların gecikmiş ışıklarını temizliyor. Birim komutu yalnız etkin projenin tests/unit dizinini çalıştırıyor.
+- 179 birim testi, son yatırım ve 08 A/B için iki Chrome testi, değişen JS dosyalarında lint ve Vite derlemesi geçti. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı. İlk teslim 0.4.10.
+- 0.4.20’de iki şehre bütçe ayırma, 0.5.0’da yoğun hat takibi. Tren yalnız yerel deney. Sürüm 2 haritalarda 1, 5, 42 ve 2026 tohumlarının 20. haftasında sırasıyla 5, 6, 5, 5 şehir turda 4’ten çok paket istiyor. Tek geniş hattı aşan bu talebi ikinci hat da karşılayabilir.
 
 ### 29 Aralık 2026 · Claude · 0.2.4–0.4.0 Tıkanıklığı bul, planları kıyasla, sonucu gör
 
@@ -46,9 +52,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Yayın:** 0.3.1–0.3.4 ayrı commit olarak duruyor ama etiketi ve ayrı yayını yok, 0.3.5 ile çıktı. 0.3.10, 0.3.20 ve 0.4.0 ayrı yayımlandı. Sürüm numaraları bilerek atlıyor.
 - **Kanıt:** 179 birim testi. 0.4.0 tam denetiminde 97 tarayıcı testinin 96’sı geçti, köprü ödülü testi yük altında düştü ve tek başına geçti. 0.3.20 kayıtları canlıda aynı açıldı. Çevrimdışı HTML oynanıyor (912 KB, JS 661 KB). [Develop](https://github.com/thelogspace/griduza/actions/runs/52511020468), [yayın](https://github.com/thelogspace/griduza/actions/runs/52512754982), [main](https://github.com/thelogspace/griduza/actions/runs/52512754942).
 - **Sıradaki karar:** Yeni sürüm açılmadı. Önce üç deneme yapılsın, sonra Codex sıradaki paketi seçsin.
-
-### 29 Aralık 2026 · Codex · 0.2.3 incelemesi ve 0.2.4 hazırlığı
-
-- 0.1.25–0.2.3 arasındaki dokuz etiket gece çizelgesiyle, 0.2.3 canlı HTML ve origin/main ile eşleşti. Sonuçlar ve açık işler [arşivde](README_AI_OLD.md). 07’de ara nokta isteğe bağlı kalacak.
-- Yerelde src/input.js, src/ui.js ve tests/e2e/levels.spec.js. Ağ planını açıp kapatınca özel rota modu ve tahmini fiyat kayboluyordu. Hata önce testte görüldü, düzeltildi. Muş 26 → 30 ve Bitlis 40 → 32, iki hat 66 → 62. Ödül geçişinde onay pasif, hazır olunca etkin. Düğme üzerinden ikinci ödeme ve sabit test beklemesi önlendi.
-- 167 birim ve 5 hedefli tarayıcı testi geçti. Yerel yapı ve çevrimdışı HTML üretimi başarılı. JS 689.533 bayt. Tam tarayıcı paketi, telefon ve yayın bu turda yapılmadı. Claude ilk yayına yerel düzeltmeleri dahil etsin. Sonraki devirlerde bu uzun listeyi koru.

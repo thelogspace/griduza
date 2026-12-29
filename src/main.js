@@ -115,7 +115,10 @@ function send(c) {
         .filter((e) => e.from === c.id)
         .forEach((e, i) =>
           setTimeout(
-            () => view.play("tile" + e.path[1], "glow"),
+            () => {
+              if (!still() && node.upgraded && s.edges.includes(e))
+                view.play("tile" + e.path[1], "glow");
+            },
             560 + 220 * i,
           ),
         );
@@ -301,7 +304,10 @@ function frame(now) {
     if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
     const tick = s.tick;
     advance(s, dt);
-    if (invest && tick !== s.tick) {
+    if ((!notice && s.notice) || (!choosing && s.choosing)) {
+      invest = null;
+      ui.measured(null);
+    } else if (invest && tick !== s.tick) {
       for (const n of s.nodes)
         if (n.demand)
           invest.got[n.id] = (invest.got[n.id] ?? 0) + n.demand - n.unmet;
@@ -310,8 +316,7 @@ function frame(now) {
       const over = invest.turns === 10 || s.completed;
       if (over && invest.turns > 4 && invest.before[invest.turns])
         ui.measured({ ...invest, before: invest.before[invest.turns] });
-      // A new stage or week has nothing to compare with.
-      if (over || s.notice || s.choosing) invest = null;
+      if (over) invest = null;
     }
     if (
       !(reduced.matches || save.settings.reduced) &&
@@ -349,17 +354,18 @@ function frame(now) {
       s.tick > pass.from &&
       s.edges.find((e) => e.id === pass.id).flow
     ) {
-      const { cells } = pass;
+      const { cells, id } = pass;
+      const edge = s.edges.find((e) => e.id === id);
       pass = null;
       if (still()) {
         view.flash({ own: cells });
         view.rebuild();
       } else
         cells.forEach((p, i) =>
-          setTimeout(
-            () => view.play("tile" + p, "glow", s.level.endless && 0.4),
-            110 * i,
-          ),
+          setTimeout(() => {
+            if (!still() && s.edges.includes(edge))
+              view.play("tile" + p, "glow", s.level.endless && 0.4);
+          }, 110 * i),
         );
     }
     // The second line into a city really brought its first cubes. Says nothing

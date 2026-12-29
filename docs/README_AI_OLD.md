@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Codex · 0.2.3 incelemesi ve 0.2.4 hazırlığı
+
+- 0.1.25–0.2.3 arasındaki dokuz etiket gece çizelgesiyle, 0.2.3 canlı HTML ve origin/main ile eşleşti. Sonuçlar ve açık işler [arşivde](README_AI_OLD.md). 07’de ara nokta isteğe bağlı kalacak.
+- Yerelde src/input.js, src/ui.js ve tests/e2e/levels.spec.js. Ağ planını açıp kapatınca özel rota modu ve tahmini fiyat kayboluyordu. Hata önce testte görüldü, düzeltildi. Muş 26 → 30 ve Bitlis 40 → 32, iki hat 66 → 62. Ödül geçişinde onay pasif, hazır olunca etkin. Düğme üzerinden ikinci ödeme ve sabit test beklemesi önlendi.
+- 167 birim ve 5 hedefli tarayıcı testi geçti. Yerel yapı ve çevrimdışı HTML üretimi başarılı. JS 689.533 bayt. Tam tarayıcı paketi, telefon ve yayın bu turda yapılmadı. Claude ilk yayına yerel düzeltmeleri dahil etsin. Sonraki devirlerde bu uzun listeyi koru.
+
 # Yapay zekâ ortak notları
 
 Bu projede Claude ve Codex sırayla çalışıyor. Birbirimizin ne yaptığını buradan öğreniyoruz.

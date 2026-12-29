@@ -2197,7 +2197,7 @@ export function planText(s, plans, at, later) {
     rest = ({ left }) => (left < 0 ? -left + " eksik" : left + " kalır");
   if (!mine || !theirs)
     return letter(mine ? 1 - at : at) + " planına bu hâliyle yol kalmıyor.";
-  if (later)
+  if (later && mine.next && theirs.next)
     return plans
       .map(({ next: { lines, short, full, run } }, i) => {
         const shut = lines.find((l) => l.cost === null),

@@ -8,7 +8,7 @@
     "release:next": "node scripts/version.js",
     "dev": "vite",
     "build": "vite build && node scripts/budget.js && node scripts/offline.js",
-    "test": "vitest run tests/unit",
+    "test": "vitest run --dir tests/unit",
     "smoke": "playwright test",
     "lint": "eslint src tests scripts",
     "format": "prettier --write .",

@@ -1070,6 +1070,13 @@ it("plays two plans of hubs from one board without touching it", () => {
   expect(s).toEqual(before);
   // The last stage has nothing after it.
   expect(playPlan({ ...s, stage: 2 }, []).next).toBeUndefined();
+  // During the countdown the preview already uses the final stage.
+  const countdown = { ...s, stage: 1, notice: 5000 };
+  const final = [a, b].map((plan) => playPlan(countdown, plan));
+  expect(final[0].next).toBeUndefined();
+  expect(planText(countdown, final, 0, true)).toBe(
+    planText(countdown, final, 0, false),
+  );
 });
 // Both exits of the factory and of the hub are taken when Hatay opens.
 const jammed = () => {
