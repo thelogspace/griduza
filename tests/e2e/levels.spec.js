@@ -280,7 +280,12 @@ test("level 4 leads from the first warning to the next stage", async ({
   await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
   await expect(label).toHaveClass(/alert/);
   await expect(page.locator("#label-p2")).not.toHaveClass(/next/);
-  await expect(page.locator("#confirm")).toBeHidden();
+  // The warning opens the city that goes short, with a way to help it.
+  await expect(page.locator("#confirm")).toHaveText("İncele");
+  await page.locator("#confirm").tap();
+  await expect(dialog).toContainText("! Fabrika 1 üretimi yetmiyor · 2/3");
+  await expect(dialog.getByText("Başka kaynağı dene")).toBeVisible();
+  await close(page);
   // Pausing keeps the diagnosis on the board and in the inspection.
   await page.locator("#play").tap();
   await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");

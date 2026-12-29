@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.19",
+    "title": "Tıkanan şehre git",
+    "items": [
+      "Bölüm 4’te “üretim yetmiyor” uyarısındaki “İncele” en çok paketi eksik kalan şehri açar. Oradan başka bir kaynağı deneyebilirsin.",
+      "Bölüm 3’te yetersiz merkez, bölüm 6’da dar hat için de aynı düğme sorunun olduğu yere götürür.",
+      "Boşta uygun fabrika yoksa bu açıkça yazar, işe yaramayan bir yükseltme önerilmez."
+    ]
+  },
+  {
     "version": "0.2.18",
     "title": "Geri dönen kredi görünür",
     "items": [

@@ -467,7 +467,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           ...step(title, name(fed.id) + " için başka bir kaynak seç."),
           look: (s.nodes.find((n) => n.unmet > 0) ?? fed).id,
         };
-      return { ...step(title, text, idle ? after : null), after };
+      // The city that went short of most is where the player can act.
+      const lost = (n) => s.history.length * n.demand - arrived(s, n),
+        [worst] = network(s, cause)
+          .filter((n) => n.type === "C" && n.active && lost(n) > 0)
+          .sort((a, b) => lost(b) - lost(a));
+      return {
+        ...step(title, text, idle ? after : null),
+        after,
+        look: worst?.id,
+      };
     }
     return step(title, text, cause.type === "C" ? cause.id : null);
   }
