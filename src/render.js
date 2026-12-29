@@ -1911,7 +1911,7 @@ export function createView(canvas, s) {
   function exits(n, path, fade) {
     const { size, obstacles } = s.level,
       side = ([x, z]) => [Math.sign(x - n.x), Math.sign(z - n.y)].join(),
-      edges = s.edges.filter((e) => e.id !== fade),
+      edges = s.edges.filter((e) => ![fade].flat().includes(e.id)),
       used = edges.filter((e) => e.from === n.id).map((e) => side(e.path[1])),
       taken = edges
         .filter((e) => e.to === n.id)
@@ -2057,7 +2057,7 @@ export function createView(canvas, s) {
   let needsFrame = true;
   let framed = s.stage;
   // A line shown as if it were gone. Only the picture changes.
-  let faded,
+  let faded = [],
     // The buildings one factory feeds, while the player looks at it.
     fed;
   // The line that is being widened, and how much of it is done.
@@ -2081,7 +2081,7 @@ export function createView(canvas, s) {
         true,
         e.wide && !half,
         first ? 0xe4622c : tint,
-        e.id === faded || (fed && !fed.has(node(e.from))),
+        faded.includes(e.id) || (fed && !fed.has(node(e.from))),
       );
       jetties(belt, e.path);
       // The given lines of level 7 have ties across, nobody paid for them. A line
@@ -2147,7 +2147,7 @@ export function createView(canvas, s) {
     }
     buildings();
     glow.count = 0;
-    faded = preview?.fade;
+    faded = [preview?.fade ?? []].flat();
     fed =
       !s.level.endless &&
       preview?.exits &&
@@ -2227,6 +2227,11 @@ export function createView(canvas, s) {
       sketch(preview.second);
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
+      // The other line of two cities that change places.
+      if (preview.twin) {
+        solidLine(preview.twin);
+        arrows(preview.twin);
+      }
       if (preview.ok) arrows(preview.path);
       jetties(glow, preview.path);
       if (preview.flow) arrows(preview.flow, true);
@@ -2479,7 +2484,7 @@ export function createView(canvas, s) {
     goods(time, reduce);
     orders();
     for (const e of s.edges) {
-      if (!e.flow || e.id === faded) continue;
+      if (!e.flow || faded.includes(e.id)) continue;
       const length = e.path.length - 1,
         // The second lane stays empty until more is really carried.
         lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],

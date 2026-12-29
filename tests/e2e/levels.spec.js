@@ -4833,3 +4833,159 @@ test("level 8 leads from the first hub to its way in and out", async ({
   expect((await savedLines(page, "master")).map(([id]) => id)).toHaveLength(2);
   expect(errors).toEqual([]);
 });
+// A finished network, built with the usual commands and played to its real end.
+async function finished(page, at, stages, first) {
+  const errors = await load(page, at);
+  await page.evaluate(
+    async ([at, stages, first]) => {
+      const { openSave } = await import("/src/save.js"),
+        { levels } = await import("/src/levels.js"),
+        { applyCommand, advance, route, starsFor, tick } =
+          await import("/src/game.js"),
+        save = openSave(),
+        s = save.state;
+      for (const list of stages) {
+        // A line, the upgrade of a hub, or the place of a new one.
+        for (const [from, to] of list) {
+          const c = Number.isInteger(from)
+            ? { type: "PLACE_HUB", x: from, y: to }
+            : to
+              ? { type: "BUILD_EDGE", from, to, path: route(s, from, to) }
+              : { type: "UPGRADE_HUB", id: from };
+          if (!applyCommand(s, c).ok) throw Error(from + to);
+        }
+        s.speed = 1;
+        for (let i = 0; i < 1500 && !s.notice && !s.completed; i++) tick(s);
+        while (s.notice) advance(s, 100);
+      }
+      if (!s.completed) throw Error("not finished");
+      if (!first)
+        save.best = { stars: starsFor(levels[at], s.spent), spent: s.spent };
+      if (!save.select(s.levelId, s, true)) throw Error("select");
+    },
+    [at, stages, first],
+  );
+  await page.reload();
+  await ready(page);
+  return errors;
+}
+// Everything the game keeps, whatever the order it was written in.
+const kept = (page) =>
+  page.evaluate(() => {
+    const sorted = (v) =>
+        v && typeof v === "object"
+          ? Array.isArray(v)
+            ? v.map(sorted)
+            : Object.fromEntries(
+                Object.keys(v)
+                  .sort()
+                  .map((k) => [k, sorted(v[k])]),
+              )
+          : v,
+      data = JSON.parse(localStorage.getItem("griduza.intro"));
+    delete data.savedAt;
+    return JSON.stringify(sorted(data));
+  });
+test("a finished network tries one decision and keeps its real result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await finished(page, 2, [
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+      ],
+      [["p1", "c2"]],
+      [["h1", "c3"], ["h1"]],
+    ]),
+    dialog = page.locator("dialog"),
+    other = page.locator("#other"),
+    spots = () => page.evaluate(() => JSON.stringify(window.__stats().spots));
+  await page.getByText("Ağına bak").tap();
+  await expect(other).toHaveText("Başka çözüm dene");
+  const credits = await page.locator("#credits").textContent(),
+    save = await kept(page);
+  await expect(async () => {
+    const place = await spots();
+    await page.waitForTimeout(200);
+    expect(await spots()).toBe(place);
+  }).toPass();
+  const place = await spots();
+  await other.tap();
+  await expect(page.locator("#title")).toHaveText("Adana · deneme");
+  await expect(dialog).toContainText("Fabrika → Adana");
+  await expect(dialog).toContainText("Yol bedeli");
+  await expect(dialog).toContainText("10 turda");
+  await expect(page.locator("#label-c1")).toHaveText("Adana · 20/20");
+  for (const answer of await dialog.locator("#actions button").all())
+    await expect(answer).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/second-solution.png" });
+  await dialog.getByText("Eskisini gör").tap();
+  await expect(page.locator("#title")).toHaveText("Adana · senin ağın");
+  await expect(dialog).toContainText("Merkez → Adana");
+  // Another city is tried from the map.
+  await tap(page, "c3");
+  await expect(page.locator("#title")).toHaveText("Hatay · deneme");
+  await dialog.getByText("Ağıma dön").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#step")).toHaveText("Bitirdiğin ağ");
+  await expect(page.locator("#credits")).toHaveText(credits);
+  expect(await spots()).toBe(place);
+  expect(await kept(page)).toBe(save);
+  // After a reload the real result is there, and nothing was won twice.
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#title")).toHaveText("Çift Talep tamamlandı");
+  await expect(page.locator(".rating .new")).toHaveCount(0);
+  await expect(page.locator(".bonus")).toHaveCount(0);
+  expect(await kept(page)).toBe(save);
+  // The route map gives a reason to come back.
+  await dialog.getByText("Bölümler", { exact: true }).tap();
+  await dialog.locator(".levels button").nth(2).tap();
+  await expect(dialog.locator(".mastery")).toHaveText(
+    "İsteğe bağlı · Adana’ya yalnızca fabrikadan hat çiz.",
+  );
+  // Playing again starts the real level from nothing and keeps the best result.
+  await dialog.getByText("Yeniden oyna").tap();
+  await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
+test("the end of the last level shows the eight stops and two ways on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await finished(
+    page,
+    7,
+    [
+      [
+        [10, 2],
+        [9, 9],
+        ["p1", "b1"],
+        ["b1", "c1"],
+        ["p2", "b2"],
+        ["b2", "c3"],
+        ["p3", "c5"],
+      ],
+      [["b1", "c2"], ["b2", "c4"], ["b1"], ["b2"]],
+      [
+        ["p1", "c6"],
+        ["p2", "c7"],
+      ],
+    ],
+    true,
+  );
+  const dialog = page.locator("dialog"),
+    stops = dialog.locator(".tour button");
+  await expect(page.locator("#title")).toHaveText("Tüm bölümleri tamamladın!");
+  await expect(stops).toHaveCount(8);
+  await expect(dialog.locator(".tour b")).toHaveText("Sekiz durak · 23/24 ★");
+  await expect(stops.nth(0)).toHaveText("★★☆");
+  await expect(stops.nth(7)).toHaveText("★★★");
+  await expect(stops.nth(7)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#actions .primary")).toHaveText("Sonsuz Ağ");
+  await page.screenshot({ path: "test-results/finale.png" });
+  await stops.nth(2).tap();
+  await expect(page.locator("#title")).toHaveText("3. Çift Talep");
+  expect(errors).toEqual([]);
+});

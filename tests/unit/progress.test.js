@@ -10,9 +10,12 @@ import {
 import {
   changeFeed,
   cutPlans,
+  firstTry,
   gain,
+  mastery,
   nextFeeds,
   pairPlan,
+  tries,
 } from "../../src/guide.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
@@ -291,4 +294,53 @@ it("cuts or keeps the ready line of level 7 without inventing a refund", () => {
   expect(plans[1].cost).toBeLessThan(plans[0].cost);
   expect(plans.map((p) => p.later.id)).toEqual(["c2", "c2"]);
   expect(s).toEqual(before);
+});
+// Plays the stages one after the other with the shortest lines, "+h1" upgrades.
+function finish(level, stages) {
+  const s = createState(levels[level]);
+  for (const list of stages) {
+    for (const l of list)
+      if (l[0] === "+")
+        applyCommand(s, { type: "UPGRADE_HUB", id: l.slice(1) });
+      else connect(s, ...l.split(" "));
+    s.speed = 1;
+    for (let i = 0; i < 1500 && !s.notice && !s.completed; i++) tick(s);
+    while (s.notice) advance(s, 100);
+  }
+  expect(s.completed).toBe(true);
+  return s;
+}
+const split = () =>
+  finish(2, [["p1 h1", "h1 c1"], ["p1 c2"], ["h1 c3", "+h1"]]);
+it("takes one decision of a finished network the other way on a copy", () => {
+  const s = split(),
+    before = structuredClone(s),
+    adana = s.nodes.find((n) => n.id === "c1");
+  expect(firstTry(s).id).toBe("c1");
+  const list = tries(s, adana);
+  expect(list.length).toBeGreaterThan(0);
+  expect(list.length).toBeLessThan(3);
+  const [swap] = list;
+  // Both exits of the factory are taken, so two cities change places.
+  expect(swap.kind).toBe("source");
+  expect(swap.olds.map((e) => e.from + e.to)).toEqual(["h1c1", "p1c2"]);
+  expect(swap.lines.map((e) => e.from + e.to).sort()).toEqual(["h1c2", "p1c1"]);
+  expect(swap.now).toEqual(fair(s).cities);
+  expect(swap.then.map((c) => c.need)).toEqual(swap.now.map((c) => c.need));
+  // The finished game keeps its credits, its spending, its lines and its end.
+  expect(s).toEqual(before);
+});
+it("offers no other solution where there is nothing to try", () => {
+  const first = finish(0, [["p h", "h c1"], ["p c2"], []]);
+  expect(firstTry(first)).toBeUndefined();
+  const s = split();
+  expect(tries({ ...s, completed: false }, s.nodes.at(-1))).toEqual([]);
+  // A building that is not what the level was about has no choice either.
+  expect(tries(s, s.nodes[0])).toEqual([]);
+});
+it("reads the goal of level 3 from the network that stands", () => {
+  const other = finish(2, [["p1 h1", "p1 c1"], ["h1 c2"], ["h1 c3", "+h1"]]);
+  expect(mastery(other).met).toBe(true);
+  expect(other.spent).toBeLessThanOrEqual(82);
+  expect(mastery(split()).met).toBe(false);
 });

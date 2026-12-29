@@ -28,6 +28,44 @@ export function silhouette(level, state) {
     )
     .join("")}</svg>`;
 }
+// A short row of stops with their real best stars: the region a level has just moved
+// on, or the whole way once the last level is over.
+export function tour(id, stop, pick) {
+  const at = levels.findIndex((l) => l.id === id),
+    row = Math.floor(at / 3),
+    whole = at === levels.length - 1,
+    own = whole ? levels : levels.slice(3 * row, 3 * row + 3),
+    box = document.createElement("div"),
+    title = document.createElement("b"),
+    stars = (l) => stop(l).stars ?? 0;
+  box.className = "tour" + (whole ? " whole" : "");
+  title.textContent = whole
+    ? "Sekiz durak · " + own.reduce((n, l) => n + stars(l), 0) + "/24 ★"
+    : regions[row] +
+      " · " +
+      own.filter((l) => stop(l).best).length +
+      "/" +
+      own.length;
+  box.append(title);
+  for (const level of own) {
+    const { best, shut, state } = stop(level),
+      btn = document.createElement("button"),
+      note = document.createElement("small");
+    note.textContent = best
+      ? "★".repeat(stars(level)) + "☆".repeat(3 - stars(level))
+      : shut
+        ? "Kilitli"
+        : "Yeni";
+    btn.ariaLabel = level.name + " · " + note.textContent;
+    btn.className = (best ? "past" : "") + (level.id === id ? " here" : "");
+    btn.innerHTML = silhouette(level, state);
+    btn.append(note);
+    btn.disabled = shut;
+    btn.onclick = () => pick(level.id);
+    box.append(btn);
+  }
+  return box;
+}
 // `stop` tells how a level stands: its state word, the lines under its name, whether
 // it can be picked and its saved network. `last` is the endless map.
 export function journey(stop, last, pick) {

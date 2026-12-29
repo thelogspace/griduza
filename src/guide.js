@@ -2738,6 +2738,7 @@ export function mastery(s) {
   const [city, to] =
     {
       "short-path": ["c1", "İzmir’e"],
+      "double-demand": ["c1", "Adana’ya"],
       "tight-network": ["c2", "Konya’ya"],
       master: ["c1", "Paris’e"],
     }[s.levelId] ?? [];
@@ -2771,6 +2772,121 @@ export function mastery(s) {
       cells: lines.filter(suits).flatMap((e) => e.path.slice(1, -1)),
     };
   }
+}
+// One decision of a finished network, taken the other way on a copy: a city gets
+// another source or another way, a hub gets another way in. Which of them is what
+// the level was about. Both networks start from empty stores and run as long as each
+// other, so the finished game lends no cubes. The best of each kind, two at most.
+const choices = {
+  "short-path": ["C", "way", "source"],
+  "double-demand": ["C", "source"],
+  "tight-network": ["C", "source"],
+  "far-point": ["C", "way", "source"],
+  balanced: ["C", "source"],
+  rewire: ["C", "source", "way"],
+  master: ["H", "way", "source"],
+};
+// Where to begin: the city or the hub the level turned on, else the first that can.
+const starts = {
+  "short-path": "c1",
+  "double-demand": "c1",
+  "tight-network": "c2",
+  "far-point": "c3",
+  balanced: "c2",
+  rewire: "c4",
+};
+export const firstTry = (s) =>
+  [...s.nodes]
+    .sort(
+      (a, b) =>
+        Number(b.id === starts[s.levelId]) - Number(a.id === starts[s.levelId]),
+    )
+    .find((n) => tries(s, n).length);
+export const tried = (s, n) => n.type === choices[s.levelId]?.[0];
+export function tries(s, node) {
+  const [type, ...kinds] = choices[s.levelId] ?? [];
+  if (!s.completed || node.type !== type) return [];
+  const fed = supplied(s),
+    now = fair(s).cities,
+    sent = (cities) => cities.reduce((n, c) => n + c.delivered, 0),
+    price = (path) => rules.step * (path.length - 1),
+    bare = (olds) => {
+      const run = structuredClone({
+        ...s,
+        completed: false,
+        credits: Infinity,
+      });
+      for (const { id } of olds) applyCommand(run, { type: "DELETE_EDGE", id });
+      return run;
+    },
+    found = [],
+    // `olds` make room, and each of `ends` gets a line in this order.
+    test = (kind, olds, ends, own) => {
+      const run = bare(olds),
+        steps = olds.map(({ id }) => ({ type: "DELETE_EDGE", id }));
+      for (const [from, to] of ends) {
+        const line = {
+          type: "BUILD_EDGE",
+          from,
+          to,
+          path: own ?? route(run, from, to),
+        };
+        if (!line.path?.length || !applyCommand(run, line).ok) return;
+        steps.push(line);
+      }
+      const net = fair(s, steps);
+      if (!net) return;
+      const was = olds.reduce((n, e) => n + price(e.path), 0),
+        lines = steps.slice(olds.length),
+        cost = lines.reduce((n, l) => n + price(l.path), 0),
+        more = sent(net.cities) - sent(now);
+      // Another way for the same price that brings the same is only news for a hub.
+      if (kind === "way" && cost === was && !more && type === "C") return;
+      found.push({ kind, olds, lines, was, cost, now, then: net.cities, more });
+    };
+  for (const old of s.edges.filter((e) => e.to === node.id)) {
+    const { from, to, path } = old;
+    if (kinds.includes("way")) {
+      const run = bare([old]),
+        short = route(run, from, to);
+      for (const way of [
+        short,
+        alternative(run, from, to, short),
+        ...path.slice(1, -1).map((cell) => around(run, from, to, cell)),
+      ])
+        if (way?.length && String(way) !== String(path))
+          test("way", [old], [[from, to]], way);
+    }
+    if (kinds.includes("source"))
+      for (const { id, type } of s.nodes) {
+        if (type === "C" || [from, to].includes(id) || !fed.has(id)) continue;
+        const exits = s.edges.filter((e) => e.from === id);
+        if (exits.length < 2) test("source", [old], [[id, to]]);
+        // Both exits are taken, so one of its cities changes places with this one.
+        else
+          for (const e of exits)
+            if (s.nodes.find((n) => n.id === e.to).type === "C" && e.to !== to)
+              for (const ends of [
+                [
+                  [id, to],
+                  [from, e.to],
+                ],
+                [
+                  [from, e.to],
+                  [id, to],
+                ],
+              ])
+                test("source", [old, e], ends);
+      }
+  }
+  return kinds.flatMap(
+    (kind) =>
+      found
+        .filter((t) => t.kind === kind)
+        .sort(
+          (a, b) => b.more - a.more || a.cost - a.was - b.cost + b.was,
+        )[0] ?? [],
+  );
 }
 // What the first three levels were about, read from the network that finished them.
 export function gain(s) {

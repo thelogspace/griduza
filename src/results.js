@@ -95,7 +95,14 @@ export function levelResult(s, stars, outcome) {
   rating.setAttribute("role", "img");
   rating.setAttribute("aria-label", stars + " yıldız kazandın");
   for (let i = 0; i < 3; i++)
-    rating.append(part("span", "★", i < stars ? "earned" : "empty"));
+    // Only a star that was not there before comes in by itself.
+    rating.append(
+      part(
+        "span",
+        "★",
+        i >= stars ? "empty" : i < outcome.had ? "earned" : "earned new",
+      ),
+    );
   result.append(
     rating,
     ...news(outcome),
@@ -105,6 +112,12 @@ export function levelResult(s, stars, outcome) {
       ["Harcama", s.spent, "kredi"],
     ]),
   );
+  // At the very end the eight stops come first, elsewhere the numbers do.
+  const way = outcome.tour && outcome.tour();
+  if (way) {
+    if (way.matches(".whole")) rating.after(way);
+    else result.append(way);
+  }
   if (stars < 3) {
     const gap = s.spent - starLimit(s.level, stars + 1);
     result.append(

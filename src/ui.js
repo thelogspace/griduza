@@ -1,4 +1,4 @@
-import { journey } from "./journey.js";
+import { journey, tour } from "./journey.js";
 import { levelResult, endlessResult, briefing, figures } from "./results.js";
 import {
   aboutContent,
@@ -13,6 +13,7 @@ import {
   applyCommand,
   bridgeCells,
   bridgesLeft,
+  createState,
   diagnosis,
   fair,
   hubsLeft,
@@ -67,6 +68,7 @@ import {
   countable,
   explain,
   feedFrom,
+  firstTry,
   feedPlan,
   feedRoutes,
   feeder,
@@ -102,6 +104,8 @@ import {
   withHub,
   draftSum,
   reach,
+  tried,
+  tries,
   twoPlans,
   twoWays,
   redraw,
@@ -1179,6 +1183,8 @@ export function createUI(s, view, send, signal, save) {
         title: endless ? "Son ağın" : "Bitirdiğin ağ",
         text: "Bir binaya veya hatta dokun, son durumunu gör.",
         result: true,
+        // Asked once, the finished network no longer changes.
+        retry: !endless && (retry ??= firstTry(s) ?? false),
       };
     // Continue the measured pair only when its entry was actually built.
     if (onward?.city && onward.next !== s.nextId) {
@@ -1472,33 +1478,36 @@ export function createUI(s, view, send, signal, save) {
           suggestion.pick ||
           suggestion.start ||
           suggestion.ask ||
-          suggestion.gift
+          suggestion.gift ||
+          suggestion.retry
         ));
     set(
       "other",
-      returnToPlan
-        ? "Plana dön"
-        : suggestion.gift
-          ? giftWords()[otherGift()][2]
-          : whole()
-            ? kept
-              ? "AB"[kept.at] + " planına bak"
-              : "Planı tut"
-            : suggestion.ask ||
-              (suggestion.start
-                ? "İki merkezi dene"
-                : suggestion.pick
-                  ? "Hat çiz"
-                  : turning
-                    ? turning > 1
-                      ? "İlk seçime dön"
-                      : "Diğer yolu dene"
-                    : // Only one of the two offered lines in Endless needs a bridge.
-                      !endless
-                      ? "Diğer yol"
-                      : selection.result?.bridges
-                        ? "Hakkı sakla"
-                        : "Köprülü yol"),
+      suggestion.retry
+        ? "Başka çözüm dene"
+        : returnToPlan
+          ? "Plana dön"
+          : suggestion.gift
+            ? giftWords()[otherGift()][2]
+            : whole()
+              ? kept
+                ? "AB"[kept.at] + " planına bak"
+                : "Planı tut"
+              : suggestion.ask ||
+                (suggestion.start
+                  ? "İki merkezi dene"
+                  : suggestion.pick
+                    ? "Hat çiz"
+                    : turning
+                      ? turning > 1
+                        ? "İlk seçime dön"
+                        : "Diğer yolu dene"
+                      : // Only one of the two offered lines in Endless needs a bridge.
+                        !endless
+                        ? "Diğer yol"
+                        : selection.result?.bridges
+                          ? "Hakkı sakla"
+                          : "Köprülü yol"),
     );
     get("hint").classList.toggle(
       "ask",
@@ -1765,6 +1774,8 @@ export function createUI(s, view, send, signal, save) {
   const hubPrice = () =>
     hubsLeft(s) > 0 ? "Ücretsiz" : rules.hubPrice + " kredi";
   let nested = false,
+    // The building whose decision can be tried again in the finished network.
+    retry,
     // What the finished game was compared with the best one before it.
     outcome = null,
     // The last paid step whose ten turns are over. Lives only in memory.
@@ -1830,6 +1841,7 @@ export function createUI(s, view, send, signal, save) {
     rate = 1;
     saving = chosen = null;
     outcome = null;
+    retry = undefined;
     looking = false;
     seen = order = null;
     relieved = false;
@@ -5640,6 +5652,105 @@ export function createUI(s, view, send, signal, save) {
     view.fit();
     guide();
   }
+  // A finished network with one decision taken the other way. Only a copy is counted:
+  // the save, the credits, the stars and what stands on the board never change. A tap
+  // on another city tries that one, a tap on a way shows that network.
+  function showTry(n, at = 0, fresh = true, miss = "", list = tries(s, n)) {
+    const { olds, lines, was, cost, now, then, more } = list[at],
+      { body, row, note } = sheet(),
+      cities = fresh ? then : now,
+      again = (side) => () => showTry(n, at, side, "", list),
+      source = (e) => name(e.from) + " → " + name(e.to),
+      gap = cost - was,
+      moved = then.filter((c, i) => c.delivered !== now[i].delivered);
+    for (const e of fresh ? lines : olds)
+      row(source(e), rules.step * (e.path.length - 1) + " kredi");
+    row(
+      "Yol bedeli",
+      was +
+        " → " +
+        cost +
+        (gap ? " · " + Math.abs(gap) + (gap < 0 ? " ucuz" : " pahalı") : ""),
+    );
+    note.textContent =
+      miss +
+      (moved.length
+        ? moved
+            .map((c) => {
+              const old = now.find((o) => o.id === c.id);
+              return name(c.id) + " " + old.delivered + " → " + c.delivered;
+            })
+            .join(", ") +
+          (more
+            ? ". 10 turda " +
+              Math.abs(more) +
+              (more > 0 ? " paket fazla. " : " paket eksik. ")
+            : ". 10 turda toplam aynı. ")
+        : "10 turda teslimat aynı. ") +
+      (fresh
+        ? "Yalnız deneme, sonucun değişmez."
+        : "Başka " +
+          (n.type === "H" ? "merkeze" : "şehre") +
+          " dokun, onu da dene.");
+    modal(
+      name(n.id) + (fresh ? " · deneme" : " · senin ağın"),
+      body,
+      [
+        [fresh ? "Eskisini gör" : "Denemeyi gör", again(!fresh)],
+        ...(list.length > 1
+          ? [
+              [
+                list[1 - at].kind === "way" ? "Başka yol" : "Başka kaynak",
+                () => showTry(n, 1 - at, true, "", list),
+              ],
+            ]
+          : []),
+        ["Yeniden oyna", reset],
+        ["Ağıma dön", resume],
+      ],
+      "tried inspect pinned detour swap",
+    );
+    const [mine, twin] = lines.map((l) => l.path),
+      ends = [...olds, ...lines].flatMap((e) => [e.from, e.to]);
+    mark(
+      [],
+      s.nodes.filter((o) => o.demand || ends.includes(o.id)),
+      fresh
+        ? {
+            path: mine,
+            twin,
+            ok: true,
+            solid: true,
+            fade: olds.map((e) => e.id),
+          }
+        : { path: [], own: olds.flatMap((e) => e.path.slice(1, -1)) },
+      [n],
+    );
+    takes = shares10(cities);
+    routes = {
+      paths: [olds[0].path, mine],
+      shown: fresh ? mine : olds[0].path,
+      go: again(!fresh),
+    };
+    feeds = {
+      makers: s.nodes.filter((o) => o !== n && tried(s, o)),
+      branch: (o) =>
+        follow(() => {
+          const other = tries(s, o);
+          if (other.length) showTry(o, 0, true, "", other);
+          else
+            showTry(
+              n,
+              at,
+              fresh,
+              name(o.id) + " için başka seçenek yok. ",
+              list,
+            );
+        }),
+    };
+    update();
+    pin();
+  }
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
@@ -5688,6 +5799,7 @@ export function createUI(s, view, send, signal, save) {
       record: !!best && record,
       less: record && best ? best.spent - s.spent : 0,
       first: !best,
+      had: best ? best.stars : 0,
       last: last?.note,
     };
     if (record) {
@@ -5696,6 +5808,13 @@ export function createUI(s, view, send, signal, save) {
     }
     outcome.closed = !canSwitch();
     const next = nextLevel(s.levelId);
+    // How far the region has come, once. After the last level the whole way.
+    outcome.tour =
+      (outcome.first || !next) &&
+      (() =>
+        tour(s.levelId, stop, (id) =>
+          follow(() => (stop({ id }).done ? chooseLevel(id) : enter(id))),
+        ));
     const actions = [
       ["Tekrar oyna", reset],
       ["Ağına bak", review],
@@ -5767,6 +5886,7 @@ export function createUI(s, view, send, signal, save) {
       half,
       state,
       open,
+      stars,
       done: !!best && !half,
       shut: !open || (!current && !canSwitch()),
       kind:
@@ -5843,7 +5963,18 @@ export function createUI(s, view, send, signal, save) {
     if (!canSwitch()) body.append("Kayıt kapalıyken bölüm değiştiremezsin.");
     if (level) {
       const { state } = stop(level),
-        mine = picked === s.levelId;
+        mine = picked === s.levelId,
+        // A reason to come back, told from the saved network and never required.
+        extra = mastery(state ?? createState(level)),
+        met = state?.completed && extra?.met;
+      if (extra) {
+        const box = document.createElement("div");
+        box.className = "mastery" + (met ? " met" : "");
+        box.textContent = met
+          ? "✓ Ustalık · " + extra.success
+          : "İsteğe bağlı · " + extra.goal;
+        body.prepend(box);
+      }
       body.querySelectorAll(".levels button").forEach((el, i) => {
         el.classList.toggle("picked", levels[i] === level);
       });
@@ -6574,7 +6705,8 @@ export function createUI(s, view, send, signal, save) {
       if (feedback && weighing?.line && isHub(selection.command)) {
         const { x, y } = selection.command;
         showHub([x, y]);
-      } else if (suggestion.gift) {
+      } else if (suggestion.retry) showTry(suggestion.retry);
+      else if (suggestion.gift) {
         weighGift({ gift: otherGift() });
         showGift();
       } else if (suggestion.start) {

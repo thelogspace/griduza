@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.0",
+    "title": "Bitirdiğin ağda başka çözüm dene",
+    "items": [
+      "Bitirdiğin bir ağa bakarken “Başka çözüm dene”ye dokun. Bir şehrin kaynağını veya bir hattın yolunu değiştir, bedelini ve teslimatını kendi ağınla karşılaştır.",
+      "Deneme yalnız bir kopyada yapılır. “Ağıma dön” deyince ağın, yıldızların ve kredin olduğu gibi durur.",
+      "Bölümler ekranında bitirdiğin bölümün isteğe bağlı hedefini gör. Çift Talep’e de bir hedef eklendi.",
+      "Bir bölümü ilk kez bitirince bölgende ne kadar ilerlediğini görürsün. Son bölümden sonra sekiz durağın yıldızlarıyla birlikte gelir."
+    ]
+  },
+  {
     "version": "0.5.20",
     "title": "Beş bölüm, beş ayrı karar",
     "items": [

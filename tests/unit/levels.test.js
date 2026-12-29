@@ -96,6 +96,7 @@ const solutions = {
   "double-demand": {
     upgrade: [["p1 h1", "h1 c1 5,3"], ["h1 c2 5,9", "+h1"], ["p1 c3 1,11"]],
     split: [["p1 h1", "h1 c1 5,3"], ["p1 c2 1,12 10,12"], ["h1 c3", "+h1"]],
+    factory: [["p1 h1", "p1 c1 1,3"], ["h1 c2 6,6 6,9"], ["h1 c3", "+h1"]],
   },
   "tight-network": {
     transfer: [
@@ -372,6 +373,7 @@ describe.each(Object.keys(solutions))("%s", (id) => {
     expect(s.completed).toBe(true);
     const goals = {
       "short-path": "bypass",
+      "double-demand": "factory",
       "tight-network": "shared",
       balanced: "lean",
       "far-point": "around",
