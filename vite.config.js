@@ -13,6 +13,16 @@ const recentNotes = {
 // stays out of the bundle. A new material feature has to be taken off this list.
 const unused =
   "transmission_(?:pars_)?fragment|shadow(?:map|mask)_\\w+|cube_uv_\\w+|iridescence_\\w+|envmap_\\w+|uv_(?:pars_)?(?:vertex|fragment)|clipping_planes_fragment|lights_(?:phong|lambert|toon)\\w+|gradientmap_\\w+|alphahash_pars_fragment|batching_pars_vertex|bumpmap_\\w+|normalmap_\\w+|normal_fragment_maps|morph\\w+|skin\\w+|aomap_fragment|clearcoat_\\w+|emissivemap_fragment|fog_(?:pars_)?fragment|map_particle_\\w+|dithering_pars_fragment";
+// Only directional and hemisphere lights, and no physical material extensions.
+// Match whole top-level blocks before indentation is removed. Keep alternatives.
+function trimLights(source) {
+  return JSON.stringify(
+    JSON.parse(source).replace(
+      /^#if(?:def USE_(?:CLEARCOAT|ANISOTROPY|SHEEN|IRIDESCENCE)\b| defined\( USE_SHEEN \)| (?:\( )?NUM_(?:SPOT|POINT|RECT_AREA)_LIGHTS > 0).*\n[\s\S]*?^#endif\b/gm,
+      (block) => (/^#el(?:se|if)\b/m.test(block) ? block : ""),
+    ),
+  );
+}
 // The shaders of three.js keep their indents and empty lines as text.
 const flatShaders = {
   name: "flat-shaders",
@@ -21,6 +31,10 @@ const flatShaders = {
     id.includes("/three/build/")
       ? {
           code: code
+            .replace(
+              /^(var lights_(?:physical_(?:pars_)?fragment|fragment_begin|pars_begin) = )(".*");$/gm,
+              (_, prefix, source) => prefix + trimLights(source) + ";",
+            )
             // Drop unused whole programs by their stable ShaderChunk names.
             // StandardMaterial uses meshphysical, BasicMaterial uses meshbasic.
             .replace(

@@ -21,6 +21,9 @@ export function createFeedback(batch, add, project) {
         scenery.push(g);
     }
     owner = groups.get(id);
+    // A moved hub keeps its id, but its effects follow the new footprint.
+    owner.x = x;
+    owner.z = z;
     owner.parts.length = 0;
     owner.kind = kind;
     owner.height = height;
@@ -90,11 +93,14 @@ export function createFeedback(batch, add, project) {
     glow: 620,
   };
   // The direction is only for cubes that come in from one side.
-  function play(id, kind, from) {
+  function play(id, kind, from, delay = 0) {
     const g = groups.get(id);
     if (!g) return;
     kind ??= g.kind;
-    if (["produce", "delivery", "transfer"].includes(kind) && active.has(id))
+    if (
+      ["produce", "delivery", "transfer"].includes(kind) &&
+      (active.has(id) || active.size >= 12)
+    )
       return;
     if (!active.has(id) && active.size >= 12) {
       const first = active.values().next().value;
@@ -103,7 +109,7 @@ export function createFeedback(batch, add, project) {
     }
     g.effect = kind;
     g.from = from;
-    g.age = 0;
+    g.age = -delay;
     g.span = spans[kind];
     active.set(id, g);
     lastEffect = kind;
@@ -220,7 +226,9 @@ export function createFeedback(batch, add, project) {
     moving = false;
     for (const g of active.values()) {
       const kind = g.effect;
-      const t = g.age / (reduce ? 135 : g.span);
+      if (reduce && g.age < 0) g.age = 0;
+      const waiting = g.age < 0;
+      const t = waiting ? 0 : g.age / (reduce ? 135 : g.span);
       g.age += dt;
       if (t >= 1) {
         restore(g);
@@ -304,6 +312,7 @@ export function createFeedback(batch, add, project) {
         part.mesh.setMatrixAt(part.index, posed);
         part.mesh.instanceMatrix.needsUpdate = true;
       }
+      if (waiting) continue;
       if (!["produce", "delivery", "transfer"].includes(kind)) {
         const radius = (tile ? 0.24 : 1) + t * (tile ? 0.96 : 1.1);
         add(

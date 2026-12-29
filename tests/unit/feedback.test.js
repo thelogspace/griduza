@@ -20,6 +20,39 @@ function setup() {
   fx.end();
   return { fx, base, pose };
 }
+it("staggers construction without delaying taps, reset or reduced motion", () => {
+  const { fx, pose, base } = setup();
+  const second = new Matrix4();
+  fx.group("next", "city", 3, 4);
+  fx.capture(
+    { instanceMatrix: {}, setMatrixAt: (_, m) => second.copy(m) },
+    0,
+    base,
+  );
+  fx.end();
+  fx.play("test", "raise");
+  fx.play("next", "raise", undefined, 110);
+  fx.frame(200, false);
+  fx.frame(16, false);
+  expect(pose.elements[5]).toBeGreaterThan(second.elements[5]);
+  fx.play("next", "raise", undefined, 110);
+  fx.play("next", "city");
+  fx.frame(16, false);
+  expect(second.equals(base)).toBe(true);
+  fx.play("next", "raise", undefined, 110);
+  fx.frame(140, true);
+  fx.frame(16, true);
+  expect(fx.stats().active).toBe(0);
+  fx.play("next", "raise", undefined, 110);
+  fx.reset();
+  expect(fx.stats().active).toBe(0);
+});
+it("moves the feedback anchor with a relocated hub", () => {
+  const { fx } = setup();
+  fx.group("test", "hub", 9, 6);
+  fx.end();
+  expect(fx.stats().spots.test).toEqual([9, 6]);
+});
 it.each([
   "tree",
   "rock",

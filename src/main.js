@@ -7,6 +7,7 @@ import {
   bridgesLeft,
   hubsLeft,
   nextTurns,
+  rateOf,
   validateCommand,
 } from "./game.js";
 import { createView } from "./render.js";
@@ -64,6 +65,21 @@ function effect(hz) {
   osc.stop(now + 0.15);
 }
 let onward = null;
+// One visual sequence for simultaneous openings, on both maps and weekly gifts.
+// The game has already moved on. Only the poses use the delay.
+function showGrowth(stage) {
+  const previous = s.level.stages[stage];
+  let delay = 0;
+  for (const n of s.nodes) {
+    if (!n.active || n.type === "H") continue;
+    const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
+    if (was && !view.grew(n, stage)) continue;
+    view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
+    delay = Math.min(360, delay + (was ? 80 : 110));
+    if (was && n.type === "C" && !s.level.endless)
+      ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
+  }
+}
 function send(c) {
   const edge = s.edges.find((e) => e.id === c.id),
     node = s.nodes.find((n) => n.id === c.id),
@@ -138,6 +154,7 @@ function send(c) {
   }
   // The counter answers for credits, the building tool for a right to build.
   if (c.type === "CHOOSE_GIFT") {
+    showGrowth(s.stage - 1);
     const el = document.querySelector(
       c.gift === "credits" ? ".cash" : "#build",
     );
@@ -391,14 +408,7 @@ function frame(now) {
     if (stage !== s.stage) {
       ui.cancel();
       ui.measured(null);
-      for (const n of s.nodes) {
-        const was = s.level.stages[stage].demand[n.id];
-        if (view.grew(n, stage)) view.play(n.id, "upgrade");
-        else if (n.demand > was) view.play(n.id, "city");
-        // An open city that wants more now, said once with the real numbers.
-        if (was && n.demand > was && !s.level.endless)
-          ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
-      }
+      showGrowth(stage);
     }
     // One light along the line with the first cube that really takes this way.
     if (pass && !s.edges.some((e) => e.id === pass.id)) pass = null;
@@ -440,7 +450,7 @@ function frame(now) {
       if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
       greeted.add(n.id);
       if (!delivered || s.level.endless) continue;
-      view.play(n.id, "city");
+      view.play(n.id, "delivery");
       ui.float(
         nodeName(s, n.id) + " ilk paketini aldı",
         [n.x, n.y],
