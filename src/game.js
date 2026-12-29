@@ -327,6 +327,12 @@ export function through(s, from, to, [x, y]) {
       }
   return found.sort((a, b) => a.length - b.length)[0];
 }
+// The way without one of its cells, which stays free for a later line. Only this one
+// search leaves the cell out. The map, the save and the next line know nothing of it.
+export function around(s, from, to, cell) {
+  const level = { ...s.level, obstacles: [...s.level.obstacles, cell] };
+  return route({ ...s, level }, from, to);
+}
 // Cells where this line would pass over one that stands already.
 export function bridgeCells(s, path) {
   const used = new Set(s.edges.flatMap(inner));

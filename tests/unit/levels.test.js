@@ -3,6 +3,7 @@ import {
   advance,
   alternative,
   applyCommand,
+  around,
   createState,
   diagnosis,
   recovered,
@@ -2120,6 +2121,26 @@ it("compares a result only with a real best one", () => {
   expect(verdict(best, { stars: 1, spent: 101 })).toBe(
     "En iyi sonucun 90 kredi. Bu kez 11 kredi fazla harcadın.",
   );
+});
+
+it("level 5 leaves a picked cell free for the next line", () => {
+  const s = createState(levels["far-point"]),
+    build = (from, to, path = route(s, from, to)) =>
+      applyCommand(s, { type: "BUILD_EDGE", from, to, path });
+  build("p1", "h1");
+  build("h1", "c1");
+  const before = structuredClone(s),
+    path = around(s, "p2", "c3", [2, 10]);
+  expect(route(s, "p2", "c3").map(String)).toContain("2,10");
+  expect(path.map(String)).not.toContain("2,10");
+  expect(s).toEqual(before);
+  const { credits } = s;
+  expect(build("p2", "c3", path).ok).toBe(true);
+  expect(credits - s.credits).toBe(26);
+  // Nothing is reserved. The later line to Bitlis may use the cell, and it does.
+  const next = route(s, "p2", "c2");
+  expect(next.map(String)).toContain("2,10");
+  expect(next).toHaveLength(15);
 });
 
 it("level 5 joins a line at the cell the player picked", () => {

@@ -2118,6 +2118,24 @@ export function createView(canvas, s) {
         add(glow, x, 1.45, z, 0.52, 0.52, 0.52, navy, Math.PI / 4);
         add(glow, x, 1.47, z, 0.36, 0.54, 0.36, 0xffffff, Math.PI / 4);
       }
+      // The cell the line keeps off: a flat cross, so it is never taken for the pin.
+      if (preview.spare)
+        for (const [size, tint] of [
+          [0.34, navy],
+          [0.18, 0xffffff],
+        ])
+          for (const turn of [-1, 1])
+            add(
+              glow,
+              preview.spare[0],
+              0.2 - size / 4,
+              preview.spare[1],
+              1.24,
+              0.08,
+              size,
+              tint,
+              (turn * Math.PI) / 4,
+            );
       dots(preview.other);
       gates(preview.gate, preview.shut);
     } else underline(flash?.own ?? watched?.());

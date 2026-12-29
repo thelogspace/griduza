@@ -1,5 +1,6 @@
 ﻿import {
   alternative,
+  around,
   bridgeCells,
   bridgesLeft,
   cell,
@@ -233,7 +234,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           ? apart(later.path, twin.path)
           : [],
       gate: cells,
-      via: pass?.cell,
+      via: pass?.free ? null : pass?.cell,
+      spare: pass?.free ? pass.cell : null,
       shut:
         cells.length > 0 &&
         offer.later[choice - 1].cost > offer.later[2 - choice].cost,
@@ -247,7 +249,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       choice,
       pass
         ? (pass.text ??
-            "Hattın geçeceği boş bir kareye dokun. İğneyi sonra sürükleyebilirsin.")
+            "Boş kareye dokunursan hat oradan geçer. Hattın bir karesine dokunursan orası boş kalır.")
         : (offer?.note ??
             (offer
               ? (comparing ? offer.traced : offer.after)[choice - 1]
@@ -285,19 +287,28 @@ export function bindInput(canvas, s, view, ui, signal) {
     const [auto] = offer.paths,
       from = source.id,
       to = offer.target.id,
-      // Picking a cell already on this route must not jump to a different route. A
-      // pin that is led on looks for the shortest way through every cell instead.
-      path =
-        !led && proposal.path.some(([x, y]) => x === q[0] && y === q[1])
-          ? proposal.path
+      // A cell of the shown line is left free, any other one is passed through. The
+      // cell that is free already goes back to the usual way.
+      free = !led && proposal.path.some((p) => String(p) === String(q)),
+      back = pass.free && String(pass.cell) === String(q),
+      path = back
+        ? auto
+        : free
+          ? around(s, from, to, q)
           : through(s, from, to, q);
-    if (!path) {
+    if (back) {
+      pass = {};
+      return preview(offer.target, auto);
+    }
+    if (!path?.length) {
       // What was shown before stays, only the reason is new.
-      pass.text = closed(q)
-        ? "Bu kare kapalı. Önceki yol seçili."
-        : s.edges.some((e) => e.path.some((o) => String(o) === String(q)))
-          ? "Burada başka bir hat var. Önceki yol seçili."
-          : "Bu kareden geçilemiyor. Önceki yol seçili.";
+      pass.text = free
+        ? "Bu kareyi boş bırakan bir yol yok. Önceki yol seçili."
+        : closed(q)
+          ? "Bu kare kapalı. Önceki yol seçili."
+          : s.edges.some((e) => e.path.some((o) => String(o) === String(q)))
+            ? "Burada başka bir hat var. Önceki yol seçili."
+            : "Bu kareden geçilemiyor. Önceki yol seçili.";
       view.play("tile" + q, "invalid");
       preview(offer.target, proposal.path);
       return false;
@@ -314,10 +325,12 @@ export function bindInput(canvas, s, view, ui, signal) {
         mine.second === other.second;
     pass = {
       cell: q,
+      free,
       later: mine,
       text:
-        String(path) === String(auto)
-          ? "Otomatik yol zaten buradan geçiyor."
+        (free ? "İşaretli kare boş kaldı. " : "") +
+        (String(path) === String(auto)
+          ? "Otomatik yol buna uyuyor."
           : both && !more && mine.cost === other.cost
             ? "Aynı ücret."
             : both
@@ -337,7 +350,7 @@ export function bindInput(canvas, s, view, ui, signal) {
                   " kredi " +
                   (more > 0 ? "fazla. " : "az. ") +
                   (mine ? nextText(s, mine, other.cost) : "")
-                : "Aynı ücret. " + (mine ? nextText(s, mine, other.cost) : ""),
+                : "Aynı ücret. " + (mine ? nextText(s, mine, other.cost) : "")),
     };
     preview(offer.target, path);
     return true;
@@ -494,6 +507,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     // tap there still means what lies under it.
     if (
       pass?.cell &&
+      !pass.free &&
       [0, 1.4].some((h) => distance(p, view.project(...pass.cell, h)) < 18)
     ) {
       const foot = view.project(...pass.cell);

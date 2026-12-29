@@ -3624,7 +3624,15 @@ test("level 5 draws the line through the cell the player picks", async ({
   await expect(confirm).toHaveText("Hat kur · 26 kredi");
   await expect(via).toBeInViewport({ ratio: 1 });
   await via.tap();
-  await expect(words).toContainText("boş bir kareye dokun");
+  await expect(words).toContainText("Boş kareye dokunursan");
+  // A cell of the shown line is left free. A second tap takes that wish back.
+  await touch("tile2,10");
+  await expect(words).toContainText("İşaretli kare boş kaldı.");
+  await expect(words).toContainText("Bitlis için ikinci hat 40 → 28 kredi");
+  await expect(confirm).toHaveText("Hat kur · 26 kredi");
+  await page.screenshot({ path: "test-results/free-cell.png" });
+  await touch("tile2,10");
+  await expect(words).toContainText("Boş kareye dokunursan");
   await touch("tile5,12");
   await expect(confirm).toHaveText("Hat kur · 30 kredi");
   await expect(words).toContainText("Bitlis için ikinci hat 40 → 32 kredi");
@@ -3675,6 +3683,8 @@ test("level 5 draws the line through the cell the player picks", async ({
   await tap(page, "p2");
   await tap(page, "c3");
   await via.tap();
+  // The cell that was free can carry the line again once another one is picked.
+  await touch("tile2,10");
   await touch("tile5,12");
   await confirm.tap();
   await expect(credits).toHaveText(String(before - 30));

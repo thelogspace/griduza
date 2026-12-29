@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.27",
+    "title": "Burayı boş bırak",
+    "items": [
+      "“Buradan geçir” açıkken hattın bir karesine dokununca o kare boş kalır, yol yanından dolaşır. Aynı kareye yeniden dokununca otomatik yol döner.",
+      "Uzak Nokta’da Muş hattı aynı 26 krediyle bir kare boş bırakınca Bitlis’e kalan hat 40 yerine 28 kredi tutar. Yeniden Bağla ve Grid Ustası’nda da çalışır.",
+      "Boş kalan kare çarpıyla, içinden geçilen kare iğneyle görünür. Başka yol yoksa önceki yol kalır ve nedeni yazar."
+    ]
+  },
+  {
     "version": "0.2.26",
     "title": "Geçidi haritada seç",
     "items": [
