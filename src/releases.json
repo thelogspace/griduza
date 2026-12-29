@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.0",
+    "title": "Harcadığın kredinin sonucunu gör",
+    "items": [
+      "Para ödediğin son hamleden sonraki 10 tur gerçekten sayılır. Binanın yanında kaç paket geldiği, altında da eski plana göre farkı bir kez yazar.",
+      "Başka bir şehir paket kaybettiyse adı ve farkı binanın kartında durur. Hamle teslimatı artırmadıysa oyun seni eksik alan şehre götürür.",
+      "Yükseltilen merkezin çıkışları sırayla aydınlanır. Merkezden geçen paket, şehre teslim edilen paketten farklı görünür.",
+      "Bölüm sonunda ve Sonsuz Ağ’da “Ayrıntılar” son hamlenin sonucunu saklar. Bölüm 10 turdan önce biterse aynı sayıda tur karşılaştırılır. Ölçüm yarıda kaldıysa hiçbir şey yazmaz."
+    ]
+  },
+  {
     "version": "0.3.20",
     "title": "İki ağdan birini seç",
     "items": [

@@ -6,6 +6,7 @@ import {
   around,
   createState,
   diagnosis,
+  nextTurns,
   recovered,
   route,
   shortage,
@@ -2333,4 +2334,22 @@ it("level 5 joins a line at the cell the player picked", () => {
   const { credits } = s;
   expect(build("p2", "c3", path).ok).toBe(true);
   expect(credits - s.credits).toBe(30);
+});
+it("reckons the ten turns without a step exactly as they are played", () => {
+  const s = jammed(),
+    before = structuredClone(s),
+    plan = nextTurns(s),
+    got = {};
+  expect(s).toEqual(before);
+  s.speed = 1;
+  for (let i = 0; i < 10; i++) {
+    tick(s);
+    for (const n of s.nodes)
+      if (n.demand) got[n.id] = (got[n.id] ?? 0) + n.demand - n.unmet;
+  }
+  expect(plan).toHaveLength(11);
+  expect(plan[10]).toEqual(got);
+  // Between two stages, or once the game is over, there is nothing to compare.
+  expect(nextTurns({ ...s, notice: 900 })).toBeUndefined();
+  expect(nextTurns({ ...s, completed: true })).toBeUndefined();
 });

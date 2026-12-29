@@ -453,6 +453,108 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   await expect(step).toHaveText("Akış düzeldi");
   expect(errors).toEqual([]);
 });
+test("ten real turns after a paid step stand next to the old plan", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await openStage(page, firstHalf, [["h1", "c2"]], 25);
+  const result = page.locator(".float.measured"),
+    play = page.locator("#play"),
+    credits = page.locator("#credits");
+  await page.locator("#confirm").tap();
+  await page.getByRole("button", { name: "Yükselt" }).tap();
+  const left = await credits.textContent();
+  // The real count comes first and only the second line compares. Said once.
+  if ((await play.textContent()) === "Başlat") await play.tap();
+  await expect(result).toHaveText(
+    /^.+ yükseltmesi\nağda 10 turda \d+ paket\neski plana göre \+\d+$/,
+  );
+  await play.tap();
+  await expect(result).toHaveCount(0);
+  // Looking back pays nothing and gives nothing.
+  await expect(credits).toHaveText(left);
+  // The first tap picks the full hub, the second one opens its card.
+  await tap(page, "h1");
+  await tap(page, "h1");
+  await expect(page.locator("dialog")).toContainText(
+    /Son hamle · .+ yükseltmesi: ağda \d+ turda \d+ paket, eski plana göre \+\d+\./,
+  );
+  await close(page);
+  // Another step takes the old result away, and a taken back one brings none.
+  await page.evaluate(() => {
+    window.said = 0;
+    new MutationObserver((all) =>
+      all.forEach((m) =>
+        m.addedNodes.forEach(
+          (n) => (window.said += +!!n.matches?.(".measured")),
+        ),
+      ),
+    ).observe(document.body, { childList: true, subtree: true });
+  });
+  await tap(page, "p1");
+  await tap(page, "c1");
+  await page.locator("#confirm").tap();
+  await page.locator("#undo").tap();
+  if ((await play.textContent()) === "Başlat") await play.tap();
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate(() => window.said)).toBe(0);
+  expect(errors).toEqual([]);
+});
+test("credits that changed nothing lead to the city that goes short", async ({
+  page,
+}) => {
+  const errors = await load(page, 2);
+  await openStage(page, firstHalf, [], 25);
+  const play = page.locator("#play"),
+    step = page.locator("#step");
+  await tap(page, "h1");
+  if (!(await page.locator("dialog").isVisible())) await tap(page, "h1");
+  await page.getByRole("button", { name: "Yükselt" }).tap();
+  if ((await play.textContent()) === "Başlat") await play.tap();
+  await expect(page.locator(".float.measured")).toContainText(
+    "eski planla aynı",
+  );
+  await play.tap();
+  await expect(step).toHaveText("Mersin hâlâ eksik alıyor");
+  await expect(page.locator("#instruction")).toContainText(
+    "yükseltmesi teslimatı artırmadı",
+  );
+  await page.locator("#confirm").tap();
+  await expect(page.locator("dialog")).toContainText("Mersin");
+  expect(errors).toEqual([]);
+});
+test("the end of a level keeps the result of the last paid step", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const errors = await load(page, 2);
+  await openStage(page, firstHalf, [["p1", "c2"]], 0, false, true);
+  await tap(page, "h1");
+  await tap(page, "c3");
+  await page.locator("#confirm").tap();
+  // Hatay is linked, now the hub is too small for all of them.
+  if ((await page.locator("#play").textContent()) === "Başlat")
+    await page.locator("#play").tap();
+  // Every turn of the last ten falls short, so ten good ones must follow.
+  await expect(page.locator("#progress")).toHaveText("Şu an %80 · hedef %95", {
+    timeout: 45000,
+  });
+  await expect(page.locator("#step")).toContainText("dağıtımı yetmiyor");
+  await page.locator("#confirm").tap();
+  await page.getByRole("button", { name: "Yükselt" }).tap();
+  await page.locator("#speed").tap();
+  if ((await page.locator("#play").textContent()) === "Başlat")
+    await page.locator("#play").tap();
+  const details = page.locator("dialog.ending details");
+  await expect(details).toBeVisible({ timeout: 45000 });
+  // Behind the details, so the stars and the next step keep the first look.
+  await expect(details).not.toHaveAttribute("open");
+  await details.locator("summary").tap();
+  await expect(details).toContainText(
+    /Son hamle · .+ yükseltmesi: ağda \d+ turda \d+ paket, eski plana göre \+\d+\./,
+  );
+  expect(errors).toEqual([]);
+});
 // The parts of the saved network that a trial must never touch.
 const savedState = (page, id) =>
   page.evaluate(async (id) => {

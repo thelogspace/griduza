@@ -343,6 +343,54 @@ export function createUI(s, view, send, signal, save) {
     // The window with the gift waits this long for the coin of the week.
     payday: (ms) => (payday = performance.now() + ms),
     float,
+    // Ten real turns after a paid step, next to what the same turns would have
+    // brought without it. Whatever is done next takes it away.
+    measured(m) {
+      last = null;
+      if (!m || intro) return;
+      const target = s.nodes.find((n) => n.id === m.id),
+        cities = s.nodes
+          .filter((n) => n.demand)
+          .map(({ id }) => ({
+            id,
+            got: m.got[id] ?? 0,
+            more: (m.got[id] ?? 0) - (m.before[id] ?? 0),
+          })),
+        own = cities.filter((c) => target.type !== "C" || c.id === m.id),
+        sum = (key) => own.reduce((v, c) => v + c[key], 0),
+        more = sum("more"),
+        less = cities.filter((c) => c.more < 0),
+        sign = (v) => (v > 0 ? "+" : "−") + Math.abs(v),
+        what =
+          name(m.id) + (m.type === "UPGRADE_HUB" ? " yükseltmesi" : " hattı"),
+        turns =
+          (target.type === "C" ? "" : "ağda ") +
+          m.turns +
+          " turda " +
+          sum("got") +
+          " paket",
+        than = more ? "eski plana göre " + sign(more) : "eski planla aynı";
+      last = {
+        id: m.id,
+        what,
+        more,
+        less: less.map((c) => c.id),
+        text: what + "\n" + turns + "\n" + than,
+        note:
+          "Son hamle · " +
+          what +
+          ": " +
+          turns +
+          ", " +
+          than +
+          "." +
+          less
+            .filter((c) => target.type !== "C" || c.id !== m.id)
+            .map((c) => " " + name(c.id) + " " + sign(c.more) + " paket.")
+            .join(""),
+        until: s.tick + 40,
+      };
+    },
     // From now on the name of this city shows what really arrives, for a while.
     count: (id) => (counting = { id, from: s.tick - 1 }),
     // Before the first line a tap beside the factories only shows where to begin.
@@ -391,7 +439,10 @@ export function createUI(s, view, send, signal, save) {
         ? get("build")
         : get("credits").parentElement
     ).append(el);
-    note.timer = setTimeout(() => unfloat(note), 1600);
+    note.timer = setTimeout(
+      () => unfloat(note),
+      tone.includes("measured") ? 3200 : 1600,
+    );
     floats.push(note);
   }
   function unfloat(note) {
@@ -675,6 +726,10 @@ export function createUI(s, view, send, signal, save) {
         const delivery = ["delivery", "grown"].some((c) =>
           el.classList.contains(c),
         );
+        if (el.classList.contains("measured")) {
+          besideBuilding(el, cell, taken, width);
+          continue;
+        }
         const [x, y] = view.project(...cell, 1.2);
         const offset = delivery
           ? (el.offsetWidth / 2 + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
@@ -697,6 +752,34 @@ export function createUI(s, view, send, signal, save) {
       idle = true;
       update();
     }
+  }
+  // Under, over or beside the building: the place that hides the fewest names.
+  function besideBuilding(el, cell, taken, width) {
+    const [x, y] = view.project(...cell, 0),
+      w = el.offsetWidth / 2,
+      h = el.offsetHeight / 2,
+      gap = view.scale(),
+      clash = ([a, b]) =>
+        taken.filter(
+          ([left, row, half]) =>
+            Math.abs(left - a) < half + w && Math.abs(row - b) < h + 14,
+        ).length,
+      spots = [
+        [x, y + h + 0.6 * gap],
+        [x + w + gap, y],
+        [x - w - gap, y],
+        [x, y + 2.4 * h + 2 * gap],
+        [x, y - h - 4 * gap],
+      ].map(([a, b]) => [Math.max(w + 5, Math.min(width - w - 5, a)), b]);
+    // Chosen once, so it follows the board without jumping about.
+    const best = spots.map(clash),
+      spot = spots[(el.dataset.spot ??= best.indexOf(Math.min(...best)))];
+    el.style.transform =
+      "translate(" +
+      Math.round(spot[0]) +
+      "px," +
+      Math.round(spot[1]) +
+      "px) translate(-50%,-50%)";
   }
   function message(text, title = "Hat kurulamadı") {
     feedback = text;
@@ -856,6 +939,13 @@ export function createUI(s, view, send, signal, save) {
   }
   function update() {
     const a = s.level.stages[s.stage];
+    // Said once, and never on top of another message.
+    if (last && !last.told && !floats.length && !dialog.open && !s.notice) {
+      const { x, y, type } = s.nodes.find((n) => n.id === last.id);
+      last.told = true;
+      float(last.text, [x, y], "measured" + (last.more > 0 ? " good" : ""));
+      if (last.more > 0 && type === "C") view.play(last.id, "city");
+    }
     document.body.classList.toggle("reduced", settings.reduced);
     // The plan button says when it can try the offered line.
     const tryLine = !intro && !endless && !!ui.ready?.(),
@@ -1042,6 +1132,26 @@ export function createUI(s, view, send, signal, save) {
     }
     const next = saving && nextStep();
     if (next) suggestion = next;
+    // Money that changed nothing leads to the city that still goes short.
+    else if (
+      last?.more <= 0 &&
+      s.tick < last.until &&
+      !selection.source &&
+      !selection.command &&
+      !selection.focus &&
+      !feedback &&
+      !s.notice &&
+      !s.choosing &&
+      !s.completed
+    ) {
+      const short = s.nodes.find((n) => n.unmet);
+      if (short)
+        suggestion = {
+          title: name(short.id) + " hâlâ eksik alıyor",
+          text: last.what + " teslimatı artırmadı. Nedenine bak.",
+          look: short.id,
+        };
+    }
     const changes = effects.size ? effects : shares();
     // Short, so the hint keeps its two lines on a phone.
     if (
@@ -1483,7 +1593,9 @@ export function createUI(s, view, send, signal, save) {
     hubsLeft(s) > 0 ? "Ücretsiz" : rules.hubPrice + " kredi";
   let nested = false,
     // What the finished game was compared with the best one before it.
-    outcome = null;
+    outcome = null,
+    // The last paid step whose ten turns are over. Lives only in memory.
+    last = null;
   function modal(title, body, actions, layout = "") {
     if (!dialog.open) {
       if (!nested) previous = s.speed;
@@ -3544,6 +3656,8 @@ export function createUI(s, view, send, signal, save) {
               arrived(s, city) +
               " tanesi geldi.",
           );
+    if (last && (last.id === n.id || last.less.includes(n.id)))
+      lines.push(last.note);
     if (n.type !== "C" && !outgoing.length) lines.push("Çıkış hattı yok.");
     if (n.type !== "P" && !incoming.length && !block)
       lines.push(
@@ -4424,7 +4538,7 @@ export function createUI(s, view, send, signal, save) {
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
-    outcome ??= { best, closed: false };
+    outcome ??= { best, closed: false, last: last?.note };
     if (record) {
       save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
       save.write(s);
@@ -4469,6 +4583,7 @@ export function createUI(s, view, send, signal, save) {
       record: !!best && record,
       less: record && best ? best.spent - s.spent : 0,
       first: !best,
+      last: last?.note,
     };
     if (record) {
       save.best = { stars, spent: s.spent };

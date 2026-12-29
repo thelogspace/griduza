@@ -233,6 +233,22 @@ export function trialLine(s, commands, stage) {
   if ([commands].flat().every((c) => applyCommand(run, c).ok))
     return trial(run, stage);
 }
+// What every city would have got after each of the next ten turns while nobody
+// touches the game. Shorter where the stage, the week or the game ends before that.
+export function nextTurns(s) {
+  if (s.notice || s.choosing || s.completed) return;
+  const run = structuredClone(s),
+    turns = [{}];
+  run.speed = 1;
+  while (turns.length < 11 && !run.notice && !run.choosing && !run.completed) {
+    tick(run);
+    const got = { ...turns.at(-1) };
+    for (const n of run.nodes)
+      if (n.demand) got[n.id] = (got[n.id] ?? 0) + n.demand - n.unmet;
+    turns.push(got);
+  }
+  return turns;
+}
 // What a wider line or a bigger hub would deliver, on two copies that start alike and run side by
 // side. Both stop where the week or the game would end. Only the last ten ticks
 // count, because cubes in store hide what the factories can really keep up.

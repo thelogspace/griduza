@@ -137,6 +137,7 @@ export function levelResult(s, stars, outcome) {
       [
         outcome.text,
         spending(s),
+        outcome.last,
         stars < 3 && longWay(s),
         "Süre · " + Math.ceil(s.elapsed / 1000) + " sn",
       ]
@@ -148,7 +149,7 @@ export function levelResult(s, stars, outcome) {
   return result;
 }
 
-export function endlessResult(s, { best, closed }) {
+export function endlessResult(s, { best, closed, last }) {
   const result = document.createDocumentFragment(),
     record = s.total > (best?.total ?? 0);
   result.append(
@@ -163,6 +164,11 @@ export function endlessResult(s, { best, closed }) {
   if (s.lost) {
     const [reason, ...advice] = lossReason(s).split("\n");
     result.append(part("div", reason), part("div", advice.join("\n"), "goal"));
+  }
+  if (last) {
+    const details = document.createElement("details");
+    details.append(part("summary", "Ayrıntılar"), part("div", last));
+    result.append(details);
   }
   return result;
 }

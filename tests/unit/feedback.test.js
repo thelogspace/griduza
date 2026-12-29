@@ -30,6 +30,7 @@ it.each([
   "upgrade",
   "delivery",
   "produce",
+  "transfer",
   "invalid",
 ])("restores %s transform without simulation ticks", (kind) => {
   const { fx, pose, base } = setup();

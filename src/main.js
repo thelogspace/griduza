@@ -6,6 +6,8 @@ import {
   bridgeCells,
   bridgesLeft,
   hubsLeft,
+  nextTurns,
+  validateCommand,
 } from "./game.js";
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
@@ -24,7 +26,11 @@ let audio,
   second = null,
   // A new line through the shore of level 5, or from another source in level 7,
   // whose first cube is still to come.
-  pass = null;
+  pass = null,
+  // The last step that was paid for: what the cities would have got without it in
+  // ten turns, and what really came since. Never saved.
+  invest = null;
+const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
 document.addEventListener(
   "pointerdown",
   () => {
@@ -55,7 +61,9 @@ let onward = null;
 function send(c) {
   const edge = s.edges.find((e) => e.id === c.id),
     node = s.nodes.find((n) => n.id === c.id),
-    { credits, speed } = s;
+    { credits, speed } = s,
+    before =
+      paid.includes(c.type) && validateCommand(s, c).ok ? nextTurns(s) : null;
   const result = applyCommand(s, c);
   if (!result.ok) {
     if (!s.completed) {
@@ -64,6 +72,20 @@ function send(c) {
       effect(145);
     }
     return;
+  }
+  // Anything else that was done would mix with what is being counted.
+  if (c.type !== "SET_SPEED") {
+    invest =
+      before && s.credits < credits
+        ? {
+            type: c.type,
+            id: c.to ?? edge?.to ?? c.id,
+            before,
+            got: {},
+            turns: 0,
+          }
+        : null;
+    ui.measured(null);
   }
   // In the first level the line to the city only holds what the first one began for
   // as long as it takes to undo it. A game the player paused stays paused.
@@ -85,7 +107,19 @@ function send(c) {
   if (c.type === "RESET_LEVEL")
     document.querySelectorAll(".bonus").forEach((el) => el.remove());
   if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
-  if (c.type === "UPGRADE_HUB") view.play(c.id, "upgrade");
+  if (c.type === "UPGRADE_HUB") {
+    view.play(c.id, "upgrade");
+    // The exits open one after the other as the new floor settles.
+    if (!still())
+      s.edges
+        .filter((e) => e.from === c.id)
+        .forEach((e, i) =>
+          setTimeout(
+            () => view.play("tile" + e.path[1], "glow"),
+            560 + 220 * i,
+          ),
+        );
+  }
   if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
   if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
   if (c.type === "REROUTE_EDGE") {
@@ -267,6 +301,18 @@ function frame(now) {
     if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
     const tick = s.tick;
     advance(s, dt);
+    if (invest && tick !== s.tick) {
+      for (const n of s.nodes)
+        if (n.demand)
+          invest.got[n.id] = (invest.got[n.id] ?? 0) + n.demand - n.unmet;
+      invest.turns++;
+      // A level that ends sooner is compared over the turns it really had.
+      const over = invest.turns === 10 || s.completed;
+      if (over && invest.turns > 4 && invest.before[invest.turns])
+        ui.measured({ ...invest, before: invest.before[invest.turns] });
+      // A new stage or week has nothing to compare with.
+      if (over || s.notice || s.choosing) invest = null;
+    }
     if (
       !(reduced.matches || save.settings.reduced) &&
       tick !== s.tick &&
@@ -275,12 +321,18 @@ function frame(now) {
       lastPulse = now;
       for (const n of s.nodes)
         if (n.rate && n.stock < n.cap) view.play(n.id, "produce");
+        else if (
+          n.type === "H" &&
+          s.edges.some((e) => e.from === n.id && e.flow)
+        )
+          view.play(n.id, "transfer");
       if (s.total > delivered)
         for (const n of s.nodes)
           if (n.demand > n.unmet) view.play(n.id, "delivery");
     }
     if (stage !== s.stage) {
       ui.cancel();
+      ui.measured(null);
       for (const n of s.nodes) {
         const was = s.level.stages[stage].demand[n.id];
         if (view.grew(n, stage)) view.play(n.id, "upgrade");

@@ -79,6 +79,7 @@ export function createFeedback(batch, add, project) {
     upgrade: 960,
     relief: 760,
     delivery: 180,
+    transfer: 260,
     unload: 1100,
     produce: 100,
     connect: 150,
@@ -90,7 +91,8 @@ export function createFeedback(batch, add, project) {
     const g = groups.get(id);
     if (!g) return;
     kind ??= g.kind;
-    if ((kind === "produce" || kind === "delivery") && active.has(id)) return;
+    if (["produce", "delivery", "transfer"].includes(kind) && active.has(id))
+      return;
     if (!active.has(id) && active.size >= 12) {
       const first = active.values().next().value;
       restore(first);
@@ -223,7 +225,7 @@ export function createFeedback(batch, add, project) {
           : 1 +
             (kind === "upgrade"
               ? 0.3
-              : kind === "produce" || kind === "unload"
+              : ["produce", "unload", "transfer"].includes(kind)
                 ? 0.055
                 : 0.16) *
               spring;
@@ -250,7 +252,7 @@ export function createFeedback(batch, add, project) {
         part.mesh.setMatrixAt(part.index, posed);
         part.mesh.instanceMatrix.needsUpdate = true;
       }
-      if (kind !== "produce" && kind !== "delivery") {
+      if (!["produce", "delivery", "transfer"].includes(kind)) {
         const radius = (tile ? 0.24 : 1) + t * (tile ? 0.96 : 1.1);
         add(
           rings,
@@ -295,6 +297,19 @@ export function createFeedback(batch, add, project) {
       ) {
         if (kind === "upgrade") particles(g, (t - 0.8) * 5, 10, tint);
         else particles(g, t, kind === "relief" ? 12 : 5, tint);
+      } else if (kind === "transfer") {
+        // A cube passes over the depot, while a city keeps the one it gets.
+        const w = 0.2 * wave;
+        add(
+          sparks,
+          g.x + 0.8 * (t - 0.5),
+          1.5,
+          g.z - 0.8 * (t - 0.5),
+          w,
+          w,
+          w,
+          0x25fff0,
+        );
       } else if (kind === "delivery") {
         add(
           sparks,
