@@ -2073,6 +2073,8 @@ export function createView(canvas, s) {
       else network(preview.path, true, preview.ok);
       if (preview.ok) arrows(preview.path);
       if (preview.later) trace(preview.later);
+      for (const [x, z] of preview.split ?? [])
+        add(glow, x, 0.04, z, 0.84, 0.08, 0.84, 0xcdb8ff);
       const over = new Set(bridgeCells(s, preview.path).map(String));
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);

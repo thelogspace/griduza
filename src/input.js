@@ -178,6 +178,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           ? offer.later[choice - 1]
           : undefined,
       cells = later && !pass ? offer.gate : [],
+      // The stretch only this later line has, so the price is seen in the ground.
+      twin = later && !pass ? offer.later[2 - choice] : undefined,
       // Level 3: the line this one still leaves for a city that waits for its first.
       next =
         !choice && target && result.ok && s.levelId === "double-demand"
@@ -195,6 +197,10 @@ export function bindInput(canvas, s, view, ui, signal) {
       other,
       later: (later ?? next)?.path,
       solid: !!(later ?? next),
+      split:
+        later?.path && twin?.path && later.cost !== twin.cost
+          ? apart(later.path, twin.path)
+          : [],
       gate: cells,
       via: pass?.cell,
       shut:
@@ -294,9 +300,13 @@ export function bindInput(canvas, s, view, ui, signal) {
   function corridor(c) {
     const same = (path) => String(path) === String(c.path);
     if (left && c.to === left.to) {
-      const used = s.edges.some((e) => String(e.path) === left.line)
-        ? c.path.filter((p) => left.cells.includes(String(p)))
-        : [];
+      // Only with the length that was shown. Any other choice since then would
+      // make the old saving a claim.
+      const used =
+        c.path.length === left.length &&
+        s.edges.some((e) => String(e.path) === left.line)
+          ? c.path.filter((p) => left.cells.includes(String(p)))
+          : [];
       left = null;
       return used;
     }
@@ -305,6 +315,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       left = {
         to: seen.to,
         line: String(mine),
+        length: seen.later[seen.paths.indexOf(mine)],
         cells: seen.paths
           .find((path) => path !== mine)
           .map(String)
@@ -370,7 +381,11 @@ export function bindInput(canvas, s, view, ui, signal) {
         );
       }
       if (offer.later.length)
-        seen = { paths: offer.paths, to: offer.later[0].id };
+        seen = {
+          paths: offer.paths,
+          to: offer.later[0].id,
+          later: offer.later.map((l) => l.path?.length),
+        };
     }
     if (short && !bridgeCells(s, first).length)
       offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
