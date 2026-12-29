@@ -552,9 +552,11 @@ export function createView(canvas, s) {
       // The lake fills exactly its nine blocked cells, so its shore is the edge of
       // the first free one. A boat and reeds, and nothing a line could stand on.
       if (x === 8 && z === 8) {
-        add(land, x, 0.01, z, 2.98, 0.08, 2.98, 0x8fe6ee);
-        add(land, x, 0.03, z, 2.66, 0.08, 2.66, 0x35bfe0);
-        add(land, x, 0.05, z, 2.1, 0.08, 2.1, 0x168fce);
+        // A beach along the border cells, so the closed ground ends in one line.
+        add(land, x, 0.01, z, 2.98, 0.08, 2.98, 0xf6d590);
+        add(land, x, 0.03, z, 2.74, 0.08, 2.74, 0x8fe6ee);
+        add(land, x, 0.05, z, 2.5, 0.08, 2.5, 0x35bfe0);
+        add(land, x, 0.07, z, 2, 0.08, 2, 0x168fce);
       }
       fx.group("block" + i, "rock", x, z, 0.18);
       add(
@@ -573,7 +575,25 @@ export function createView(canvas, s) {
         add(detail, x, 0.26, z, 0.78, 0.05, 0.34, white);
         add(detail, x, 0.6, z, 0.05, 0.7, 0.05, 0x975026);
         add(pine, x + 0.05, 0.62, z, 0.5, 0.56, 0.1, white);
-      } else if (x !== 8 && z !== 8)
+      } else if (x === 7 && z !== 8)
+        // Stones at one end of the shore, reeds at the other.
+        for (const [dx, dz, size] of [
+          [-0.2, 0.3, 0.3],
+          [0.06, 0.34, 0.2],
+          [-0.26, 0.06, 0.18],
+        ])
+          add(
+            crown,
+            x + dx,
+            0.14,
+            z + (z - 8) * dz,
+            size,
+            size * 0.7,
+            size,
+            0xb7b0a4,
+            dx,
+          );
+      else if (x === 9 && z !== 8)
         for (let k = 0; k < 3; k++)
           add(
             detail,

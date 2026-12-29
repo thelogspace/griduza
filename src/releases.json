@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.12",
+    "title": "Gölün kıyısından dolaş",
+    "items": [
+      "Hat çizerken göle veya dağa girersen kalem son boş karede durur. Devam edebileceğin kareler işaretlenir.",
+      "Gölün çevresinde artık bir kumsal var. Kapalı yerin nerede bittiği tek bakışta belli.",
+      "Muş’un iki yolunu karşılaştırırken aynı karede üst üste binen işaretler ayıklandı."
+    ]
+  },
+  {
     "version": "0.2.11",
     "title": "Bu paket nereden geliyor?",
     "items": [

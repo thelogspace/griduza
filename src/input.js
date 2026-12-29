@@ -185,6 +185,23 @@ export function bindInput(canvas, s, view, ui, signal) {
       own = apart(path, offer.paths[2 - choice]);
       other = apart(offer.paths[2 - choice], path);
     }
+    // The pen stands at closed ground: its last cell and the free ones beside it.
+    if (!target && start?.wall) {
+      const [x, y] = path.at(-1);
+      other = [
+        [x + 1, y],
+        [x - 1, y],
+        [x, y + 1],
+        [x, y - 1],
+      ].filter(
+        (q) =>
+          inside(q) &&
+          !closed(q) &&
+          ![...path, ...s.nodes.map(cell), ...s.edges.flatMap((e) => e.path)]
+            .map(String)
+            .includes(String(q)),
+      );
+    }
     const later = pass
         ? pass.later
         : comparing && choice
@@ -203,6 +220,8 @@ export function bindInput(canvas, s, view, ui, signal) {
                 !s.edges.some((e) => e.to === l.id),
             )
           : undefined;
+    // Where a later line runs, its own marks are enough.
+    if (later?.path && !pass) other = apart(other, later.path);
     view.rebuild({
       ok: !target || result.ok,
       path,
@@ -231,7 +250,11 @@ export function bindInput(canvas, s, view, ui, signal) {
         ? (pass.text ??
             "Hattın geçeceği boş bir kareye dokun. İğneyi sonra sürükleyebilirsin.")
         : (offer?.note ??
-            (offer && (comparing ? offer.traced : offer.after)[choice - 1])),
+            (offer
+              ? (comparing ? offer.traced : offer.after)[choice - 1]
+              : other.length && !target
+                ? "Bu kare kapalı. İşaretli karelerden sürdür."
+                : undefined)),
       later,
     );
   }
@@ -553,6 +576,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
     offer = pass = null;
+    start.wall = !target && inside(dest) && closed(dest);
     // Off the board the line waits at its last cell and leads nowhere.
     if (!inside(dest)) {
       preview(null, trail);

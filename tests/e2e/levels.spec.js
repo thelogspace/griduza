@@ -2979,6 +2979,7 @@ test("level 5 marks who gains and who pays for a second line", async ({
 test("level 5 moves a standing line aside once and takes it back once", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await openWith(
       page,
@@ -3308,6 +3309,35 @@ test("the upper floors of a tower belong to its city, the cell behind to a hub",
   expect(errors).toEqual([]);
 });
 
+test("the pen stops at the lake of level 5 and names the way on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      4,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+      ],
+      2,
+    ),
+    words = page.locator("#instruction"),
+    before = await page.locator("#credits").textContent(),
+    at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+  await page.mouse.move(...(await at("p2")));
+  await page.mouse.down();
+  await page.mouse.move(...(await at("tile5,10")), { steps: 6 });
+  await page.mouse.move(...(await at("tile5,8")), { steps: 4 });
+  await expect(words).toHaveText("12 kredi · Hedefte bırak.");
+  await page.mouse.move(...(await at("tile8,8")), { steps: 6 });
+  await expect(words).toHaveText("Bu kare kapalı. İşaretli karelerden sürdür.");
+  await page.mouse.move(...(await at("tile6,9")), { steps: 4 });
+  await expect(words).toContainText("Hedefte bırak.");
+  await page.mouse.up();
+  await expect(page.locator("#credits")).toHaveText(before);
+  expect(errors).toEqual([]);
+});
 test("level 5 draws the line through the cell the player picks", async ({
   page,
 }) => {

@@ -241,7 +241,8 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (command)
     return step(
       "Hat çiziliyor",
-      (command.path.length - 1) * rules.step + " kredi · Hedefte bırak.",
+      after ??
+        (command.path.length - 1) * rules.step + " kredi · Hedefte bırak.",
     );
   if (source) {
     if (
