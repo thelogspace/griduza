@@ -683,10 +683,21 @@ export function createUI(s, view, send, signal, save) {
     const cells = bridgeCells(s, path),
       left = bridgesLeft(s) - cells.length;
     signs = [];
+    // Where the line passes over another one, and whose line stays below.
     cells.forEach((cell, i) =>
-      sign("Köprü" + (i ? "" : " · " + left + " kalır"), cell),
+      sign(
+        "Köprü · altta " +
+          name(edgesAt(cell)[0].to) +
+          (i ? "" : " · " + left + " kalır"),
+        cell,
+      ),
     );
   }
+  // The lines through a cell, the lower one first.
+  const edgesAt = (cell) =>
+    s.edges.filter((e) =>
+      e.path.slice(1, -1).some((q) => String(q) === String(cell)),
+    );
   // A sign of a place for a hub leads back to it, and stays off the shown one.
   function sign(text, cell, hub) {
     const el = document.createElement("span");
@@ -2655,6 +2666,7 @@ export function createUI(s, view, send, signal, save) {
     onward = { from, to: id, next: s.nextId, turn: s.undo, later, open };
     guide();
   }
+  const without = (e) => s.edges.filter((o) => o !== e);
   function inspectLine(e) {
     const way = detour(s, e),
       two = twoPlans(s, e),
@@ -2689,11 +2701,17 @@ export function createUI(s, view, send, signal, save) {
     span(body, "Ortalama", [e]);
     if (why) warning(body, why);
     body.append("Hat uzunluğu · " + (e.path.length - 1) + " adım");
-    if (
-      endless &&
-      bridgeCells({ edges: s.edges.filter((o) => o !== e) }, e.path)[0]
-    )
+    // A bridge has two lines. The one tapped first leads to the other one.
+    const [cross] = endless ? bridgeCells({ edges: without(e) }, e.path) : [],
+      twin = cross && edgesAt(cross).find((o) => o !== e);
+    if (twin) {
+      const under = s.edges.indexOf(twin) < s.edges.indexOf(e);
       body.append(" · Köprüde paketler karışmaz");
+      actions.splice(-1, 0, [
+        under ? "Alttaki hat" : "Üstteki hat",
+        () => inspectLine(twin),
+      ]);
+    }
     if (endless && !e.wide) {
       const lack = e.cost - s.credits,
         { box, helps } = widenOffer(e);

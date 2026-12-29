@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.21",
+    "title": "Köprünün altı ve üstü",
+    "items": [
+      "Köprülü bir hat önizlerken işaret, altta hangi şehrin hattının kaldığını yazar.",
+      "Kurulu bir köprüden geçen hatta dokununca “Alttaki hat” ve “Üstteki hat” düğmeleriyle ikisi arasında geçebilirsin. İki hat ayrı paket taşır.",
+      "Bir şehre köprüsüz yol yoksa bu baştan yazar, hakkını saklama seçeneği varmış gibi görünmez."
+    ]
+  },
+  {
     "version": "0.2.20",
     "title": "Ödül hangi şehre yetsin?",
     "items": [

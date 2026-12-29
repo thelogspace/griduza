@@ -3655,6 +3655,15 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   await expect(confirm).toHaveText("Hat kur · 24 kredi");
   await expect(words).toContainText("Köprü hakkın 0 kalır.");
   await expect(other).toHaveText("Hakkı sakla");
+  // The sign names the line that stays below.
+  const sign = await page.locator(".sign").textContent(),
+    below = sign.match(/altta (\S+) · 0 kalır/)[1];
+  const upper = await page.evaluate(async () => {
+    dispatchEvent(new Event("pagehide"));
+    const { openSave } = await import("/src/save.js");
+    const { route } = await import("/src/game.js");
+    return String(route(openSave().state, "p1", "c1")[4]);
+  });
   await other.tap();
   await expect(confirm).toHaveText("Hat kur · 60 kredi");
   await expect(words).toContainText("Köprü hakkın 1 kalır.");
@@ -3664,6 +3673,15 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   await confirm.tap();
   await expect(credits).toHaveText(String(before - 24));
   await expect(rights).toContainText("Köprü hakkın 0");
+  // A tap on the upper line leads to the one below the bridge, and back.
+  const dialog = page.locator("dialog");
+  await page.touchscreen.tap(...(await spots(["tile" + upper]))[0]);
+  await expect(dialog).toContainText("Fabrika 1 → Tokyo");
+  await dialog.getByText("Alttaki hat").tap();
+  await expect(dialog).toContainText("→ " + below);
+  await expect(dialog.getByText("Üstteki hat")).toBeVisible();
+  await page.screenshot({ path: "test-results/bridge-lines.png" });
+  await dialog.getByText("Kapat").tap();
   // A line drawn over another one now ends as the way round, still unpaid.
   const finger = await spots(["p3", "tile1,14", "tile12,14", "c2"]);
   await page.mouse.move(...finger[0]);

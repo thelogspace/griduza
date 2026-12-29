@@ -374,18 +374,15 @@ export function bindInput(canvas, s, view, ui, signal) {
     // Once for the offer, not on every frame.
     if (second && s.level.endless) {
       const used = bridgeCells(s, first).length,
-        more = second.length - first.length;
+        more = rules.step * (second.length - first.length),
+        left = bridgesLeft(s);
       offer.after = [
         "Köprü hakkın " +
-          (bridgesLeft(s) - used) +
+          (left - used) +
           " kalır. Köprüsüz yol " +
-          rules.step * more +
+          more +
           " kredi fazla.",
-        "Köprü hakkın " +
-          bridgesLeft(s) +
-          " kalır. Köprülü yol " +
-          rules.step * more +
-          " kredi ucuz.",
+        "Köprü hakkın " + left + " kalır. Köprülü yol " + more + " kredi ucuz.",
       ];
       offer.traced = offer.after;
     } else if (second) {
@@ -421,7 +418,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           to: offer.later[0].id,
           later: offer.later.map((l) => l.path?.length),
         };
-    }
+    } else if (bridgeCells(s, first).length)
+      offer.note = "Bu şehre köprüsüz yol yok.";
     if (short && !bridgeCells(s, first).length)
       offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
     preview(target, first);
@@ -691,9 +689,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     const edge =
       ui.mode === "remove"
         ? nearestEdge(p)
-        : (s.edges.find((e) =>
-            e.path.slice(1, -1).some((q) => String(q) === String(loc)),
-          ) ?? (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
+        : // On a bridge the upper line, which is the later one.
+          (s.edges
+            .filter((e) =>
+              e.path.slice(1, -1).some((q) => String(q) === String(loc)),
+            )
+            .at(-1) ??
+          (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
     const stray = !drag && !source && ui.stray(n, edge);
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
