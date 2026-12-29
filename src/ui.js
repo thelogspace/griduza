@@ -1409,6 +1409,10 @@ export function createUI(s, view, send, signal, save) {
                 )
               : afterHub(s, weighing) || purpose;
     }
+    // What to build there is told once the city is in sight. Short, so the bar never
+    // grows over the button that leads to the same city.
+    if (suggestion.look && suggestion.look === away?.id)
+      suggestion.text = "Şu an ekranın dışında.";
     // A kept line is watched while another one is tried.
     const watch = guardText();
     if (watch && !feedback) suggestion.text = watch;
@@ -1469,7 +1473,7 @@ export function createUI(s, view, send, signal, save) {
             : suggestion.wide
               ? "Genişlet"
               : suggestion.look && suggestion.look === away?.id
-                ? "Bekleyen şehri göster"
+                ? "Şehri göster"
                 : suggestion.upgrade || suggestion.look
                   ? "İncele"
                   : suggestion.gift

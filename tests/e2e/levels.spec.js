@@ -3265,7 +3265,7 @@ test("the hint leads to a waiting city out of sight before it is looked into", a
   await page.mouse.down();
   await page.mouse.move(x < 180 ? 30 : 330, y < 330 ? 200 : 460, { steps: 6 });
   await page.mouse.up();
-  await expect(confirm).toHaveText("Bekleyen şehri göster");
+  await expect(confirm).toHaveText("Şehri göster");
   await confirm.tap();
   await expect(confirm).toHaveText("İncele");
   await expect(city).toBeInViewport({ ratio: 1 });
