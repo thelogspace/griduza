@@ -1690,6 +1690,35 @@ test("level 3 leads out of a full network one paid step at a time", async ({
   await expect(page.locator("#step")).not.toContainText("Hatay");
   expect(errors).toEqual([]);
 });
+test("an empty exit starts a line, a used one leads to its line", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(page, 2, [["p1", "h1"]], 0),
+    credits = page.locator("#credits"),
+    step = page.locator("#step"),
+    before = await credits.textContent();
+  const door = async (id) =>
+    page.touchscreen.tap(
+      ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+    );
+  await tap(page, "p1");
+  await door("tile1,7");
+  await expect(step).toHaveText("Fabrika seçildi");
+  await expect(page.locator("dialog")).toBeHidden();
+  await tap(page, "c1");
+  await expect(step).toHaveText("Fabrika → Adana");
+  await page.locator("#confirm").tap();
+  // Both exits are used now. The line opens, and only its own step deletes it.
+  const paid = await credits.textContent();
+  expect(paid).not.toBe(before);
+  await tap(page, "p1");
+  await expect(step).toHaveText("Fabrika · iki çıkış da dolu");
+  await door("tile2,6");
+  await expect(page.locator("dialog")).toContainText("Fabrika → Merkez");
+  await expect(credits).toHaveText(paid);
+  expect(errors).toEqual([]);
+});
 test("level 6 plans both new lines and pays them one by one", async ({
   page,
 }) => {

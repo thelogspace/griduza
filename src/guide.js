@@ -265,6 +265,12 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           : "Şimdi Tekirdağ’a dokun.",
         missing.id,
       );
+    // Both exits in use: no target can be reached, only one of the two lines.
+    if (s.edges.filter((e) => e.from === source.id).length >= 2)
+      return step(
+        name(source.id) + " · iki çıkış da dolu",
+        "Hattını görmek için dolu bir çıkışa dokun.",
+      );
     return step(
       name(source.id) + " seçildi",
       selection.movable
@@ -1183,13 +1189,16 @@ export function lastExit(s, line) {
   if (s.levelId !== "double-demand" || line.type !== "BUILD_EDGE") return;
   const city = s.nodes.find((n) => n.type === "C" && opensNext(s, n));
   if (!city) return;
-  const free = s.nodes.some(
-    (n) =>
-      n.type !== "C" &&
-      s.edges.filter((e) => e.from === n.id).length +
-        Number(line.from === n.id) <
-        2,
-  );
+  // A hub that gets no cubes helps only while a factory can still feed it.
+  const fed = supplied(s),
+    free = s.nodes.some(
+      (n) =>
+        (n.type === "P" ||
+          (n.type === "H" && (fed.has(n.id) || line.to === n.id))) &&
+        s.edges.filter((e) => e.from === n.id).length +
+          Number(line.from === n.id) <
+          2,
+    );
   if (!free) return city;
 }
 // Why no line can be built to this open city now: every exit is taken, the way is

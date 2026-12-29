@@ -1817,7 +1817,7 @@ export function createView(canvas, s) {
   // Where the cubes will leave and arrive, as an arrow on the first and last cell.
   // The two exits of a building: a cube in the socket where a line leaves, or would
   // leave with this preview, and an empty socket for each exit that is left.
-  let sockets;
+  let sockets, ports;
   function exits(n, path, fade) {
     const { size, obstacles } = s.level,
       side = ([x, z]) => [Math.sign(x - n.x), Math.sign(z - n.y)].join(),
@@ -1853,6 +1853,11 @@ export function createView(canvas, s) {
       add(glow, x, 0.32, z, 0.5, 0.1, 0.5, navy);
       if (i < used.length) add(glow, x, 0.46, z, 0.32, 0.3, 0.32, 0xffbb00);
       else add(glow, x, 0.36, z, 0.32, 0.08, 0.32, 0xffffff);
+      // For a finger: the line behind a filled socket, nothing behind an empty one.
+      ports.push({
+        at: [x, z],
+        edge: edges.find((e) => e.from === n.id && side(e.path[1]) === d),
+      });
     }
     sockets +=
       (sockets && ", ") +
@@ -2020,6 +2025,7 @@ export function createView(canvas, s) {
           : n.id === preview.exits,
       );
     sockets = "";
+    ports = [];
     if (near && near.type !== "C") exits(near, preview.path, preview.fade);
     // Where a line from here may end: every building the rules accept, so neither
     // the hub nor the city looks like the only way. A path is all that is missing.
@@ -2347,6 +2353,7 @@ export function createView(canvas, s) {
     draw,
     rebuild,
     loop: (f) => renderer.setAnimationLoop(f),
+    ports: () => ports ?? [],
     stats: () => ({ ...renderer.info.render, ...fx.stats(), exits: sockets }),
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,

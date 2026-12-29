@@ -144,6 +144,19 @@ export function bindInput(canvas, s, view, ui, signal) {
       });
     return tower || (closest[1] <= reach ? closest[0] : onTile);
   }
+  // The exit socket of the picked building under the finger. The building itself
+  // and its name still open the card.
+  function door(p) {
+    if (named(p)) return;
+    const far = (d) => distance(p, view.project(...d.at, 0.4)),
+      [near] = view.ports().sort((a, b) => far(a) - far(b));
+    if (
+      near &&
+      far(near) < Math.min(22, 0.7 * view.scale()) &&
+      far(near) < distance(p, view.project(...cell(source), 0.65))
+    )
+      return near;
+  }
   function rest() {
     start = source = trail = proposal = offer = pass = null;
     drag = false;
@@ -687,10 +700,17 @@ export function bindInput(canvas, s, view, ui, signal) {
             clear();
             ui.command(c);
           } else suggest(n);
-        } else if (n === source) {
-          clear();
-          ui.inspect(n);
-        } else clear();
+        } else {
+          // An empty exit goes on with the line, a used one leads to its line.
+          const exit = !offer && door(p);
+          if (exit && !exit.edge) ui.guide(source);
+          else {
+            const at = source;
+            clear();
+            if (exit) ui.inspect(null, exit.edge);
+            else if (n === at) ui.inspect(n);
+          }
+        }
       }
     } else if (ui.mode === "remove") {
       if (edge) ui.remove(edge);

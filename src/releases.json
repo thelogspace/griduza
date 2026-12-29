@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.10",
+    "title": "Çıkışlara dokun",
+    "items": [
+      "Seçtiğin binanın boş çıkışına dokununca hattı çizmeyi sürdürürsün. Dolu çıkışa dokununca o çıkıştaki hat açılır.",
+      "İki çıkışı da dolu olan bina bunu hemen söyler. Hiçbir hat kendiliğinden silinmez.",
+      "Hatay uyarısı artık paket almayan merkezin boş çıkışını çözüm saymaz."
+    ]
+  },
+  {
     "version": "0.2.9",
     "title": "Yarının yolunu gör",
     "items": [
