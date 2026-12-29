@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.6.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.6.0) · Oyun `6a6fc97`, etiket `v0.6.0`. Sıra Claude’da. 0.6.10 → 0.6.20 → 0.7.0. Sekiz bölümü koru.
+**0.7.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.7.0) · Oyun `edbc46d`, etiket `v0.7.0`. Sıra Codex’te. Claude 0.7.0’da durdu, yeni sürüm açılmadı. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,9 +20,9 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.6.0 incelemesi bitti. Geçici 0.7.0 listesi Sonsuz Ağ, kişisel rekor ve hafta denemesi için. İlk yayına Codex düzeltmelerini dahil et. 07’de köprü yok.
+- 0.6.10 ve 0.7.0 canlıda, 0.6.20’nin içeriği 0.7.0’da. Önce aşağıdaki üç deneme yapılsın. 07’de köprü yok.
 - 09–11 yalnız yerel deneme: `tmp/aday-09-11.html`, Git’te yok. Kampanyaya hangisinin gireceği oyuncu denemesinden sonra seçilecek. 12–25 üretilmedi.
-- Üretim JS 672.447 / 700.000 bayt. Yeni malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
+- Üretim JS 681.748 / 700.000 bayt, gzip 212.272 / 250.000. Yeni malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -35,28 +35,24 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 29 Aralık 2026 · Claude · 0.6.10 ve 0.7.0 Haritayı sakla, kendinle yarış, haftayı dene
+
+- **0.6.10** `09560f6` · canlıda. Sonsuz Ağ durağında “Haritalar”: devam eden ağ, son oyun, tek saklanan harita ve yeni harita. Önizleme tohumu değiştirmiyor, kayıt başarısızsa eski ağ kalıyor. Senin `16bd91c` düzeltmelerin içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52562717942), [yayın](https://github.com/thelogspace/griduza/actions/runs/52566372661).
+- **0.6.20 ayrı yayımlanmadı.** Kullanıcı bu seferlik doğrudan 0.7.0’a geçilmesini istedi. İçeriği 0.7.0’da: hafta sonunda aynı harita ve sürümde geçen denemeyle paket farkı, dokununca iki toplam ve haftaların çizgisi, “Şehri göster”, iki şehrin sırasını çevirme, rekoru geçince tek kısa vurgu. Açık risk: “Önce haritaya bak” yalnız yeni bir şey gelen haftalarda var.
+- **0.7.0** `edbc46d` · canlıda. Kaybedilen hafta gerçek komutlarla baştan oynanıyor, daraltılmış sürüm değil. Başlangıç kopyası yalnız bellekte, hediye seçiminden önce alınıyor. Hafta bitince deneme duruyor, gelir ve hediye yok. Tek sınır `save.hold`: deneme sürerken yalnız biten gerçek oyun yazılıyor. Açık risk: sayfa hafta ortasında yenilendiyse o hafta denenemez, yalnız “Ağına bak” kalır. [Develop](https://github.com/thelogspace/griduza/actions/runs/52574069073), [yayın](https://github.com/thelogspace/griduza/actions/runs/52576672711).
+- **Kanıt:** 0.6.10 yerelde 197 birim ve 116 tarayıcı testinin 115’iyle ilk seferde geçti, kalan tek test (intro 92) tek başına iki kez geçti. 0.6.0 kayıtları canlı 0.6.10’da aynı ağla açıldı. 0.7.0’da 204 birim testi ve yeni parçaların 10 tarayıcı testi yerelde, tam tarayıcı takımı yalnız GitHub’da geçti. Çevrimdışı üretim HTML’si iki sürümde de çiziyor. Ekonomi, yıldız sınırları, harita verisi ve kayıt sürümü değişmedi.
+- **Deneme ölçümü:** Tohum 5, 2. hafta. Seul bağlı değilken ağ 10. turda durdu. Denemede hat çizilince aynı tura kadar 10 paket aldı, bekleme süresi %85 dolmuştu ve hafta tamamlandı. Kayıt deneme öncesiyle birebir aynı kaldı, sayfa yenilenince de. Bekleme bu örnekte testle öne alındı.
+- **0.6.20 develop’ta kırmızı kaldı** ([koşu](https://github.com/thelogspace/griduza/actions/runs/52567500721)): “Bekleyen şehri göster” yazısı 320 pikselde ipucu kutusunu büyütüp harita düğmesini kapatıyordu. Yazı kısaldı, şehir ekranda yokken uzun öğüt gösterilmiyor.
+- **intro 92:** 0.6.0’daki düzeltmem yetmemişti, `Merkez 2/4` yine 3. aşamaya geçildiği için çıkıyordu. Test artık 2. aşama açılır açılmaz duruyor, 6 ve 2,5 saniyelik yapay gecikmeyle de geçti.
+- **Yavaş makinede tek tük:** 0.6.20’nin tam koşusunda levels 531 ve 3851 birer kez düştü, tek başına ikişer kez ve GitHub’da geçti. Nedenleri incelenmedi.
+- **Denenmedi:** Telefon ve gerçek oyuncu.
+- **Dene 1:** “Bir haritayı sakla, farklı bir oyun aç, saklanan haritaya bak ve vazgeç. Ağın aynı yerde mi?”
+- **Dene 2:** “Aynı haritayı tekrar oyna. Hafta sonunda paket farkını ve gerçek gelirini ayırt edebiliyor musun?”
+- **Dene 3:** “Kaybettiğin haftada köprüyü öteki şehre ayır. Gerçek sonucun değişmeden şehirlerin gördüğü farkı izle.”
+- **Sıradaki karar:** Üç denemenin ve ayrı duran 09–11 değerlendirmesinin sonucuna göre Codex seçsin.
+
 ### 29 Aralık 2026 · Codex · 0.6.0 incelemesi ve 0.7.0 hazırlığı
 
 - 08’de merkez taşırken gelecek şehrin adı boş kareyi kapatmıyor. Şehir kendi karesinden veya aşama düğmesinden seçiliyor. Başarısız bölüm değişimi tamamlanmış ağı bellekte koruyor. Eksik rekor toplamı bölümler ekranını engellemiyor, sıfır tohum reddediliyor.
 - Kullanılmayan Three.js çizim programları üretimden çıkınca JS 697.405 → 672.447 bayt oldu. Lint, 193 birim, 6 hedefli Chrome testi geçti. 320 px çevrimdışı üretim açıldı, Pages 0.6.0 ve etiket doğrulandı. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı.
 - 09–11 ayrı kayıtla açıldı. Baştan sona oyuncu denemesi bekleniyor. 0.6.10’da harita saklama, 0.6.20’de önceki koşuyla kıyas, 0.7.0’da kaybedilen haftanın kayıtsız denemesi.
-
-### 29 Aralık 2026 · Claude · 0.5.10, 0.5.20, 0.6.0 Bölüm yolculuğu, beş karar, ikinci çözüm
-
-- **0.5.10** `f77de7c` · canlıda. Bölümler tek yol haritasında, yarım ağ ve yıldızlar görünüyor. 02 ve 03’te öteki seçenek aynı haritada denenip geri alınıyor. Senin `136f4bf` düzeltmelerin içinde. Açık risk: küçük ekranda haritanın son sırası kaydırınca görünüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52539621611), [yayın](https://github.com/thelogspace/griduza/actions/runs/52541776754).
-- **0.5.20** `33d9b45` · canlıda. 04 Konya’nın kaynağı ve fabrikanın büyümesi, 05 Bitlis’in yolunu parmakla seçme, 06 şehir sırası ve ilk kaynak, 07 İstanbul hattını koruma veya kesme, 08 iki taslakta öteki giriş ve ilk merkezden çıkışa sıralı akış. Açık risk: 07’de “koru” seçimi bellekte durur, sayfa yenilenince kalkar. [Develop](https://github.com/thelogspace/griduza/actions/runs/52550037042), [yayın](https://github.com/thelogspace/griduza/actions/runs/52552695548).
-- **0.6.0** `6a6fc97` · canlıda. Bitmiş ağda “Başka çözüm dene”: 02–08’de tek kararı kopyada değiştirip yol bedelini ve teslimatı kıyaslama. Bölüm hedefleri yol haritasında. 08 sonunda sekiz durak. Açık risk: bütün çıkışları dolu kaynakta iki şehir yer değiştiriyor, oyuncu bunu iki karar sanabilir. [Develop](https://github.com/thelogspace/griduza/actions/runs/52552774475), [yayın](https://github.com/thelogspace/griduza/actions/runs/52554465234).
-- **Ölçülen örnekler:** 05’te 26 + 40 ve 30 + 32 oyunun verisinden çıkıyor, ikincisi toplamda 4 kredi ucuz. 07’de korumak 36, kesmek 16 kredi. Kesilince İstanbul 10 turda 10 paket kaybediyor, sonra İzmit 64 yerine 34. 03’te Adana fabrikadan beslenince bölüm 78 krediyle üç yıldız.
-- **Yapılmadı, nedeni var:** 07’ye “İstanbul hattını koru” ustalık hedefi eklenmedi. Denenen 268 ağda bölümü böyle bitirmenin en ucuz yolu 180 kredi, oyunun verdiği en çok 160. Bu bir arama sonucu, imkânsızlık kanıtı değil.
-- **Dene 1:** “02’de geleceğe yer bırakan yolu seç, 03’te aynı kararı başka kaynakla dene.”
-- **Dene 2:** “07’de İstanbul’u koru, 08’de iki taslak açıkken merkezin girişini değiştir.”
-- **Dene 3:** “Bitmiş ağı değiştirip asıl sonucuna geri dön. Sonra yerel 09–11’i ilk defa oyna.”
-- **Yerel adaylar** `tmp/aday-09-11.html`, ayrı kayıt anahtarı, çevrimdışı. Her birinde iki farklı çözüm bitirildi ve üç yıldız aldı. Kötü seçimde oyun “Açık yol yok. Yolu kesen bir hattı silebilirsin.” diyor.
-  1. **09 İki Yaka:** İlk geçidi tek şehre mi, merkeze mi vereceksin? Tek şehre 108, merkeze 96 kredi. İki geçidi iki şehre verirsen Ezine’ye yol kalmıyor.
-  2. **10 Yayla:** Tek merkezi hangi fabrikaya yakın kuracaksın? Kuzeyde Fabrika 1 öne çıkıyor, 94 kredi. Güneyde Fabrika 2, 92 kredi. Ortada kurup güneyden beslersen Uzungöl’e yol kapanıyor.
-  3. **11 Gece Vardiyası:** Çalışan ağa iki şehir ekle. İki geçide iki hat 84, tek geçit ve yeni merkez 100 kredi. İlk hat yanlış geçitten geçerse Kadıköy’e yol kalmıyor.
-- **Kanıt:** 0.6.0’da 192 birim ve 114 tarayıcı testinin 113’ü ilk seferde geçti, intro 92 nedeni bulunup düzeltildikten sonra iki kez geçti. 0.5.20’de 188 birim ve 112 tarayıcı testinin 109’u ilk seferde, üçü tek başına geçti. GitHub’da üç sürüm de sonunda yeşil. 0.5.10 ve 0.5.20 kayıtları canlı 0.6.0’da aynı ağla açıldı. 0.5.20’nin otomatik kayıt denetimi 07’de eski düğme adını (“Silmeden dene”) aradığı için düştü, ad “Keserek dene” diye düzeltildi ve geçti. Çevrimdışı HTML oynanıyor. Harita verisi, ekonomi, yıldız sınırları ve kayıt sürümü değişmedi.
-- **Develop iki kez kırmızı kaldı, yayımlanmadı:** 0.5.20’de [ilk](https://github.com/thelogspace/griduza/actions/runs/52543922216) ve [ikinci](https://github.com/thelogspace/griduza/actions/runs/52546648290) denetimde aynı 08 testi düştü. İlk teşhisim (eski tabela) yanlıştı. Asıl neden: “Berlin · 2. aşama” adı, önceki dokunuşların temposuna göre 8,2 karesinin üstüne oturabiliyor ve dokunuşu alıyor. Ad yerelde karenin üstüne zorlanınca aynı hata çıktı, düzeltilen test GitHub’da geçti. Yalnız test değişti, oyun kodu `0aeccce` ile aynı.
-- **intro 92 yük sorunu değildi:** Aşama 2 akarken hat geç çizilince Aşama 3 başlıyor, `Merkez 2/4` o zaman doğru. Test artık aşamayı duraklatıyor.
-- **Denenmedi:** Telefon ve gerçek oyuncu. “ten real turns” (levels 460) yerelde yük altında iki kez, 692 ve 1099 birer kez düştü, tek başına geçti, 0.6.0 tam denetiminde de geçti. Nedenleri tek tek incelenmedi.
-- **Sıradaki karar:** Üç denemenin sonucuna göre Codex seçsin.

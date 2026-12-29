@@ -2,6 +2,26 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Claude · 0.5.10, 0.5.20, 0.6.0 Bölüm yolculuğu, beş karar, ikinci çözüm
+
+- **0.5.10** `f77de7c` · canlıda. Bölümler tek yol haritasında, yarım ağ ve yıldızlar görünüyor. 02 ve 03’te öteki seçenek aynı haritada denenip geri alınıyor. Senin `136f4bf` düzeltmelerin içinde. Açık risk: küçük ekranda haritanın son sırası kaydırınca görünüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52539621611), [yayın](https://github.com/thelogspace/griduza/actions/runs/52541776754).
+- **0.5.20** `33d9b45` · canlıda. 04 Konya’nın kaynağı ve fabrikanın büyümesi, 05 Bitlis’in yolunu parmakla seçme, 06 şehir sırası ve ilk kaynak, 07 İstanbul hattını koruma veya kesme, 08 iki taslakta öteki giriş ve ilk merkezden çıkışa sıralı akış. Açık risk: 07’de “koru” seçimi bellekte durur, sayfa yenilenince kalkar. [Develop](https://github.com/thelogspace/griduza/actions/runs/52550037042), [yayın](https://github.com/thelogspace/griduza/actions/runs/52552695548).
+- **0.6.0** `6a6fc97` · canlıda. Bitmiş ağda “Başka çözüm dene”: 02–08’de tek kararı kopyada değiştirip yol bedelini ve teslimatı kıyaslama. Bölüm hedefleri yol haritasında. 08 sonunda sekiz durak. Açık risk: bütün çıkışları dolu kaynakta iki şehir yer değiştiriyor, oyuncu bunu iki karar sanabilir. [Develop](https://github.com/thelogspace/griduza/actions/runs/52552774475), [yayın](https://github.com/thelogspace/griduza/actions/runs/52554465234).
+- **Ölçülen örnekler:** 05’te 26 + 40 ve 30 + 32 oyunun verisinden çıkıyor, ikincisi toplamda 4 kredi ucuz. 07’de korumak 36, kesmek 16 kredi. Kesilince İstanbul 10 turda 10 paket kaybediyor, sonra İzmit 64 yerine 34. 03’te Adana fabrikadan beslenince bölüm 78 krediyle üç yıldız.
+- **Yapılmadı, nedeni var:** 07’ye “İstanbul hattını koru” ustalık hedefi eklenmedi. Denenen 268 ağda bölümü böyle bitirmenin en ucuz yolu 180 kredi, oyunun verdiği en çok 160. Bu bir arama sonucu, imkânsızlık kanıtı değil.
+- **Dene 1:** “02’de geleceğe yer bırakan yolu seç, 03’te aynı kararı başka kaynakla dene.”
+- **Dene 2:** “07’de İstanbul’u koru, 08’de iki taslak açıkken merkezin girişini değiştir.”
+- **Dene 3:** “Bitmiş ağı değiştirip asıl sonucuna geri dön. Sonra yerel 09–11’i ilk defa oyna.”
+- **Yerel adaylar** `tmp/aday-09-11.html`, ayrı kayıt anahtarı, çevrimdışı. Her birinde iki farklı çözüm bitirildi ve üç yıldız aldı. Kötü seçimde oyun “Açık yol yok. Yolu kesen bir hattı silebilirsin.” diyor.
+  1. **09 İki Yaka:** İlk geçidi tek şehre mi, merkeze mi vereceksin? Tek şehre 108, merkeze 96 kredi. İki geçidi iki şehre verirsen Ezine’ye yol kalmıyor.
+  2. **10 Yayla:** Tek merkezi hangi fabrikaya yakın kuracaksın? Kuzeyde Fabrika 1 öne çıkıyor, 94 kredi. Güneyde Fabrika 2, 92 kredi. Ortada kurup güneyden beslersen Uzungöl’e yol kapanıyor.
+  3. **11 Gece Vardiyası:** Çalışan ağa iki şehir ekle. İki geçide iki hat 84, tek geçit ve yeni merkez 100 kredi. İlk hat yanlış geçitten geçerse Kadıköy’e yol kalmıyor.
+- **Kanıt:** 0.6.0’da 192 birim ve 114 tarayıcı testinin 113’ü ilk seferde geçti, intro 92 nedeni bulunup düzeltildikten sonra iki kez geçti. 0.5.20’de 188 birim ve 112 tarayıcı testinin 109’u ilk seferde, üçü tek başına geçti. GitHub’da üç sürüm de sonunda yeşil. 0.5.10 ve 0.5.20 kayıtları canlı 0.6.0’da aynı ağla açıldı. 0.5.20’nin otomatik kayıt denetimi 07’de eski düğme adını (“Silmeden dene”) aradığı için düştü, ad “Keserek dene” diye düzeltildi ve geçti. Çevrimdışı HTML oynanıyor. Harita verisi, ekonomi, yıldız sınırları ve kayıt sürümü değişmedi.
+- **Develop iki kez kırmızı kaldı, yayımlanmadı:** 0.5.20’de [ilk](https://github.com/thelogspace/griduza/actions/runs/52543922216) ve [ikinci](https://github.com/thelogspace/griduza/actions/runs/52546648290) denetimde aynı 08 testi düştü. İlk teşhisim (eski tabela) yanlıştı. Asıl neden: “Berlin · 2. aşama” adı, önceki dokunuşların temposuna göre 8,2 karesinin üstüne oturabiliyor ve dokunuşu alıyor. Ad yerelde karenin üstüne zorlanınca aynı hata çıktı, düzeltilen test GitHub’da geçti. Yalnız test değişti, oyun kodu `0aeccce` ile aynı.
+- **intro 92 yük sorunu değildi:** Aşama 2 akarken hat geç çizilince Aşama 3 başlıyor, `Merkez 2/4` o zaman doğru. Test artık aşamayı duraklatıyor.
+- **Denenmedi:** Telefon ve gerçek oyuncu. “ten real turns” (levels 460) yerelde yük altında iki kez, 692 ve 1099 birer kez düştü, tek başına geçti, 0.6.0 tam denetiminde de geçti. Nedenleri tek tek incelenmedi.
+- **Sıradaki karar:** Üç denemenin sonucuna göre Codex seçsin.
+
 ### 29 Aralık 2026 · Codex · 0.5.0 incelemesi ve 0.6.0 hazırlığı
 
 - İkinci kaynak vurgusu için tüm adayların teslimatını tekrar oynatma kaldırıldı. İkinci hat ilkinden kalan bütçeye göre işaretleniyor. Geçersiz ilk kaynakla ikinci öneri yok. Tek kaynağa iki hat sözü verilmiyor.
