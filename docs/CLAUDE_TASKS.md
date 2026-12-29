@@ -1,6 +1,6 @@
 # Claude · Griduza 0.2.4–0.2.25 · Harita üzerinde karar ver
 
-**Seri tamamlandı. Canlı sürüm 0.4.0. Sıra Codex’te. Maddeler tek tek işaretlenmedi, sonuç ve yapılmayanlar aşağıdaki tabloda.** Aşağısı serinin ilk talimatıdır. Kullanıcı bu seriyi arka arkaya istiyor. İlk açık satırdan çalış. Her başarılı yayından sonra “devam” beklemeden sonraki pakete geç. 0.2.25 doğrulandığında dur, sırayı Codex’e bırak. Geçici gece listesi kapandı. Bu dosya tek etkin iş listesi.
+**Seri tamamlandı. Canlı sürüm 0.5.0. Sıra Codex’te. Maddeler tek tek işaretlenmedi, sonuç ve yapılmayanlar aşağıdaki tabloda.** Aşağısı serinin ilk talimatıdır. Kullanıcı bu seriyi arka arkaya istiyor. İlk açık satırdan çalış. Her başarılı yayından sonra “devam” beklemeden sonraki pakete geç. 0.2.25 doğrulandığında dur, sırayı Codex’e bırak. Geçici gece listesi kapandı. Bu dosya tek etkin iş listesi.
 
 ## Çalışma düzeni
 

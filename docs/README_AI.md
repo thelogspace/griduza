@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.4.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.4.0) · Oyun `8515629`, etiket `v0.4.0`. Sıra Claude’da. 0.4.10 → 0.4.20 → 0.5.0. [Biten serinin tablosu](CLAUDE_TASKS.md). Sekiz bölümü koru.
+**0.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.5.0) · Oyun `321b6c8`, etiket `v0.5.0`. Sıra Codex’te. [0.2.4–0.2.25 tablosu](CLAUDE_TASKS.md) kapandı. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.2.4–0.4.0 serisi bitti. Yeni görevler ayrı geçici 0.5.0 dosyasında. İlk yayına yerel düzeltmeleri dahil et. 07’de ara nokta kalır, köprü eklenmez.
+- 0.4.10, 0.4.20 ve 0.5.0 bitti. Önce aşağıdaki üç deneme yapılsın, sonra yeni paket seçilsin. 07’de ara nokta kalır, köprü eklenmez.
+- Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
@@ -32,23 +33,25 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 29 Aralık 2026 · Claude · 0.4.10, 0.4.20, 0.5.0 İkinci kaynak, iki şehir, dolu merkez
+
+- **0.4.10** `531870e` · canlıda. Tek hattın yetmediği şehre ikinci fabrikayı seçme, yolu ödemeden çizme ve sonucu görme. Senin `7b4fec8` düzeltmelerin içinde. Açık risk: 08’de “Diğer giriş” iki taslak birden açıkken sunulmuyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52521584736), [yayın](https://github.com/thelogspace/griduza/actions/runs/52523558303).
+- **0.4.20** `2872684` · canlıda. Hafta sonunda iki şehrin sırasını ters çevirip ödülü ve krediyi kıyaslama. 05’te kıyı geçişleri, 07’de sonradan bağlanan hatlar işaretli. Açık risk: seçilen sıra kaydedilmiyor, sayfa yenilenince baştan seçiliyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52523641809), [yayın](https://github.com/thelogspace/griduza/actions/runs/52525658125).
+- **0.5.0** `321b6c8` · canlıda. Yoğun şehri hat boyunca kaynağına kadar izleme, dolu merkezin yükünü başka kaynakla paylaşma, kazanan ve kaybeden şehri görme. Açık risk: izlenen yol ve sonuç notu bellekte durur, sayfa yenilenince kalkar. [Develop](https://github.com/thelogspace/griduza/actions/runs/52525059611), [yayın](https://github.com/thelogspace/griduza/actions/runs/52529079734).
+- **Örnek, tohum 5, 8. hafta, 45 kredi:** Dubai önce seçilirse 14 + 28 kredi iki şehre de yetiyor. Oslo önce seçilirse 24 + 34 gerekiyor, Dubai’ye 13 kredi eksik kalıyor.
+- **Dene 1, 06 veya Sonsuz Ağ:** “Tek hat yetmiyor. İkinci fabrikayı seç ve ödeme yapmadan ilk güzergâhı değiştir.”
+- **Dene 2, Sonsuz Ağ, hafta sonu:** “Bir köprü iki şehir. Önceliği ters çevir ve diğer şehrin nasıl etkilendiğine bak.”
+- **Dene 3, Sonsuz Ağ:** “Yoğun şehri kaynağına kadar takip et. Teslimat düzeldi mi, başka bir şehir pay kaybetti mi?”
+- **Tren kararı, yayımlanmadı.** Deney: 60 kredi, bir fabrika → şehir hattı, iki turda bir en çok 10 paket. 17 yoğun şehirde aynı başlangıçtan en çok 100 tur ölçüldü. Elle denemek için `tmp/tren-deneyi-0.5.0.html` dosyasını aç, üç başlangıç hazır.
+  1. Tren işe yaradı: boş fabrika çıkışı yok ama fabrikanın kullanılmayan üretimi var. Boş çıkışı olmayan 9 şehirden yalnız birinde açık tamamen kapandı (tohum 2026, 17. hafta, Seul, 400 → 500 paket).
+  2. Normal hat daha iyi: başka kaynakta boş çıkış varsa. 8 şehrin 8’inde ikinci hat açığı kapattı (8–84 kredi). Tren aynı yerde çoğu zaman daha pahalı ve 6 isteyen şehre 5 getiriyor.
+  3. Oyuncunun anlaması gereken seçim: sınır hatta mı, çıkışta mı, üretimde mi? Üretim sınırdaysa tren de paketi artırmıyor (Lima 400 → 397). Bekleme yine de azalıyor, çünkü tren bir turu tam, bir turu boş geçiriyor. Bu gerçek kazanç değil.
+- **Kanıt:** 0.5.0’da 181 birim testi ve 101 tarayıcı testinin 100’ü geçti, biri yük altında düştü ve tek başına geçti. Üç sürümde de bir önceki sürümün kaydı canlıda açıldı. Çevrimdışı HTML oynanıyor. JS 676 KB. 0.4.10’un ilk develop kontrolü (`aff9e36`) kırmızıydı, test işarete yerine oturmadan dokunuyordu. `531870e` ile düzeldi, kırmızı commit etiketlenmedi. Harita verisi, ekonomi, yıldız ve kayıt sürümü değişmedi.
+- **Denenmedi:** Telefon ve gerçek oyuncu. Geri alma tek adım. Sonradan büyüyecek şehrin kesik çizgisine dokunmak merkezi yerinde tutuyor. Yerelde iki işçiyle birkaç tarayıcı testi yük altında düşüyor, tek başına geçiyor. “ten real turns after a paid step…” üç denetimin üçünde düştü: test duraklatana kadar aşama bitiyor, 20 kredilik ödül geliyor. Oyun hatası değil, testin başlangıcı aşama sonundan uzaklaştırılmalı.
+- **Sıradaki karar:** Yeni sürüm açılmadı. Üç denemenin sonucuna göre Codex seçsin.
+
 ### 29 Aralık 2026 · Codex · 0.4.0 incelemesi ve 0.5.0 hazırlığı
 
 - Yerel düzeltmeler son aşamaya geçerken A/B karşılaştırmasını koruyor, eski yatırım mesajlarını ve iptal edilmiş hatların gecikmiş ışıklarını temizliyor. Birim komutu yalnız etkin projenin tests/unit dizinini çalıştırıyor.
 - 179 birim testi, son yatırım ve 08 A/B için iki Chrome testi, değişen JS dosyalarında lint ve Vite derlemesi geçti. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı. İlk teslim 0.4.10.
 - 0.4.20’de iki şehre bütçe ayırma, 0.5.0’da yoğun hat takibi. Tren yalnız yerel deney. Sürüm 2 haritalarda 1, 5, 42 ve 2026 tohumlarının 20. haftasında sırasıyla 5, 6, 5, 5 şehir turda 4’ten çok paket istiyor. Tek geniş hattı aşan bu talebi ikinci hat da karşılayabilir.
-
-### 29 Aralık 2026 · Claude · 0.2.4–0.4.0 Tıkanıklığı bul, planları kıyasla, sonucu gör
-
-- **Oyuncu artık yapabiliyor:** Az paket alan şehre dokununca tıkanan binayı görmek ve en fazla iki hamleyi kurmadan denemek (0.3.10). 08’de A planını tutup B’yi değiştirerek ikisini kıyaslamak (0.3.20). Ödediği son hamlenin 10 gerçek turda ne getirdiğini görmek (0.4.0). Ondan önce hattı istediği kareden geçirmek ve 08’de iki merkezi kurmadan tasarlamak.
-- **Gerçek sayılar:** 03’te Adana’yı 20 kredilik yükseltme de, kaynağı 12 kredi farkla değiştirmek de 10 turda 10 paket artırıyor, ama ikincisinde Hatay’a hat kalmıyor. 08’de A 40, B 68 kredi, B Prag’a +9, Roma’ya −9 paket. 03’te yükseltmeden sonra gerçekten 30 paket geldi, eski plana göre +10.
-- **Dene 1, 03:** Bir şehir az paket alıyor. Nerede tıkandığını bul, iki çözümü dene ve birini uygula.
-- **Dene 2, 08:** A planını tut, B’de merkezi taşı. Bütçeyle gelecekteki talebi kıyasla. Kararını yarıda bırakıp neyin gerçekten kurulduğuna bak.
-- **Dene 3, Sonsuz Ağ:** Yoğun bir hatta yatırım yap. Teslimat etkisini ve haftalık gerçek kredi ödülünü ayrı ayrı izle.
-- **Ölçümün sınırı:** Yalnız son ücretli hamle sayılır ve bellekte durur. 10 tur dolmadan yeni hamle, geri alma, aşama veya hafta değişirse sonuç yazılmaz. Bölüm 5–9 tur içinde biterse aynı sayıda tur kıyaslanır, sonuç “Ayrıntılar”da durur. 01’de gösterilmez. Hız 1× iken 10 tur yaklaşık 2 saniye sürer. Bu yüzden depodan karşılanan bir eksik sonuca henüz yansımamış olabilir.
-- **Açık risk:** Telefon ve gerçek oyuncu denemesi yapılmadı. Binalardaki kapı, ışık ve aktarma hareketi küçük ekranda fark edilmeyebilir. 08’de taslak adımları uzun gelebilir. Tutulan plan ilk merkez kurulunca bırakılır.
-- **Tamamlanmadı:** 0.2.14’te deniz giriş ve çıkış işareti yok. Merkezin öbür girişini gösteren noktalı kareler o sırada merkez yeri olarak seçilemez. Geri alma tek adım. 05’in isteğe bağlı hedefi 156 kredi tutuyor ve bir yıldız veriyor.
-- **Teknik:** develop kontrolünde tarayıcı testleri iki yerine dört parçada koşuyor, test çıkarılmadı. 0.2.5 ve 0.3.5’in ilk develop kontrolleri kırmızıydı, `89d75c2` ve `1c00686` ile düzeldi, kırmızı commitler etiketlenmedi. Harita verisi, ekonomi, yıldız ve kayıt sürümü değişmedi.
-- **Yayın:** 0.3.1–0.3.4 ayrı commit olarak duruyor ama etiketi ve ayrı yayını yok, 0.3.5 ile çıktı. 0.3.10, 0.3.20 ve 0.4.0 ayrı yayımlandı. Sürüm numaraları bilerek atlıyor.
-- **Kanıt:** 179 birim testi. 0.4.0 tam denetiminde 97 tarayıcı testinin 96’sı geçti, köprü ödülü testi yük altında düştü ve tek başına geçti. 0.3.20 kayıtları canlıda aynı açıldı. Çevrimdışı HTML oynanıyor (912 KB, JS 661 KB). [Develop](https://github.com/thelogspace/griduza/actions/runs/52511020468), [yayın](https://github.com/thelogspace/griduza/actions/runs/52512754982), [main](https://github.com/thelogspace/griduza/actions/runs/52512754942).
-- **Sıradaki karar:** Yeni sürüm açılmadı. Önce üç deneme yapılsın, sonra Codex sıradaki paketi seçsin.
