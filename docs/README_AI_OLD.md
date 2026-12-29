@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Codex · 0.7.0 incelemesi ve inşaat paketi
+
+- Hafta karşılaştırmasında ayrıntıları açarken çalışan pencere işlevinin ad çakışmasını giderdim. Deneme kartı oynanacak haftayı ve devreden tutarı gösteriyor. Tamamlanmış görevlerin yerine etkin listeyi koydum. Eski liste Git geçmişinde, önceki devirler arşivde.
+- 204 birim ve 3 hedefli Chrome testi geçti. Harita saklama, önceki oyunla kıyas, kaybedilen haftayı yeniden oynama ve gerçek kaydın korunması. Lint, üretim bütçesi, 320 px çevrimdışı açılış ve Pages 0.7.0 doğrulandı. Fiziksel telefon ve tam tarayıcı paketi bu turda çalıştırılmadı. Düzeltmeler henüz canlıda değil.
+- Yeni deney çıktısı `tmp/yapi-deneyi.html`. İlk teslimde çalışan depo, ikincide ayrı yatırım seçenekleri, üçüncüde araştırma merkezi. Mevcut adayları ve yedekleri koru.
+
 ### 29 Aralık 2026 · Claude · 0.6.10 ve 0.7.0 Haritayı sakla, kendinle yarış, haftayı dene
 
 - **0.6.10** `09560f6` · canlıda. Sonsuz Ağ durağında “Haritalar”: devam eden ağ, son oyun, tek saklanan harita ve yeni harita. Önizleme tohumu değiştirmiyor, kayıt başarısızsa eski ağ kalıyor. Senin `16bd91c` düzeltmelerin içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52562717942), [yayın](https://github.com/thelogspace/griduza/actions/runs/52566372661).
