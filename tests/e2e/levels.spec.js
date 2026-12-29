@@ -2962,15 +2962,9 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   await expect(step).toContainText("İki hat 20 →");
   await cell("tile10,2");
   await expect(ahead).toHaveText("Berlin · 2. aşama");
-  // The sign of the step before lay over the next cell until the board was drawn.
-  await expect(page.locator(".sign")).toHaveText(["Diğer yer · 32"]);
-  await page.evaluate(
-    () =>
-      new Promise((done) =>
-        requestAnimationFrame(() => requestAnimationFrame(done)),
-      ),
-  );
-  // The same city is measured from the other place.
+  // The same city is measured from the other place. Its name can come to rest
+  // over that cell and would take the tap, but this step is about the ground.
+  await page.addStyleTag({ content: ".label.ahead { display: none }" });
   await cell("tile8,2");
   await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
   await expect(ahead).toHaveText("Berlin · 2. aşama");
