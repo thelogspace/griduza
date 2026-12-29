@@ -644,6 +644,16 @@ p {
   white-space: nowrap;
   color: var(--ink);
 }
+/* While factories are picked it stands over the sea, not over a factory. */
+@media (min-height: 481px) {
+  #hint > #via.aside {
+    right: auto;
+    left: 0;
+    width: 78px;
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
 #via[aria-pressed="true"] {
   outline: 3px solid #ffb515;
 }

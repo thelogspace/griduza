@@ -9,7 +9,6 @@ import {
   shape,
 } from "./about.js";
 import {
-  applyCommand,
   bridgeCells,
   bridgesLeft,
   diagnosis,
@@ -80,6 +79,9 @@ import {
   waiting,
   flowRatio,
   hubLine,
+  nearEnds,
+  withHub,
+  draftSum,
   reach,
   twoPlans,
   twoWays,
@@ -1086,7 +1088,16 @@ export function createUI(s, view, send, signal, save) {
         ? "İkisi de ücretsiz taslak. Kurmadan hiçbir şey değişmez."
         : hubsLeft(s) + " ücretsiz merkez hakkın var.";
       if (weighing?.line && !weighing.asks && !feedback)
-        purpose = afterHub(s, weighing) || purpose;
+        purpose =
+          pair && !pair.ahead
+            ? draftSum(
+                s,
+                pair.nth === 1
+                  ? [pair.line, weighing.line]
+                  : [weighing.line, pair.line],
+                pair.line === undefined && pair.nth,
+              )
+            : afterHub(s, weighing) || purpose;
     }
     if (s.notice)
       purpose =
@@ -1202,12 +1213,18 @@ export function createUI(s, view, send, signal, save) {
       !get("other").hidden || (canCancel && !get("confirm").hidden),
     );
     const pass = !feedback && ui.passing?.(),
-      goal2 = !feedback && !!weighing?.line && !weighing.asks && ahead;
+      goal2 = !feedback && !!weighing?.line && !weighing.asks && !pair && ahead,
+      // A later city of the free exit, only on request while two hubs are drafted.
+      beyond = !feedback && !!pair && !!weighing?.line?.entry && !weighing.asks;
     const twin = !feedback && !goal2 && canPair();
-    get("via").hidden = !(pass || goal2 || twin) || dialog.open;
+    get("via").hidden = !(pass || goal2 || twin || beyond) || dialog.open;
+    get("via").classList.toggle("aside", beyond);
     if (goal2) {
       set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
       get("via").ariaPressed = null;
+    } else if (beyond) {
+      set("via", "Sonraki şehir");
+      get("via").ariaPressed = String(!!pair.ahead);
     } else if (twin) {
       set("via", "İkinci merkezi dene");
       get("via").ariaPressed = null;
@@ -1337,7 +1354,10 @@ export function createUI(s, view, send, signal, save) {
         s.choosing && looking
           ? !news && !low?.critical && !seen.nodes.includes(n.id)
           : comparing && !dialog.open
-            ? !ahead && n.id !== weighing.city && n.id !== weighing.factory
+            ? !ahead &&
+              ![weighing, pair?.weighing].some((w) =>
+                [w?.city, w?.factory].includes(n.id),
+              )
             : (ranks.size > 0 ||
                   effects.size > 0 ||
                   (keep.length &&
@@ -3492,13 +3512,7 @@ export function createUI(s, view, send, signal, save) {
   const movable = (id) =>
     validateCommand(s, { type: "MOVE_HUB", id }).reasonKey === "cell";
   // The game with the other drafted hub in it, so nothing may use its cell.
-  function board() {
-    if (!pair) return s;
-    const run = structuredClone(s),
-      [x, y] = pair.cell;
-    applyCommand(run, { type: "PLACE_HUB", x, y });
-    return run;
-  }
+  const board = () => (pair ? withHub(s, pair.cell) : s);
   const drafted = (cell) => !!cell && String(pair?.cell) === String(cell);
   const canPlace = (cell) =>
     s.choosing
@@ -3530,7 +3544,12 @@ export function createUI(s, view, send, signal, save) {
     const { cell, nth, weighing: ends } = pair,
       { command } = selection;
     pair = isHub(command)
-      ? { cell: [command.x, command.y], nth: 3 - nth, weighing }
+      ? {
+          cell: [command.x, command.y],
+          nth: 3 - nth,
+          weighing,
+          ahead: pair.ahead,
+        }
       : null;
     weighing = ends;
     showHub(cell);
@@ -3599,6 +3618,21 @@ export function createUI(s, view, send, signal, save) {
       if (here && !weighing.moved) weighing.first = here;
       if (here && weighing.moved) weighing.other = here;
     }
+    // The hub that is looked at would be built first, so the other draft gets what
+    // this one leaves. Its old price never stays.
+    if (pair) {
+      const ends = pair.weighing;
+      pair.line =
+        ends?.factory && !ends.asks
+          ? hubLine(
+              withHub(s, cell, !weighing?.asks && weighing?.line),
+              pair.cell,
+              ends.city,
+              ends.factory,
+              ends.sides?.get(String(pair.cell)),
+            )
+          : null;
+    }
     // The other place of the pair, to compare with and to go back to.
     const back =
       weighing?.city && !weighing.asks && !pair
@@ -3610,7 +3644,7 @@ export function createUI(s, view, send, signal, save) {
       // The city of the next or of the last stage that the free exit could go to,
       // dashed and with its stage. One at a time, because only one can have it.
       goals =
-        path && !weighing.asks && !endless
+        path && !weighing.asks && !endless && (!pair || pair.ahead)
           ? reach(
               weighing.line,
               weighing.moved ? weighing.first : null,
@@ -3646,7 +3680,17 @@ export function createUI(s, view, send, signal, save) {
     });
     if (pair) {
       sign(3 - pair.nth + ". taslak", cell);
-      sign(pair.nth + ". taslak · seç", pair.cell, cell);
+      sign(
+        pair.nth +
+          ". taslak · " +
+          (pair.line
+            ? pair.line.cost + " kredi"
+            : pair.line === undefined
+              ? "yol yok"
+              : "seç"),
+        pair.cell,
+        cell,
+      );
     }
     if (back)
       sign(
@@ -3695,6 +3739,15 @@ export function createUI(s, view, send, signal, save) {
   // First the city, then on request the factory, then both anew.
   function askEnd() {
     const { x, y } = selection.command;
+    // Two drafts start with the nearest ends, the first one in number first.
+    if (pair && !weighing && !pair.weighing) {
+      const here = [x, y],
+        first = nearEnds(board(), here);
+      weighing = first ?? { asks: "city" };
+      pair.weighing = first && nearEnds(withHub(s, here), pair.cell, first);
+      showHub(here);
+      return;
+    }
     const lines = (key, id) => s.edges.filter((e) => e[key] === id).length,
       { city, factory, goal, sides } = dropped ?? {};
     if (weighing?.city && !weighing.factory) weighing.asks = "factory";
@@ -4824,6 +4877,11 @@ export function createUI(s, view, send, signal, save) {
   get("via").addEventListener(
     "click",
     () => {
+      if (pair) {
+        pair.ahead = !pair.ahead;
+        const { x, y } = selection.command;
+        return showHub([x, y]);
+      }
       if (!get("via").ariaPressed && !ahead && canPair()) return pairUp();
       if (!weighing) return ui.togglePass();
       if (ahead) weighing.goal = ahead.id;

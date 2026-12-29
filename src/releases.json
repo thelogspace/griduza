@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.1",
+    "title": "İki merkezin hatlarını birlikte ölç",
+    "items": [
+      "İki taslak dururken “Hatları dene” ikisinin de giriş ve çıkış hattını çizer. En yakın fabrika ve şehirle başlar, bir binaya dokunup değiştirirsin.",
+      "“Merkezler” ile “Hatlar” ayrı yazılır: örneğin 20 + 20 = 40 kredi. Bir taslağı oynatınca öbürünün yolu ve ücreti yeniden hesaplanır.",
+      "Yol kapanırsa eski ücret kalmaz, “yol yok” yazar. “Sonraki şehir” boş çıkışın ileride nereye gidebileceğini gösterir, toplama katılmaz."
+    ]
+  },
+  {
     "version": "0.3.0",
     "title": "İki merkezi birlikte tasarla",
     "items": [

@@ -463,13 +463,15 @@ const savedState = (page, id) =>
     const { edges, credits, spent, nodes, undo, total, tick, stage } = s;
     return { edges, credits, spent, nodes, undo, total, tick, stage };
   }, id);
-// The lines of the open level as they were saved after the last command.
+// The lines of the open level as they were saved after the last command. Before
+// the first one there is no saved board.
 const savedLines = (page, id) =>
   page.evaluate(
     (id) =>
-      JSON.parse(localStorage.getItem("griduza.intro")).levels[
-        id
-      ].state.edges.map((e) => [e.from + e.to, e.cost, String(e.path)]),
+      (
+        JSON.parse(localStorage.getItem("griduza.intro")).levels[id].state
+          ?.edges ?? []
+      ).map((e) => [e.from + e.to, e.cost, String(e.path)]),
     id,
   );
 const firstHalf = [
@@ -2517,6 +2519,56 @@ test("level 8 drafts two hubs at once and builds only the chosen one", async ({
   await expect(page.locator("#label-b2")).toHaveCount(1);
   expect(await hubs()).toEqual(["10,2", "9,9"]);
   await expect(credits).toHaveText("120");
+  expect(errors).toEqual([]);
+});
+test("level 8 measures the lines of two drafted hubs together", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    purpose = page.locator("#purpose"),
+    via = page.locator("#via"),
+    signs = page.locator(".sign"),
+    credits = page.locator("#credits"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await cell("tile10,2");
+  await via.tap();
+  await cell("tile9,9");
+  await page.locator("#other").tap();
+  // Both start with their nearest ends, and hubs and lines stand apart.
+  await expect(step).toHaveText("2. taslak · iki hat 20 kredi");
+  await expect(purpose).toContainText("Hatlar 20 + 20 = 40 kredi");
+  await expect(purpose).toContainText("80 kredin kalır");
+  await expect(signs).toHaveText(["2. taslak", "1. taslak · 20 kredi"]);
+  for (const id of ["p1", "c1", "p2", "c3"])
+    await expect(page.locator("#label-" + id)).toBeVisible();
+  await page.screenshot({ path: "test-results/two-lines.png" });
+  // Another factory for this one takes cells the other one used, so both prices
+  // change.
+  await cell("tile10,2");
+  await expect(step).toHaveText("1. taslak · iki hat 20 kredi");
+  await cell("p2");
+  await expect(purpose).toContainText("Hatlar 32 + 24 = 56 kredi");
+  await page.screenshot({ path: "test-results/two-ends-moved.png" });
+  await cell("p1");
+  // A later city is shown on request and counts in no sum.
+  await via.tap();
+  await expect(via).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".label.ahead")).toHaveCount(1);
+  await via.tap();
+  await expect(purpose).toContainText("Hatlar 20 + 20 = 40 kredi");
+  // Moved in the way of the other one, no old price is left.
+  await cell("tile4,10");
+  await expect(signs).toHaveText(["1. taslak", "2. taslak · yol yok"]);
+  await expect(purpose).toContainText("2. taslağa yol kalmıyor");
+  await expect(credits).toHaveText("120");
+  expect(await savedLines(page, "master")).toEqual([]);
   expect(errors).toEqual([]);
 });
 test("level 8 picks the way into a hub before it stands and keeps it", async ({

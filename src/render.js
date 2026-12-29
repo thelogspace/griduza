@@ -1925,7 +1925,7 @@ export function createView(canvas, s) {
     }
   }
   // A line that may follow, to a city that can still be closed.
-  function trace(path) {
+  function trace(path, tint = 0x6b2fd6) {
     for (let i = 1; i < path.length; i++) {
       const [x, z] = path[i - 1],
         [u, v] = path[i];
@@ -1938,7 +1938,7 @@ export function createView(canvas, s) {
           u === x ? 0.2 : 0.3,
           0.1,
           v === z ? 0.2 : 0.3,
-          0x6b2fd6,
+          tint,
         );
     }
     const [x, z] = path.at(-1);
@@ -2147,6 +2147,9 @@ export function createView(canvas, s) {
     if (!second) return;
     const [x, z] = second.cell;
     depot(at(x, z), 0xd3dae8, false, 0xffffff);
+    if (second.line)
+      for (const { path } of [second.line.entry, second.line.exit])
+        trace(path, 0x5f7390);
   }
   // The cells of the pass that decide about the later line, in its colour: crossed
   // out while this way takes them, one frame around them while it leaves them free.

@@ -160,10 +160,11 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const left = hubsLeft(s);
   if (command?.type === "PLACE_HUB" && weigh)
     return {
-      ...weighed(s, weigh),
+      ...weighed(s, weigh, nth),
       confirm: command,
       cost: result.cost,
       hub: true,
+      nth,
     };
   if (command?.type === "MOVE_HUB")
     return {
@@ -185,6 +186,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   // One of two drafts. The other one stands beside it, and both rights are left.
   if (command?.type === "PLACE_HUB" && nth)
     return {
+      ask: "Hatları dene",
       title: nth + ". taslak",
       text: "Boş kareye dokun, taşı. Öteki taslağa dokun, onu seç.",
       confirm: command,
@@ -1892,6 +1894,43 @@ export function pricesAfter(s, commands) {
 // With a factory both lines are counted, the way in first. It is really built on
 // the copy, so the way out never counts the same cells again.
 // With two ways into the hub at one price, `side` takes the second one.
+// Two drafted hubs share the map: the copy below has the first of them in it, with
+// the lines it was measured with, so the second one is measured on what is left.
+export function withHub(s, [x, y], line) {
+  const run = structuredClone(s),
+    { credits } = run;
+  run.credits = Infinity;
+  if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return run;
+  const { id } = run.nodes.at(-1),
+    lay = (from, to, path) => {
+      run.nodes.find((n) => n.id === to).active = true;
+      applyCommand(run, { type: "BUILD_EDGE", from, to, path });
+    };
+  if (line?.entry) {
+    lay(line.factory, id, line.entry.path);
+    lay(id, line.city, line.exit.path);
+  }
+  run.credits = credits;
+  return run;
+}
+// The nearest factory and the nearest open city of a drafted hub, for a start. The
+// ends of the other draft are left to it. The player can pick any others.
+export function nearEnds(s, cell, taken = {}) {
+  const lines = (key, n) => s.edges.filter((e) => e[key] === n.id).length,
+    open = (type, key, most, used) =>
+      s.nodes.filter(
+        (n) =>
+          n.type === type && n.active && n.id !== used && lines(key, n) < most,
+      ),
+    found = [];
+  for (const { id: factory } of open("P", "from", 2, taken.factory))
+    for (const { id: city } of open("C", "to", 1, taken.city)) {
+      const line = hubLine(s, cell, city, factory);
+      if (line) found.push({ city, factory, cost: line.cost });
+    }
+  const [best] = found.sort((a, b) => a.cost - b.cost);
+  return best && { city: best.city, factory: best.factory };
+}
 export function hubLine(s, [x, y], city, factory, side = 0) {
   const run = structuredClone(s);
   run.credits = Infinity;
@@ -1945,6 +1984,8 @@ export function hubLine(s, [x, y], city, factory, side = 0) {
     ? {
         ...exit,
         cost: entry.cost + exit.cost,
+        city,
+        factory,
         entry,
         exit,
         ahead,
@@ -1975,6 +2016,29 @@ export function reach({ ahead }, other, goal) {
         list.sort((a, b) => (near(a) > near(b)) - (near(a) < near(b)))[0]
       );
     });
+}
+// Hubs and lines of two drafts apart from each other. A pair with a line missing
+// has no sum, because it cannot be built like that.
+export function draftSum(s, lines, shut) {
+  const known = lines.filter(Boolean),
+    total = known.reduce((sum, l) => sum + l.cost, 0),
+    left = s.credits - total;
+  return (
+    "Merkezler ücretsiz · Hatlar " +
+    (known.length < 2
+      ? known.length
+        ? total + " kredi"
+        : "ölçülmedi"
+      : known.map((l) => l.cost).join(" + ") + " = " + total + " kredi") +
+    "\n" +
+    (known.length < 2
+      ? shut
+        ? "Böyle kurarsan " + shut + ". taslağa yol kalmıyor."
+        : "Öteki taslağın hatları bu toplamda yok."
+      : left < 0
+        ? -left + " kredi eksik."
+        : "İkisini de kurarsan " + left + " kredin kalır.")
+  );
 }
 // What is left after the measured lines, and what the free exit would cost to the
 // cities that open later. Prices only, it never names the better cell.
@@ -2011,7 +2075,7 @@ export function afterHub(s, { line, first, moved, goal }) {
   return rows.join("\n");
 }
 // One price only. It never says that a cell is the best one for the network.
-function weighed(s, { city, factory, asks, line, first, moved }) {
+function weighed(s, { city, factory, asks, line, first, moved }, nth) {
   if (asks === "city")
     return {
       title: "Hangi şehre?",
@@ -2030,11 +2094,12 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
       full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
     return {
       title: line
-        ? "İki hat " +
+        ? (nth ? nth + ". taslak · iki" : "İki") +
+          " hat " +
           (moved && first.cost !== line.cost ? first.cost + " → " : "") +
           line.cost +
           " kredi" +
-          (moved && first.cost === line.cost ? ", ilk yerle aynı" : "")
+          (moved && first.cost === line.cost && !nth ? ", ilk yerle aynı" : "")
         : ends + " çizilemedi",
       // Only this order was tried, so it never says that there is no way at all.
       text: line

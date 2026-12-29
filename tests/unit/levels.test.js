@@ -21,6 +21,10 @@ import {
 } from "../../src/game.js";
 import {
   budget,
+  draftSum,
+  hubLine,
+  nearEnds,
+  withHub,
   cutOff,
   directLines,
   lastExit,
@@ -48,7 +52,6 @@ import {
   lineText,
   detour,
   gate,
-  hubLine,
   afterHub,
   longWay,
   narrows,
@@ -2128,6 +2131,52 @@ it("compares a result only with a real best one", () => {
   expect(verdict(best, { stars: 1, spent: 101 })).toBe(
     "En iyi sonucun 90 kredi. Bu kez 11 kredi fazla harcadın.",
   );
+});
+
+it("measures two drafted hubs one after the other on a copy", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    [a, b] = [
+      [10, 2],
+      [9, 9],
+    ],
+    measure = (first, second) => {
+      const line = hubLine(withHub(s, second), first, "c1", "p1");
+      return [line, hubLine(withHub(s, first, line), second, "c3", "p2")];
+    };
+  expect(nearEnds(withHub(s, b), a)).toEqual({ city: "c1", factory: "p1" });
+  expect(nearEnds(withHub(s, a), b, { city: "c1", factory: "p1" })).toEqual({
+    city: "c3",
+    factory: "p2",
+  });
+  const lines = measure(a, b);
+  expect(lines.map((l) => l.cost)).toEqual([20, 20]);
+  expect(draftSum(s, lines)).toBe(
+    "Merkezler ücretsiz · Hatlar 20 + 20 = 40 kredi\n" +
+      "İkisini de kurarsan 80 kredin kalır.",
+  );
+  // Another place for the first one can shut the second one in.
+  const moved = measure([4, 10], b);
+  expect(moved[0].cost).toBe(60);
+  expect(moved[1]).toBeUndefined();
+  expect(draftSum(s, moved, 2)).toContain("2. taslağa yol kalmıyor");
+  expect(s).toEqual(before);
+  // What was measured is what it costs when both are really built.
+  for (const [cell, line] of [
+    [a, lines[0]],
+    [b, lines[1]],
+  ]) {
+    applyCommand(s, { type: "PLACE_HUB", x: cell[0], y: cell[1] });
+    const { id } = s.nodes.at(-1);
+    for (const [from, to, { path, cost }] of [
+      [line.factory, id, line.entry],
+      [id, line.city, line.exit],
+    ])
+      expect(
+        applyCommand(s, { type: "BUILD_EDGE", from, to, path }),
+      ).toMatchObject({ ok: true, cost });
+  }
+  expect(s.credits).toBe(80);
 });
 
 it("level 5 leaves a picked cell free for the next line", () => {
