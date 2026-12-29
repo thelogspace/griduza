@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.2",
+    "title": "Planını adım adım kur",
+    "items": [
+      "Hangi taslakla başlayacağını sen seç. Merkez, giriş ve çıkış ayrı ayrı onay bekler, çift dokunuş ikinci bir ödeme yapmaz.",
+      "Bir adımda durursan kurduğun kısım kalır, öteki taslak bekler. “Taslağı gör” onu bugünkü haritaya göre yeniden ölçer.",
+      "Taslağın karesinden bir hat geçtiyse oyun bunu söyler ve yeni yer sorar. Sayfa yenilenince yalnız gerçekten kurdukların gelir."
+    ]
+  },
+  {
     "version": "0.3.1",
     "title": "İki merkezin hatlarını birlikte ölç",
     "items": [

@@ -976,11 +976,7 @@ export function createUI(s, view, send, signal, save) {
       !selection.command &&
       !selection.focus
     )
-      suggestion = {
-        title: waits.nth + ". taslak bekliyor",
-        text: "Hakkın duruyor. İstersen sonra kur.",
-        waits: true,
-      };
+      suggestion = { ...waitingHub(), waits: true };
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
       const { from, to, city, entry, later, open } = onward;
       if (later) {
@@ -1147,7 +1143,9 @@ export function createUI(s, view, send, signal, save) {
       suggestion.result
         ? "Sonuca dön"
         : suggestion.waits
-          ? "Taslağı gör"
+          ? suggestion.taken
+            ? "Yer seç"
+            : "Taslağı gör"
           : suggestion.upgrade || suggestion.look
             ? "İncele"
             : suggestion.gift
@@ -3538,6 +3536,44 @@ export function createUI(s, view, send, signal, save) {
     // Off the board, so nothing pushes the sign away from its hub.
     sign("1. taslak", pair.cell, [-9, -9]);
   }
+  // What the draft that waits would cost on the board as it is now. The lines that
+  // were really built may differ from the plan, so its price is counted again.
+  function waitingHub() {
+    const { cell, nth, was, weighing: ends } = waits,
+      key = s.nodes.length + "," + s.edges.map((e) => e.id);
+    if (waits.key !== key) {
+      const [x, y] = cell;
+      waits.key = key;
+      waits.free = validateCommand(s, { type: "PLACE_HUB", x, y }).ok;
+      waits.now =
+        waits.free && ends?.factory
+          ? hubLine(
+              s,
+              cell,
+              ends.city,
+              ends.factory,
+              ends.sides?.get(String(cell)),
+            )
+          : null;
+    }
+    const { free, now } = waits;
+    if (!free)
+      return {
+        title: nth + ". taslağın yeri doldu",
+        text: "Başka bir boş kare seçebilirsin.",
+        taken: true,
+      };
+    return {
+      title: nth + ". taslak bekliyor",
+      text: !ends?.factory
+        ? "Hakkın duruyor. İstersen sonra kur."
+        : !now
+          ? "Hatlarına bu hâliyle yol yok. Yerini değiştirebilirsin."
+          : was && was !== now.cost
+            ? "İki hattı " + was + " → " + now.cost + " kredi oldu."
+            : "İki hattı " + now.cost + " kredi. İstersen sonra kur.",
+    };
+  }
   // The other draft is looked at now, and this one waits. Before a second one has
   // its place, there is only the first again.
   function turnTo() {
@@ -4808,16 +4844,19 @@ export function createUI(s, view, send, signal, save) {
         }
         // The other draft asks for its own answer, never with the same tap.
         if (rest && hub.x === confirm.x && hub.y === confirm.y) {
-          waits = { ...rest, hub: hub.id };
+          waits = { ...rest, hub: hub.id, was: rest.line?.cost };
           guide();
         }
       } else if (waiting) {
         // An ordinary place for the last right, with the ends it was measured to.
-        const { cell, weighing: ends } = waits;
+        const { cell, weighing: ends } = waits,
+          [x, y] = cell;
         waits = null;
         ui.mode = "hub";
-        weighing = ends;
-        showHub(cell);
+        if (validateCommand(s, { type: "PLACE_HUB", x, y }).ok) {
+          weighing = ends;
+          showHub(cell);
+        } else guide();
       } else if (from) {
         // The way in that was picked with the place comes first.
         const way = onward?.city && onward.path;
@@ -4837,6 +4876,8 @@ export function createUI(s, view, send, signal, save) {
     }
     const hub = asked;
     if (suggestion.waits) waits = null;
+    // A line of the plan that is put off makes room for the draft that waits.
+    else if (waits && selection.command?.type === "BUILD_EDGE") onward = null;
     if (ui.mode !== "remove") ui.mode = "build";
     ui.cancel();
     if (hub) inspect(hub);

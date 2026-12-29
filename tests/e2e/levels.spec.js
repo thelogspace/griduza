@@ -2571,6 +2571,61 @@ test("level 8 measures the lines of two drafted hubs together", async ({
   expect(await savedLines(page, "master")).toEqual([]);
   expect(errors).toEqual([]);
 });
+test("level 8 builds a drafted pair step by step and may stop anywhere", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    words = page.locator("#instruction"),
+    confirm = page.locator("#confirm"),
+    credits = page.locator("#credits"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      ),
+    lines = async () => (await savedLines(page, "master")).map((l) => l[0]);
+  await cell("tile10,2");
+  await page.locator("#via").tap();
+  await cell("tile9,9");
+  await page.locator("#other").tap();
+  await cell("tile10,2");
+  await expect(confirm).toHaveText("İlkini kur");
+  // Two quick taps build one hub and pay for no line.
+  await confirm.dblclick();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await expect(credits).toHaveText("120");
+  if ((await confirm.textContent()) === "Hattı önizle") await confirm.tap();
+  await expect(confirm).toHaveText("Hat kur · 18 kredi");
+  await confirm.tap();
+  await expect(credits).toHaveText("102");
+  await expect(step).toHaveText("Merkez → Paris");
+  await confirm.tap();
+  await expect(confirm).toHaveText("Hat kur · 2 kredi");
+  // The way out is put off. Only what was paid stays, and the other hub waits.
+  await page.locator("#cancel").tap();
+  await expect(credits).toHaveText("102");
+  await expect(step).toHaveText("2. taslak bekliyor");
+  await expect(words).toHaveText("İki hattı 20 kredi. İstersen sonra kur.");
+  await page.screenshot({ path: "test-results/draft-waits.png" });
+  expect(await lines()).toEqual(["p1b1"]);
+  await confirm.tap();
+  await expect(step).toHaveText("İki hat 20 kredi");
+  await page.locator("#cancel").tap();
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await expect(credits).toHaveText("102");
+  // A saved game knows only what stands.
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(step).not.toHaveText("2. taslak bekliyor");
+  expect(await lines()).toEqual(["p1b1"]);
+  expect(errors).toEqual([]);
+});
 test("level 8 picks the way into a hub before it stands and keeps it", async ({
   page,
 }) => {
