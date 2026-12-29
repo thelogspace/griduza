@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.11",
+    "title": "Bu paket nereden geliyor?",
+    "items": [
+      "Konya’ya veya Ankara’ya dokununca bağlı olduğu hâlde paket getirmeyen hat ayrıca söylenir. Haritada yalnız gerçekten paket taşıyan hatlar işaretlenir.",
+      "Şehri iki fabrika besliyorsa birine dokunup yalnız onun hattını ve son turlarda yolladığı paketi görürsün. İkinci dokunuş ikisini birlikte gösterir."
+    ]
+  },
+  {
     "version": "0.2.10",
     "title": "Çıkışlara dokun",
     "items": [

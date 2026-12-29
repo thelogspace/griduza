@@ -436,6 +436,7 @@ export function createUI(s, view, send, signal, save) {
     // The two ways of a standing line that an open panel is about, and what a tap
     // on each of them does.
     routes = null,
+    feeds = null,
     // A city whose new line has just begun to bring something, see count().
     counting = null,
     ways = {},
@@ -465,6 +466,7 @@ export function createUI(s, view, send, signal, save) {
     drawn = !!preview;
     shown = preview?.path.slice(1, -1) ?? [];
     if (preview?.later) shown.push(...preview.later.slice(1, -1));
+    feeds = null;
     // Back at once, so a tap right after closing meets the board where it is.
     const back = view.framePlan() || lifted !== 0;
     lift = lifted = 0;
@@ -2121,12 +2123,54 @@ export function createUI(s, view, send, signal, save) {
       }),
     );
     box.classList.add("offer", "supply");
-    const edges = s.edges.filter((e) =>
-      [n, ...feeding].some((o) => o.id === e.to),
-    );
+    // A line can stand and still bring nothing. Only what came is marked.
+    const runs = (e) => !known || arrived(s, node(e.to), [e]) > 0,
+      joins = s.edges.filter((e) => [n, ...feeding].some((o) => o.id === e.to)),
+      edges = joins.filter(runs),
+      idle = joins.find((e) => !runs(e)),
+      note = document.createElement("div");
+    note.className = "wide";
+    // With two factories behind a city, one of them can be looked at alone.
+    let one = null;
+    const branch = (p) => {
+      one = p === one ? null : p;
+      const fed = one && fedBy(s, one.id),
+        mine = one
+          ? joins.filter((e) => fed.has(node(e.from)) && fed.has(node(e.to)))
+          : edges,
+        sent = mine
+          .filter((e) => e.from === one?.id)
+          .reduce((v, e) => v + arrived(s, node(e.to), [e]), 0);
+      note.textContent = one
+        ? name(one.id) +
+          (!known
+            ? " bu ağa bağlı."
+            : sent
+              ? " son " + count + " turda bu ağa " + sent + " paket yolladı."
+              : " bağlı ama son " + count + " turda paket yollamadı.")
+        : idle
+          ? name(idle.from) +
+            " → " +
+            name(idle.to) +
+            " hattı bağlı ama paket gelmiyor."
+          : makers.length > 1
+            ? "Tek kaynağın hattını görmek için fabrikaya dokun."
+            : "";
+      note.hidden = !note.textContent;
+      const has = (o) => mine.some((e) => e.from === o.id || e.to === o.id);
+      mark(
+        [],
+        [n, ...feeding.filter((o) => !one || has(o))],
+        { path: [], own: mine.flatMap((e) => e.path.slice(1, -1)) },
+        one ? [one] : makers.filter(has),
+      );
+      pin(n);
+      if (makers.length > 1) feeds = { makers, branch };
+    };
+    box.append(note);
     let other, cut;
     for (const e of incoming) if ((other ??= reroute(s, e))) cut ??= e;
-    return { box, feeding, makers, edges, other, cut };
+    return { box, feeding, makers, branch, other, cut };
   }
   // The one step that answers the reason above: the full hub, or the source of the
   // city that has grown.
@@ -3155,12 +3199,7 @@ export function createUI(s, view, send, signal, save) {
     }
     anchor = n;
     if (supply) {
-      mark(
-        [],
-        [n, ...supply.feeding],
-        { path: [], own: supply.edges.flatMap((e) => e.path.slice(1, -1)) },
-        supply.makers,
-      );
+      supply.branch(null);
       for (const o of supply.feeding) view.play(o.id);
     }
     // The exits of this building, and what an upgrade would add to it.
@@ -3267,6 +3306,9 @@ export function createUI(s, view, send, signal, save) {
       ) {
         // A tap on the other way of a standing line shows it, like the button. On
         // the one that is shown already nothing changes, and nothing is paid.
+        // One of the factories behind the city of the card: only its own lines.
+        const maker = feeds && ui.nodeAt(e);
+        if (maker && feeds.makers.includes(maker)) return feeds.branch(maker);
         const two = routes,
           // Where a cell can be picked, only the cells of a way stand for it.
           cell = two?.by && ui.cellAt(e);

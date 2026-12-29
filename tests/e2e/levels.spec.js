@@ -2857,6 +2857,44 @@ test("level 4 names the factory behind Konya and tries the other one", async ({
   await expect(page.locator(".label.match")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+test("level 4 tells a line that brings nothing and looks at one source", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(
+      page,
+      3,
+      [
+        ["p1", "h1"],
+        ["h1", "c1"],
+        ["p2", "h1"],
+        ["h1", "c2"],
+      ],
+      30,
+    ),
+    dialog = page.locator("dialog"),
+    supply = dialog.locator(".supply"),
+    marked = page.locator(".label.match"),
+    before = await page.locator("#credits").textContent();
+  await pauseFlow(page);
+  await tap(page, "c1");
+  await expect(supply).toContainText("hattı bağlı ama paket gelmiyor");
+  await expect(marked).toHaveCount(1);
+  // The board answers under the open card, a second tap shows both again.
+  const all = await marked.textContent();
+  await tap(page, "p2");
+  await expect(supply).toContainText(/Fabrika 2 .*paket yolla/);
+  await expect(marked).toHaveText(/Fabrika 2/);
+  await tap(page, "p2");
+  await expect(marked).toHaveText(all);
+  await close(page);
+  await expect(marked).toHaveCount(0);
+  // Another card starts without the last choice.
+  await tap(page, "c2");
+  await expect(marked).toHaveText(all);
+  await expect(page.locator("#credits")).toHaveText(before);
+  expect(errors).toEqual([]);
+});
 test("level 3 shows once that Adana wants more", async ({ page }) => {
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });

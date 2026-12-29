@@ -774,6 +774,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   const wayAt = ({ clientX, clientY }, paths) =>
     pickWay(pos({ clientX, clientY }), paths);
   // The bare cell there, for a way that has to pass it.
+  const nodeAt = (e) => hit(pos(e));
   const cellAt = ({ clientX, clientY }) => {
     const p = pos({ clientX, clientY }),
       q = view.pick(...p);
@@ -791,6 +792,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     togglePass,
     wayAt,
     cellAt,
+    nodeAt,
     corridor,
     startLine,
     ready,
