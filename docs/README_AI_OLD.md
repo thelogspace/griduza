@@ -2,6 +2,21 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Claude · 0.6.10 ve 0.7.0 Haritayı sakla, kendinle yarış, haftayı dene
+
+- **0.6.10** `09560f6` · canlıda. Sonsuz Ağ durağında “Haritalar”: devam eden ağ, son oyun, tek saklanan harita ve yeni harita. Önizleme tohumu değiştirmiyor, kayıt başarısızsa eski ağ kalıyor. Senin `16bd91c` düzeltmelerin içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52562717942), [yayın](https://github.com/thelogspace/griduza/actions/runs/52566372661).
+- **0.6.20 ayrı yayımlanmadı.** Kullanıcı bu seferlik doğrudan 0.7.0’a geçilmesini istedi. İçeriği 0.7.0’da: hafta sonunda aynı harita ve sürümde geçen denemeyle paket farkı, dokununca iki toplam ve haftaların çizgisi, “Şehri göster”, iki şehrin sırasını çevirme, rekoru geçince tek kısa vurgu. Açık risk: “Önce haritaya bak” yalnız yeni bir şey gelen haftalarda var.
+- **0.7.0** `edbc46d` · canlıda. Kaybedilen hafta gerçek komutlarla baştan oynanıyor, daraltılmış sürüm değil. Başlangıç kopyası yalnız bellekte, hediye seçiminden önce alınıyor. Hafta bitince deneme duruyor, gelir ve hediye yok. Tek sınır `save.hold`: deneme sürerken yalnız biten gerçek oyun yazılıyor. Açık risk: sayfa hafta ortasında yenilendiyse o hafta denenemez, yalnız “Ağına bak” kalır. [Develop](https://github.com/thelogspace/griduza/actions/runs/52574069073), [yayın](https://github.com/thelogspace/griduza/actions/runs/52576672711).
+- **Kanıt:** 0.6.10 yerelde 197 birim ve 116 tarayıcı testinin 115’iyle ilk seferde geçti, kalan tek test (intro 92) tek başına iki kez geçti. 0.6.0 kayıtları canlı 0.6.10’da aynı ağla açıldı. 0.7.0’da 204 birim testi ve yeni parçaların 10 tarayıcı testi yerelde, tam tarayıcı takımı yalnız GitHub’da geçti. Çevrimdışı üretim HTML’si iki sürümde de çiziyor. Ekonomi, yıldız sınırları, harita verisi ve kayıt sürümü değişmedi.
+- **Deneme ölçümü:** Tohum 5, 2. hafta. Seul bağlı değilken ağ 10. turda durdu. Denemede hat çizilince aynı tura kadar 10 paket aldı, bekleme süresi %85 dolmuştu ve hafta tamamlandı. Kayıt deneme öncesiyle birebir aynı kaldı, sayfa yenilenince de. Bekleme bu örnekte testle öne alındı.
+- **0.6.20 develop’ta kırmızı kaldı** ([koşu](https://github.com/thelogspace/griduza/actions/runs/52567500721)): “Bekleyen şehri göster” yazısı 320 pikselde ipucu kutusunu büyütüp harita düğmesini kapatıyordu. Yazı kısaldı, şehir ekranda yokken uzun öğüt gösterilmiyor.
+- **intro 92:** 0.6.0’daki düzeltmem yetmemişti, `Merkez 2/4` yine 3. aşamaya geçildiği için çıkıyordu. Test artık 2. aşama açılır açılmaz duruyor, 6 ve 2,5 saniyelik yapay gecikmeyle de geçti.
+- **Yavaş makinede tek tük:** 0.6.20’nin tam koşusunda levels 531 ve 3851 birer kez düştü, tek başına ikişer kez ve GitHub’da geçti. Nedenleri incelenmedi.
+- **Denenmedi:** Telefon ve gerçek oyuncu.
+- **Dene 1:** “Bir haritayı sakla, farklı bir oyun aç, saklanan haritaya bak ve vazgeç. Ağın aynı yerde mi?”
+- **Dene 2:** “Aynı haritayı tekrar oyna. Hafta sonunda paket farkını ve gerçek gelirini ayırt edebiliyor musun?”
+- **Dene 3:** “Kaybettiğin haftada köprüyü öteki şehre ayır. Gerçek sonucun değişmeden şehirlerin gördüğü farkı izle.”
+
 ### 29 Aralık 2026 · Codex · 0.6.0 incelemesi ve 0.7.0 hazırlığı
 
 - 08’de merkez taşırken gelecek şehrin adı boş kareyi kapatmıyor. Şehir kendi karesinden veya aşama düğmesinden seçiliyor. Başarısız bölüm değişimi tamamlanmış ağı bellekte koruyor. Eksik rekor toplamı bölümler ekranını engellemiyor, sıfır tohum reddediliyor.
