@@ -1150,6 +1150,107 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 29 Aralık 2026 · Claude · 0.2.2 Merkezi ve geçidi birlikte seç
+
+- **08 · iki hedef:** Merkez ölçülürken düğme boş çıkışın 2. ve 3. aşama hedefini sırayla gösterir. Aynı anda tek hedef çizilir, hiçbir şey kurulmaz. Kesikli yola dokunmak eskisi gibi o kareye merkez taşır, hedef değiştirmez.
+- **Gerçek sayılar:** Paris için (10,2) ve (8,2) bugün 20 kredi. İlk yerden Berlin 8, Viyana 16. İkinci yerden ikisi de 12.
+- **Ara nokta:** Merkezin hatlarında da çalışır. Örneğin Fabrika 1’den merkeze 18 kredi, (5,4) karesinden 26.
+- **Avrupa:** İki engel karlı dağ sırası, kuzeydeki yüksek. Geçilen uçlar ayrı renkte.
+- **Düzeltme:** 0.2.0 ve 0.2.1 içindeki notlarda 05’in adı yanlış yazıldı, 0.2.2’de “Uzak Nokta” oldu.
+- **Kanıt:** 167 birim, 81 tarayıcı testi. 0.2.1 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52409963448), [yayın](https://github.com/thelogspace/griduza/actions/runs/52418766690), [main](https://github.com/thelogspace/griduza/actions/runs/52418766569).
+
+### 29 Aralık 2026 · Claude · 0.2.1 Hazır hattı koru, yeni yolu sen seç
+
+- **07 · ara nokta:** Merkez 2’den Yalova’ya otomatik 36, (8,11) karesinden 40 kredi. Hazır İstanbul hattının karesi seçilirse neden yazar, iki hat da değişmez.
+- **Ölçüm:** İstanbul hattı korunurken ara nokta İzmit’i pratikte ucuzlatmıyor: 64 kredi, ancak 84 kredilik dolambaçla 60. Kaynak değişince (22 kredi) Yalova 20, İzmit 34. Ara nokta burada fiyat değil yer kararı.
+- **Hazır hatlar:** Gri çizilir, silme modunda iadesi olmadığı önceden yazar. Kart ve silme onayı bunu zaten söylüyordu.
+- **Düzeltme:** Kare seçilirken hedef şehrin adına dokunmak hattı satın alıyordu (0.2.0’da 05’te de vardı). Artık para harcamaz.
+- **Kıyı:** İstanbul toparlanınca iskeledeki tekne bir kez sallanır. Köprü eklenmedi.
+- **Kanıt:** 167 birim, 81 tarayıcı testi. 0.2.0 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52408551968), [yayın](https://github.com/thelogspace/griduza/actions/runs/52416473631), [main](https://github.com/thelogspace/griduza/actions/runs/52416473620).
+
+### 29 Aralık 2026 · Claude · 0.2.0 Buradan geçir
+
+- **05 · ara nokta:** Hat ön izlenirken “Buradan geçir” açılır, seçilen boş kare hattın içine girer. `through` mevcut aramayı iki kez çalıştırır, sonucu normal komut doğrular. Yeni kayıt alanı yok.
+- **Gerçek sayılar:** Fabrika 2’den Muş’a otomatik yol 26 kredi, Bitlis’in ikinci hattı 40. (5,12) karesinden 30 kredi, Bitlis 32. Eski 26 / 28 seçeneği duruyor.
+- **Olmayan kare:** Kapalı veya yolu bulunamayan karede neden yazar, son geçerli yol ve kredi kalır. Arama sınırlı, “başka yol yok” demez.
+- **Kanıt:** 167 birim, 80 tarayıcı testi. Yol, fiyat, kayıt ve geri alma aynı testte. 0.1.29 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52407201504), [yayın](https://github.com/thelogspace/griduza/actions/runs/52414232525), [main](https://github.com/thelogspace/griduza/actions/runs/52414232510).
+
+### 29 Aralık 2026 · Claude · 0.1.29 İki vadi, iki plan
+
+- **06 · Ordu:** İki plan Ordu büyüyünce ne isteyeceğini önceden söyler. Bugün 56 ve 66 kredi, sonunda ikisi de 144 (104 + 40 ve 114 + 30). Tek doğru plan yok.
+- **Haritada:** Plan açıkken fabrikaların boş çıkışları görünür. Engeller tek dağ sırtı, iki ucunda taşlı geçit.
+- **Çizim, bütün bölümler:** Kapalı kareye çarpan kalem engelin yanından kayar, hat bozulmaz.
+- **Kanıt:** 166 birim, 79 tarayıcı testi. 0.1.28 kayıtları canlıda açıldı. Deneme sırasında canlı sürüm 0.2.0’a geçmişti. [Develop](https://github.com/thelogspace/griduza/actions/runs/52405467738), [yayın](https://github.com/thelogspace/griduza/actions/runs/52412701850), [main](https://github.com/thelogspace/griduza/actions/runs/52412701783).
+
+### 29 Aralık 2026 · Claude · 0.1.28 Kimi hangi fabrika besliyor?
+
+- **04 · bağımlılık:** Fabrikaya dokununca yalnız onun beslediği hatlar parlak kalır, ulaştığı şehirler işaretlenir. Fabrika 1’in hatları turuncu ve çentikli, renk tek işaret değil.
+- **Kaynak değişimi:** En çok kaybeden şehir kendi adında görünür. Merkez 2’den Konya’ya iade 12, yeni hat 22, kredi 82 → 72. Ankara 10 puan kazanır, Niğde 10 puan kaybeder, toplam yüzde 80 kalır.
+- **Neden:** Merkez 2 turda iki paket dağıtabiliyor, Niğde bu yüzden gerçekten öder.
+- **Kanıt:** 166 birim, 79 tarayıcı testi. 0.1.27 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52404017951), [yayın](https://github.com/thelogspace/griduza/actions/runs/52409244379), [main](https://github.com/thelogspace/griduza/actions/runs/52409244336).
+
+### 29 Aralık 2026 · Claude · 0.1.27 Yükselt mi, çıkışı mı kullan?
+
+- **03 · çıkışlar:** Seçili binanın iki çıkışı haritada: kullanılan yönde küp, boş yönde boş yuva. Merkez kartında yükseltmenin ekleyeceği parça soluk görünür. Kredi yetmiyorsa eksik miktar yazar.
+- **Gerçek sayılar:** Merkez yükseltmesi 20 kredi, Hatay’ın 18 kredilik hattı kurulabilir kalır. Fabrikadan doğrudan Adana 24 kredi, son çıkışı kullanır.
+- **Yan kazanım:** Yeni bağlanan şehrin ilk paketleri boşaltılırken görünür.
+- **Kanıt:** 166 birim, 79 tarayıcı testi. Tam denetimde bir test yük altında düştü, tek başına üç kez geçti. 0.1.26 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52402447779), [yayın](https://github.com/thelogspace/griduza/actions/runs/52407602314), [main](https://github.com/thelogspace/griduza/actions/runs/52407602357).
+
+### 29 Aralık 2026 · Claude · 0.1.26 İlk paketini uğurla
+
+- **01 · ilk teslimat:** Edirne’nin hattı kurulunca oyun 2,5 saniye geri alma payı bırakıp kendiliğinden akar. Oyuncu önceden duraklattıysa duruk kalır. Motor değişmedi, karar `main.js` içinde.
+- **01 · yanlış başlangıç:** Boş yere veya şehre dokununca fabrika parlar, “Önce fabrikaya dokun” yazar. Ağır şehir kartı bu anda açılmaz.
+- **Hazır ve eksik paket:** Hatsız fabrikanın üstünde dolu küp, son turlarda eksik alan şehrin üstünde boş yuva. Yeni sayaç yok. Sonsuz Ağ’da gösterilmez.
+- **Yön:** Geçerli ön izlemenin ilk ve son karesinde ok var. Hedefsiz çizimde parmağın altındaki son kare işaretli.
+- **Zaten vardı, korundu:** Tekirdağ 20 veya 14 + 20 toplamları, ikinci yükseltme yazmaması, 02’de renk dışı işaretler (çarpı, çerçeve, kesikli yol), Aydın 26 veya 18 kararı.
+- **Yan etki:** Küp yüzünden fabrikanın adı yükseldi. Adından başlayıp dolanan bir çizim altı dönüş sınırına takılabilir. Test fabrikadan başlatıldı.
+- **Kanıt:** 166 birim, 79 tarayıcı testi. 0.1.25 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52400792518), [yayın](https://github.com/thelogspace/griduza/actions/runs/52402254710), [main](https://github.com/thelogspace/griduza/actions/runs/52402254863). Bağımsız oyuncu denemedi, anlaşılabilirlik ölçülmüş sayılmaz.
+
+### 29 Aralık 2026 · Claude · 0.1.25 Ödülünü önce haritada dene
+
+- **Karar:** Hafta bitince pencere gelecek haftanın asıl değişimini söyler. “Önce haritaya bak” iki ödülü ücretsiz denetir. Hesap `giftPlan` ile, yeni hafta geçici kopyada gerçek CHOOSE_GIFT komutuyla açılarak yapılır. Kayıt, tur ve kredi değişmez.
+- **Gerçek hafta (harita 5, 8. hafta sonu, 356 kredi):** Dubai 2 yerine 3 paket isteyecek, hattı 2 taşıyor.
+
+  | Ödül   | Sonuç                                                       |
+  | ------ | ----------------------------------------------------------- |
+  | Köprü  | Fabrika 4 → Dubai 14 kredi, hak olmadan 34                  |
+  | Merkez | Elde zaten 3 hak var, yeni hak bu hafta bir şey değiştirmez |
+
+- **Diğer örnekler:** Harita 5, 2. hafta: merkez (5,13) giriş 6 + çıkış 28 = 34, doğrudan hat da 34. Harita 6, 2. hafta, 1 kredi: hat 42, “Ödülle bile 1 eksik”.
+- **Devir:** Ödülü alınca bakılan hat yeni haftada ön izleme olarak bekler, ayrı onay ister. Hızlı ikinci dokunuşun alttaki hattı satın aldığı gerçek bir hata testte çıktı, onay düğmesi kısa süre bekletiliyor.
+- **13. madde:** Dolu merkezli yeniden çizim gerçekten oluşuyor. Merkez 1 → İzmir satılıp merkezler çaprazlanınca koru 20 + 14 = 34, yeniden çiz 6 + 18 = 24. Tarayıcı testi var.
+- **Boyut:** Paket 700 KB sınırını aştı. HTML’e artık yalnız oyunun gösterdiği beş sürüm notu giriyor, `src/releases.json` tamamını tutuyor.
+- **Kanıt:** 166 birim, 78 tarayıcı testi. 0.1.24 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52397742048), [yayın](https://github.com/thelogspace/griduza/actions/runs/52399555000), [main](https://github.com/thelogspace/griduza/actions/runs/52399555080). Aynı paketin iki ara commit’i (`a498056`, `47dff51`) kod kontrolünde kırmızı, yayımlanan commit yeşil.
+
+### 29 Aralık 2026 · Claude · 0.1.24 İlk kararı oyuncuya ver
+
+- **01 · Tekirdağ’ın iki yolu (Fabrika → Merkez → Edirne kurulu, kredi 126):**
+
+  | Kaynak               | Hat | Yükseltme | Toplam | 2. ve 3. aşama akışı | Bölüm sonu |
+  | -------------------- | --- | --------- | ------ | -------------------- | ---------- |
+  | Merkez               | 14  | 20        | 34     | %100, %100           | 48 ★★★     |
+  | Merkez, yükseltmeden | 14  | yok       | 14     | %66, %50             | bitmiyor   |
+  | Fabrika              | 20  | yok       | 20     | %100, %100           | 34 ★★★     |
+
+- **01 · akış:** “İki yolu gör” hem ipucunda hem Tekirdağ’ın kartında. Haritadaki öbür yola dokunmak da kartı değiştiriyor. Merkez yolunda hattan sonra merkezin kartı açılıyor. Kapatınca hat kalıyor. Yükseltilmiş merkez ikinci kez ücret göstermiyor. Eksik kredi ödemeden önce yazıyor.
+- **01 · görünüm:** Edirne uzun ve kırmızı çatılı, Tekirdağ alçak ve mavi çatılı. Açık kapı sayısı talebe eşit. İlk teslimatta ışık, sayaç ve yazı artık aynı anda.
+- **02 · koru veya yeniden çiz (3. aşama, harcanan 48):**
+
+  | Plan        | Adımlar                        | Net | Bitiş  |
+  | ----------- | ------------------------------ | --- | ------ |
+  | Yolu koru   | Aydın 26                       | 26  | 74 ★   |
+  | Yeniden çiz | Yeni yol 14, iade 10, Aydın 14 | 18  | 66 ★★★ |
+
+- **02 · kurallar:** 05’in tek adımlı yeniden çizimi 02’ye de açıldı, yalnız ücretli hat ve aynı iki uç için. Dayanak GDD §13’teki “önceki bağlantısını bilinçli değiştiriyor” satırı ve şartnamenin %75 iadesi. Teklif yalnız gerçekten ucuzsa çıkıyor. Dolu merkezin yükseltmesi hesaba katılıyor. Sınır 66 kaldı.
+- **02 · önizleme:** İlk bakışta fiyat yok, yalnız “Aydın için diğer yolu da dene.” Sonra kesikli yol ve şehir adında fiyat. Belirleyici kare (6,8) mor çerçeve veya çarpı alıyor.
+- **02 · ipucu düzeltmesi:** 3. aşamada ipucu Merkez 1’i gösteriyordu. O hat 14 kredi ama merkez dolu, 20 yükseltme ister. Şimdi yeri olan Merkez 2 işaretli.
+- **02 · arazi:** Gölcük yerine çiçek tarhlı, küçük değirmenli yeşil sırt. Yalnız dört kapalı karede. GDD §14 tablosundaki “Ada hattı” adı eski, istersen güncelle.
+- **Yan ekran:** Üç düğmeli ipucu krediyi örtüyordu, düzeldi.
+- **05 · telefon:** Android Chrome’da 8 kıyı dokunuşunun hepsi doğru yola gitti, üçüncüden sonra kayma olmadı. Üç hızlı dokunuşta sayfa ölçeği 1 kaldı. İki parmak yalnız oyun kamerasını büyüttü. İki yolun ortak ara hücresi yok, bu yüzden o dokunuş denenemedi. Eski kayma yeniden çıkmadı, nedeni bilinmiyor. 01 ve 02’nin yeni kartları da telefonda açıldı.
+- **Kanıt:** 163 birim ve 75 tarayıcı testi. Görsel kontrol 320×568, 360×740 ve 740×360. 0.1.23 kayıtları açıldı: 05, 06, 07, 08, 1. hafta ödülü ve 26. hafta. [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52387585721), [yayın](https://github.com/thelogspace/griduza/actions/runs/52389502052), [main kontrolü](https://github.com/thelogspace/griduza/actions/runs/52389502125).
+- **Denenmeyen:** “Yol kesişiyor” ve “açık yol yok” durumları elle kurulan ağlarla test edildi, denediğim yaklaşık 180 doğal ağda çıkmadı. Bağımsız oyuncu denemedi.
+- **Kod:** `guide.js` içinde `twoWays`, `redraw`; `ui.js` içinde `showWays`, `showPlans`; `render.js` içinde `hall`, `doors`. Görüntüler yerelde `tmp/onceki-sonraki/0124-*`.
+
 ### 28 Aralık 2026 · Claude · 0.1.23 İki planı yan yana gör
 
 - **07 · iki gerçek toplam (p2 → h2 kurulu, kredi 110):**
@@ -4108,3 +4209,42 @@ Hesabı yalnız aday konum veya kaynak değiştiğinde çalıştır. Kare başı
 - [ ] **12 · Dar kıyıda isabet.** Test telefonu erişilebiliyorsa yalnız HTML ile Muş yolunun ayrılan iki kolunu ve ortak kısmını birer kez dene. Telefon yoksa 320×568 dokunmatik tarayıcı kontrolüyle devam et. Ortak hücrede seçim dönmemeli, şehir ismi üzerinden çizim başka hedefe sıçramamalı. Sorun yoksa hassasiyeti değiştirme. Sorun varsa önce seçimin iki kola uzaklığını ve mevcut hücre hesabını incele. APK yok. **Sonuç:** Tarayıcıda bütün hücreler doğru. Telefonda ilk üç dokunuş doğru, deneme yarım kaldı.
 - [x] **13 · Kısa kabul kontrolü.** 07’de koru ve değiştir akışlarını aynı başlangıçtan dene. Birinde iptal veya geri alma, diğerinde Yalova’ya ilk paket yeterli. 08’de iki konum arasında gidip gel ve birini kur. 320×568 ve 740×360’ı iki örneğe böl. Kartlar arasında kamera sıçramasın, düğmeler ve yol uçları görünür kalsın. Mevcut testleri genişlet. Her değişiklikte tam paket çalıştırma. **Sonuç:** 07 ve 08 akışları testte, 320×568 ve 740×360 bölündü.
 - [x] **14 · Tek yayın ve devir.** Tam kontrolü yayın adayında bir kez çalıştır. Oyundaki son beş sürüm notu, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, GitHub Pages ve eski kayıt kontrolü README_AI düzeninde. Devre 07’de iki gerçek toplam ve karşılığını, 08’de iki konumun farkını, canlı bağlantıyı ve denenmeyenleri yaz. Kapanmayan maddeyi açık bırak. Özel belgeleri ve geçici ekran görüntülerini ekleme. **Sonuç:** 161 birim ve 73 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi.
+
+### 28 Aralık 2026 · Codex · 0.1.23 incelemesi
+
+- Canlı HTML 200 ve 0.1.23, etiket a3cc443. 07’de iki toplam ve 08’de birbirini dışlayan son çıkış karşılaştırması korundu. Yerelde 08’de ölçüm sırasında ilgisiz etiketleri kaldırdım. Geçersiz karede rehberi kapatan fazladan çarpı yerine “Plana dön” var. “Yeniden seç” ve hat ücretleri sadeleşti.
+- İki 08 tarayıcı kontrolü geçti. 320×568’de fiyatın, konumun ve 120 kredinin korunduğu doğrulandı. Görseller tmp/024-plan.png ve tmp/024-back.png. Gerçek telefon ve tam kontrol yapılmadı. Claude 01 ve 02’ye geçsin. 0.1.23’ten açık 05 telefon denemesi yeni pakette 13. madde.
+
+## 0.1.24 görev arşivi
+
+**Teslim edildi, yayında.** İnceleme ve yeni paket Codex’te.
+
+0.1.23 yayında. Codex’in src/ui.js, src/guide.js ve tests/e2e/levels.spec.js değişikliklerini al. AGENTS.md ve CLAUDE.md ayrı. Öncelik 01’de ilk paketten ilk gerçek seçime geçiş, ardından 02’de yolun sonucunu görüp düzeltme. 05’te önceki paketten yalnız telefon kontrolü açık. 08’de yerel düzeltme hazır.
+
+Mevcut sekiz bölümde kal. Yeni menü, para birimi, kayıt alanı veya genel rota çözücüsü ekleme. İlgili GDD ve şartname başlıklarını esas al. Yeni bir onay penceresi yerine mümkün olduğunda mevcut kart ve yol önizlemesini kullan. Aşağıdaki sayılar test örnekleri, oyunda sabit değer olarak kullanma.
+
+### 01 · Edirne’ye ilk paket, Tekirdağ’a iki yol
+
+- [x] **1 · İlk on saniye.** Temiz kayıtta Başla’dan ilk çizime kadar ekranda tek eylem okunmalı. Fabrikanın ürettiği sarı paket ile hedefi eşleştir. Rehber açıksa mevcut fabrika vurgusunu kullan. İlk hattı kurduktan sonra merkezden şehre çizimi göster. Rehber kapalıyken ipucu kendiliğinden geri gelmesin. Çift dokunuş, sürükleme ve elle alternatif kurulum çalışsın. **Sonuç:** Üstte “Fabrika sarı paket üretir. 40 tanesini Edirne’ye ulaştır.”, ipucunda tek eylem. Diğer kurulum yolları çalışıyor.
+- [x] **2 · İlk teslimatı anlaşılır kıl.** Edirne’ye gerçekten ulaşan ilk paketle bina, hedef sayacı ve mevcut “İlk teslimat tamam!” geri bildirimi aynı olayı anlatsın. Kısa bir pencere ışığı veya kapı hareketi yeterli. Hattı çizerken teslimat kutlaması yapma. Tur hızında üst üste yazı, sahte kazanç ve ikinci ödül üretme. **Sonuç:** Işık, açık kapı, sayaç ve “İlk teslimat tamam!” aynı pakette. Çizerken kutlama yok.
+- [x] **3 · İki çalışan ağı ölç.** Mevcut solutions.intro içindeki upgrade ve direct yollarını aynı başlangıçtan karşılaştır. Fabrika → Merkez → Edirne kurulu. Tekirdağ için doğrudan fabrika hattı ile merkezden hat ve gereken yükseltmenin ayrı maliyetlerini, 2. ve 3. aşamadaki akışlarını çıkar. Sadece hat maliyetine bakıp ucuz yol ilan etme. Merkez zaten yükseltilmişse yükseltmeyi tekrar sayma. **Sonuç:** Merkez 14 + 20 = 34, fabrika 20. İkisi de iki aşamada %100. Yükseltmesiz merkez %66 ve %50.
+- [x] **4 · İlk serbest seçim.** Tekirdağ açılınca şehrin kartından “İki yolu gör” ile iki kaynağı haritada denet. Olağan elle çizim kesilmesin. Her seçenekte kimden besleneceği, bugün ödenecek tutar ve gerekiyorsa sonraki işlem belli olsun. Bir yol geçersizse tek kısa neden ver. İki rota da işe yarıyorsa doğru ve yanlış renklendirmesi yapma. **Sonuç:** “İki yolu gör” ipucunda ve şehrin kartında. Elle çizim aynen sürüyor, renk yargısı yok.
+- [x] **5 · Sadece seçilen adımı uygula.** Önizleme ücretsiz. Doğrudan hatta tek onay, merkez yolunda hat ve yükseltme ayrı onaylar. İkinci işlemden vazgeçilirse ilk hat kalsın. Oyuncu zaten hattı kurduysa tekrar satma. Mevcut merkez darboğazı ve tek dokunuşla inceleme akışı canlı kalsın. Yetersiz krediyle tamamlanamayacak seçeneği ödeme öncesi belirt. **Sonuç:** Fabrika tek onay, merkez hat ve yükseltme için iki onay. Vazgeçince hat kalıyor.
+- [x] **6 · İki şehri ayırt et.** 01’de Edirne ve Tekirdağ’ı küçük ekranda çatısı veya bina gövdesinden ayırt ettir. Edirne iki paket isterken Tekirdağ bir paket istiyorsa büyüklük veya faal yükleme kapısı sayısı bunu anlatsın. İkisi de ikiye çıktığında siluetleri farklı kalsın. Kapalı şehirde hareket, duman ve teslimat ışığı olmasın. Mevcut bina parçalarından yararlan. **Sonuç:** Gövde, çatı ve açık kapı sayısı ayrıldı. Kapalı şehir yalnız düz zemin.
+- [x] **7 · Gerilimden sonra rahatlama.** Darboğaz gerçekten çözüldüğünde merkez uyarısını kaldır ve ilk tam teslimatta kısa görsel karşılık ver. İki yolda da aşama ödülü yalnız mevcut kural tetiklenince bir kez belirsin. İlk ödül, sonraki talep ve rehber metni çakışmasın. Hareket azaltıldığında aynı anlam sabit vurguyla kalsın. **Sonuç:** Uyarı yükseltince kalkıyor, tam teslimatta “Talep karşılandı” yazıyor. Ödül iki yolda da bir kez.
+
+Başlangıç noktaları tests/e2e/intro.spec.js, tests/unit/levels.test.js içindeki solutions.intro, guide.js içindeki intro yönlendirmesi ve mevcut karşılaştırma yardımcıları. İlk oyuna yeni zorunlu eğitim adımı ekleme.
+
+### 02 · Gelecekteki fiyatı bugünkü yol seçimine bağla
+
+- [x] **8 · İlk önizlemeyi sadeleştir.** Fabrika → Merkez 2 için iki yol bugün 14 kredi. Mevcut testte Aydın’ın 14 veya 26 kredilik tahmini ancak “Diğer yol”a basınca açılıyor. Fark gerçekten hesaplanabiliyorsa ilk önizlemede de “Aydın için diğer yolu da dene” gibi tek bir işaret kullan. Şehir etiketi mevcut fiyatı zaten gösteriyorsa metinde tekrarlama. Oyuncu kendisi seçim yapabilsin. **Sonuç:** İlk önizlemede yalnız “Aydın için diğer yolu da dene.” Fiyat sonra şehrin adında.
+- [x] **9 · Farkın nereden geldiğini göster.** İki güzergâhın ayrıldığı kısmı ve Aydın bağlantısına bırakılan koridoru ayırt ettir. Bugünkü hattın düz, ilerideki Aydın yolunun kesikli olduğu anlaşılsın. Gelecek hat bugünkü ödeme tutarına girmesin. Etiketin üzerinden geçmek hattı başka hedefe çekmesin. Mevcut 05 dokunma davranışını kullan. **Sonuç:** Bugünkü yol düz, Aydın’ınki kesikli. “Bugün ödenmez” yazıyor. Öbür yola dokunmak geçiş yapıyor.
+- [x] **10 · İkinci şans.** Yanlış yolu seçen oyuncu 3. aşamada Aydın’a dokunduğunda mevcut yoldan devam ile önceki hattı yeniden çizmenin gerçek toplamlarını kıyaslayabilsin. 05’in yeniden çizim işlevini 02’ye ancak GDD ve şartname izin veriyorsa dar kapsamda taşı. Aksi hâlde mevcut satma ve kurma adımlarını kullan. Eski hattın iadesini, yerine kurulacak hattı ve Aydın’ın ücretini birlikte değerlendir. Daha pahalı veya ulaşılamayan alternatifi tasarruf diye önerme. **Sonuç:** Koru 26, yeniden çiz 18. Yeniden çizim dar kapsamda açıldı, dayanağı devirde.
+- [x] **11 · Sonucu oyuncuya bırak.** Alternatifin mevcut İzmir veya Manisa hattını kesip kesmediğini geçici ağda kontrol et. Kesişme, yetersiz kredi ve yeni yol bulunamaması ayrı nedenler. Mevcut güzergâhı korumak da geçerli bir seçim. Onay öncesi hiçbir hattı silme. Geri alma, kayıt yükleme ve 66 kredilik üç yıldız sınırını koru. **Sonuç:** Geçici ağda deneniyor, diğer hatlara dokunulmuyor. Geri alma, kayıt ve 66 sınırı testte. Kesişme ve kapalı yol elle kurulan ağlarla test edildi.
+- [x] **12 · Ege haritasına kimlik ver.** Var olan dört kapalı hücrenin geçişi nasıl böldüğünü arazi biçimiyle anlat. 05’teki gölü kopyalama. Mevcut yel değirmeni, yeşil yamaç ve bahçe parçalarını kullan. İki alternatif yolun ayrıldığı kareler örtülmesin. Düz yol çizilebilen boş kare dekor yüzünden kapalı görünmesin. Yeni geometri altyapısı kurma. **Sonuç:** Çiçek tarhlı yeşil sırt. Yol kareleri açık kaldı.
+
+### Açık iş ve teslim
+
+- [x] **13 · 05 gerçek telefon kontrolü.** Önceki paketin 12. maddesi açık. Android test telefonu bağlı ve boşsa yalnız Chrome’da HTML kullan. Muş kıyısında ayrılan iki kola ve ortak hücreye dokun. Üç hızlı seçim ardından dokunuş kayması olursa sayfa büyütmesi ile oyun kamerasını ayırt et. İlk üç başarılı dokunuşu tam doğrulama sayma. İki parmakla yakınlaştırmayı koru. Cihaz kullanımda veya erişilemiyorsa açık bırak, diğer işleri durdurma. APK yok. **Sonuç:** Android Chrome’da 8 kıyı dokunuşunun hepsi doğru yola gitti, üçüncüden sonra kayma olmadı. Üç hızlı dokunuşta sayfa ölçeği 1 kaldı. İki parmak yalnız oyun kamerasını büyüttü. İki yolun ortak ara hücresi yok, bu yüzden o dokunuş denenemedi. Eski kayma yeniden çıkmadı, nedeni bilinmiyor. 01 ve 02’nin yeni kartları da telefonda açıldı.
+- [x] **14 · 08 yerel düzeltmeyi koru.** Fabrika ve şehir seçilince yalnız ilgili isimler görünüyor. Geçersiz hücrede “Plana dön” son konuma ücretsiz dönüyor. “Yeniden seç” ve iptal sonrası isimler geri gelmeli. 07’de iki toplam, 08’de Berlin ve Viyana karşılaştırması kalsın. Bu bölümlere yeni sistem ekleme. **Sonuç:** Codex’in 08 testi ve 07 testleri geçti, yeni sistem eklenmedi.
+- [x] **15 · Tek yayın.** Geliştirmede 01’in iki ağı ve 02’de tutma veya değiştirme için kısa örnekler yeterli. İlk oyun ve dar ekranda fiyat görünürlüğünü denetle. Tam kontrolü son adaya sakla. Oyundaki son beş sürüm notunu güncelle. README_AI yayın akışını izle. Devre canlı adresi, 01’in iki maliyetini, 02’de gerçek net farkı ve cihaz durumunu yaz. Yapılmayan işi açık bırak. **Sonuç:** 163 birim ve 75 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi.
