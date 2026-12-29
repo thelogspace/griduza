@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.20",
+    "title": "Büyüyen iki şehir, tek bütçe",
+    "items": [
+      "Hafta sonunda haritaya bakınca gelecek hafta hat bekleyen en çok iki şehir 1 ve 2 numarayla görünür. “Önce Dubai” gibi tek dokunuşla sırayı çevir, ikinci şehre kalan yolun ve kredinin nasıl değiştiğini gör.",
+      "İlk yolu bir kareden geçir veya kareyi boş bırak. İkinci şehrin yolunu kapatan kareye dokununca oyun bunu söyler. Bir ödül hattı mümkün kılıyorsa hafta sonu kartında yazar.",
+      "Ödülden sonra şehirler numarasını korur, yeterli paket gelince numara silinir. İkinci şehrin teklifi o haftaki fiyatıyla bekler.",
+      "Uzak Nokta’da kıyı geçidine giren ve çıkan hat ahşap iskeleyle ayrılır. Yeniden Bağla’da hazır hatların üstünde enine çizgiler, senin çizdiğin hatlarda yön okları var. Azaltılmış harekette paketlerin yönünü küçük oklar gösterir."
+    ]
+  },
+  {
     "version": "0.4.10",
     "title": "Bir şehri iki kaynaktan besle",
     "items": [

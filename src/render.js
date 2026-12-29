@@ -1958,23 +1958,58 @@ export function createView(canvas, s) {
     const spots = all
       ? path.map((_, i) => i).filter((i) => i % 3 === 1)
       : [1, path.length - 2];
-    for (const i of new Set(spots)) {
-      if (i < 1 || !path[i + 1]) continue;
-      const [a, b] = path[i],
+    for (const i of new Set(spots))
+      if (i > 0 && path[i + 1])
+        arrow(glow, path[i], path[i + 1], all ? 0xffffff : navy);
+  }
+  function arrow(mesh, [a, b], [u, v], tint, size = 1) {
+    const [dx, dz] = [u - a, v - b];
+    for (const side of [-1, 1])
+      add(
+        mesh,
+        a - 0.05 * dx + side * 0.17 * size * dz,
+        0.34,
+        b - 0.05 * dz + side * 0.17 * size * dx,
+        0.62 * size,
+        0.08,
+        0.18 * size,
+        tint,
+        Math.atan2(-dz, dx) + side * (dx ? 0.785 : -0.785),
+      );
+  }
+  // Where a line of level 5 enters the narrow shore and where it leaves: planks on
+  // posts under it and one arrow, from whichever side it comes.
+  function jetties(mesh, path) {
+    const shore = narrows(s).map(String),
+      inside = path.flatMap((p, i) => (shore.includes(String(p)) ? [i] : []));
+    for (const i of new Set([inside[0], inside.at(-1)])) {
+      if (!path[i]?.length || !path[i + 1]) continue;
+      const [x, z] = path[i],
         [u, v] = path[i + 1],
-        [dx, dz] = [u - a, v - b];
-      for (const side of [-1, 1])
+        across = v === z;
+      for (const k of [-0.34, 0, 0.34])
         add(
-          glow,
-          a - 0.05 * dx + side * 0.17 * dz,
-          0.34,
-          b - 0.05 * dz + side * 0.17 * dx,
-          0.62,
-          0.08,
-          0.18,
-          all ? 0xffffff : navy,
-          Math.atan2(-dz, dx) + side * (dx ? 0.785 : -0.785),
+          mesh,
+          x + (across ? k : 0),
+          0.09,
+          z + (across ? 0 : k),
+          across ? 0.24 : 0.98,
+          0.1,
+          across ? 0.98 : 0.24,
+          0x9a5b2c,
         );
+      for (const k of [-0.42, 0.42])
+        add(
+          mesh,
+          x + (across ? 0.34 : k),
+          0.24,
+          z + (across ? k : 0.34),
+          0.13,
+          0.42,
+          0.13,
+          0x6e3d1b,
+        );
+      arrow(mesh, [x, z], [u, v], mesh === belt ? white : navy, 0.8);
     }
   }
   // The line offered now, drawn through while a later one is dashed beside it.
@@ -2047,9 +2082,27 @@ export function createView(canvas, s) {
         e.wide && !half,
         first ? 0xe4622c : tint,
         e.id === faded || (fed && !fed.has(node(e.from))),
-        // The given lines of level 7 are grey: nobody paid for them.
-        s.levelId === "rewire" && !e.cost ? 0xc3ccd6 : mint,
       );
+      jetties(belt, e.path);
+      // The given lines of level 7 have ties across, nobody paid for them. A line
+      // the player tied again shows the way its cubes go.
+      if (s.levelId === "rewire")
+        for (let i = 1; i < e.path.length - 1; i++) {
+          const [a, b] = [e.path[i], e.path[i + 1]],
+            across = a[1] === b[1];
+          if (!e.cost)
+            add(
+              belt,
+              a[0],
+              0.19,
+              a[1],
+              across ? 0.12 : 0.5,
+              0.06,
+              across ? 0.5 : 0.12,
+              white,
+            );
+          else if (i % 2) arrow(belt, a, b, white, 0.7);
+        }
       if (first)
         for (let i = 1; i < e.path.length; i++) {
           const [x, z] = e.path[i - 1],
@@ -2175,6 +2228,7 @@ export function createView(canvas, s) {
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
       if (preview.ok) arrows(preview.path);
+      jetties(glow, preview.path);
       if (preview.flow) arrows(preview.flow, true);
       if (preview.later) trace(preview.later);
       for (const [x, z] of preview.split ?? [])
@@ -2443,6 +2497,11 @@ export function createView(canvas, s) {
             length;
           if (under(e, t)) continue;
           let [x, z] = place(t);
+          // Without movement a small arrow says which way the cubes go.
+          if (reduce && lane >= 0) {
+            const i = Math.min(length - 1, Math.floor(t) + 1);
+            arrow(cargo, e.path[i], e.path[i + 1], white, 0.6);
+          }
           if (lane) {
             // Beside the middle, and round a corner without a jump.
             const [a, b] = [place(t - 0.25), place(t + 0.25)];

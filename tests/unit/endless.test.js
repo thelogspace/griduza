@@ -18,10 +18,12 @@ import { makeEndless } from "../../src/endless.js";
 import {
   feeder,
   giftBoth,
+  giftOpens,
   giftPlan,
   guidance,
   lossReason,
   mostUrgent,
+  needs,
   shortNow,
   upcoming,
   waiting,
@@ -447,9 +449,25 @@ it("counts one bridge for one of two cities only", () => {
       );
   // Alone they cost 14 and 24. Whichever is built first makes the other dearer.
   expect(giftPlan(s, "bridge", "c6").step.cost).toBe(24);
-  expect(look("c3", "c6")).toBe("Önce Dubai yapılırsa burası 28 kredi olur.");
-  expect(look("c6", "c3")).toBe("Önce Oslo yapılırsa burası 34 kredi olur.");
+  expect(needs(s)).toEqual(["c6", "c3"]);
+  expect(look("c3", "c6")).toMatchObject({ ok: true, cost: 28 });
+  expect(look("c6", "c3")).toMatchObject({ ok: true, cost: 34 });
+  // The second one is told where the first line shuts its own way.
+  expect(look("c3", "c6").lock).toEqual([17, 11]);
   expect(JSON.stringify(s)).toBe(before);
+  // The same gift and the same 45 credits: one order serves both cities, the other
+  // leaves one behind. Only the right to a bridge makes that possible.
+  s.credits = 45;
+  expect(look("c3", "c6")).toMatchObject({
+    ok: true,
+    text: "Oslo 24 yerine 28 kredi, 3 kalır.",
+  });
+  expect(look("c6", "c3")).toMatchObject({
+    ok: false,
+    text: "Dubai 14 yerine 34 kredi, 13 eksik.",
+  });
+  expect(giftOpens(s, "bridge", needs(s)).toSorted()).toEqual(["c3", "c6"]);
+  expect(giftOpens(s, "hub", needs(s))).toEqual([]);
 });
 it("tells when credits or one bridge do not solve the next week", () => {
   const s = weeks(1, 2),

@@ -3294,30 +3294,33 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
     note = page.locator("#instruction"),
     credits = page.locator("#credits"),
     answers = page.locator("#actions button");
-  await expect(dialog).toContainText("Dubai 2 yerine 3 paket isteyecek.");
+  await expect(dialog).toContainText("Oslo 1 yerine 2 paket isteyecek.");
+  await expect(dialog).toContainText("Ayrıca Dubai yeni hat bekleyecek.");
   // The city is in sight above its window, and so is every answer in it.
-  await expect(page.locator("#label-c3")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#label-c6")).toBeInViewport({ ratio: 1 });
   for (const answer of await answers.all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   const before = await credits.textContent();
   await dialog.getByText("Önce haritaya bak").tap();
   await expect(note).toContainText("Merkezi denemek için");
   await page.locator("#other").tap();
-  await expect(note).toContainText("Bu hak olmadan 34 kredi.");
-  await expect(page.locator(".sign")).toHaveText("Köprü");
-  // The second city with the same gift: what is left once the first one is built.
-  await expect(page.locator("#label-c6")).toHaveText("Oslo 1→2");
-  await tap(page, "c6");
+  // The city that goes short already comes first, the other gets what is left.
   await expect(note).toContainText("Oslo 24 kredi.");
+  await expect(page.locator("#label-c6")).toHaveText("1. Oslo 1→2");
+  await expect(page.locator("#label-c3")).toHaveText("2. Dubai 2→3");
+  await expect(page.locator(".sign")).toHaveText(["1", "2"]);
   await expect(page.locator("#purpose")).toContainText(
-    "Önce Dubai yapılırsa burası 28 kredi olur.",
+    "2. Dubai 14 yerine 34 kredi",
   );
   await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
-  await page.screenshot({ path: "test-results/gift-two.png" });
-  await tap(page, "c3");
+  await expect(page.locator("#via")).toHaveText("Önce Dubai");
+  await page.locator("#via").tap();
+  await expect(note).toContainText("Bu hak olmadan 34 kredi.");
+  await expect(page.locator(".sign")).toHaveText(["1 · Köprü", "2"]);
   await expect(page.locator("#purpose")).toContainText(
-    "Önce Oslo yapılırsa burası 34 kredi olur.",
+    "2. Oslo 24 yerine 28 kredi",
   );
+  await page.screenshot({ path: "test-results/gift-two.png" });
   // A look is free, is not saved, and the way back leads to the same two gifts.
   await expect(credits).toHaveText(before);
   await page.reload();
@@ -3330,6 +3333,18 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   await page.locator("#cancel").tap();
   await expect(dialog).toContainText("8. hafta bitti");
   await dialog.getByText("Önce haritaya bak").tap();
+  // Where the first line shuts the way of the second one, a tap says so. The next
+  // one leaves that cell free, and both prices are counted again.
+  await page.locator("#via").tap();
+  await expect(page.locator("#via")).toHaveText("Önce Oslo");
+  const locked = await page.evaluate(() => window.__stats().spots["tile17,11"]);
+  await page.touchscreen.tap(...locked);
+  await expect(note).toContainText("1. yol burada Oslo yolunu kapatıyor.");
+  await page.touchscreen.tap(...locked);
+  await expect(note).toContainText("Dubai 18 kredi");
+  await page.locator("#via").tap();
+  await page.locator("#via").tap();
+  await expect(note).toContainText("Dubai 14 kredi");
   // The gift that was looked at last is still shown. Two fast taps take it once.
   await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
   const box = await page.locator("#confirm").boundingBox(),
@@ -3343,6 +3358,10 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   await expect(page.locator("#confirm")).toBeEnabled();
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(String(before - 14));
+  // The second city keeps its number and its offer until its cubes come.
+  await expect(page.locator("#step")).toHaveText("2. Oslo hattını bekliyor");
+  await expect(page.locator("#label-c6")).toContainText("2. Oslo");
+  await expect(page.locator("#confirm")).toHaveText("Hattı önizle");
   await page.reload();
   await ready(page);
   await expect(dialog).toContainText("9. hafta");

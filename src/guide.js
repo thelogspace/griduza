@@ -10,6 +10,7 @@ import {
   hubsLeft,
   kindOf,
   network,
+  offers,
   opensAt,
   opensNext,
   output,
@@ -723,10 +724,37 @@ export function upcoming(s, id) {
       : "",
   };
 }
-const served = (s, city) =>
+// At most two cities the coming week would really leave short: one that goes short
+// already, then one that runs out of time, then the one that asks for the most more.
+// Two alike keep their order on the map.
+export function needs(s) {
+  const next = structuredClone(s);
+  if (!applyCommand(next, { type: "CHOOSE_GIFT", gift: offers(s)[0] }).ok)
+    return [];
+  const urgent = waiting(s).filter((c) => c.critical),
+    rank = (n) => {
+      const now = s.nodes.find((o) => o.id === n.id),
+        late = urgent.findIndex((c) => c.id === n.id);
+      return [
+        now.active && !served(s, now) ? 0 : 1,
+        late < 0 ? urgent.length : late,
+        roomOf(s, n.id) - n.demand,
+      ];
+    };
+  return next.nodes
+    .filter((n) => n.demand > 0 && !served(next, n))
+    .map((n) => ({ id: n.id, rank: rank(n) }))
+    .sort((a, b) => {
+      const i = a.rank.findIndex((v, i) => v !== b.rank[i]);
+      return i < 0 ? 0 : a.rank[i] - b.rank[i];
+    })
+    .slice(0, 2)
+    .map((n) => n.id);
+}
+export const served = (s, city) =>
   roomOf(s, city.id) >= city.demand && supplied(s).has(city.id);
 // One more line, or a second lane where the source can fill it.
-function nextLine(s, id) {
+export function nextLine(s, id) {
   const city = s.nodes.find((n) => n.id === id);
   return (
     [
@@ -752,8 +780,36 @@ function nextLine(s, id) {
       .sort((a, b) => b.rich - a.rich || a.cost - b.cost)[0]
   );
 }
+// The cities of the coming week that only this gift makes room for. A right to a hub
+// needs a place first, so nothing is promised for it.
+export function giftOpens(s, gift, ids) {
+  if (gift === "hub") return [];
+  const best = (keep) =>
+      [ids, [...ids].reverse()]
+        .map((order) => {
+          const run = structuredClone(s);
+          if (!applyCommand(run, { type: "CHOOSE_GIFT", gift }).ok) return [];
+          if (!keep && gift === "credits") run.credits -= rules.gifts.credits;
+          if (!keep && gift === "bridge") run.gifts.bridge -= 1;
+          return order.filter((id) => {
+            const next = nextLine(run, id);
+            return (
+              next &&
+              applyCommand(run, next.line).ok &&
+              served(
+                run,
+                run.nodes.find((n) => n.id === id),
+              )
+            );
+          });
+        })
+        .sort((a, b) => b.length - a.length)[0],
+    [was, now] = [best(false), best(true)];
+  return now.length > was.length ? now : [];
+}
 // Whether one gift is enough for two cities. The plan of the first one is really
-// carried out on a copy, so no right, exit, cell or credit counts twice.
+// carried out on a copy, so no right, exit, cell or credit counts twice. The line
+// left for the second one comes with it, and a cell where its own way is shut now.
 export function giftBoth(s, gift, { id: first, plan }, id) {
   const run = structuredClone(s),
     { step, hub } = plan,
@@ -777,19 +833,40 @@ export function giftBoth(s, gift, { id: first, plan }, id) {
     now = nextLine(run, id);
   if (!was) return;
   const left = now && run.credits - now.cost,
-    start = "Önce " + nodeName(s, first) + " yapılırsa ";
-  return !now
-    ? start + "buraya yol kalmıyor."
-    : left < 0
-      ? start + -left + " kredi eksik kalır."
-      : now.cost === was.cost
-        ? "Kredin " + nodeName(s, first) + " ile ikisine de yeter."
-        : start + "burası " + now.cost + " kredi olur.";
+    ok = left >= 0,
+    name = nodeName(s, id),
+    taken = new Set(
+      run.edges.slice(alone.edges.length).flatMap((e) => e.path.map(String)),
+    ),
+    // The one in the middle, clear of both buildings for a finger.
+    shut =
+      now && now.cost <= was.cost
+        ? []
+        : (was.line.path ?? [])
+            .slice(1, -1)
+            .filter((p) => taken.has(String(p))),
+    lock = shut[shut.length >> 1];
+  if (ok) applyCommand(run, now.line);
+  const lack = ok && city.demand - roomOf(run, id);
+  return {
+    ok,
+    lock,
+    cost: now?.cost,
+    line: now?.line,
+    text: !now
+      ? name + " için yol kalmıyor."
+      : name +
+        (now.cost > was.cost ? " " + was.cost + " yerine " : " ") +
+        now.cost +
+        " kredi, " +
+        (ok ? left + " kalır." : -left + " eksik.") +
+        (lack > 0 ? " " + lack + " paket yine eksik." : ""),
+  };
 }
 // What a gift changes for one city of the next week. The week is opened by the real
 // command on a copy, so nothing here is paid, counted or saved. `step` is what the
 // player can go on with, and there is none where no real one was found.
-export function giftPlan(s, gift, id, cell) {
+export function giftPlan(s, gift, id, cell, led) {
   const run = structuredClone(s);
   if (!applyCommand(run, { type: "CHOOSE_GIFT", gift }).ok) return;
   const city = run.nodes.find((n) => n.id === id),
@@ -812,6 +889,14 @@ export function giftPlan(s, gift, id, cell) {
     best = find(run),
     crossed = (l) =>
       l?.line.type === "BUILD_EDGE" ? bridgeCells(run, l.line.path) : [];
+  if (led && best?.line.type === "BUILD_EDGE") {
+    const { from, to } = best.line,
+      path = (led.free ? around : through)(run, from, to, led.cell),
+      line = { type: "BUILD_EDGE", from, to, path: path ?? [] },
+      { ok, cost } = validateCommand({ ...run, credits: Infinity }, line);
+    if (!ok) return;
+    Object.assign(best, { line, cost });
+  }
   if (!best) {
     const far = gift === "bridge" && withRight(9);
     return {
