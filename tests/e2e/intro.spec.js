@@ -109,6 +109,9 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
     timeout: 90000,
   });
+  // On a slow machine the next stage, with its higher demand, came first.
+  await page.locator("#play").tap();
+  await expect(page.locator("#play")).toHaveText("Başlat");
   expect(await page.evaluate(() => window.coins)).toBe(1);
   await expect(page.locator(".bonus")).toHaveCount(0);
   for (const id of ["h", "c2", "c2"]) await tap(id);
