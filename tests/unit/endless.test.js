@@ -241,6 +241,19 @@ it("offers the way without a bridge beside the one that needs it", () => {
   expect(check(plain).bridges).toBeUndefined();
   expect(alternative(s, "p2", "c2", plain)).toBeUndefined();
 });
+it("takes a bridge for a short saving only when it was asked for", () => {
+  const s = board();
+  build(s, "p1", "c1");
+  const paths = s.nodes
+    .filter((n) => n.type === "P")
+    .flatMap((p) =>
+      s.nodes
+        .filter((n) => n.type === "C")
+        .map((c) => [route(s, p.id, c.id), route(s, p.id, c.id, true)]),
+    );
+  for (const [usual, asked] of paths)
+    expect(asked.length).toBeLessThanOrEqual(usual.length);
+});
 it("leads a waiting city to a valid source of its colour only", () => {
   const s = board();
   expect(feeder(s, "c2").line).toMatchObject({ from: "p2", to: "c2" });

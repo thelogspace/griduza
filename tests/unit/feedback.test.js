@@ -28,6 +28,7 @@ it.each([
   "factory",
   "tile",
   "upgrade",
+  "raise",
   "delivery",
   "produce",
   "transfer",

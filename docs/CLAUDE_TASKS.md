@@ -4,7 +4,7 @@ Sıra Claude’da. Önce `git status -sb` ve `docs/README_AI.md`. Kök develop �
 
 | Sürüm  | Oyuncunun yeni kararı                             | Durum |
 | ------ | ------------------------------------------------- | ----- |
-| 0.7.10 | Neyi, nereye kuracağım?                           | Açık  |
+| 0.7.10 | Neyi, nereye kuracağım?                           | Bitti |
 | 0.7.20 | Bugün stok mu ayırayım, dağıtımı mı büyüteyim?    | Açık  |
 | 0.8.0  | Aynı bölgeyi başka bir yatırımla nasıl yönetirim? | Açık  |
 

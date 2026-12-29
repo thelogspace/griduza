@@ -2239,6 +2239,10 @@ export function createView(canvas, s) {
       for (const [x, z] of preview.split ?? [])
         add(glow, x, 0.04, z, 0.84, 0.08, 0.84, 0xcdb8ff);
       const over = new Set(bridgeCells(s, preview.path).map(String));
+      // The standing line that stays below is told apart as a whole.
+      for (const e of over.size ? s.edges : [])
+        if (e.path.slice(1, -1).some((p) => over.has(String(p))))
+          underline(e.path, 0xffffff);
       deck(preview, (p) => over.has(String(p)), preview.ok ? amber : 0xeb492e);
       underline(preview.own);
       // The picked cell: a pin that stands on the line.
@@ -2353,7 +2357,7 @@ export function createView(canvas, s) {
       add(glow, x, 0.14, z, 0.26, 0.06, 0.26, 0xffffff);
     }
   }
-  function underline(cells = []) {
+  function underline(cells = [], tint) {
     for (const [x, z] of cells)
       // Amber would be lost on the sand of level 4.
       add(
@@ -2364,7 +2368,7 @@ export function createView(canvas, s) {
         0.9,
         0.08,
         0.9,
-        s.levelId === "tight-network" ? 0xffffff : amber,
+        tint ?? (s.levelId === "tight-network" ? 0xffffff : amber),
       );
   }
   let width,

@@ -80,12 +80,15 @@
     </header>
     <main>
       <canvas aria-label="İlk Hat oyun alanı"></canvas>
-      <div id="markers"></div>
+      <div id="markers">
+        <div id="card" hidden><small id="rest"></small></div>
+      </div>
       <button id="help" aria-label="Nasıl oynanır?">?</button
       ><button id="fit" data-icon="fit" aria-label="Haritayı ortala"></button>
     </main>
     <footer>
       <div id="hint">
+        <div id="kit" hidden></div>
         <div role="status">
           <i id="shape" hidden></i><b id="step"></b
           ><span id="instruction"></span>

@@ -339,12 +339,14 @@ function upgrade(hub) {
   hub.upgraded = true;
 }
 // The shortest line, with bridges only where they save a real detour.
-export function route(s, from, to) {
+export function route(s, from, to, eager) {
   const plain = search(s, from, to, new Map()),
     cross = crossings(s);
   if (!cross.size || !bridgesLeft(s)) return plain;
   const over = search(s, from, to, cross);
-  return !plain.length || over.length + 6 <= plain.length ? over : plain;
+  // Who asked for a bridge gets it wherever it saves a cell.
+  const save = eager ? 2 : 6;
+  return !plain.length || over.length + save <= plain.length ? over : plain;
 }
 // A second line for the campaign: same price, other cells. The same search from
 // the other end finds it. Nothing when there is no such line. The endless map has

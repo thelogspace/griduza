@@ -203,11 +203,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       title:
         "Dağıtım merkezi" +
         (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
-      text: result.cost
-        ? "Kurarsan " + (s.credits - result.cost) + " kredin kalır."
-        : left > 1
-          ? "Kurarsan " + (left - 1) + " hakkın kalır."
-          : "Son merkez hakkın.",
+      text: "Boş kareye dokun ya da merkezi sürükle.",
       confirm: command,
       cost: result.cost,
       hub: true,
@@ -215,8 +211,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (mode === "pick")
     return {
       title: "Ne kurmak istiyorsun?",
-      // One line, so the board keeps its place on narrow phones.
-      text: "Merkez en çok 2 şehre dağıtır.",
+      text: "",
       pick: true,
       hub: true,
     };

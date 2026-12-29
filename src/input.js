@@ -508,7 +508,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   function suggest(target, short, kept) {
     pass = null;
-    const first = route(s, source.id, target.id),
+    const first = route(s, source.id, target.id, ui.bridging),
       other = twice && rival(target),
       second = !other && alternative(s, source.id, target.id, first);
     offer = {
@@ -525,14 +525,25 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (second && s.level.endless) {
       const used = bridgeCells(s, first).length,
         more = rules.step * (second.length - first.length),
-        left = bridgesLeft(s);
+        left = bridgesLeft(s),
+        [over, round] = offer.paths.map((p) => p.length - 1 + " kare");
       offer.after = [
-        "Köprü hakkın " +
+        over +
+          ", köprü hakkın " +
           (left - used) +
-          " kalır. Köprüsüz yol " +
+          " kalır. Köprüsüz " +
+          round +
+          ", " +
           more +
           " kredi fazla.",
-        "Köprü hakkın " + left + " kalır. Köprülü yol " + more + " kredi ucuz.",
+        round +
+          ", köprü hakkın " +
+          left +
+          " kalır. Köprülü " +
+          over +
+          ", " +
+          more +
+          " kredi ucuz.",
       ];
       offer.traced = offer.after;
     } else if (second) {
@@ -570,6 +581,8 @@ export function bindInput(canvas, s, view, ui, signal) {
         };
     } else if (bridgeCells(s, first).length)
       offer.note = "Bu şehre köprüsüz yol yok.";
+    else if (ui.bridging)
+      offer.note = "Burada köprü yolu kısaltmıyor. Köprü hakkın kalır.";
     if (short && !bridgeCells(s, first).length)
       offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
     if (twice && (other || second)) {
@@ -637,6 +650,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (fingers.size > 1) {
       pinching = true;
       // Moving the map keeps the hub that is being placed.
+      if (start?.ghost && drag) ui.place(start.ghost);
       if (ui.placing()) rest();
       // A line led through a picked cell stays as well, so the cells can be made bigger.
       else if (pass && !start?.fresh) {
@@ -655,6 +669,28 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (back) {
       start = { p, back, travel: 0 };
       return;
+    }
+    // The pale hub is taken along by the finger, a little above it. A tap there
+    // stays a tap.
+    const ghost = ui.ghost();
+    if (ghost) {
+      const at = view.project(...ghost, 0.4);
+      if (
+        distance(p, at) < Math.max(22, 0.8 * view.scale()) ||
+        String(view.pick(...p)) === String(ghost)
+      ) {
+        const foot = view.project(...ghost);
+        start = {
+          p,
+          travel: 0,
+          ghost,
+          hold: [
+            foot[0] - p[0],
+            foot[1] - p[1] - (e.pointerType === "mouse" ? 0 : 34),
+          ],
+        };
+        return;
+      }
     }
     // The pin of a picked cell can be held at its foot or its head and led on. A
     // tap there still means what lies under it.
@@ -754,6 +790,18 @@ export function bindInput(canvas, s, view, ui, signal) {
     start.travel += distance(old, p);
     if (!drag && distance(start.p, p) < 7) return;
     drag = true;
+    if (start.ghost) {
+      const q = view.pick(p[0] + start.hold[0], p[1] + start.hold[1]);
+      if (String(q) === String(start.over)) return;
+      start.over = q;
+      start.missed = inside(q) && !ui.carry(q) ? q : null;
+      if (inside(q) && !start.missed) start.ghost = q;
+      if (start.missed) {
+        ui.carry(start.ghost);
+        view.cross(q);
+      }
+      return;
+    }
     if (start.pin) {
       const q = view.pick(p[0] + start.hold[0], p[1] + start.hold[1]);
       // Looked for once in every cell, not on every move.
@@ -853,6 +901,14 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (!drag) ui.glance(hit(p), view.pick(...p));
       start = null;
       drag = false;
+      return;
+    }
+    if (start.ghost && drag) {
+      const { ghost, missed } = start;
+      rest();
+      ui.place(ghost);
+      // Let go over a taken cell, it stays at the last free one and says why.
+      if (missed) ui.explainPlace(missed);
       return;
     }
     if (start.back && !drag) {
@@ -985,8 +1041,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
     else if (!s.completed && (n || !ui.place(loc))) {
-      // The measured hub stays, so one slip does not end the comparison.
-      if (ui.asking() === undefined) clear();
+      // The hub that is looked at stays, so one slip costs no plan.
+      if (ui.asking() === undefined && !ui.placing()) clear();
       ui.explainPlace(n ? cell(n) : loc);
     }
     start = null;

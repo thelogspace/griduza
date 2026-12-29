@@ -143,7 +143,7 @@ test("the player chooses where a hub stands", async ({ page }) => {
   await expect(page.locator("#build")).toHaveText("İnşa et");
   // This cell touches a city, so it also proves that the tap is precise enough.
   await touch("tile10,2");
-  await expect(page.locator("#confirm")).toHaveText("Merkez kur · Ücretsiz");
+  await expect(page.locator("#confirm")).toHaveText("Kur · 1 hak");
   await page.locator("#confirm").tap();
   await expect(page.locator("#label-b1")).toHaveText("Merkez");
   await page.locator("#undo").tap();
@@ -1228,7 +1228,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
     at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
   // A hub is not a line.
   await page.touchscreen.tap(...(await at("tile10,2")));
-  await expect(page.locator("#confirm")).toHaveText("Merkez kur · Ücretsiz");
+  await expect(page.locator("#confirm")).toHaveText("Kur · 1 hak");
   await expect(stage).toHaveText("Plan 1/3");
   await tap(page, "p1");
   await expect(stage).toHaveText("Plan 1/3");
@@ -1408,8 +1408,7 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
       );
   const choose = async () => {
     await page.locator("#build").tap();
-    await expect(confirm).toHaveText("Merkez · Ücretsiz");
-    await confirm.tap();
+    await page.locator("#kit-hub").tap();
     await expect(confirm).toBeHidden();
   };
   await choose();
@@ -1423,10 +1422,10 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   );
   await tap(page, "c2");
   await expect(confirm).toBeVisible();
-  await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
+  await expect(confirm).toHaveText("Kur · 1 hak");
   await expect(step).toHaveText("Dağıtım merkezi 1/2");
   await cell("tile10,2");
-  await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
+  await expect(confirm).toHaveText("Kur · 1 hak");
   await cell("tile9,9");
   // Dropped, the way to start is offered again.
   await page.locator("#cancel").tap();
@@ -1447,6 +1446,76 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   });
   await expect(page.locator("#label-b1")).toHaveCount(1);
   await expect(page.locator("#label-b2")).toHaveCount(0);
+  await page.locator("#undo").tap();
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("the build panel leads to a hub that follows the finger and is paid once", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
+    cell = async (id) => page.touchscreen.tap(...(await spot(id))),
+    confirm = page.locator("#confirm"),
+    card = page.locator("#card");
+  await page.locator("#build").tap();
+  // No bridge in this level, so nothing about one.
+  await expect(page.locator("#kit button")).toHaveCount(2);
+  await expect(page.locator("#kit-hub")).toContainText("1 hak");
+  await page.locator("#kit-hub").tap();
+  await cell("tile9,5");
+  await expect(card).toContainText("1 hakkın kalır");
+  for (const id of ["#cancel", "#confirm"]) {
+    const box = await page.locator(id).boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  }
+  // The model stands above the finger that carries it.
+  const [x, y] = await spot("tile9,5"),
+    [u, v] = await spot("tile9,9");
+  await page.mouse.move(x, y);
+  const finger = await page.context().newCDPSession(page),
+    touch = (type, ...at) =>
+      finger.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: at.length ? [{ x: at[0], y: at[1] }] : [],
+      });
+  await touch("touchStart", x, y);
+  for (let i = 1; i <= 6; i++)
+    await touch("touchMove", x + ((u - x) * i) / 6, y + ((v + 34 - y) * i) / 6);
+  await expect(card).toBeHidden();
+  await touch("touchEnd");
+  await expect(confirm).toHaveText("Kur · 1 hak");
+  // A taken cell says why, keeps the last place and can not be confirmed.
+  await cell("block3");
+  await expect(page.locator("#instruction")).toContainText("bir engel var");
+  await expect(confirm).toBeHidden();
+  await page.screenshot({ path: "test-results/hub-refused.png" });
+  await page.locator("#other").tap();
+  await confirm.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await expect(page.locator("#credits")).toHaveText("120");
+  const hub = await page.evaluate(() => {
+    dispatchEvent(new Event("pagehide"));
+    const { nodes } = JSON.parse(localStorage.getItem("griduza.intro")).levels
+      .master.state;
+    return nodes.filter((n) => n.built).map((n) => [n.x, n.y].join());
+  });
+  expect(hub).toEqual(["9,9"]);
+  // The second one is looked at and given up. Both rights are as before.
+  await page.locator("#build").tap();
+  await page.locator("#kit-hub").tap();
+  await cell("tile10,2");
+  await expect(card).toContainText("0 hakkın kalır");
+  await page.locator("#cancel").tap();
+  await expect(card).toBeHidden();
   await page.locator("#undo").tap();
   await expect(page.locator("#label-b1")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -4073,7 +4142,7 @@ test("level 8 moves an empty hub without spending the last right", async ({
   await cell("tile9,6");
   await expect(page.locator("#instruction")).toContainText("bir engel var");
   await cell("tile9,9");
-  await expect(confirm).toHaveText("Buraya taşı · Ücretsiz");
+  await expect(confirm).toHaveText("Taşı · Ücretsiz");
   for (const id of ["#cancel", "#confirm"])
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/move-hub.png" });
@@ -4338,10 +4407,17 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
     spots = (ids) =>
       page.evaluate((ids) => ids.map((id) => window.__stats().spots[id]), ids);
   const [from, to] = await spots(["p1", "c1"]);
+  // The choice of a bridge leads to a line. It costs nothing by itself.
+  await page.locator("#build").tap();
+  await expect(page.locator("#kit button")).toHaveCount(3);
+  await page.screenshot({ path: "test-results/build-panel.png" });
+  await page.locator("#kit-bridge").tap();
+  await expect(page.locator("#step")).toHaveText("Köprülü hat");
+  await expect(rights).toContainText("Köprü hakkın 1");
   await page.touchscreen.tap(...from);
   await page.touchscreen.tap(...to);
   await expect(confirm).toHaveText("Hat kur · 24 kredi");
-  await expect(words).toContainText("Köprü hakkın 0 kalır.");
+  await expect(words).toContainText("köprü hakkın 0 kalır.");
   await expect(other).toHaveText("Hakkı sakla");
   // The sign names the line that stays below.
   const sign = await page.locator(".sign").textContent(),
@@ -4354,7 +4430,7 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   });
   await other.tap();
   await expect(confirm).toHaveText("Hat kur · 60 kredi");
-  await expect(words).toContainText("Köprü hakkın 1 kalır.");
+  await expect(words).toContainText("köprü hakkın 1 kalır.");
   await expect(other).toHaveText("Köprülü yol");
   await expect(credits).toHaveText(String(before));
   await other.tap();

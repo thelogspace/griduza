@@ -77,6 +77,7 @@ export function createFeedback(batch, add, project) {
     locked: 220,
     invalid: 120,
     upgrade: 960,
+    raise: 980,
     relief: 760,
     delivery: 180,
     transfer: 260,
@@ -168,6 +169,29 @@ export function createFeedback(batch, add, project) {
         add(sparks, g.x + sign * 0.7, y, g.z, 0.13, 0.09, 1.56, 0xffda57);
       }
   }
+  // A new hub: its base first, then the frame around the rising walls, at last the
+  // two halves of its roof slide apart.
+  function site(g, t) {
+    if (sparks.count > 108) return;
+    if (t < 0.72) {
+      const k = Math.min(1, t * 6);
+      add(sparks, g.x, 0.12, g.z, 1.5 * k, 0.16, 1.5 * k, 0x8b98a8);
+      scaffold(g, t / 0.72);
+    }
+    if (t < 0.5) return;
+    const k = Math.max(0, (t - 0.68) / 0.32);
+    for (const sign of [-1, 1])
+      add(
+        sparks,
+        g.x + sign * (0.29 + 0.62 * k),
+        0.95 + 0.12 * k,
+        g.z,
+        0.58 * (1 - 0.75 * k),
+        0.12,
+        1.12 * (1 - 0.3 * k),
+        0xffaf17,
+      );
+  }
   function frame(dt, reduce) {
     if (!active.size && !rings.count && !sparks.count) return false;
     rings.count = sparks.count = 0;
@@ -204,7 +228,7 @@ export function createFeedback(batch, add, project) {
             ? 0xfff6ce
             : ["city", "relief", "delivery", "unload"].includes(kind)
               ? 0xc2ff49
-              : kind === "factory" || kind === "upgrade"
+              : ["factory", "upgrade", "raise"].includes(kind)
                 ? 0xffc321
                 : 0x25fff0;
       if (reduce) {
@@ -218,18 +242,22 @@ export function createFeedback(batch, add, project) {
         : kind === "rock"
           ? 0.22 * spring
           : 0;
-      const yScale = tree
-        ? 1 + 0.08 * spring
-        : tile || kind === "landmark"
-          ? 1
-          : 1 +
-            (kind === "upgrade"
-              ? 0.3
-              : ["produce", "unload", "transfer"].includes(kind)
-                ? 0.055
-                : 0.16) *
-              spring;
-      const wide = 1 - (yScale - 1) * 0.4;
+      const rise = Math.min(1, Math.max(0.06, (t - 0.16) / 0.46));
+      const yScale =
+        kind === "raise"
+          ? rise
+          : tree
+            ? 1 + 0.08 * spring
+            : tile || kind === "landmark"
+              ? 1
+              : 1 +
+                (kind === "upgrade"
+                  ? 0.3
+                  : ["produce", "unload", "transfer"].includes(kind)
+                    ? 0.055
+                    : 0.16) *
+                  spring;
+      const wide = kind === "raise" ? 1 : 1 - (yScale - 1) * 0.4;
       const lift = tile
         ? -0.09 * wave
         : kind === "rock"
@@ -268,7 +296,8 @@ export function createFeedback(batch, add, project) {
         if (kind === "relief" && t > 0.3)
           add(rings, g.x, 0.06, g.z, 3.2 * t, 1, 3.2 * t, 0xffe344);
       }
-      if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
+      if (kind === "raise") site(g, t);
+      else if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
       else if (kind === "unload") crates(g, t);
       else if (tree) particles(g, t, 6, 0x8bdd40, true);
       else if (tile || blocked) {

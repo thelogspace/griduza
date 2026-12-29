@@ -125,7 +125,7 @@ function send(c) {
           ),
         );
   }
-  if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "upgrade");
+  if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "raise");
   if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
   if (c.type === "REROUTE_EDGE") {
     const old = edge.path.map(String);
@@ -223,7 +223,8 @@ function report(c, change, path, node) {
   else if (c.type === "PLACE_HUB" && !change)
     ui.float(
       hubsLeft(s) ? hubsLeft(s) + " hakkın kaldı" : "Son merkezin kuruldu",
-      [c.x, c.y],
+      // Not on the board, where the hub is being built.
+      null,
       "good",
     );
   else if (change < 0)

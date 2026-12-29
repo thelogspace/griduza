@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.10",
+    "title": "İnşa et, yerini seç, bedelini gör",
+    "items": [
+      "“İnşa et” artık resimli bir panel açar. Hat, merkez ve köprülü hattın ne işe yaradığını ve bedelini yan yana görürsün.",
+      "Yarı saydam merkezi parmağınla sürükle, boş kareye bırak. Onay ve vazgeçme merkezin hemen yanında durur.",
+      "Dolu bir kareye dokunursan ilk seçtiğin yer kaybolmaz, neden kurulamadığını görürsün.",
+      "Köprülü yolda alttan geçen hat işaretlenir. İki yolun uzunluğu ve kalan köprü hakkı birlikte yazar.",
+      "Yeni merkezin temelden çatıya kuruluşunu izle."
+    ]
+  },
+  {
     "version": "0.7.0",
     "title": "Kaybettiğin haftayı dene",
     "items": [

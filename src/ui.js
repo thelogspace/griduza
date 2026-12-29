@@ -349,6 +349,11 @@ export function createUI(s, view, send, signal, save, swap) {
     inspect,
     glance,
     canPlace: (cell) => canPlace(cell),
+    ghost: () =>
+      isHub(selection.command) && !feedback
+        ? [selection.command.x, selection.command.y]
+        : null,
+    carry,
     place,
     weigh,
     weighs,
@@ -748,6 +753,12 @@ export function createUI(s, view, send, signal, save, swap) {
         : [weighing, pair?.weighing].some((w) =>
             [w?.city, w?.factory].includes(id),
           );
+    if (!get("card").hidden)
+      placeCard(
+        taken,
+        top,
+        (get("via").hidden ? hint : get("via").getBoundingClientRect()).top,
+      );
     // Numbered cities have fewer positions than their sources near a corner.
     for (const n of ranks.size ? keep : s.nodes) {
       const el = labels.get(n.id);
@@ -861,6 +872,62 @@ export function createUI(s, view, send, signal, save, swap) {
       idle = true;
       update();
     }
+  }
+  // The yes and no of a drafted hub stand beside it, where they hide the fewest
+  // buildings, ways and places. The side stays until another one is clearly better.
+  function placeCard(taken, top, bottom) {
+    const el = get("card"),
+      { x, y } = selection.command,
+      [u, v] = view.project(x, y, 0.5),
+      width = innerWidth,
+      w = el.offsetWidth / 2,
+      h = el.offsetHeight / 2,
+      gap = 0.9 * view.scale() + 8,
+      lines = [weighing?.line, pair?.line].flatMap((l) =>
+        [l?.entry?.path, l?.exit?.path, l?.other].flatMap((p) => p ?? []),
+      ),
+      weights = [
+        ...s.nodes.map((n) => [n.x, n.y, n.active ? 12 : 4]),
+        ...(pair ? [[...pair.cell, 12]] : []),
+        ...lines.map((c) => [...c, 0.8]),
+      ].map(([x, y, k]) => [...view.project(x, y, 0.4), k]),
+      best = { cost: Infinity };
+    // Eight sides, near first. Farther out only when a building needs the room.
+    for (const [i, [at, far]] of [1, 1.8, 2.7]
+      .flatMap((far) => [..."ewsnabcd"].map((at) => [at, far]))
+      .entries()) {
+      const dx =
+          (w + gap) *
+          far *
+          ("eac".includes(at) ? 1 : "wbd".includes(at) ? -1 : 0),
+        dy =
+          (h + gap) *
+          far *
+          ("sab".includes(at) ? 1 : "ncd".includes(at) ? -1.2 : 0);
+      const a = clamp(u + dx, w + 3, width - w - 3),
+        b = clamp(v + dy, top + h + 6, Math.max(top + h + 6, bottom - h - 10));
+      let cost =
+        (Math.abs(a - u - dx) + Math.abs(b - v - dy)) / 12 + 3 * (i >> 3);
+      // Never over the hub it belongs to.
+      if (
+        Math.abs(a - u) < w + 0.6 * view.scale() &&
+        Math.abs(b - v) < h + view.scale()
+      )
+        cost += 30;
+      for (const [p, q, k] of weights)
+        if (Math.abs(a - p) < w + 9 && Math.abs(b - q) < h + 11) cost += k;
+      if (at + far === el.dataset.side) cost -= 2.5;
+      if (cost < best.cost) Object.assign(best, { cost, a, b, at: at + far });
+    }
+    el.dataset.side = best.at;
+    el.style.transform =
+      "translate(" +
+      Math.round(best.a - w) +
+      "px," +
+      Math.round(best.b - h) +
+      "px)";
+    for (let r = best.b - h + 10; r < best.b + h; r += 22)
+      taken.push([best.a, r, w]);
   }
   // Under, over or beside the building: the place that hides the fewest names.
   function besideBuilding(el, cell, taken, width) {
@@ -1212,6 +1279,17 @@ export function createUI(s, view, send, signal, save, swap) {
       get("progress").classList.toggle("pop", firstDelivery);
     }
     suggestion = guidance(s, ui.mode, selection, settings.guide, idle);
+    if (
+      ui.bridging &&
+      ui.mode === "build" &&
+      !selection.source &&
+      !selection.command
+    )
+      suggestion = {
+        title: "Köprülü hat",
+        text: "Fabrikaya, sonra şehre dokun. Hakkın onaya kadar durur.",
+        bridge: true,
+      };
     const calm = recovery();
     if (s.tick < topped && suggestion.steady) {
       suggestion.title = "★ Rekorunu geçtin";
@@ -1471,7 +1549,6 @@ export function createUI(s, view, send, signal, save, swap) {
         suggestion.upgrade ||
         suggestion.look ||
         suggestion.result ||
-        suggestion.pick ||
         suggestion.gift ||
         suggestion.pair ||
         suggestion.ways ||
@@ -1504,31 +1581,53 @@ export function createUI(s, view, send, signal, save, swap) {
                       : suggestion.draw
                         ? "Hattı önizle"
                         : suggestion.move
-                          ? "Buraya taşı · Ücretsiz"
-                          : suggestion.pick
-                            ? "Merkez · " + hubPrice()
-                            : suggestion.hub
-                              ? suggestion.nth
-                                ? (kept
-                                    ? "Bu planla"
-                                    : ["İlkini", "İkincisini"][
-                                        suggestion.nth - 1
-                                      ]) + " kur"
-                                : "Merkez kur · " + hubPrice()
-                              : "Hat kur · " + suggestion.cost + " kredi",
+                          ? "Taşı · Ücretsiz"
+                          : suggestion.hub
+                            ? suggestion.nth
+                              ? (kept
+                                  ? "Bu planla"
+                                  : ["İlkini", "İkincisini"][
+                                      suggestion.nth - 1
+                                    ]) + " kur"
+                              : "Kur · " + hubPrice()
+                            : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
     const canCancel =
       placing ||
+      !!suggestion.bridge ||
       !!suggestion.waits ||
       (!!asked && !!selection.source) ||
       !!suggestion.gift ||
       suggestion.confirm?.type === "BUILD_EDGE";
     get("cancel").hidden = !canCancel;
     get("confirm").classList.toggle("yes", !!suggestion.confirm && placing);
+    // The same two buttons, next to the hub instead of in the bar. The card stays
+    // small, because the cells around the hub are the next ones to try.
+    const card = get("card"),
+      home = ghost ? card : get("hint");
+    if (get("confirm").parentElement !== home)
+      for (const [id, next] of [
+        ["confirm", "skip"],
+        ["cancel", "other"],
+      ])
+        home.insertBefore(get(id), ghost ? get("rest") : get(next));
+    card.hidden = !ghost;
+    if (ghost)
+      set(
+        "rest",
+        feedback
+          ? "Yer değişmedi"
+          : ghost.type === "MOVE_HUB"
+            ? "Hakkın ve kredin değişmez."
+            : suggestion.cost
+              ? s.credits - suggestion.cost + " kredin kalır"
+              : hubsLeft(s) - 1 + " hakkın kalır",
+      );
+    showKit(!!suggestion.pick);
     get("shape").hidden = !suggestion.hub || !!weighing?.city;
-    const returnToPlan = !!feedback && !!weighing?.line && !!ghost,
+    const returnToPlan = !!feedback && !!ghost,
       turning = selection.target && ui.turning?.();
     get("other").hidden =
       !returnToPlan &&
@@ -1536,7 +1635,6 @@ export function createUI(s, view, send, signal, save, swap) {
         !(
           selection.choice ||
           turning ||
-          suggestion.pick ||
           suggestion.start ||
           suggestion.ask ||
           suggestion.gift ||
@@ -1547,7 +1645,9 @@ export function createUI(s, view, send, signal, save, swap) {
       suggestion.retry
         ? "Başka çözüm dene"
         : returnToPlan
-          ? "Plana dön"
+          ? weighing?.line
+            ? "Plana dön"
+            : "Önceki yere dön"
           : suggestion.gift
             ? giftWords()[otherGift()][2]
             : whole()
@@ -1557,26 +1657,24 @@ export function createUI(s, view, send, signal, save, swap) {
               : suggestion.ask ||
                 (suggestion.start
                   ? "İki merkezi dene"
-                  : suggestion.pick
-                    ? "Hat çiz"
-                    : turning
-                      ? turning > 1
-                        ? "İlk seçime dön"
-                        : "Diğer yolu dene"
-                      : // Only one of the two offered lines in Endless needs a bridge.
-                        !endless
-                        ? "Diğer yol"
-                        : selection.result?.bridges
-                          ? "Hakkı sakla"
-                          : "Köprülü yol"),
+                  : turning
+                    ? turning > 1
+                      ? "İlk seçime dön"
+                      : "Diğer yolu dene"
+                    : // Only one of the two offered lines in Endless needs a bridge.
+                      !endless
+                      ? "Diğer yol"
+                      : selection.result?.bridges
+                        ? "Hakkı sakla"
+                        : "Köprülü yol"),
     );
     get("hint").classList.toggle(
       "ask",
-      !!suggestion.ask && !get("other").hidden && !returnToPlan,
+      !!suggestion.ask && !get("other").hidden && !ghost,
     );
     get("hint").classList.toggle(
       "choice",
-      !get("other").hidden || (canCancel && !get("confirm").hidden),
+      !ghost && (!get("other").hidden || (canCancel && !get("confirm").hidden)),
     );
     const pass = !feedback && ui.passing?.(),
       goal2 = !feedback && !!weighing?.line && !weighing.asks && !pair && ahead,
@@ -1841,7 +1939,55 @@ export function createUI(s, view, send, signal, save, swap) {
   const patienceOf = ({ left }) =>
     5 * Math.ceil((left * rules.tickMs) / (5000 * (s.speed || rate)));
   const hubPrice = () =>
-    hubsLeft(s) > 0 ? "Ücretsiz" : rules.hubPrice + " kredi";
+    hubsLeft(s) > 0 ? "1 hak" : rules.hubPrice + " kredi";
+  // What can be built here, with its use and its price. A bridge is never sold
+  // alone: that choice only leads to a line over another one.
+  function showKit(open) {
+    const kit = get("kit"),
+      over = bridgesLeft(s),
+      things = [
+        ["line", "build", "Hat", "Paket taşır", rules.step + " kredi/kare"],
+        ["hub", "hub", "Merkez", "2 şehre dağıtır", hubPrice()],
+        ...(over > 0
+          ? [["bridge", "bridge", "Köprülü hat", "Hattı aşar", over + " hak"]]
+          : []),
+      ];
+    get("hint").classList.toggle("picking", open);
+    kit.hidden = !open;
+    const key = open ? String(things) : "";
+    if (kit.dataset.key === key) return;
+    kit.dataset.key = key;
+    kit.replaceChildren(
+      ...(open ? things : []).map(([id, icon, title, use, price]) => {
+        const button = document.createElement("button");
+        button.id = "kit-" + id;
+        button.innerHTML = svg(icon) + "<b></b><span></span><small></small>";
+        for (const [tag, text] of [
+          ["b", title],
+          ["span", use],
+          ["small", price],
+        ])
+          button.querySelector(tag).textContent = text;
+        button.onclick = () => choose(id);
+        return button;
+      }),
+    );
+  }
+  function choose(id) {
+    ui.cancel();
+    ui.mode = "build";
+    if (id === "hub") {
+      if (lackOfHub()) return poor();
+      ui.mode = "hub";
+    }
+    ui.bridging = id === "bridge" && !!s.edges.length;
+    guide();
+    if (id === "bridge" && !ui.bridging)
+      message(
+        "Köprü kurulu bir hattın üstünden geçer. Hakkın duruyor.",
+        "Önce bir hat kur",
+      );
+  }
   let nested = false,
     // The building whose decision can be tried again in the finished network.
     retry,
@@ -5172,6 +5318,14 @@ export function createUI(s, view, send, signal, save, swap) {
       );
     return true;
   }
+  // The model follows a finger. Only its place is drawn, everything is measured
+  // when it is let go.
+  function carry(cell) {
+    const free = !drafted(cell) && canPlace(cell);
+    get("card").hidden = true;
+    if (free) view.rebuild({ hub: cell, path: [], second: pair });
+    return free;
+  }
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place(to) {
     if (to === "entry") return turnEntry();
@@ -6884,7 +7038,6 @@ export function createUI(s, view, send, signal, save, swap) {
         confirm,
         upgrade,
         look: city,
-        pick,
         draw: from,
         destination,
         waits: waiting,
@@ -6913,7 +7066,10 @@ export function createUI(s, view, send, signal, save, swap) {
         showPair(suggestion.pair);
         return;
       }
-      if (pick || confirm) ui.mode = "build";
+      if (confirm) {
+        ui.mode = "build";
+        ui.bridging = false;
+      }
       const measured = !!confirm && !!weighing?.line?.entry,
         // The first hub leads on to its way in and out, measured by the player or not.
         ends = measured
@@ -6935,13 +7091,7 @@ export function createUI(s, view, send, signal, save, swap) {
           ).entry.path,
         rest = confirm && pair;
       ui.cancel();
-      if (pick) {
-        if (lackOfHub()) poor();
-        else {
-          ui.mode = "hub";
-          guide();
-        }
-      } else if (confirm) {
+      if (confirm) {
         // A line that was measured from the old place is no longer offered.
         if (confirm.type === "MOVE_HUB") onward = null;
         send(confirm);
@@ -6997,6 +7147,7 @@ export function createUI(s, view, send, signal, save, swap) {
     // A line of the plan that is put off makes room for the draft that waits.
     else if (waits && selection.command?.type === "BUILD_EDGE") onward = null;
     if (ui.mode !== "remove") ui.mode = "build";
+    ui.bridging = false;
     ui.cancel();
     if (hub) inspect(hub);
   };
@@ -7010,7 +7161,7 @@ export function createUI(s, view, send, signal, save, swap) {
   get("other").addEventListener(
     "click",
     () => {
-      if (feedback && weighing?.line && isHub(selection.command)) {
+      if (feedback && isHub(selection.command)) {
         const { x, y } = selection.command;
         showHub([x, y]);
       } else if (suggestion.retry) showTry(suggestion.retry);
@@ -7022,17 +7173,18 @@ export function createUI(s, view, send, signal, save, swap) {
         ui.mode = "hub";
         guide();
       } else if (whole() && !feedback) keepPlan();
-      else if (suggestion.pick) drop();
       else if (suggestion.ask) askEnd();
       else ui.swap();
     },
     { signal },
   );
   handlers.remove = () => {
+    ui.bridging = false;
     ui.mode = ui.mode === "remove" ? "inspect" : "remove";
     guide();
   };
   handlers.build = () => {
+    ui.bridging = false;
     // Where the player can place hubs, first ask what to build.
     if (ui.mode !== "pick" && (endless || hubsLeft(s) > 0)) ui.mode = "pick";
     else ui.mode = ui.mode === "build" ? "inspect" : "build";
