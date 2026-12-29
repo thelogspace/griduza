@@ -154,7 +154,14 @@ function report(c, change, path, node) {
         : node
           ? [node.x, node.y]
           : [c.x, c.y];
-  if (c.type === "UNDO") ui.float("Geri alındı");
+  // All of it comes back, unlike the part a deleted line returns.
+  if (c.type === "UNDO")
+    ui.float(
+      "Geri alındı" +
+        (change
+          ? " · " + (change > 0 ? "+" : "−") + Math.abs(change) + " kredi"
+          : ""),
+    );
   else if (c.type === "CHOOSE_GIFT")
     ui.float(
       c.gift === "credits"

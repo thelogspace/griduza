@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.18",
+    "title": "Geri dönen kredi görünür",
+    "items": [
+      "Son işlemini geri alınca ne kadar kredinin döndüğü yazar: “Geri alındı · +26 kredi”. Geri alma tutarın tamamını verir.",
+      "Hat silmek bundan ayrıdır: “İade +19 kredi” yalnız iade edilen kısmı gösterir.",
+      "Yalnız gerçek bir ödeme veya iade haritada tutar gösterir. Bakmak, denemek ve vazgeçmek sessizdir."
+    ]
+  },
+  {
     "version": "0.2.17",
     "title": "Kurmadan önce sonucunu gör",
     "items": [

@@ -1052,6 +1052,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   await dialog.getByText("Silmeden dene").tap();
   await dialog.getByText("Soruya dön").tap();
   await dialog.getByText("Sil · İade +" + refund + " kredi").tap();
+  await expect(page.locator(".float")).toHaveText("İade +" + refund + " kredi");
   await expect(credits).toHaveText(String(start + refund));
   await expect(speed).toHaveText("Başlat");
   expect(await lines()).toEqual(before.filter(([id]) => id !== "p2c3"));
@@ -1332,7 +1333,11 @@ test("only a real payment leaves a note on the board", async ({ page }) => {
   const price = (await page.locator("#confirm").textContent()).match(/\d+/)[0];
   await page.locator("#confirm").tap();
   await page.locator("#undo").tap();
-  expect(await notes()).toEqual(["−" + price + " kredi", "Geri alındı"]);
+  // Undo gives all of it back, a deleted line only a part.
+  expect(await notes()).toEqual([
+    "−" + price + " kredi",
+    "Geri alındı · +" + price + " kredi",
+  ]);
   await expect(note).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
