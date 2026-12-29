@@ -2946,6 +2946,28 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
   for (const answer of await dialog.locator("#actions button").all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/detour.png" });
+  // A bare cell of the board leads the standing line through it, a closed one
+  // keeps the way that is shown. The board is taken back in one step.
+  const by = async (id) => {
+    let was, now;
+    do {
+      was = now;
+      await page.waitForTimeout(100);
+      now = await page.evaluate((id) => window.__stats().spots[id], id);
+    } while (String(was) !== String(now));
+    await page.touchscreen.tap(...now);
+  };
+  await by("tile5,12");
+  await expect(dialog).toContainText("Bugünkü fark −11");
+  await expect(dialog).toContainText("40 → 32 kredi");
+  await by("tile8,8");
+  await expect(dialog).toContainText("Bu kareden geçilemiyor");
+  await dialog.getByText("Yolu değiştir · −11 kredi").tap();
+  await expect(credits).toHaveText(String(before - 11));
+  expect((await savedLines(page, "far-point"))[2][2]).toContain("5,12");
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before));
+  await look("tile6,10");
   // Looking and leaving is free.
   await dialog.getByText("Vazgeç").tap();
   await expect(credits).toHaveText(String(before));

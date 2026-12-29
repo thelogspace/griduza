@@ -738,12 +738,24 @@ export function bindInput(canvas, s, view, ui, signal) {
   // The same question from an open panel, where the page has the finger.
   const wayAt = ({ clientX, clientY }, paths) =>
     pickWay(pos({ clientX, clientY }), paths);
+  // The bare cell there, for a way that has to pass it.
+  const cellAt = ({ clientX, clientY }) => {
+    const p = pos({ clientX, clientY }),
+      q = view.pick(...p);
+    if (
+      inside(q) &&
+      !named(p) &&
+      !s.nodes.some((n) => String(cell(n)) === String(q))
+    )
+      return q;
+  };
   return {
     cancel,
     swap,
     passing,
     togglePass,
     wayAt,
+    cellAt,
     corridor,
     startLine,
     ready,

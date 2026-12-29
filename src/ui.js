@@ -82,6 +82,7 @@ import {
   twoPlans,
   twoWays,
   redraw,
+  canRedraw,
   directLines,
   lastExit,
   blockade,
@@ -2224,7 +2225,23 @@ export function createUI(s, view, send, signal, save) {
   }
   // The same line along another way: what it costs today, and apart from that
   // what a later line would cost then. One answer changes it.
-  function showDetour(e, way) {
+  function showDetour(e, way, miss = "") {
+    // A bare cell answers with the way through it. A closed one keeps this way.
+    const by = (cell) => {
+      const own = detour(s, e, cell);
+      showDetour(e, own ?? way, own ? "" : "Bu kareden geçilemiyor. ");
+    };
+    if (!way) {
+      modal(
+        name(e.to) + " · kareye dokun",
+        miss + "Haritada boş bir kare seç, yeni yol oradan geçsin.",
+        [["Vazgeç", resume]],
+        "inspect pinned detour",
+      );
+      onBoard(e);
+      routes = { paths: [e.path, []], shown: e.path, by };
+      return;
+    }
     const { command, cost, refund, net, later, own, free, gate, shut } = way,
       lack = net - s.credits,
       body = document.createElement("div"),
@@ -2249,24 +2266,30 @@ export function createUI(s, view, send, signal, save) {
     if (stars[0] !== stars[1])
       row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
     // The later saving is only real for a player who builds that line as well.
-    note.textContent = later
-      ? "Tahmin: " +
-        (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
-        name(later.id) +
-        (later.second ? " için ikinci hat " : " hattı ") +
-        later.was +
-        " → " +
-        later.cost +
-        " kredi.\nOnu da kurarsan toplam " +
-        (later.total
-          ? Math.abs(later.total) +
-            " kredi daha " +
-            (later.total < 0 ? "ucuz." : "pahalı.")
-          : "aynı.")
-      : "Sonraki hatların tahmini maliyeti aynı.";
+    note.textContent =
+      miss +
+      (!later
+        ? "Sonraki hatların tahmini maliyeti aynı."
+        : later.cost === null
+          ? name(later.id) +
+            (later.second ? " için ikinci hatta" : " hattına") +
+            " yer kalmaz."
+          : "Tahmin: " +
+            (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
+            name(later.id) +
+            (later.second ? " için ikinci hat " : " hattı ") +
+            later.was +
+            " → " +
+            later.cost +
+            " kredi.\nOnu da kurarsan toplam " +
+            (later.total
+              ? Math.abs(later.total) +
+                " kredi daha " +
+                (later.total < 0 ? "ucuz." : "pahalı.")
+              : "aynı."));
     body.append(box, note);
     modal(
-      name(e.to) + " hattı · başka yol",
+      name(e.to) + " · kareye dokun",
       body,
       [
         [
@@ -2276,7 +2299,7 @@ export function createUI(s, view, send, signal, save) {
           () => {
             ui.mode = "build";
             send(command);
-            offerLater(command, later);
+            if (later?.path) offerLater(command, later);
           },
           lack > 0,
         ],
@@ -2297,9 +2320,15 @@ export function createUI(s, view, send, signal, save) {
       ok: true,
       solid: true,
       fade: e.id,
+      via: way.cell,
       later: later?.path,
     });
-    routes = { paths: [e.path, path], shown: path, go: () => inspectLine(e) };
+    routes = {
+      paths: [e.path, path],
+      shown: path,
+      go: () => inspectLine(e),
+      by,
+    };
   }
   const apart = (path, from) => {
     const taken = from.map(String);
@@ -2584,7 +2613,9 @@ export function createUI(s, view, send, signal, save) {
                 () => showTrial(s.stage + Number(!!s.notice), e),
               ],
             ]),
-        ...(way ? [["Yolu değiştir", () => showDetour(e, way)]] : []),
+        ...(canRedraw(s, e)
+          ? [["Yolu değiştir", () => showDetour(e, way)]]
+          : []),
         ["Kapat", resume],
       ],
       body = document.createElement("div");
@@ -3237,7 +3268,11 @@ export function createUI(s, view, send, signal, save) {
         // A tap on the other way of a standing line shows it, like the button. On
         // the one that is shown already nothing changes, and nothing is paid.
         const two = routes,
-          way = two ? ui.wayAt(e, two.paths) : undefined;
+          // Where a cell can be picked, only the cells of a way stand for it.
+          cell = two?.by && ui.cellAt(e);
+        if (cell && !two.paths.flat().some((q) => String(q) === String(cell)))
+          return follow(() => two.by(cell));
+        const way = two ? ui.wayAt(e, two.paths) : undefined;
         if (way === null || (way && way === two.shown)) return;
         follow(way ? two.go : s.choosing ? look : resume);
       }

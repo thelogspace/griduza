@@ -259,6 +259,37 @@ function play(level, stages) {
   return s;
 }
 
+it("leads a paid line of level 2 through a picked cell in one step", () => {
+  const s = play(levels["short-path"], [["p1 h1 2,3", "h1 c1"]]);
+  while (s.notice) advance(s, 100);
+  s.speed = 0;
+  for (const [from, to] of [
+    ["p1", "h2"],
+    ["h2", "c2"],
+  ]) {
+    const path = route(s, from, to);
+    expect(applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok).toBe(
+      true,
+    );
+  }
+  const edge = s.edges.at(-1),
+    { credits } = s,
+    before = structuredClone(s.edges);
+  // No other way is offered here, so only the player can find this one.
+  expect(detour(s, edge)).toBeUndefined();
+  const way = detour(s, edge, [6, 10]);
+  expect(way).toMatchObject({ cost: 14, refund: 7, net: 7 });
+  expect(way.later).toMatchObject({ id: "c3", was: 26, cost: 14 });
+  // The cells it has now are no change, and a closed cell has no way.
+  expect(detour(s, edge, edge.path[2])).toBeUndefined();
+  expect(detour(s, edge, [6, 6])).toBeUndefined();
+  expect(applyCommand(s, way.command).ok).toBe(true);
+  expect(s.credits).toBe(credits - 7);
+  expect(reload(s).edges.at(-1).path).toEqual(way.path);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect(s.credits).toBe(credits);
+  expect(s.edges).toEqual(before);
+});
 it("covers every level file", () => {
   expect(Object.keys(levels).sort()).toEqual(Object.keys(solutions).sort());
   expect(order.map((l) => l.id)).toEqual(Object.keys(solutions));

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.7",
+    "title": "Kurduğun hattın yönünü düzelt",
+    "items": [
+      "Kısa Yol ve Uzak Nokta’da kurulu bir hatta dokunup “Yolu değiştir”i seç. Sonra haritada bir kareye dokun, hat oradan geçsin.",
+      "İade, yeni yolun bedeli ve bugünkü fark ayrı yazar. Sonraki şehrin hattı ucuzluyor veya kapanıyorsa onu da görürsün.",
+      "Değişiklik tek adımdır. “Geri al” eski hattı ve kredini bir kerede geri getirir."
+    ]
+  },
+  {
     "version": "0.2.6",
     "title": "İğneyi tut, yolu değiştir",
     "items": [

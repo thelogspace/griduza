@@ -18,6 +18,7 @@ import {
   shortageOf,
   starLimit,
   starsFor,
+  through,
   tick,
   validateCommand,
 } from "./game.js";
@@ -1707,15 +1708,24 @@ export function redraw(s, city) {
 }
 // Another way between the same two buildings, for a line that stands already.
 // Counts today's price apart from what a later line would cost then. Levels 2 and
-// 5 have the choice worth making: which passage stays free for the last line.
-export function detour(s, edge) {
-  if (!["short-path", "far-point"].includes(s.levelId) || !edge.cost) return;
+// 5 have the choice worth making: which passage stays free for the last line. With
+// a cell it is the way through that cell instead.
+export const canRedraw = (s, edge) =>
+  ["short-path", "far-point"].includes(s.levelId) &&
+  edge.cost > 0 &&
+  !s.completed;
+export function detour(s, edge, cell) {
+  if (!canRedraw(s, edge)) return;
   const { id, from, to } = edge,
     run = structuredClone(s);
   run.credits = Infinity;
   if (!applyCommand(run, { type: "DELETE_EDGE", id }).ok) return;
   const first = route(run, from, to),
-    path = [first, alternative(run, from, to, first)].find(
+    path = (
+      cell
+        ? [through(run, from, to, cell)]
+        : [first, alternative(run, from, to, first)]
+    ).find(
       (p) =>
         p &&
         String(p) !== String(edge.path) &&
@@ -1731,9 +1741,10 @@ export function detour(s, edge) {
     twin = (l) => now.find((o) => o.id === l.id && o.second === l.second),
     later = nextLines(s, command, 3)
       .map((l) => ({ ...l, was: twin(l)?.cost }))
-      .find((l) => l.cost && l.was && l.was !== l.cost);
+      .find((l) => l.was && l.was !== l.cost);
   return {
     command,
+    cell,
     from,
     to,
     path,
@@ -1744,7 +1755,7 @@ export function detour(s, edge) {
     free: edge.path.filter((p) => !path.map(String).includes(String(p))),
     // What both steps cost together, against leaving this line where it is.
     later: later && { ...later, total: net + later.cost - later.was },
-    gate: later ? gate(s, [[], command], [twin(later), later]) : [],
+    gate: later?.cost ? gate(s, [[], command], [twin(later), later]) : [],
     shut: later?.cost > later?.was,
   };
 }
