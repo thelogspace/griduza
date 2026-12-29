@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.22",
+    "title": "En acil şehre tek dokunuş",
+    "items": [
+      "Yakından bakarken en acil şehir ekran dışında kalırsa “Haritayı ortala” düğmesi kırmızıya döner ve adını, kalan süresini yazar. Bir dokunuş o şehre götürür.",
+      "Yakınlaştırman korunur. Hat çizerken, bir binayı seçmişken veya bir kart açıkken harita kendiliğinden kaymaz.",
+      "Birkaç şehir birden bekliyorsa süresi en az kalan önce gelir."
+    ]
+  },
+  {
     "version": "0.2.21",
     "title": "Köprünün altı ve üstü",
     "items": [

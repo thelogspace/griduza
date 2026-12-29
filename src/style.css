@@ -389,6 +389,19 @@ dialog.gift #actions {
   right: max(4%, calc(50% - 280px));
   border-radius: 50%;
 }
+/* The waiting city that is out of sight, by name and time left. */
+#fit:not([data-city=""], :not([data-city])) {
+  width: auto;
+  padding: 0 14px;
+  gap: 6px;
+  border-radius: 24px;
+  font-size: 14px;
+  color: white;
+  background: #c93628;
+}
+#fit::after {
+  content: attr(data-city);
+}
 footer {
   text-align: center;
 }

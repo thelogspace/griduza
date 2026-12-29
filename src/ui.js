@@ -491,6 +491,27 @@ export function createUI(s, view, send, signal, save) {
       ? Math.max(2.05, view.top(n) + 0.18 + view.above(n))
       : 2.05 + view.above(n);
   }
+  // The city with the least time left, while the player has moved it out of sight.
+  // Nothing moves by itself, and not at all while a line or a place is chosen.
+  let lost = null;
+  function findLost(width, top, bottom) {
+    const low =
+        endless &&
+        !dialog.open &&
+        !s.choosing &&
+        !selection.source &&
+        !selection.command &&
+        waiting(s).find((c) => c.critical),
+      n = low && s.nodes.find((o) => o.id === low.id),
+      [x, y] = n ? view.project(n.x, n.y) : [];
+    lost = n && (x < 8 || x > width - 8 || y < top || y > bottom) ? n : null;
+    const text = lost ? "! " + name(n.id) + " ≈" + patienceOf(low) + " sn" : "";
+    if (get("fit").dataset.city === text) return;
+    get("fit").dataset.city = text;
+    get("fit").ariaLabel = lost
+      ? name(n.id) + " bekliyor, haritada göster"
+      : "Haritayı ortala";
+  }
   function position() {
     if (dialog.open && (anchor || keep.length)) pin(anchor);
     if (lifted !== lift) {
@@ -501,6 +522,7 @@ export function createUI(s, view, send, signal, save) {
 
     const { top, bottom, width } =
       get("markers").parentElement.getBoundingClientRect();
+    findLost(width, top, bottom);
     const hint = get("hint").getBoundingClientRect(),
       taken = [],
       panelTop =
@@ -4467,7 +4489,12 @@ export function createUI(s, view, send, signal, save) {
       rate = rate === 1 ? 2 : 1;
       send({ type: "SET_SPEED", speed: rate });
     },
-    fit: () => view.fit(),
+    // A city about to be lost out of sight comes first, then the whole map.
+    fit: () => {
+      if (!lost) return view.fit();
+      view.show([lost.x, lost.y]);
+      view.play(lost.id);
+    },
     undo: () => send({ type: "UNDO" }),
     menu: () =>
       modal(

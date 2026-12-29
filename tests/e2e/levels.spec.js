@@ -1558,9 +1558,9 @@ for (const [seed, factory] of [
       expect(errors).toEqual([]);
     },
   );
-async function openWeek(page, seed, stage, lines = []) {
+async function openWeek(page, seed, stage, lines = [], wait = 150) {
   await page.evaluate(
-    async ([seed, stage, lines]) => {
+    async ([seed, stage, lines, wait]) => {
       const { openSave } = await import("/src/save.js");
       const { applyCommand, createState, route, tick } =
         await import("/src/game.js");
@@ -1590,11 +1590,11 @@ async function openWeek(page, seed, stage, lines = []) {
           tick(s);
         }
         // A city that has been short for long.
-        s.nodes.find((n) => n.id === "c1").wait = 150;
+        s.nodes.find((n) => n.id === "c1").wait = wait;
       }
       if (!save.write(s)) throw Error("write");
     },
-    [seed, stage, lines],
+    [seed, stage, lines, wait],
   );
   await page.reload();
   await ready(page);
@@ -2663,6 +2663,41 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(page.locator("#credits")).toHaveText(pays ? then : credits);
   await expect(dialog).toBeHidden();
   await expect(page.locator("#cancel")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test("a waiting city out of sight comes back with one tap late in a run", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  const lines = [
+    ["p1", "c1"],
+    ["p1", "c2"],
+    ["p2", "c3"],
+  ];
+  await openWeek(page, 5, 22, lines, 290);
+  const fit = page.locator("#fit"),
+    first = page.locator("#label-c1");
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await expect(first).toContainText("sn");
+  await expect(fit).toHaveAccessibleName("Haritayı ortala");
+  // The player looks closely at another corner.
+  await page.mouse.move(160, 280);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -200);
+  const [x, y] = await page.evaluate(() => window.__stats().spots.c1);
+  await page.mouse.move(160, 280);
+  await page.mouse.down();
+  await page.mouse.move(x < 160 ? 40 : 280, y < 280 ? 180 : 400, { steps: 6 });
+  await page.mouse.up();
+  await page.screenshot({ path: "test-results/lost-far.png" });
+  await expect(fit).toHaveAccessibleName("Tokyo bekliyor, haritada göster");
+  await fit.tap();
+  await expect(fit).toHaveAccessibleName("Haritayı ortala");
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/lost-near.png" });
   expect(errors).toEqual([]);
 });
 

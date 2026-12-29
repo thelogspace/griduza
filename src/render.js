@@ -2425,6 +2425,14 @@ export function createView(canvas, s) {
       raised = px;
       resize();
     },
+    // Brings a place to the middle of the board and keeps the player's zoom.
+    show([x, z]) {
+      const [u, v] = project(x, z),
+        box = canvas.parentElement.getBoundingClientRect();
+      panX += width / 2 - u;
+      panY += box.top + box.height / 2 - v;
+      resize();
+    },
     fit() {
       zoom = 1;
       panX = panY = 0;
