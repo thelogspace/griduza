@@ -2863,7 +2863,12 @@ test("level 8 picks the way into a hub before it stands and keeps it", async ({
   await page.locator("#other").tap();
   await expect(step).toHaveText("İki hat 28 kredi");
   // The other way in costs the same today and leaves another way to Viyana.
-  await page.locator(".sign", { hasText: "Diğer giriş" }).tap({ force: true });
+  // It is put in its place with the next picture.
+  const turn = page.locator(".sign", { hasText: "Diğer giriş" });
+  await expect
+    .poll(async () => (await turn.boundingBox()).y)
+    .toBeGreaterThan(150);
+  await turn.tap({ force: true });
   await expect(step).toHaveText("İki hat 28 kredi");
   await expect(purpose).toContainText("Viyana 10 kredi");
   await confirm.tap();
