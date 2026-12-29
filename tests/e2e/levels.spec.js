@@ -3266,6 +3266,29 @@ test("level 5 draws the line through the cell the player picks", async ({
   // Another cell takes the place of the first one, a closed one changes nothing.
   await touch("tile5,14");
   await expect(confirm).toHaveText("Hat kur · 38 kredi");
+  // The pin can be held and led on. Let go over the lake it goes back, unpaid.
+  const lead = async (from, to) => {
+    const [a, b] = await page.evaluate(
+      (ids) => ids.map((id) => window.__stats().spots[id]),
+      [from, to],
+    );
+    await page.mouse.move(...a);
+    await page.mouse.down();
+    await page.mouse.move(...b, { steps: 4 });
+    await page.mouse.up();
+  };
+  await lead("tile5,14", "tile5,12");
+  await expect(confirm).toHaveText("Hat kur · 30 kredi");
+  await lead("tile5,12", "tile8,7");
+  await expect(words).toContainText("Bu kare kapalı");
+  await expect(confirm).toHaveText("Hat kur · 30 kredi");
+  // The board itself moves under the same finger and keeps the offer.
+  await lead("tile2,5", "tile4,5");
+  await expect(confirm).toHaveText("Hat kur · 30 kredi");
+  await lead("tile4,5", "tile2,5");
+  await lead("tile5,12", "tile5,14");
+  await expect(confirm).toHaveText("Hat kur · 38 kredi");
+  await expect(credits).toHaveText(String(before));
   await touch("tile8,8");
   await expect(words).toContainText("Bu kare kapalı");
   await expect(confirm).toHaveText("Hat kur · 38 kredi");

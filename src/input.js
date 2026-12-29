@@ -162,11 +162,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     // While the line has no end yet, the cell it would go on from.
     let own = target ? [] : path.slice(-1),
       other = [];
+    const apart = (path, from) => {
+      const taken = from.map(String);
+      return path.filter((q) => !taken.includes(String(q)));
+    };
+    // The way the pin came from stays dotted while it is led on.
+    if (start?.was) other = apart(start.was, path);
     if (choice) {
-      const apart = (path, from) => {
-        const taken = from.map(String);
-        return path.filter((q) => !taken.includes(String(q)));
-      };
       own = apart(path, offer.paths[2 - choice]);
       other = apart(offer.paths[2 - choice], path);
     }
@@ -207,7 +209,8 @@ export function bindInput(canvas, s, view, ui, signal) {
       null,
       choice,
       pass
-        ? (pass.text ?? "Hattın geçeceği boş bir kareye dokun.")
+        ? (pass.text ??
+            "Hattın geçeceği boş bir kareye dokun. İğneyi sonra sürükleyebilirsin.")
         : (offer?.note ??
             (offer && (comparing ? offer.traced : offer.after)[choice - 1])),
       later,
@@ -225,14 +228,16 @@ export function bindInput(canvas, s, view, ui, signal) {
     pass = pass ? null : {};
     preview(offer.target, pass ? proposal.path : offer.paths[0]);
   }
-  function passBy(q) {
+  function passBy(q, led) {
     const [auto] = offer.paths,
       from = source.id,
       to = offer.target.id,
-      // Picking a cell already on this route must not jump to a different route.
-      path = proposal.path.some(([x, y]) => x === q[0] && y === q[1])
-        ? proposal.path
-        : through(s, from, to, q);
+      // Picking a cell already on this route must not jump to a different route. A
+      // pin that is led on looks for the shortest way through every cell instead.
+      path =
+        !led && proposal.path.some(([x, y]) => x === q[0] && y === q[1])
+          ? proposal.path
+          : through(s, from, to, q);
     if (!path) {
       // What was shown before stays, only the reason is new.
       pass.text = closed(q)
@@ -242,7 +247,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           : "Bu kareden geçilemiyor. Önceki yol seçili.";
       view.play("tile" + q, "invalid");
       preview(offer.target, proposal.path);
-      return;
+      return false;
     }
     const [mine, other] = compareLines(
         s,
@@ -282,6 +287,7 @@ export function bindInput(canvas, s, view, ui, signal) {
                 : "Aynı ücret. " + (mine ? nextText(s, mine, other.cost) : ""),
     };
     preview(offer.target, path);
+    return true;
   }
   // Remembers what a line left free, and tells which of those cells a later line
   // to that city really runs through.
@@ -397,7 +403,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       pinching = true;
       // Moving the map keeps the hub that is being placed.
       if (ui.placing()) rest();
-      else clear();
+      // A line led through a picked cell stays as well, so the cells can be made bigger.
+      else if (pass && !start?.fresh) {
+        start = null;
+        drag = false;
+        preview(offer.target, proposal.path);
+      } else clear();
       return;
     }
     // Between two weeks a tap only looks at the coming week.
@@ -408,6 +419,23 @@ export function bindInput(canvas, s, view, ui, signal) {
     const back = ui.signAt(e);
     if (back) {
       start = { p, back, travel: 0 };
+      return;
+    }
+    // The pin of a picked cell can be held at its foot or its head and led on. A
+    // tap there still means what lies under it.
+    if (
+      pass?.cell &&
+      [0, 1.4].some((h) => distance(p, view.project(...pass.cell, h)) < 18)
+    ) {
+      const foot = view.project(...pass.cell);
+      start = {
+        p,
+        travel: 0,
+        pin: pass.cell,
+        hold: foot.map((v, i) => v - p[i]),
+        was: proposal.path,
+        kept: pass,
+      };
       return;
     }
     // A tap on the board answers the question what to build.
@@ -426,6 +454,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       startLine(n);
     }
   }
+  const inside = (q) => q.every((v) => v >= 0 && v < s.level.size);
   const closed = (q) => s.level.obstacles.some((o) => String(o) === String(q));
   // The closed cell the pen has already answered.
   let stuck;
@@ -476,6 +505,14 @@ export function bindInput(canvas, s, view, ui, signal) {
     start.travel += distance(old, p);
     if (!drag && distance(start.p, p) < 7) return;
     drag = true;
+    if (start.pin) {
+      const q = view.pick(p[0] + start.hold[0], p[1] + start.hold[1]);
+      // Looked for once in every cell, not on every move.
+      if (String(q) !== String(start.pin))
+        start.missed = !inside(q) || !passBy(q, true);
+      start.pin = q;
+      return;
+    }
     // A building that was already picked by a tap can be dragged from as well.
     if (source && start.n === source && !start.fresh) {
       start.fresh = true;
@@ -489,7 +526,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const dest = target ? cell(target) : view.pick(...p);
     offer = pass = null;
     // Off the board the line waits at its last cell and leads nowhere.
-    if (dest.some((x) => x < 0 || x >= s.level.size)) {
+    if (!inside(dest)) {
       preview(null, trail);
       return;
     }
@@ -563,6 +600,16 @@ export function bindInput(canvas, s, view, ui, signal) {
       rest();
       return;
     }
+    // The map was moved or the pin was led on. What is offered stays, unpaid.
+    if (drag && pass && !start.fresh) {
+      const { missed, kept, was } = start;
+      start = null;
+      drag = false;
+      // Let go over closed ground, the pin goes back to where it was taken.
+      if (missed) pass = { ...kept, text: pass.text };
+      preview(offer.target, missed ? was : proposal.path);
+      return;
+    }
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
@@ -572,7 +619,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       const at =
         named(p) ?? s.nodes.find((o) => String(cell(o)) === String(loc));
       if (!at || at === source || at === offer.target) {
-        if (!at && loc.every((v) => v >= 0 && v < s.level.size)) passBy(loc);
+        if (!at && inside(loc)) passBy(loc);
         start = null;
         return;
       }

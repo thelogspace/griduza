@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.6",
+    "title": "İğneyi tut, yolu değiştir",
+    "items": [
+      "“Buradan geçir” ile koyduğun iğneyi parmağınla tutup başka kareye götürebilirsin. Yol, fiyat ve sonraki şehrin hattı sen sürüklerken yenilenir.",
+      "Suya veya dolu bir kareye bırakırsan iğne eski yerine döner. Bırakmak kredi harcamaz, ödemeyi yalnız “Hat kur” yapar.",
+      "İğne dururken haritayı kaydırıp yakınlaştırabilirsin. Seçtiğin yol kaybolmaz."
+    ]
+  },
+  {
     "version": "0.2.5",
     "title": "Parmağının izi doğru çıksın",
     "items": [
