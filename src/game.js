@@ -233,14 +233,15 @@ export function trialLine(s, commands, stage) {
   if ([commands].flat().every((c) => applyCommand(run, c).ok))
     return trial(run, stage);
 }
-// What a wider line would deliver, on two copies that start alike and run side by
+// What a wider line or a bigger hub would deliver, on two copies that start alike and run side by
 // side. Both stop where the week or the game would end. Only the last ten ticks
 // count, because cubes in store hide what the factories can really keep up.
-export function trialWiden(s, id) {
-  const runs = [false, true].map((wide) => {
+export const trialWiden = (s, id) => trialPay(s, { type: "WIDEN_LINE", id });
+export function trialPay(s, command) {
+  const runs = [false, true].map((paid) => {
     const run = structuredClone(s);
     run.credits = Infinity;
-    if (wide) applyCommand(run, { type: "WIDEN_LINE", id });
+    if (paid) applyCommand(run, command);
     run.speed = 1;
     return { run, log: [] };
   });

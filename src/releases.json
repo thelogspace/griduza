@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.3.20",
+    "title": "İki ağdan birini seç",
+    "items": [
+      "Grid Ustası’nda iki taslağın hatlarını ölçtükten sonra “Planı tut”. İlk tasarımın A olarak kalır, B’de merkezi taşı veya başka şehri seç.",
+      "A ile B arasında tek dokunuşla geç. Bugünkü ücret, kalan kredin ve 10 turda hangi şehrin kaç paket fazla alacağı yan yana yazar.",
+      "“Sonraki aşama” hangi planda daha çok hat parası kalacağını gösterir. “Bu planla kur” yalnız ilk merkezi kurar, her hat ayrı onay bekler.",
+      "Sonsuz Ağ’da hattı genişletmek ile merkezi yükseltmek aynı turlarda denenir. İşe yaramayan yükseltme önerilmez."
+    ]
+  },
+  {
     "version": "0.3.10",
     "title": "Sorundan çözüme",
     "items": [

@@ -35,6 +35,8 @@ import {
   pairViaHub,
   sourcesFor,
   moves,
+  planText,
+  playPlan,
   shortLater,
   strain,
   explain,
@@ -1021,6 +1023,52 @@ it("tries the moves that would help a short city from one and the same game", ()
   for (let i = 0; i < 20; i++) tick(s);
   expect(moves(s, adana)).toEqual([]);
   expect(shortLater({ ...s, stage: 2 })).toEqual([]);
+});
+it("plays two plans of hubs from one board without touching it", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    draft = (cell, city, factory, on = s) => ({
+      cell,
+      line: hubLine(on, cell, city, factory),
+    }),
+    one = draft([10, 2], "c1", "p1"),
+    after = withHub(s, one.cell, one.line),
+    a = [one, draft([9, 9], "c3", "p2", after)],
+    b = [one, draft([9, 12], "c5", "p2", after)],
+    [roma, prag] = [a, b].map((plan) => playPlan(s, plan)),
+    got = (plan, id) => plan.cities.find((c) => c.id === id).delivered;
+  expect(roma).toMatchObject({ total: 40, left: 80 });
+  expect(prag.total).toBe(one.line.cost + b[1].line.cost);
+  expect(prag.left).toBe(120 - prag.total);
+  // The cheaper plan serves Roma, the other one Prag. Neither is made up.
+  expect([got(roma, "c3") > 0, got(roma, "c5")]).toEqual([true, 0]);
+  expect([got(prag, "c3"), got(prag, "c5") > 0]).toEqual([0, true]);
+  const sum = (plan) => plan.next.lines.reduce((v, l) => v + l.cost, 0);
+  expect(sum(prag)).toBeLessThan(sum(roma));
+  expect(planText(s, [roma, prag], 1, false)).toMatch(
+    /^A 40 · B \d+ kredi · B ile \d+ kalır\n10 turda Prag \+\d+, Roma −\d+ paket\.$/,
+  );
+  expect(planText(s, [roma, roma], 1, false)).toContain("aynı paketi verir");
+  expect(planText(s, [roma, undefined], 0, false)).toBe(
+    "B planına bu hâliyle yol kalmıyor.",
+  );
+  // Paying it step by step in the real game costs the same.
+  const run = structuredClone(s);
+  for (const { cell, line } of b) {
+    applyCommand(run, { type: "PLACE_HUB", x: cell[0], y: cell[1] });
+    const { id } = run.nodes.at(-1);
+    for (const [from, to, path] of [
+      [line.factory, id, line.entry.path],
+      [id, line.city, line.exit.path],
+    ])
+      expect(applyCommand(run, { type: "BUILD_EDGE", from, to, path }).ok).toBe(
+        true,
+      );
+  }
+  expect(run.credits).toBe(prag.left);
+  expect(s).toEqual(before);
+  // The last stage has nothing after it.
+  expect(playPlan({ ...s, stage: 2 }, []).next).toBeUndefined();
 });
 // Both exits of the factory and of the hub are taken when Hatay opens.
 const jammed = () => {

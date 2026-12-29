@@ -2141,6 +2141,101 @@ export function draftSum(s, lines, shut) {
         : "İkisini de kurarsan " + left + " kredin kalır.")
   );
 }
+// A whole plan, really built in its order on a copy of the board as it is: what it
+// costs, what every city gets in the next ten turns and what the next stage meets.
+// A draft is a place with its two measured lines, anything else is a command. The
+// credits of the copy decide nothing, and a plan that cannot be built is none.
+export function playPlan(s, steps) {
+  const run = structuredClone(s),
+    stage = s.stage + Number(!!s.notice);
+  let total = 0,
+    whole = true;
+  const go = (c) => {
+    const { ok, cost } = applyCommand(run, c);
+    if (ok) total += cost;
+    else whole = false;
+  };
+  run.credits = Infinity;
+  for (const step of steps) {
+    if (!step.cell) {
+      go(step);
+      continue;
+    }
+    const { cell, line } = step;
+    go({ type: "PLACE_HUB", x: cell[0], y: cell[1] });
+    if (!whole) return;
+    const { id } = run.nodes.at(-1),
+      build = (from, to, path) => go({ type: "BUILD_EDGE", from, to, path });
+    build(line.factory, id, line.entry.path);
+    build(id, line.city, line.exit.path);
+  }
+  if (!whole) return;
+  run.credits = s.credits - total;
+  const next = s.level.stages[stage + 1],
+    load = (n) =>
+      run.edges
+        .filter((e) => e.from === n.id)
+        .reduce((sum, e) => sum + Math.min(e.cap, next.demand[e.to] ?? 0), 0);
+  return {
+    total,
+    left: run.credits,
+    cities: trial(run, stage).cities,
+    next: next && {
+      // Also those that an open city still waits for.
+      lines: nextLines(run, [], 2),
+      short: shortLater(run).filter((c) => c.linked),
+      full: run.nodes.filter((n) => n.type === "H" && load(n) > output(n)),
+      run,
+    },
+  };
+}
+// Two plans in two lines, today or in the next stage. The one that is shown counts
+// from the other one, and where nothing differs nothing is made up.
+export function planText(s, plans, at, later) {
+  const [mine, theirs] = [plans[at], plans[1 - at]],
+    letter = (i) => "AB"[i],
+    rest = ({ left }) => (left < 0 ? -left + " eksik" : left + " kalır");
+  if (!mine || !theirs)
+    return letter(mine ? 1 - at : at) + " planına bu hâliyle yol kalmıyor.";
+  if (later)
+    return plans
+      .map(({ next: { lines, short, full, run } }, i) => {
+        const shut = lines.find((l) => l.cost === null),
+          names = (list) => list.map((n) => nodeName(run, n.id)).join(", ");
+        return (
+          letter(i) +
+          " · " +
+          (shut
+            ? nodeName(s, shut.id) + " için hat kalmaz"
+            : "kalan hatlar " +
+              lines.reduce((sum, l) => sum + l.cost, 0) +
+              " kredi") +
+          (short.length
+            ? ", " + names(short) + " eksik"
+            : full.length
+              ? ", " + names(full) + " dolar"
+              : "")
+        );
+      })
+      .join("\n");
+  const text = mine.cities
+    .map((c, i) => [c.id, c.delivered - theirs.cities[i].delivered])
+    .filter(([, n]) => n)
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => nodeName(s, id) + (n > 0 ? " +" : " −") + Math.abs(n))
+    .join(", ");
+  return (
+    plans.map((p, i) => letter(i) + " " + p.total).join(" · ") +
+    " kredi · " +
+    letter(at) +
+    " ile " +
+    rest(mine) +
+    "\n" +
+    (text
+      ? "10 turda " + text + " paket."
+      : "10 turda ikisi de aynı paketi verir.")
+  );
+}
 // What is left after the measured lines, and what the free exit would cost to the
 // cities that open later. Prices only, it never names the better cell.
 export function afterHub(s, { line, first, moved, goal }) {

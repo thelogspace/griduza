@@ -2611,6 +2611,62 @@ test("level 8 counts a waiting draft again when the first hub moves", async ({
   await expect(step).toHaveText("2. taslak bekliyor");
   expect(errors).toEqual([]);
 });
+test("level 8 keeps one plan while another is made from it", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    purpose = page.locator("#purpose"),
+    other = page.locator("#other"),
+    via = page.locator("#via"),
+    confirm = page.locator("#confirm"),
+    signs = page.locator(".sign"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await other.tap();
+  await cell("tile10,2");
+  await cell("tile9,9");
+  await other.tap();
+  await expect(other).toHaveText("Planı tut");
+  await other.tap();
+  // Two equal plans make up no difference.
+  await expect(step).toHaveText("B · 2. taslak · iki hat 20 kredi");
+  await expect(purpose).toContainText("aynı paketi verir");
+  await cell("c5");
+  await cell("tile9,12");
+  await expect(purpose).toContainText(/A 40 · B \d\d kredi · B ile \d\d kalır/);
+  await expect(purpose).toContainText(/Prag \+\d+, Roma −\d+ paket/);
+  await expect(signs).toContainText(["A · 2", "2. taslak", "1. taslak"]);
+  await page.screenshot({ path: "test-results/plan-b.png" });
+  const mine = await purpose.textContent();
+  await via.tap();
+  await expect(purpose).toContainText(/A · kalan hatlar \d+ kredi/);
+  await expect(purpose).toContainText(/B · kalan hatlar \d+ kredi/);
+  await via.tap();
+  // The kept plan did not change, and neither did this one.
+  await other.tap();
+  await expect(step).toHaveText("A · 2. taslak · iki hat 20 kredi");
+  await expect(purpose).toContainText("Roma +");
+  await other.tap();
+  await expect(purpose).toHaveText(mine);
+  await expect(page.locator("#credits")).toHaveText("120");
+  expect(await savedLines(page, "master")).toEqual([]);
+  // One tap builds one hub. The plan that was not chosen is gone.
+  await expect(confirm).toHaveText("Bu planla kur");
+  await confirm.tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await expect(page.locator("#credits")).toHaveText("120");
+  await page.locator("#undo").tap();
+  await expect(page.locator("#label-b1")).toHaveCount(0);
+  await expect(other).toHaveText("İki merkezi dene");
+  expect(errors).toEqual([]);
+});
 test("level 8 builds a drafted pair step by step and may stop anywhere", async ({
   page,
 }) => {

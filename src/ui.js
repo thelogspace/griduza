@@ -29,6 +29,7 @@ import {
   trial,
   trialLine,
   trialUpgrade,
+  trialPay,
   trialWiden,
   validateCommand,
   weekIncome,
@@ -72,6 +73,8 @@ import {
   narrowNext,
   mostUrgent,
   moves,
+  planText,
+  playPlan,
   shortNow,
   strained,
   verdict,
@@ -433,6 +436,10 @@ export function createUI(s, view, send, signal, save) {
     // not paid. Neither of the two exists in the game.
     pair = null,
     pairing = false,
+    // The plan of two drafts that is kept while another one is made from it, and
+    // both of them played on copies. Gone with the drafts, and never saved.
+    kept = null,
+    played = null,
     // The player asked for two from the start, so the first place leads on.
     both = false,
     // The draft that was not built with the first one. It waits as long as that hub
@@ -716,7 +723,7 @@ export function createUI(s, view, send, signal, save) {
       weighing = null;
       // The hubs that were only shown go with their hint.
       if (isHub(selection.command) || (pair && !pairing)) view.rebuild();
-      if (!pairing) pair = null;
+      if (!pairing) pair = kept = null;
     }
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
@@ -1101,15 +1108,17 @@ export function createUI(s, view, send, signal, save) {
         : hubsLeft(s) + " ücretsiz merkez hakkın var.";
       if (weighing?.line && !weighing.asks && !feedback)
         purpose =
-          pair && !pair.ahead
-            ? draftSum(
-                s,
-                pair.nth === 1
-                  ? [pair.line, weighing.line]
-                  : [weighing.line, pair.line],
-                pair.line === undefined && pair.nth,
-              )
-            : afterHub(s, weighing) || purpose;
+          kept && whole()
+            ? versus()
+            : pair && !pair.ahead
+              ? draftSum(
+                  s,
+                  pair.nth === 1
+                    ? [pair.line, weighing.line]
+                    : [weighing.line, pair.line],
+                  pair.line === undefined && pair.nth,
+                )
+              : afterHub(s, weighing) || purpose;
     }
     if (s.notice)
       purpose =
@@ -1137,7 +1146,7 @@ export function createUI(s, view, send, signal, save) {
         ? ui.mode === "remove"
           ? "Hat seçilmedi"
           : refused
-        : suggestion.title,
+        : (kept ? "AB"[1 - kept.at] + " · " : "") + suggestion.title,
     );
     set("instruction", feedback || suggestion.text);
     get("confirm").hidden =
@@ -1179,8 +1188,11 @@ export function createUI(s, view, send, signal, save) {
                         ? "Merkez · " + hubPrice()
                         : suggestion.hub
                           ? suggestion.nth
-                            ? ["İlkini", "İkincisini"][suggestion.nth - 1] +
-                              " kur"
+                            ? (kept
+                                ? "Bu planla"
+                                : ["İlkini", "İkincisini"][
+                                    suggestion.nth - 1
+                                  ]) + " kur"
                             : "Merkez kur · " + hubPrice()
                           : "Hat kur · " + suggestion.cost + " kredi",
     );
@@ -1212,17 +1224,21 @@ export function createUI(s, view, send, signal, save) {
         ? "Plana dön"
         : suggestion.gift
           ? giftWords()[otherGift()][2]
-          : suggestion.ask ||
-            (suggestion.start
-              ? "İki merkezi dene"
-              : suggestion.pick
-                ? "Hat çiz"
-                : // Only one of the two offered lines in Endless needs a bridge.
-                  !endless
-                  ? "Diğer yol"
-                  : selection.result?.bridges
-                    ? "Hakkı sakla"
-                    : "Köprülü yol"),
+          : whole()
+            ? kept
+              ? "AB"[kept.at] + " planına bak"
+              : "Planı tut"
+            : suggestion.ask ||
+              (suggestion.start
+                ? "İki merkezi dene"
+                : suggestion.pick
+                  ? "Hat çiz"
+                  : // Only one of the two offered lines in Endless needs a bridge.
+                    !endless
+                    ? "Diğer yol"
+                    : selection.result?.bridges
+                      ? "Hakkı sakla"
+                      : "Köprülü yol"),
     );
     get("hint").classList.toggle(
       "ask",
@@ -1235,7 +1251,12 @@ export function createUI(s, view, send, signal, save) {
     const pass = !feedback && ui.passing?.(),
       goal2 = !feedback && !!weighing?.line && !weighing.asks && !pair && ahead,
       // A later city of the free exit, only on request while two hubs are drafted.
-      beyond = !feedback && !!pair && !!weighing?.line?.entry && !weighing.asks;
+      beyond =
+        !feedback &&
+        !!pair &&
+        !!weighing?.line?.entry &&
+        !weighing.asks &&
+        !!s.level.stages[s.stage + 1];
     const twin = !feedback && !goal2 && canPair();
     get("via").hidden = !(pass || goal2 || twin || beyond) || dialog.open;
     get("via").classList.toggle("aside", beyond);
@@ -1243,7 +1264,7 @@ export function createUI(s, view, send, signal, save) {
       set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
       get("via").ariaPressed = null;
     } else if (beyond) {
-      set("via", "Sonraki şehir");
+      set("via", kept ? "Sonraki aşama" : "Sonraki şehir");
       get("via").ariaPressed = String(!!pair.ahead);
     } else if (twin) {
       set("via", "İkinci merkezi dene");
@@ -1722,6 +1743,18 @@ export function createUI(s, view, send, signal, save) {
       plan = { lines: [] };
     box.className = "offer upgrade";
     const blockedCity = lines.length === 1 && lastExit(s, lines[0].line);
+    if (endless && helps) {
+      const { fullSample, now, then } = trialPay(s, {
+        type: "UPGRADE_HUB",
+        id: n.id,
+      });
+      if (fullSample) {
+        const { total, text } = swing(s, now, then);
+        helps = total > 0;
+        box.classList.toggle("flat", !text);
+        box.append(text ? "10 turda " + text : "Şimdi etkisi yok.");
+      }
+    }
     // A bigger store without a line out only swallows cubes, so try that too.
     if (
       !intro &&
@@ -2593,7 +2626,13 @@ export function createUI(s, view, send, signal, save) {
       },
       { fullSample, now, then } = trialWiden(s, e.id),
       { total, text } = swing(s, now, then),
-      lack = e.cost - s.credits;
+      lack = e.cost - s.credits,
+      // The hub at either end, over the very same turns. It is only named where it
+      // would really bring something.
+      hub = [e.from, e.to].map(node).find((n) => n.type === "H" && !n.upgraded),
+      raised =
+        hub && fullSample && trialPay(s, { type: "UPGRADE_HUB", id: hub.id }),
+      more = raised?.fullSample ? swing(s, raised.now, raised.then) : null;
     box.className =
       "offer" + (!fullSample || total > 0 ? "" : total ? " loss" : " flat");
     row("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
@@ -2615,7 +2654,18 @@ export function createUI(s, view, send, signal, save) {
                 : "Sınır bu hatta değil.")),
     );
     box.append(note);
-    return { box, helps: fullSample && total > 0 };
+    if (more?.total > 0) {
+      const other = document.createElement("div");
+      other.className = "wide";
+      other.textContent =
+        name(hub.id) + " yükseltmesi aynı 10 turda " + more.text;
+      box.append(other);
+    }
+    return {
+      box,
+      helps: fullSample && total > 0,
+      hub: more?.total > 0 ? hub : null,
+    };
   }
   // Too little production behind this building, or nothing.
   function madeText(n) {
@@ -2927,6 +2977,14 @@ export function createUI(s, view, send, signal, save) {
               ? ", diğer planda yok."
               : ", diğer planda " + theirs.cost + ".")
           : "Teslimat ve sonraki hatlar aynı.";
+    if (s.levelId === "rewire") {
+      // The same ten turns as for two plans of hubs.
+      const [mine, theirs] = [plans[at], plans[1 - at]].map((p) =>
+          playPlan(s, p.steps),
+        ),
+        text = !gets && mine && theirs && swing(s, theirs, mine).text;
+      if (text) note.append(" 10 turda " + text);
+    }
     note.prepend(miss, brief && !refund ? "Eski hat iadesiz. " : "");
     const draw = () => ui.startLine(node(last.from), node(city), null, pick);
     const next = () => {
@@ -3085,7 +3143,12 @@ export function createUI(s, view, send, signal, save) {
     }
     if (endless && !e.wide) {
       const lack = e.cost - s.credits,
-        { box, helps } = widenOffer(e);
+        { box, helps, hub } = widenOffer(e);
+      if (hub)
+        actions.splice(-1, 0, [
+          name(hub.id) + "\u00a0· İncele",
+          () => inspect(hub),
+        ]);
       // What paying brings comes first, the state of the line after it.
       body.prepend(box);
       actions.splice(lack > 0 || !helps ? 1 : 0, 0, [
@@ -3841,6 +3904,50 @@ export function createUI(s, view, send, signal, save) {
     weighing = ends;
     showHub(cell);
   }
+  // Both drafts have both lines, so together they are a plan.
+  const whole = () =>
+    !!pair?.line?.entry && !!weighing?.line?.entry && !weighing.asks;
+  // The two drafts as they are now, the one that is looked at first. Copied, so
+  // changing one plan never touches the other.
+  const drafts = () => {
+    const { x, y } = selection.command,
+      copy = (w) => w && { ...w, sides: new Map(w.sides) };
+    return [
+      { cell: [x, y], nth: 3 - pair.nth, weighing: copy(weighing) },
+      { cell: pair.cell, nth: pair.nth, weighing: copy(pair.weighing) },
+    ].map((d, i) => ({ ...d, line: [weighing, pair][i]?.line }));
+  };
+  // The first tap keeps this plan, later ones go from one to the other.
+  function keepPlan() {
+    const now = drafts();
+    if (!kept) kept = { at: 0, drafts: now };
+    else {
+      const [here, there] = kept.drafts;
+      kept = { at: 1 - kept.at, drafts: now };
+      pair = { ...there, ahead: pair.ahead };
+      weighing = here.weighing;
+      showHub(here.cell);
+      return;
+    }
+    showHub(now[0].cell);
+  }
+  // Both plans from the same board at the same moment.
+  function versus() {
+    const now = drafts(),
+      key = JSON.stringify([
+        s.stage,
+        !!s.notice,
+        s.edges.map((e) => e.id),
+        [now, kept.drafts].map((list) =>
+          list.map((d) => [d.cell, d.line?.entry?.path, d.line?.exit?.path]),
+        ),
+      ]);
+    if (played?.key !== key) {
+      const both = [playPlan(s, kept.drafts), playPlan(s, now)];
+      played = { key, plans: kept.at ? both.reverse() : both };
+    }
+    return planText(s, played.plans, 1 - kept.at, !!pair.ahead);
+  }
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
@@ -3850,7 +3957,12 @@ export function createUI(s, view, send, signal, save) {
     }
     const at = (path) => path?.some((q) => String(q) === String([x, y]));
     // The dotted cells are the other way in, at the same price. Nothing is paid.
-    if (weighing?.factory && !weighing.asks && at(weighing.line?.other)) {
+    if (
+      !kept &&
+      weighing?.factory &&
+      !weighing.asks &&
+      at(weighing.line?.other)
+    ) {
       const { sides } = weighing,
         hub = selection.command,
         key = String([hub.x, hub.y]),
@@ -3953,20 +4065,34 @@ export function createUI(s, view, send, signal, save) {
       undefined,
       later && { id: later.id },
     );
-    const old = moving && s.nodes.find((n) => n.id === moving);
+    const old = moving && s.nodes.find((n) => n.id === moving),
+      // Only what the kept plan does otherwise: its cells and its places.
+      cells = (list) =>
+        list.flatMap(({ cell, line }) => [
+          cell,
+          ...[line?.entry, line?.exit].flatMap((l) => l?.path ?? []),
+        ]),
+      mine = kept && new Set(cells(drafts()).map(String)),
+      apartFrom = (list) => list.filter((p) => !mine.has(String(p))),
+      gone = kept ? kept.drafts.filter((d) => apartFrom([d.cell]).length) : [];
     view.rebuild({
       hub: cell,
       free: old
         ? [[old.x, old.y]]
         : (pair ?? back)
-          ? [(pair ?? back).cell]
+          ? [(pair ?? back).cell, ...gone.map((d) => d.cell)]
           : [],
       path,
       entry: entry?.path,
-      other: entry && !weighing.asks ? weighing.line.other : [],
+      other: kept
+        ? apartFrom(cells(kept.drafts))
+        : entry && !weighing.asks
+          ? weighing.line.other
+          : [],
       later: later?.path,
       second: pair,
     });
+    for (const d of gone) sign("AB"[kept.at] + " · " + d.nth, d.cell);
     if (pair) {
       sign(3 - pair.nth + ". taslak", cell);
       sign(
@@ -5159,7 +5285,8 @@ export function createUI(s, view, send, signal, save) {
         both = true;
         ui.mode = "hub";
         guide();
-      } else if (suggestion.pick) drop();
+      } else if (whole() && !feedback) keepPlan();
+      else if (suggestion.pick) drop();
       else if (suggestion.ask) askEnd();
       else ui.swap();
     },
