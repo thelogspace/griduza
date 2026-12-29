@@ -566,6 +566,23 @@ document.addEventListener(
   },
   { signal },
 );
+// The game is open in two tabs. The older one takes up the newer save as soon as the
+// player comes back to it, instead of writing over it.
+let behind = false;
+const catchUp = (e) => {
+  if (!behind || document.hidden) return;
+  e.stopPropagation();
+  location.reload();
+};
+window.addEventListener(
+  "storage",
+  (e) => {
+    behind ||= save.overtaken(e);
+  },
+  { signal },
+);
+for (const type of ["visibilitychange", "pointerdown", "keydown"])
+  document.addEventListener(type, catchUp, { signal, capture: true });
 window.addEventListener(
   "pagehide",
   () => {

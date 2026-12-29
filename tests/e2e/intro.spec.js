@@ -387,3 +387,22 @@ test("a swipe beside the board stays in the game", async ({ page }) => {
   await page.waitForTimeout(900);
   await expect(page.locator("#goal")).toBeVisible();
 });
+test("an older tab does not write over the newer one", async ({ page }) => {
+  await load(page);
+  const newer = await page.context().newPage();
+  await newer.goto("/");
+  await newer.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const save = openSave();
+    save.best = { stars: 3, spent: 50 };
+    if (!save.select("short-path", save.state)) throw Error("select");
+  });
+  await page.bringToFront();
+  await page.locator("#speed").tap();
+  await expect(page.locator("dialog")).toContainText("Manisa");
+  const kept = await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    return openSave().bestOf("intro");
+  });
+  expect(kept).toMatchObject({ stars: 3, spent: 50 });
+});

@@ -428,6 +428,12 @@ export function openSave(_first, storage) {
         return false;
       }
     },
+    // Another tab has written: this one is behind and must not write any more.
+    overtaken(event) {
+      if (event.key !== key || event.newValue === event.oldValue) return false;
+      closed = true;
+      return true;
+    },
     discardBroken() {
       if (save.status === "broken") save.status = "new";
     },
