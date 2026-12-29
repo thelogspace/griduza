@@ -2339,6 +2339,46 @@ test("level 8 shows the last city two places at one price would reach", async ({
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
+test("level 8 picks the way into a hub before it stands and keeps it", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 412, height: 915 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    purpose = page.locator("#purpose"),
+    confirm = page.locator("#confirm"),
+    credits = page.locator("#credits"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await expect(step).toHaveText("Dağıtım merkezinin yerini seç");
+  await cell("tile4,9");
+  await page.locator("#other").tap();
+  await tap(page, "c3");
+  await page.locator("#other").tap();
+  await tap(page, "p1");
+  await expect(step).toHaveText("İki hat 28 kredi");
+  await expect(page.locator("#instruction")).toContainText("Noktalı giriş");
+  await expect(purpose).toContainText("Londra 26 kredi");
+  // The dotted way costs the same today and leaves another way to Viyana.
+  await cell("tile1,6");
+  await expect(step).toHaveText("İki hat 28 kredi");
+  await expect(purpose).toContainText("Viyana 10 kredi");
+  await confirm.tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  await expect(credits).toHaveText("120");
+  expect(await savedLines(page, "master")).toEqual([]);
+  await confirm.tap();
+  await expect(confirm).toHaveText("Hat kur · 20 kredi");
+  await confirm.tap();
+  await expect(credits).toHaveText("100");
+  expect((await savedLines(page, "master"))[0][2]).toContain("1,6,1,7");
+  await expect(step).toHaveText("Merkez → Roma");
+  expect(errors).toEqual([]);
+});
 test("level 8 keeps the picked city of the free exit and the hub in place", async ({
   page,
 }) => {

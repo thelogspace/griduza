@@ -2098,6 +2098,7 @@ export function createView(canvas, s) {
       if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
       if (preview.later) trace(preview.later);
+      dots(preview.other);
     } else if (preview) {
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
@@ -2117,11 +2118,7 @@ export function createView(canvas, s) {
         add(glow, x, 1.45, z, 0.52, 0.52, 0.52, navy, Math.PI / 4);
         add(glow, x, 1.47, z, 0.36, 0.54, 0.36, 0xffffff, Math.PI / 4);
       }
-      // Where the other offered line runs apart, for a finger that wants it.
-      for (const [x, z] of preview.other ?? []) {
-        add(glow, x, 0.1, z, 0.42, 0.06, 0.42, 0x263952);
-        add(glow, x, 0.14, z, 0.26, 0.06, 0.26, 0xffffff);
-      }
+      dots(preview.other);
       gates(preview.gate, preview.shut);
     } else underline(flash?.own ?? watched?.());
   }
@@ -2191,6 +2188,13 @@ export function createView(canvas, s) {
   }
   // Cells the player asked to keep in sight while nothing else is shown.
   let watched, away;
+  // Where the other offered line runs apart, for a finger that wants it.
+  function dots(cells = []) {
+    for (const [x, z] of cells) {
+      add(glow, x, 0.1, z, 0.42, 0.06, 0.42, 0x263952);
+      add(glow, x, 0.14, z, 0.26, 0.06, 0.26, 0xffffff);
+    }
+  }
   function underline(cells = []) {
     for (const [x, z] of cells)
       // Amber would be lost on the sand of level 4.

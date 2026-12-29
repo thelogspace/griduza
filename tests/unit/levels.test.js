@@ -278,6 +278,19 @@ it("gives the long line of level 7 back without a refund after an undo", () => {
     Math.abs(validateCommand(s, { type: "DELETE_EDGE", id: line.id }).cost),
   ).toBe(0);
 });
+it("measures both ways into a hub of level 8 and never crosses the two lines", () => {
+  const s = createState(levels.master),
+    [one, two] = [0, 1].map((side) => hubLine(s, [4, 9], "c3", "p1", side)),
+    ahead = (line) => line.ahead.find((l) => l.id === "c6").cost;
+  expect([one.cost, two.cost]).toEqual([28, 28]);
+  expect([ahead(one), ahead(two)]).toEqual([30, 10]);
+  for (const line of [one, two]) {
+    const taken = [...line.entry.path, ...line.exit.path.slice(1)].map(String);
+    expect(new Set(taken).size).toBe(taken.length);
+    expect(line.other.length).toBeGreaterThan(0);
+    expect(line.other.some((q) => taken.includes(String(q)))).toBe(false);
+  }
+});
 it("lets a picked cell of level 6 move the price of the later line both ways", () => {
   const s = play(levels.balanced, [["p1 h1", "h1 c1", "p2 h2", "h2 c3"]]);
   while (s.notice) advance(s, 100);

@@ -435,11 +435,14 @@ export function bindInput(canvas, s, view, ui, signal) {
     comparing = true;
     if (path !== proposal.path) preview(offer.target, path);
   }
-  function startLine(n, target) {
+  function startLine(n, target, way) {
     source = n;
     trail = [cell(n)];
-    if (target) suggest(target);
-    else {
+    if (target) {
+      suggest(target);
+      const same = offer.paths.find((path) => String(path) === String(way));
+      if (same) preview(target, same);
+    } else {
       view.rebuild({ path: [], exits: n.id, ends: true });
       ui.guide(source);
     }

@@ -1813,18 +1813,22 @@ export function pricesAfter(s, commands) {
 // opens later can be measured too, because hubs are placed before it does.
 // With a factory both lines are counted, the way in first. It is really built on
 // the copy, so the way out never counts the same cells again.
-export function hubLine(s, [x, y], city, factory) {
+// With two ways into the hub at one price, `side` takes the second one.
+export function hubLine(s, [x, y], city, factory, side = 0) {
   const run = structuredClone(s);
   run.credits = Infinity;
   if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return;
   const { id } = run.nodes.at(-1);
   run.nodes.find((n) => n.id === city).active = true;
-  const lay = (from, to) => {
-    const path = route(run, from, to),
+  const lay = (from, to, way) => {
+    const path = way ?? route(run, from, to),
       { ok, cost } = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
     return ok ? { cost, path } : undefined;
   };
-  const entry = factory && lay(factory, id);
+  const ways = factory ? [route(run, factory, id)] : [];
+  if (ways[0]?.length)
+    ways.push(alternative(run, factory, id, ways[0]) ?? ways[0]);
+  const entry = factory && lay(factory, id, ways[side]);
   if (factory && !entry) return;
   const exit = lay(id, city);
   if (!exit) return;
@@ -1860,7 +1864,18 @@ export function hubLine(s, [x, y], city, factory) {
       };
     });
   return entry
-    ? { ...exit, cost: entry.cost + exit.cost, entry, exit, ahead }
+    ? {
+        ...exit,
+        cost: entry.cost + exit.cost,
+        entry,
+        exit,
+        ahead,
+        // The cells only the other way in would take.
+        other: ways[1 - side].filter(
+          (p) =>
+            ![...entry.path, ...exit.path].some((q) => String(q) === String(p)),
+        ),
+      }
     : { ...exit, ahead };
 }
 // Of the cities that open later, the nearest one of the next and of the last
@@ -1950,7 +1965,9 @@ function weighed(s, { city, factory, asks, line, first, moved }) {
           " · Şehre " +
           line.exit.cost +
           "." +
-          later
+          (line.other.length && !later
+            ? " Noktalı girişe de dokunabilirsin."
+            : later)
         : full("from", factory)
           ? nodeName(s, factory) + " iki hat çıkarıyor. Başka fabrikaya dokun."
           : full("to", city)

@@ -3342,6 +3342,22 @@ export function createUI(s, view, send, signal, save) {
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
+    const at = (path) => path?.some((q) => String(q) === String([x, y]));
+    // The dotted cells are the other way in, at the same price. Nothing is paid.
+    if (weighing?.factory && !weighing.asks && at(weighing.line?.other)) {
+      const { sides } = weighing,
+        hub = selection.command,
+        key = String([hub.x, hub.y]),
+        side = 1 - (sides.get(key) ?? 0);
+      sides.set(key, side);
+      showHub([hub.x, hub.y]);
+      if (sides.get(key) !== side)
+        message(
+          "O girişle şehre yol kalmıyor. Önceki giriş seçili.",
+          "Giriş değişmedi",
+        );
+      return true;
+    }
     // The dashed way belongs to a later city. A finger there means that way, so
     // the hub stays where it is.
     if (
@@ -3367,12 +3383,20 @@ export function createUI(s, view, send, signal, save) {
   function showHub(cell) {
     const command = settle(cell);
     if (weighing?.city) {
-      const line = hubLine(s, cell, weighing.city, weighing.factory),
-        here = line && { cell, cost: line.cost, ahead: line.ahead };
+      const { city, factory } = weighing,
+        // The way in that was picked for each cell.
+        sides = (weighing.sides ??= new Map()),
+        key = String(cell),
+        side = sides.get(key) ?? 0,
+        measure = (side) => hubLine(s, cell, city, factory, side);
+      let line = measure(side);
+      // When it shuts the way out, the other way in is taken.
+      if (!line && factory && (line = measure(1 - side)))
+        sides.set(key, 1 - side);
+      const here = line && { cell, cost: line.cost, ahead: line.ahead };
       weighing.line = line;
-      weighing.first ??= here;
-      weighing.moved =
-        !!weighing.first && String(weighing.first.cell) !== String(cell);
+      weighing.moved = !!weighing.first && String(weighing.first.cell) !== key;
+      if (here && !weighing.moved) weighing.first = here;
       if (here && weighing.moved) weighing.other = here;
     }
     // The other place of the pair, to compare with and to go back to.
@@ -3412,6 +3436,7 @@ export function createUI(s, view, send, signal, save) {
       free: old ? [[old.x, old.y]] : back ? [back.cell] : [],
       path,
       entry: entry?.path,
+      other: entry && !weighing.asks ? weighing.line.other : [],
       later: later?.path,
     });
     if (back)
@@ -4444,7 +4469,8 @@ export function createUI(s, view, send, signal, save) {
       }
       if (pick || confirm) ui.mode = "build";
       const factory = confirm && weighing?.line?.entry && weighing.factory;
-      const targetCity = factory && weighing.city;
+      const targetCity = factory && weighing.city,
+        entry = factory && weighing.line.entry.path;
       ui.cancel();
       if (pick) {
         if (lackOfHub()) poor();
@@ -4462,14 +4488,17 @@ export function createUI(s, view, send, signal, save) {
           onward = {
             from: factory,
             to: hub.id,
+            path: entry,
             next: s.nextId,
             city: targetCity,
           };
           guide();
         }
       } else if (from) {
+        // The way in that was picked with the place comes first.
+        const way = onward?.city && onward.path;
         if (!onward?.city) onward = null;
-        ui.startLine(from, destination);
+        ui.startLine(from, destination, way);
       } else if (upgrade || city)
         inspect(s.nodes.find((n) => n.id === (upgrade || city)));
     },

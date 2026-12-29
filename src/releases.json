@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.16",
+    "title": "Önce girişi seç",
+    "items": [
+      "Merkezi kurmadan önce fabrikadan gelen hattın yolunu da seçebilirsin. Aynı ücretteki öbür giriş noktalı görünür, dokununca değişir.",
+      "Seçim, sonraki şehirlerin fiyatını hemen yeniler. Örneğin boş çıkıştan en yakın son şehir bir girişle 26, öbürüyle 10 kredi olabilir.",
+      "Merkez kurulunca seçtiğin giriş önizlemede hazır bekler. Merkez ve iki hat yine ayrı ayrı onaylanır."
+    ]
+  },
+  {
     "version": "0.2.15",
     "title": "Boş çıkış kime kalsın?",
     "items": [
