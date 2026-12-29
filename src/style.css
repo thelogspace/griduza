@@ -2582,6 +2582,10 @@ dialog.briefing {
 }
 
 /* What stays after the price that is being asked for. */
+#credits:not([data-left=""]) {
+  margin-block: -6px;
+  line-height: 1.1;
+}
 #credits:not([data-left=""])::after {
   content: attr(data-left);
   display: block;
