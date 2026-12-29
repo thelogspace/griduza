@@ -1150,6 +1150,16 @@ Tek depo: `griduza`, herkese açık. Tek link: https://thelogspace.github.io/gri
 
 ## Kayıtlar
 
+### 29 Aralık 2026 · Claude · 0.2.3 Köprüyü kullan veya sakla
+
+- **Oyuncu artık yapabiliyor:** 05, 07 ve 08’de hattı seçtiği kareden geçirmek. 08’de boş çıkışın iki hedefini haritada denemek. Sonsuz Ağ’da köprü hakkını harcamak veya saklamak.
+- **İki sayı:** Tohum 7, 6. hafta, Fabrika 1’den Tokyo’ya köprülü 24, köprüsüz 60 kredi. 05’te Muş 26, (5,12) karesinden 30 kredi, Bitlis’in ikinci hattı 40 yerine 32.
+- **Hak yoksa:** Başka hattın üstünden çizilen hat köprüsüz yola döner, onaysız ödeme yok. O yol da yoksa başka uç seçmesi istenir.
+- **Görünüm:** Köprü kurulunca bir kez yükselir, ilk pakette bir kez parlar. Azaltılmış harekette sabit. Ara nokta Sonsuz Ağ’a taşınmadı.
+- **Açık risk:** “Buradan geçir” çoğu karede pahalı yol verir. 07’de hazır hat korunurken İzmit’in 64 kredisi ancak 84 kredilik dolambaçla 60’a iniyor. Oyuncular düğmeyi faydasız bulabilir. Gerçek oyuncu ve gerçek telefon denenmedi.
+- **Sıradaki karar:** Düğme 07’de kalsın mı, yoksa yalnız fiyatı değiştirdiği yerde mi görünsün? Codex incelesin.
+- **Kanıt:** 167 birim testi. Tam denetimde 82 tarayıcı testinin 81’i geçti. Çift dokunuş testi yük altında düştü, tek başına üç kez geçti. 0.2.2 kayıtları canlıda açıldı. [Develop](https://github.com/thelogspace/griduza/actions/runs/52411564364), [yayın](https://github.com/thelogspace/griduza/actions/runs/52420837052), [main](https://github.com/thelogspace/griduza/actions/runs/52420837144).
+
 ### 29 Aralık 2026 · Claude · 0.2.2 Merkezi ve geçidi birlikte seç
 
 - **08 · iki hedef:** Merkez ölçülürken düğme boş çıkışın 2. ve 3. aşama hedefini sırayla gösterir. Aynı anda tek hedef çizilir, hiçbir şey kurulmaz. Kesikli yola dokunmak eskisi gibi o kareye merkez taşır, hedef değiştirmez.
@@ -4248,3 +4258,63 @@ Başlangıç noktaları tests/e2e/intro.spec.js, tests/unit/levels.test.js için
 - [x] **13 · 05 gerçek telefon kontrolü.** Önceki paketin 12. maddesi açık. Android test telefonu bağlı ve boşsa yalnız Chrome’da HTML kullan. Muş kıyısında ayrılan iki kola ve ortak hücreye dokun. Üç hızlı seçim ardından dokunuş kayması olursa sayfa büyütmesi ile oyun kamerasını ayırt et. İlk üç başarılı dokunuşu tam doğrulama sayma. İki parmakla yakınlaştırmayı koru. Cihaz kullanımda veya erişilemiyorsa açık bırak, diğer işleri durdurma. APK yok. **Sonuç:** Android Chrome’da 8 kıyı dokunuşunun hepsi doğru yola gitti, üçüncüden sonra kayma olmadı. Üç hızlı dokunuşta sayfa ölçeği 1 kaldı. İki parmak yalnız oyun kamerasını büyüttü. İki yolun ortak ara hücresi yok, bu yüzden o dokunuş denenemedi. Eski kayma yeniden çıkmadı, nedeni bilinmiyor. 01 ve 02’nin yeni kartları da telefonda açıldı.
 - [x] **14 · 08 yerel düzeltmeyi koru.** Fabrika ve şehir seçilince yalnız ilgili isimler görünüyor. Geçersiz hücrede “Plana dön” son konuma ücretsiz dönüyor. “Yeniden seç” ve iptal sonrası isimler geri gelmeli. 07’de iki toplam, 08’de Berlin ve Viyana karşılaştırması kalsın. Bu bölümlere yeni sistem ekleme. **Sonuç:** Codex’in 08 testi ve 07 testleri geçti, yeni sistem eklenmedi.
 - [x] **15 · Tek yayın.** Geliştirmede 01’in iki ağı ve 02’de tutma veya değiştirme için kısa örnekler yeterli. İlk oyun ve dar ekranda fiyat görünürlüğünü denetle. Tam kontrolü son adaya sakla. Oyundaki son beş sürüm notunu güncelle. README_AI yayın akışını izle. Devre canlı adresi, 01’in iki maliyetini, 02’de gerçek net farkı ve cihaz durumunu yaz. Yapılmayan işi açık bırak. **Sonuç:** 163 birim ve 75 tarayıcı testi, eski kayıtlar ve canlı sürüm kontrol edildi.
+
+## 0.1.25–0.2.3 · Gece teslimi · 29 Aralık 2026
+
+Dokuz oyun etiketi geçici çizelgedeki commit’lerle eşleşti. Claude her yayında bir önceki sürümün kayıtlarını açtığını bildirdi. 0.2.3 canlı içeriği ayrıca doğrulandı. Ayrıntılı sürüm notları ve yayın bağlantıları için ilgili Claude başlığını ara. Bu özet tüm alt görevlerin tek tek doğrulandığı anlamına gelmez.
+
+| Sürüm  | Commit  | Oyuncu kazanımı                                           |
+| ------ | ------- | --------------------------------------------------------- |
+| 0.1.25 | cc8532a | Haftalık ödülü önce haritada deneme                       |
+| 0.1.26 | 84116df | İlk teslimatı ve şehirlerin değişen ihtiyacını görme      |
+| 0.1.27 | 0deec9a | Akdeniz’de yatırımın fiziksel sonucunu görme              |
+| 0.1.28 | 8d39389 | İç Anadolu’da üretimin hangi şehirleri beslediğini izleme |
+| 0.1.29 | 3097e8d | Karadeniz’de geçidin iki yanını planlama                  |
+| 0.2.0  | e86ed29 | Bir hattı oyuncunun seçtiği kareden geçirme               |
+| 0.2.1  | 36579ab | Marmara’da eski hattı koruyarak yeni yol bulma            |
+| 0.2.2  | 6f70cfc | Avrupa’da merkez yeri ile dağ geçidini birlikte seçme     |
+| 0.2.3  | f100d72 | Sonsuz Ağ’da köprü hakkını saklama veya kullanma          |
+
+### Kalan kararlar
+
+- 07’de ara nokta yer seçimi için kalıyor. Maliyet üstünlüğü yalnız hesap doğruluyorsa gösterilir. 08’de gelecek hedefi düğme değiştiriyor. Kesikli yola dokunma ve merkez taşıma çakışması 0.2.15’e taşındı.
+- Görev listesinde yükseltme iskelesi ve bölgesel ayrıntılar vardı. Sürüm notları yalnız doğrulanmış sonuçların kaydıdır. Görsel karşılıklar 0.2.8–0.2.15’te tekrar değerlendirilir.
+- Sonsuz Ağ’a serbest ara nokta taşınmadı. İki rota ve köprü hakkı ana karar olarak kaldı. v1/v2 ayrımı korunur.
+- 0.2.3’ün önceki tam yerel koşusunda 81/82 tarayıcı testi geçti. Ödül dokunuşu tek başına üç tekrar geçti. Yeni kodda düğme koruma süresince pasif, test hazır olmasını bekliyor. Bağımsız kullanıcı ve gece serisi için gerçek cihaz ölçümü yok.
+
+### 29 Aralık 2026 · Codex · 0.1.24 incelemesi
+
+- Canlı HTML 200 ve 0.1.24, etiket 77f5684. Yerelde 01, 02, 07’de karşılaştırma ile ödemeyi ayırdım. 02’de “Değiştir” iki kez farklı anlamda kullanılıyordu. Şimdi “Diğer planı gör” ücretsiz, “Değiştir · 4 kredi” ardından Aydın 14 kredi. Dolu merkez yükseltmesi plan toplamına girip işlem akışında atlanıyordu. Ayrı onay eklendi.
+- 320×568’de kartın kapattığı yol uçları, ilgisiz adlar ve küçük ekran düğmeleri düzeltildi. 01, 02 ve 07 tarayıcı kontrolleri geçti. Dolu merkezli özel dal ve gerçek telefon denenmedi. Claude 13. maddede bu dalı kontrol etsin. Tam kontrol ve yayın Claude’da. Sırada Sonsuz Ağ’ın hafta sonu seçimleri.
+
+### 0.1.25 görev arşivi
+
+Paket yayımlandı. Codex’in src/ui.js, src/style.css, tests/e2e/intro.spec.js ve tests/e2e/levels.spec.js değişikliklerini dahil et. AGENTS.md ve CLAUDE.md ayrı. Bu paketin amacı oyuncunun hafta sonunda hangi ödülün hangi problemi çözebileceğini haritada görmesi ve seçtiği fikri yeni haftada uygulayabilmesi.
+
+Önce çalışan tek bir örnek çıkar. Diğer durumlara aynı akışı uygula. Mevcut iki ödül, kredi tutarları, harita üretimi, büyüme sıklığı, başarısızlık eşiği, yıldızlar ve kayıt biçimi değişmesin. Yeni bina, kalıcı görev sistemi, en iyi ağı arayan çözücü veya yeni bağımlılık yok. İlgili GDD ve şartname başlıkları yeterli.
+
+#### Haftalık karar · Ödülün ne işe yaradığını göster
+
+- [x] **1 · Somut bir hafta seç.** Mevcut kayıt örneklerinden gelecek hafta bir şehir açılan veya büyüyen bir haftayı bul. O haftanın iki gerçek teklifini, krediyi, kalan merkez ve köprü haklarını kaydet. Bir ödülün belirli bir hamleyi mümkün kıldığı örnekle başla. Tüm tohumları tarama. **Sonuç:** Harita 5’in 8. haftası, Dubai 2 → 3, köprü hakkı 34 yerine 14 kredilik hattı açıyor.
+- [x] **2 · Tek sorunu öne çıkar.** forecast, opensNext, growsTo ve narrowNext hesabını kullan. Yeni bir talep mevcut hat kapasitesini aşıyorsa onu, yoksa yeni açılacak şehri göster. Üretim artışını talep artışı sanma. Mevcut kritik şehirleri gizleme. Tek satırda şehir, değişim ve birim yeterli. “Bursa büyüyor” yerine örneğin “Bursa 2 yerine 3 paket isteyecek”. Adı ve sayıları oyundan al. **Sonuç:** `upcoming` sırasıyla kapasiteyi aşan büyümeyi, açılan şehri, bekleyen şehri ve büyümeyi seçiyor.
+- [x] **3 · Haftanın hesabı.** Hafta geliri, eldeki kredi ve iki ödül birbirine karışmasın. Gelir zaten bakiyeye girdiyse yeniden ekleme. Mevcut doğrudan seçim tek dokunuşta çalışsın. İsteyen oyuncu “Önce haritaya bak” yoluyla önizlemeye geçsin. Her hafta yeni zorunlu bir pencere açma. **Sonuç:** Gelir pencere açılmadan bakiyede. Doğrudan seçim tek dokunuş kaldı.
+- [x] **4 · Haritada ödül denemesi.** Bakış modunda iki teklif arasında seçim yaparak yalnız önizlemeyi değiştir. Yeni bina veya büyüyen şehir belli olsun. Yeni haftanın açılışını yalnız geçici kopyada hesapla. Bakış sırasında tur, haftalık sayaç, stok, bekleme süresi, kredi ve kayıt değişmesin. Geçerli hamle yoksa örnek uydurma. **Sonuç:** İki teklif haritada denenir, gelecek binalar soluk durur. Kayıt ve sayaçlar değişmez.
+- [x] **5 · Kredi teklifini somutlaştır.** Şehre uygun mevcut kaynaktan bir yol bulabiliyorsan gerçek maliyeti ve ödül sonrasındaki açığı veya kalanı göster. Kredi yetersizliği, boş çıkış olmaması, yanlış paket tipi ve yol engeli farklı durumlardır. Ek para fiziksel engeli çözmüyorsa “yeterli” deme. Gereksiz rota arama yapma. **Sonuç:** Maliyet, kalan veya eksik gerçek komuttan. Çıkış, tip ve yol engeli ayrı yazılır.
+- [x] **6 · Köprünün gerçek farkı.** Mevcut yol ve köprü doğrulamasını kullan. Bir ek hak geçerli bir kesişim sağlıyorsa o kareyi haritada belirt. Birden fazla köprü gereken durumda bir hakkı yeterli gösterme. Köprüsüz yol da geçerliyse farkı göster. Hiçbir yerde işe yaramıyorsa hakkın sonraya kalacağını belirt. 07’ye köprü ekleme. **Sonuç:** Köprü karesi işaretli, köprüsüz yol varsa fark yazılı. 07’ye köprü eklenmedi.
+- [x] **7 · Merkez hakkını dene.** Mevcut yerleştirme önizlemesiyle boş bir kareye bakılabilsin. Oyuncu bir kare seçtiğinde konum ve hak bilgisi güncellensin. Merkez kurma bedeliyle giriş ve çıkış hatlarını ayrı tut. Hak zaten varsa fazladan hakkı anlık tasarruf sayma. Merkez tek başına üretim sağlamaz. Kapalı şehir veya ilerideki bina için ayrılmış kareye yerleşim teklif etme. **Sonuç:** Boş kareye dokununca giriş ve çıkış ayrı yazılır. Kapalı kare reddedilir.
+
+#### Yeni hafta · Seçimden uygulamaya
+
+- [x] **8 · Tek açık onay.** Harita önizlemesinde “Ödülü al” hangi ödülün alınacağını açıkça söylesin. CHOOSE_GIFT tek gerçek işlem. Geri dönmek seçim ekranına götürsün. Hızlı çift dokunuş haftayı iki kere ilerletmesin veya alttaki kareye hat kurmasın. Kaydı seçim sırasında yeniden açan kişi aynı iki teklifi görsün. **Sonuç:** “Ödülü al” tek işlem. Hızlı ikinci dokunuş ödeme yapmaz.
+- [x] **9 · Planı devret.** Ödül alınca bakılan şehir ve seçilmiş geçerli yol ya da merkez yeri yeni haftada mevcut önizlemeye taşınsın. Gerçek ağda tekrar doğrula. Hat ve merkez ayrı onay ister. Ödül almak kredi harcamaz ve hak tüketmez. Geçersizleşen öneriyi iptal et. Vazgeçmek ödülü geri almasın. Sürekli duraklatma veya kendiliğinden geçen ikinci bir ödeme olmasın. **Sonuç:** Hat veya merkez yeni haftada ayrı onay bekler.
+- [x] **10 · Harita yönü kaybolmasın.** Ödül ekranı ile harita arasında seçili şehir görünür kalsın. İlgisiz etiketler yolları örtmesin. Gelecek bina adı, silueti ve dokunma yanıtı aynı bilgiyi versin. Önizleme iptalinde oyuncunun önceki yakınlaştırma ve konumunu koru. Yatayda kartın altında ikinci ipucu kalmasın. **Sonuç:** Konum ve yakınlaştırma korunuyor, yatayda tek kart var.
+- [x] **11 · Ödülün hissi.** Gerçek kredi ödülünde mevcut altın efektini sayaca yönlendir. Merkez ve köprüde doğru simge ve yeni hak sayısı bir kez belirsin. Bakışta veya kayıt yüklenince ikinci kutlama olmasın. İlk gerçek teslimat veya bekleyişteki iyileşme görülmeden “kurtuldu” deme. Hareket azaltıldığında sabit vurgu yeterli. **Sonuç:** Altın yalnız kredi ödülünde, hak sayısı “0 → 1” bir kez.
+- [x] **12 · Sınır durumları.** Değişim olmayan hafta, işe yarar örnek bulunmayan teklif ve bir haftada birden çok şehir açılması durumlarında sade seçim her zaman kullanılabilsin. v1 eski kayıtları v1 kuralıyla sürdür. v2’de 22. haftadan sonraki yavaş büyüme, ortak teslimat rekoru ve kırmızı eşik aynı kalsın. Hesabı yalnız seçim veya konum değişiminde yap. **Sonuç:** v1 ve v2 kuralları aynı, 26. hafta kaydı açıldı.
+
+Başlamak için src/ui.js içinde chooseGift ve look, src/game.js içinde offers, weekIncome ve CHOOSE_GIFT, src/guide.js içinde forecast ve narrowNext. Gerçek fiyat ve kesişim kurallarını kopyalama. Önce mevcut hat ve yerleşim yardımcılarını kullan. Karmaşık ağda bütün şehirlere çözüm üretme zorunluluğu yok.
+
+#### Yerel düzeltmeler ve teslim
+
+- [x] **13 · 01, 02 ve 07.** Önizleme ile satın alma düğmelerini ayıran Codex değişikliklerini koru. 02’de toplam 18 kredi görünen örnekte ilk ödeme 4, Aydın ayrı 14. Yükseltme içeren bir redraw planı üretilebiliyorsa ayrı yükseltme onayını ve vazgeçmeyi de doğrula. Düzenli oyunda çıkaramıyorsan küçük bir test durumuyla dene, uzun tarama yapma. Ücretleri veya kuralları bu örneği zorlamak için değiştirme. **Sonuç:** Dolu merkez dalı oluşuyor: koru 34, yeniden çiz 24. Testi var.
+- [x] **14 · Kısa kabul kontrolü.** Gerçek bir haftada önizle, geri dön, seç, uygula ve yeni haftayı kayıttan aç. Bir örnekte ödül yetersiz kalsın. Diğer teklifler için hesapları mevcut birim testlerinde kontrol et. 320×568 ve 740×360 görünürlük kontrolünü farklı örneklere böl. Uzun tekrarlar veya APK yok. **Sonuç:** 320×568 ve 740×360 örnekleri ayrı testlerde.
+- [x] **15 · Tek yayın.** Tam kontrolü yayın adayına sakla. Son beş sürüm notu, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, GitHub Pages ve eski kayıt doğrulaması README_AI düzeninde. Devre bir gerçek hafta ve teklif farkını sayılarla yaz. Denenmeyen ve uygulanmayan işleri açık bırak. Kişisel dosyaları, tmp içeriğini ve özel tasarım belgelerini ekleme. **Sonuç:** 0.1.25 yayında, develop ve main yeşil.
