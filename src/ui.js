@@ -2701,6 +2701,7 @@ export function createUI(s, view, send, signal, save) {
     onBoard(e, {
       path: [],
       own: e.path.slice(1, -1),
+      flow: e.path,
       other: way?.own ?? (two && apart(two.plans[1].steps[0].path, e.path)),
     });
     if (two)

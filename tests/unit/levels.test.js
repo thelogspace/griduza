@@ -259,6 +259,25 @@ function play(level, stages) {
   return s;
 }
 
+it("gives the long line of level 7 back without a refund after an undo", () => {
+  const s = createState(levels.rewire);
+  s.speed = 0;
+  const line = s.edges.find((e) => e.to === "c4"),
+    before = structuredClone(s.edges),
+    { credits } = s,
+    rest = { ...s, edges: s.edges.filter((e) => e !== line) },
+    path = route(rest, "p2", "c4");
+  const c = { type: "REROUTE_EDGE", id: line.id, from: "p2", path };
+  expect(applyCommand(s, c).ok).toBe(true);
+  expect(s.credits).toBe(credits - (path.length - 1) * 2);
+  expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+  expect(s.edges).toEqual(before);
+  expect(s.credits).toBe(credits);
+  // It is the given line again, so selling it brings nothing.
+  expect(
+    Math.abs(validateCommand(s, { type: "DELETE_EDGE", id: line.id }).cost),
+  ).toBe(0);
+});
 it("lets a picked cell of level 6 move the price of the later line both ways", () => {
   const s = play(levels.balanced, [["p1 h1", "h1 c1", "p2 h2", "h2 c3"]]);
   while (s.notice) advance(s, 100);

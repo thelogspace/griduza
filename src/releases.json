@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.14",
+    "title": "Bu hat nereye gidiyor?",
+    "items": [
+      "Kurulu bir hatta dokununca oklar paketin nereden nereye gittiğini gösterir.",
+      "Hazır hatlar gri kalır ama seçince boş görünmez. İadesiz oldukları kartta yazar."
+    ]
+  },
+  {
     "version": "0.2.13",
     "title": "Sırtın kenarından geç",
     "items": [

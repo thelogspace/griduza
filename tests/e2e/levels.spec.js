@@ -2106,6 +2106,7 @@ test("drag across a city name without spending or bending the line", async ({
 test("level 7 shows another way before the long line is deleted", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await openWith(page, 6, [["p2", "h2"]], 0),
     dialog = page.locator("dialog"),

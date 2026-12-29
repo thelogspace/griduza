@@ -1883,8 +1883,12 @@ export function createView(canvas, s) {
       (sockets && ", ") +
       [n.id, used.length, Math.max(0, 2 - used.length)].join(" ");
   }
-  function arrows(path) {
-    for (const i of new Set([1, path.length - 2])) {
+  // On a standing line that is looked at they go all the way.
+  function arrows(path, all) {
+    const spots = all
+      ? path.map((_, i) => i).filter((i) => i % 3 === 1)
+      : [1, path.length - 2];
+    for (const i of new Set(spots)) {
       if (i < 1 || !path[i + 1]) continue;
       const [a, b] = path[i],
         [u, v] = path[i + 1],
@@ -1898,7 +1902,7 @@ export function createView(canvas, s) {
           0.62,
           0.08,
           0.18,
-          navy,
+          all ? 0xffffff : navy,
           Math.atan2(-dz, dx) + side * (dx ? 0.785 : -0.785),
         );
     }
@@ -2098,6 +2102,7 @@ export function createView(canvas, s) {
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
       if (preview.ok) arrows(preview.path);
+      if (preview.flow) arrows(preview.flow, true);
       if (preview.later) trace(preview.later);
       for (const [x, z] of preview.split ?? [])
         add(glow, x, 0.04, z, 0.84, 0.08, 0.84, 0xcdb8ff);
