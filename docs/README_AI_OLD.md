@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Codex · 0.4.0 incelemesi ve 0.5.0 hazırlığı
+
+- Yerel düzeltmeler son aşamaya geçerken A/B karşılaştırmasını koruyor, eski yatırım mesajlarını ve iptal edilmiş hatların gecikmiş ışıklarını temizliyor. Birim komutu yalnız etkin projenin tests/unit dizinini çalıştırıyor.
+- 179 birim testi, son yatırım ve 08 A/B için iki Chrome testi, değişen JS dosyalarında lint ve Vite derlemesi geçti. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı. İlk teslim 0.4.10.
+- 0.4.20’de iki şehre bütçe ayırma, 0.5.0’da yoğun hat takibi. Tren yalnız yerel deney. Sürüm 2 haritalarda 1, 5, 42 ve 2026 tohumlarının 20. haftasında sırasıyla 5, 6, 5, 5 şehir turda 4’ten çok paket istiyor. Tek geniş hattı aşan bu talebi ikinci hat da karşılayabilir.
+
 ### 29 Aralık 2026 · Claude · 0.2.4–0.4.0 Tıkanıklığı bul, planları kıyasla, sonucu gör
 
 - **Oyuncu artık yapabiliyor:** Az paket alan şehre dokununca tıkanan binayı görmek ve en fazla iki hamleyi kurmadan denemek (0.3.10). 08’de A planını tutup B’yi değiştirerek ikisini kıyaslamak (0.3.20). Ödediği son hamlenin 10 gerçek turda ne getirdiğini görmek (0.4.0). Ondan önce hattı istediği kareden geçirmek ve 08’de iki merkezi kurmadan tasarlamak.

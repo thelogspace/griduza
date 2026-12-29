@@ -546,6 +546,7 @@ it("plans one or two lines into a busy city and pays what it showed", () => {
   const why = (id) => feedPlan(s, city, [{ from: id }]).why;
   expect(why(wide.from)).toMatch(/zaten besliyor|ikisi de dolu/);
   expect(why("p1")).toMatch(/başka renkte/);
+  expect(feedFrom(s, city, [{ from: "p1" }])).toBeUndefined();
   expect(s).toEqual(before);
   // Without a line both are laid on one copy, and paying one by one costs the same.
   applyCommand(s, { type: "DELETE_EDGE", id: wide.id });

@@ -1759,9 +1759,9 @@ export function sourcesFor(s, city) {
 }
 // One or two more lines into this city, each from a source the player picked and,
 // where one was picked, led through a cell or around it. They are laid on a copy in
-// this order, so no exit, cell or bridge counts twice, and both boards are played
-// from the same moment. The first line that cannot be laid tells why.
-export function feedPlan(s, city, picks) {
+// this order, so no exit, cell or bridge counts twice. Highlighting sources
+// needs only the routes, not a delivery simulation for each possible source.
+export function feedRoutes(s, city, picks) {
   const run = structuredClone(s),
     steps = [];
   run.credits = Infinity;
@@ -1776,7 +1776,13 @@ export function feedPlan(s, city, picks) {
     steps.push({ ...line, cost, bridges: bridgeCells(run, line.path) });
     applyCommand(run, line);
   }
-  const total = steps.reduce((sum, l) => sum + l.cost, 0);
+  return { run, steps };
+}
+export function feedPlan(s, city, picks) {
+  const routes = feedRoutes(s, city, picks);
+  if (!routes.steps) return routes;
+  const { steps, run } = routes,
+    total = steps.reduce((sum, l) => sum + l.cost, 0);
   return {
     steps,
     total,
@@ -1822,12 +1828,8 @@ export function chain(s, id) {
 }
 // The source to begin with: the one the usual advice would take.
 export function feedFrom(s, city, picks = []) {
-  const run = structuredClone(s);
-  for (const step of feedPlan(s, city, picks).steps ?? []) {
-    run.credits = Infinity;
-    applyCommand(run, step);
-  }
-  return feeder(run, city.id)?.line.from;
+  const run = picks.length ? feedRoutes(s, city, picks).run : s;
+  return run && feeder(run, city.id)?.line.from;
 }
 // Lines straight from a factory to the short cities of this hub, one for each city
 // and only those that could be built now. The very path that is offered later.

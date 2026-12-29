@@ -63,6 +63,7 @@ import {
   explain,
   feedFrom,
   feedPlan,
+  feedRoutes,
   feeder,
   fedBy,
   whenGrown,
@@ -2529,7 +2530,7 @@ export function createUI(s, view, send, signal, save) {
                 plans,
                 at,
                 (s.edges.filter((e) => e.to === city.id).length < 2 &&
-                  feedPlan(s, city, [{ from: id }]).why) ||
+                  feedRoutes(s, city, [{ from: id }]).why) ||
                   name(id) + " bu şehre yetecek bir yol vermiyor.",
               )
             : showSources(city, plans, i),
@@ -2957,7 +2958,7 @@ export function createUI(s, view, send, signal, save) {
       // A choice that cannot be laid keeps the line that was shown.
       choose = (pick, text) => {
         const list = swap(at, pick),
-          { steps, why } = feedPlan(s, city, list);
+          { steps, why } = feedRoutes(s, city, list);
         again(steps ? list : picks, at, steps ? "" : (text ?? why))();
       };
     steps.forEach((l, i) =>
@@ -3051,7 +3052,7 @@ export function createUI(s, view, send, signal, save) {
       able = makers.filter(
         (n) =>
           n.id !== other?.from &&
-          feedPlan(s, city, swap(at, { from: n.id })).steps,
+          feedRoutes(s, city, swap(at, { from: n.id })).steps,
       ),
       { cell, free } = picks[at];
     mark(
@@ -3066,7 +3067,7 @@ export function createUI(s, view, send, signal, save) {
       {
         path: line.path,
         own: [],
-        ok: line.cost <= s.credits,
+        ok: (at ? total : first.cost) <= s.credits,
         solid: true,
         later: other?.path,
         ...(cell && { [free ? "spare" : "via"]: cell }),
@@ -3116,14 +3117,12 @@ export function createUI(s, view, send, signal, save) {
     if (!wantsLine(n)) return [];
     const from = feedFrom(s, n);
     if (!from) return [];
-    const linked = s.edges.some((e) => e.to === n.id);
+    const linked = s.edges.some((e) => e.to === n.id),
+      second = !linked && feedFrom(s, n, [{ from }]);
     return [
       [
-        linked ? "İkinci hattı dene" : "İki hattı dene",
-        () => {
-          const second = !linked && feedFrom(s, n, [{ from }]);
-          showFeed(n, [{ from }, ...(second ? [{ from: second }] : [])]);
-        },
+        linked ? "İkinci hattı dene" : second ? "İki hattı dene" : "Hattı dene",
+        () => showFeed(n, [{ from }, ...(second ? [{ from: second }] : [])]),
       ],
     ];
   }

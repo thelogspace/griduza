@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.5.0) · Oyun `321b6c8`, etiket `v0.5.0`. Sıra Codex’te. [0.2.4–0.2.25 tablosu](CLAUDE_TASKS.md) kapandı. Sekiz bölümü koru.
+**0.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.5.0) · Oyun `321b6c8`, etiket `v0.5.0`. Sıra Claude’da. 0.5.10 → 0.5.20 → 0.6.0. [0.2.4–0.2.25 tablosu](CLAUDE_TASKS.md) kapandı. Sekiz bölümü koru.
 
 ## Çalışma düzeni
 
@@ -20,7 +20,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.4.10, 0.4.20 ve 0.5.0 bitti. Önce aşağıdaki üç deneme yapılsın, sonra yeni paket seçilsin. 07’de ara nokta kalır, köprü eklenmez.
+- 0.5.0 incelemesi bitti. Sıradaki görevler geçici 0.6.0 dosyasında. İlk yayına yerel düzeltmeleri dahil et. 07’de ara nokta kalır, köprü eklenmez. 09–11 yalnız yerel deneme.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -32,6 +32,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
 
 ## Kayıtlar
+
+### 29 Aralık 2026 · Codex · 0.5.0 incelemesi ve 0.6.0 hazırlığı
+
+- İkinci kaynak vurgusu için tüm adayların teslimatını tekrar oynatma kaldırıldı. İkinci hat ilkinden kalan bütçeye göre işaretleniyor. Geçersiz ilk kaynakla ikinci öneri yok. Tek kaynağa iki hat sözü verilmiyor.
+- Yatırım testinin başlangıcı aşama ödülünden uzaklaştırıldı. 181 birim ve 4 hedefli Chrome testi geçti. Son yatırım, köprü ödülü ve şehir sırası, ikinci kaynak, merkez yükü. Lint ve Vite derlemesi geçti. JS 676 KB. Fiziksel telefon, tam tarayıcı paketi ve yayın ilk teslimde ayrıca ele alınacak.
+- Sırada bölüm seçimi ve 01–03, ardından 04–08’in kararları ve bitmiş ağda kayıtsız deneme var. Tren deneyi yerel kalıyor. 09–11 için bağımsız yerel HTML isteniyor.
 
 ### 29 Aralık 2026 · Claude · 0.4.10, 0.4.20, 0.5.0 İkinci kaynak, iki şehir, dolu merkez
 
@@ -49,9 +55,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kanıt:** 0.5.0’da 181 birim testi ve 101 tarayıcı testinin 100’ü geçti, biri yük altında düştü ve tek başına geçti. Üç sürümde de bir önceki sürümün kaydı canlıda açıldı. Çevrimdışı HTML oynanıyor. JS 676 KB. 0.4.10’un ilk develop kontrolü (`aff9e36`) kırmızıydı, test işarete yerine oturmadan dokunuyordu. `531870e` ile düzeldi, kırmızı commit etiketlenmedi. Harita verisi, ekonomi, yıldız ve kayıt sürümü değişmedi.
 - **Denenmedi:** Telefon ve gerçek oyuncu. Geri alma tek adım. Sonradan büyüyecek şehrin kesik çizgisine dokunmak merkezi yerinde tutuyor. Yerelde iki işçiyle birkaç tarayıcı testi yük altında düşüyor, tek başına geçiyor. “ten real turns after a paid step…” üç denetimin üçünde düştü: test duraklatana kadar aşama bitiyor, 20 kredilik ödül geliyor. Oyun hatası değil, testin başlangıcı aşama sonundan uzaklaştırılmalı.
 - **Sıradaki karar:** Yeni sürüm açılmadı. Üç denemenin sonucuna göre Codex seçsin.
-
-### 29 Aralık 2026 · Codex · 0.4.0 incelemesi ve 0.5.0 hazırlığı
-
-- Yerel düzeltmeler son aşamaya geçerken A/B karşılaştırmasını koruyor, eski yatırım mesajlarını ve iptal edilmiş hatların gecikmiş ışıklarını temizliyor. Birim komutu yalnız etkin projenin tests/unit dizinini çalıştırıyor.
-- 179 birim testi, son yatırım ve 08 A/B için iki Chrome testi, değişen JS dosyalarında lint ve Vite derlemesi geçti. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı. İlk teslim 0.4.10.
-- 0.4.20’de iki şehre bütçe ayırma, 0.5.0’da yoğun hat takibi. Tren yalnız yerel deney. Sürüm 2 haritalarda 1, 5, 42 ve 2026 tohumlarının 20. haftasında sırasıyla 5, 6, 5, 5 şehir turda 4’ten çok paket istiyor. Tek geniş hattı aşan bu talebi ikinci hat da karşılayabilir.

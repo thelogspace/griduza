@@ -457,7 +457,8 @@ test("ten real turns after a paid step stand next to the old plan", async ({
   page,
 }) => {
   const errors = await load(page, 2);
-  await openStage(page, firstHalf, [["h1", "c2"]], 25);
+  // Leave room for ten measured turns and the pause before the stage reward.
+  await openStage(page, firstHalf, [["h1", "c2"]], 10);
   const result = page.locator(".float.measured"),
     play = page.locator("#play"),
     credits = page.locator("#credits");
