@@ -29,6 +29,8 @@ import {
   upcoming,
   waiting,
   chain,
+  directOrHub,
+  hubLine,
   feedFrom,
   feedPlan,
 } from "../../src/guide.js";
@@ -864,4 +866,39 @@ it("ends a trial of the very last week like any other", () => {
   for (const n of s.nodes) n.demand = 0;
   tick(s);
   expect([s.completed, s.lost, s.choosing]).toEqual([true, null, false]);
+});
+it("counts a bought hub, and never hides that a plain line is cheaper", () => {
+  let compared = 0;
+  for (const seed of seeds.slice(0, 12)) {
+    const s = createState(makeEndless(seed)),
+      city = s.nodes.find((n) => n.active && n.type === "C"),
+      maker = s.nodes.find(
+        (n) => n.active && n.type === "P" && kindOf(s, n) === kindOf(s, city),
+      );
+    s.credits = 300;
+    // The free hubs are spent on bare cells first.
+    const bare = [];
+    for (let x = 0; x < s.level.size; x++)
+      for (let y = 0; y < s.level.size; y++)
+        if (validateCommand(s, { type: "PLACE_HUB", x, y }).ok)
+          bare.push([x, y]);
+    while (hubsLeft(s) > 0) {
+      const [x, y] = bare.pop();
+      applyCommand(s, { type: "PLACE_HUB", x, y });
+    }
+    const cell = bare[bare.length >> 1],
+      line = hubLine(s, cell, city.id, maker.id),
+      before = structuredClone(s);
+    if (!line) continue;
+    compared++;
+    const [direct, over] = directOrHub(s, cell, line).ways;
+    expect(s).toEqual(before);
+    expect(over.parts).toEqual([
+      rules.hubPrice,
+      line.entry.cost,
+      line.exit.cost,
+    ]);
+    expect(direct.cost).toBeLessThan(over.cost);
+  }
+  expect(compared).toBeGreaterThan(6);
 });

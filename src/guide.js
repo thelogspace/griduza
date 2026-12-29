@@ -128,7 +128,7 @@ const canSend = (s, n, kind) =>
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command, focus, choice, tip, after } =
       selection,
-    { weigh, moving, nth, both } = selection;
+    { weigh, moving, nth, both, aim } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -163,7 +163,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   const left = hubsLeft(s);
   if (command?.type === "PLACE_HUB" && weigh)
     return {
-      ...weighed(s, weigh, nth),
+      ...weighed(s, weigh, nth, aim),
       confirm: command,
       cost: result.cost,
       hub: true,
@@ -185,6 +185,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       placing: true,
       hub: true,
       move: true,
+    };
+  // Begun at a city that needs help. It stays the goal of whatever is placed.
+  if (mode === "hub" && aim && !command)
+    return {
+      title: "Merkez nerede dursun?",
+      text: name(aim) + " için boş bir kareye dokun.",
+      next: aim,
+      placing: true,
+      hub: true,
     };
   // One of two drafts. The other one stands beside it, and both rights are left.
   if (command?.type === "PLACE_HUB" && nth)
@@ -2388,6 +2397,72 @@ export function hubLine(s, [x, y], city, factory, side = 0) {
       }
     : { ...exit, ahead };
 }
+// The same two buildings with one line, or over the drafted hub. Both are played on
+// copies from the same empty start, so neither has old stock to live on.
+export function directOrHub(s, [x, y], { city, factory, entry, exit, ahead }) {
+  let i = 1;
+  while (s.nodes.some((n) => n.id === "b" + i)) i++;
+  const hub = "b" + i,
+    line = (from, to, path) => ({ type: "BUILD_EDGE", from, to, path }),
+    ways = [
+      [line(factory, city, route(s, factory, city))],
+      [
+        { type: "PLACE_HUB", x, y },
+        line(factory, hub, entry.path),
+        line(hub, city, exit.path),
+      ],
+    ],
+    now = fair(s),
+    given = (run, id) => run.cities.find((c) => c.id === id)?.delivered ?? 0,
+    free = (run, id) => 2 - run.edges.filter((e) => e.from === id).length,
+    near = [...ahead].sort((a, b) => (a.cost ?? 999) - (b.cost ?? 999))[0],
+    reason = validateCommand({ ...s, credits: Infinity }, ways[0][0]).reasonKey;
+  return {
+    reason,
+    next: near?.id,
+    // Where no plain line fits, the hub stands next to the network of today.
+    ways: ways.map((commands, k) => {
+      const { run, steps, cost, cities, makers } =
+          (k || !reason) && commands ? fair(s, commands) : now,
+        played = { cities },
+        // What the next city would pay on this board, from any exit left here.
+        later =
+          near &&
+          [factory, ...(k ? [hub] : [])]
+            .filter((id) => free(run, id) > 0)
+            .map((from) => {
+              const copy = {
+                ...run,
+                nodes: run.nodes.map((n) =>
+                  n.id === near.id ? { ...n, active: true } : n,
+                ),
+              };
+              return validateCommand(
+                copy,
+                line(from, near.id, route(copy, from, near.id)),
+              );
+            })
+            .filter((r) => r.ok)
+            .map((r) => r.cost)
+            .sort((a, b) => a - b)[0];
+      return {
+        cost,
+        parts: steps.map((c) => c.cost),
+        got: given(played, city),
+        need: cities.find((c) => c.id === city)?.need ?? 0,
+        ...makers.find((m) => m.id === factory),
+        stock: run.nodes
+          .filter((n) => n.type !== "C")
+          .reduce((sum, n) => sum + n.stock, 0),
+        exits: free(run, factory) + (k ? free(run, hub) : 0),
+        later,
+        less: cities
+          .map(({ id, delivered }) => [id, given(now, id) - delivered])
+          .filter(([id, n]) => id !== city && n > 0),
+      };
+    }),
+  };
+}
 // Of the cities that open later, the nearest one of the next and of the last
 // stage. With another place to compare, that one counts as well. A city the player
 // has picked stays, also where no line can reach it.
@@ -2529,12 +2604,16 @@ export function planText(s, plans, at, later) {
 // What is left after the measured lines, and what the free exit would cost to the
 // cities that open later. Prices only, it never names the better cell.
 export function afterHub(s, { line, first, moved, goal }) {
-  const left = s.credits - line.cost,
+  const left = s.credits - line.cost - (hubsLeft(s) > 0 ? 0 : rules.hubPrice),
     rows = [];
   if (line.entry)
     rows.push(
       left < 0
-        ? "İki hat için " + -left + " kredi eksik."
+        ? (hubsLeft(s) > 0 ? "" : "Merkez ve ") +
+            (hubsLeft(s) > 0 ? "İki" : "iki") +
+            " hat için " +
+            -left +
+            " kredi eksik."
         : "İki hattan sonra " + left + " kredin kalır.",
     );
   const reward = s.notice ? 0 : rules.reward,
@@ -2561,7 +2640,7 @@ export function afterHub(s, { line, first, moved, goal }) {
   return rows.join("\n");
 }
 // One price only. It never says that a cell is the best one for the network.
-function weighed(s, { city, factory, asks, line, first, moved }, nth) {
+function weighed(s, { city, factory, asks, line, first, moved }, nth, aim) {
   if (asks === "city")
     return {
       title: "Hangi şehre?",
@@ -2577,6 +2656,12 @@ function weighed(s, { city, factory, asks, line, first, moved }, nth) {
     later = n.active ? "" : " Şehir " + opensAt(s, n) + ". aşamada açılır.";
   if (factory) {
     const ends = nodeName(s, factory) + " → " + nodeName(s, city),
+      [made, wanted] = [factory, city].map((id) =>
+        kindOf(
+          s,
+          s.nodes.find((n) => n.id === id),
+        ),
+      ),
       full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
     return {
       title: line
@@ -2597,14 +2682,21 @@ function weighed(s, { city, factory, asks, line, first, moved }, nth) {
           (line.other.length && !later && !nth
             ? " Aynı ücrete diğer giriş de var."
             : later)
-        : full("from", factory)
-          ? nodeName(s, factory) + " iki hat çıkarıyor. Başka fabrikaya dokun."
-          : full("to", city)
-            ? nodeName(s, city) + " iki hattan besleniyor. Başka şehre dokun."
-            : "Önce giriş, sonra çıkış denendi. Başka bir boş kareye bak.",
+        : made !== wanted
+          ? nodeName(s, city) +
+            " " +
+            kindNames[wanted].toLowerCase() +
+            " paket ister. O renkte bir fabrikaya dokun."
+          : full("from", factory)
+            ? nodeName(s, factory) +
+              " iki hat çıkarıyor. Başka fabrikaya dokun."
+            : full("to", city)
+              ? nodeName(s, city) + " iki hattan besleniyor. Başka şehre dokun."
+              : "Önce giriş, sonra çıkış denendi. Başka bir boş kareye bak.",
       next: city,
       match: factory,
-      ask: "Yeniden seç",
+      versus: aim && !nth && !!line && n.active,
+      ask: aim && !nth && line && n.active ? "Direktle kıyasla" : "Yeniden seç",
     };
   }
   return {

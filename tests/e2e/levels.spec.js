@@ -395,6 +395,11 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   const ways = page.locator("dialog .choices");
   await expect(ways).toContainText(/Yükselt\s*20 kredi\s*%66 → %100/);
   await expect(ways).toContainText(/Adana hattı\s*\d+ kredi\s*%66 → %100/);
+  // One price, two marks on the hub: what it keeps and what it sends.
+  await expect(page.locator(".sign.grows")).toHaveText([
+    "Depo 12 → 20",
+    "Kapı 2 → 4",
+  ]);
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(ways).toBeInViewport({ ratio: 1 });
   await expect(page.locator(".outlet")).toContainText("Hatay hattı 18 kredi");
@@ -422,6 +427,7 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   expect(await exits()).toBe("h1 2 0");
   await page.locator("#actions button", { hasText: "Adana hattı" }).tap();
   await expect.poll(exits).toBe("p1 2 0");
+  await expect(page.locator(".sign.grows")).toHaveCount(0);
   await page.locator("#cancel").tap();
   await close(page);
   await tap(page, "p1");
@@ -1518,6 +1524,83 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
   await expect(card).toBeHidden();
   await page.locator("#undo").tap();
   await expect(page.locator("#label-b1")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test("a city in need leads to a hub the player places, weighs and pays in steps", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  // Enough for the hub and its way in, one credit short for the way out.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const save = openSave(),
+      s = save.state;
+    Object.assign(s, { credits: 19, spent: 101 });
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  const cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      ),
+    step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    credits = page.locator("#credits"),
+    dialog = page.locator("dialog"),
+    begin = async () => {
+      await tap(page, "c1");
+      if (!(await dialog.isVisible())) await tap(page, "c1");
+      await dialog.getByText("Yeni merkez dene", { exact: true }).tap();
+      await expect(step).toHaveText("Merkez nerede dursun?");
+      await cell("tile10,2");
+      await expect(step).toHaveText("Hangi fabrikadan?");
+      // Nothing lies over the factories, and nothing can be paid yet.
+      await expect(page.locator("#card")).toBeHidden();
+      await expect(confirm).toBeHidden();
+      await cell("p1");
+      await expect(step).toHaveText("İki hat 20 kredi");
+    };
+  await begin();
+  await page.locator("#other").tap();
+  await expect(dialog).toContainText("Bugün ikisi de aynı paketi getirir.");
+  await expect(dialog).toContainText("Direkt");
+  await expect(dialog).toContainText("Sonra Berlin");
+  await expect(dialog).toContainText("1 kredi eksik");
+  await page.screenshot({ path: "test-results/direct-or-hub.png" });
+  await dialog.getByText("Merkeze dön", { exact: true }).tap();
+  // The same city and factory from another cell, still without paying.
+  await cell("tile9,5");
+  await expect(step).toContainText("İki hat 20 → ");
+  await page.locator("#cancel").tap();
+  await expect(page.locator("#card")).toBeHidden();
+  await expect(credits).toHaveText("19");
+  await expect(page.locator("#undo")).toBeDisabled();
+  await begin();
+  await confirm.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await expect(credits).toHaveText("19");
+  // The way in has its own answer.
+  await expect(step).toHaveText("Fabrika 1 → Merkez");
+  // The offer to take it back stands under the same finger.
+  await confirm.evaluate((b) => {
+    b.click();
+    b.click();
+  });
+  await expect(credits).toHaveText("1");
+  await expect(step).toHaveText("Paris hattı 2 kredi");
+  await expect(page.locator("#instruction")).toContainText("1 kredi eksik");
+  await page.screenshot({ path: "test-results/second-line-short.png" });
+  await page.waitForTimeout(700);
+  await confirm.tap();
+  await expect(credits).toHaveText("19");
+  await expect(page.locator("#title")).toHaveText("Merkez");
+  await expect(dialog.getByText("Taşı", { exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 test("only a real payment leaves a note on the board", async ({ page }) => {
@@ -4604,7 +4687,7 @@ test("a full hub leads along its lines to another source for one city", async ({
   await expect(dialog).toContainText("Fabrika 1 tur başına 4 paket üretiyor");
   await answer("Şehre dön").tap();
   await expect(dialog).toContainText("3 istiyor · 1 geliyor");
-  await answer("Merkez").tap();
+  await answer("İncele").tap();
   await expect(dialog).toContainText("Tokyo çıkışı · 1 / 2, 2 paket eksik");
   await answer("Yükü paylaş").tap();
   await expect(dialog).toContainText("Tokyo · 2. hat");

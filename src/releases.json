@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.7.20",
+    "title": "Zor durumdaki şehre merkez kur",
+    "items": [
+      "Bekleyen bir şehrin kartında “Yeni merkez dene”ye dokun. Kareyi ve fabrikayı sen seçersin, onaylayana kadar hiçbir şey ödemezsin.",
+      "“Direktle kıyasla” aynı süre için düz hattı ve merkezli yolu yan yana koyar. Merkez bugün işe yaramıyorsa onu da söyler.",
+      "Merkez kartında yükseltmenin iki etkisi binanın üstünde ayrı görünür: Büyüyen depo ve ikinci kapı.",
+      "İlk hattan sonra şehre yol veya kredi kalmazsa ilk hattı geri alıp başka fabrika deneyebilirsin.",
+      "Onay kartı artık fabrikaların ve seçeceğin karelerin üstüne gelmez. “Verileri sıfırla” kısa basışta silmez."
+    ]
+  },
+  {
     "version": "0.7.10",
     "title": "İnşa et, yerini seç, bedelini gör",
     "items": [

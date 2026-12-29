@@ -36,6 +36,7 @@ import {
   pairViaHub,
   sourcesFor,
   moves,
+  directOrHub,
   planText,
   playPlan,
   shortLater,
@@ -1026,6 +1027,32 @@ it("tries the moves that would help a short city from one and the same game", ()
   for (let i = 0; i < 20; i++) tick(s);
   expect(moves(s, adana)).toEqual([]);
   expect(shortLater({ ...s, stage: 2 })).toEqual([]);
+});
+it("weighs one plain line against a hub from the same start", () => {
+  const s = createState(levels.master),
+    before = structuredClone(s),
+    cell = [10, 2],
+    line = hubLine(s, cell, "c1", "p1"),
+    { ways, next } = directOrHub(s, cell, line),
+    [direct, over] = ways;
+  expect(s).toEqual(before);
+  // The same as paying for it in the real game, hub, way in and way out.
+  expect(over.parts).toEqual([0, line.entry.cost, line.exit.cost]);
+  expect(over.cost).toBe(line.cost);
+  expect(direct.cost).toBe(
+    validateCommand(s, {
+      type: "BUILD_EDGE",
+      from: "p1",
+      to: "c1",
+      path: route(s, "p1", "c1"),
+    }).cost,
+  );
+  // A hub makes nothing. It only leaves one more way out.
+  expect(over.made).toBe(direct.made);
+  expect(over.sent).toBeLessThanOrEqual(over.made);
+  expect([direct.exits, over.exits]).toEqual([1, 2]);
+  expect(over.got).toBeLessThanOrEqual(over.need);
+  expect(s.nodes.find((n) => n.id === next).active).toBe(false);
 });
 it("plays two plans of hubs from one board without touching it", () => {
   const s = createState(levels.master),

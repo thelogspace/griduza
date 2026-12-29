@@ -388,6 +388,27 @@ dialog.gift #actions {
   font-size: 12px;
   white-space: nowrap;
 }
+body:has(dialog[open]) #card {
+  visibility: hidden;
+}
+.sign.grows {
+  margin-top: -4px;
+  background: #d6fff0;
+}
+.sign.left {
+  margin-left: -48px;
+}
+.sign.right {
+  margin-left: 48px;
+}
+.versus .verdict {
+  flex: 1 0 100%;
+  font-weight: 900;
+  text-wrap: balance;
+}
+.versus .wide {
+  white-space: pre-line;
+}
 .label.active {
   outline: 3px solid #ffce21;
 }

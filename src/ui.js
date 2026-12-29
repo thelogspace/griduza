@@ -109,6 +109,7 @@ import {
   detour,
   waiting,
   flowRatio,
+  directOrHub,
   hubLine,
   nearEnds,
   withHub,
@@ -612,6 +613,8 @@ export function createUI(s, view, send, signal, save, swap) {
     ahead = null,
     // The one that is shown now, with its dashed way.
     aimed = null,
+    // The city a new hub was asked for, while its place and factory are chosen.
+    aiming = null,
     // How far the board has moved up to keep them in sight, and should.
     lift = 0,
     lifted = 0;
@@ -628,6 +631,7 @@ export function createUI(s, view, send, signal, save, swap) {
       signs = signs.filter((o) => o !== because);
       because = null;
     }
+    signs = signs.filter((o) => !o.gain || o.el.remove());
     routes = null;
     ranks = new Map(
       lines.filter((l) => l.rank).map(({ id, rank }) => [id, rank]),
@@ -1017,6 +1021,7 @@ export function createUI(s, view, send, signal, save, swap) {
       // The hubs that were only shown go with their hint.
       if (isHub(selection.command) || (pair && !pairing)) view.rebuild();
       if (!pairing) pair = kept = null;
+      if (ui.mode !== "hub") aiming = null;
     }
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
@@ -1027,6 +1032,7 @@ export function createUI(s, view, send, signal, save, swap) {
     selection.both = both;
     selection.nth = pair && 3 - pair.nth;
     selection.moving = moving;
+    selection.aim = aiming;
     selection.movable = !!source && !target && movable(source.id);
     selection.tip = tip === "shown" && !endless;
     showSigns(target && result?.bridges ? command.path : []);
@@ -1392,8 +1398,23 @@ export function createUI(s, view, send, signal, save, swap) {
     )
       suggestion = { ...waitingHub(), waits: true };
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
-      const { from, to, city, entry, later, open } = onward;
-      if (later) {
+      const { from, to, city, entry, later, open } = onward,
+        stuck = entry && secondLine(onward);
+      if (stuck && !selection.source && !selection.command && !selection.focus)
+        suggestion = {
+          title:
+            name(to) +
+            (stuck.lack ? " hattı " + stuck.cost + " kredi" : " yolu kapandı"),
+          text:
+            (stuck.lack ? stuck.lack + " kredi eksik. " : "") +
+            "İlk hattı geri al, " +
+            (stuck.lack
+              ? "başka fabrika seç."
+              : "yerini ya da fabrikayı değiştir."),
+          back: entry,
+        };
+      else if (stuck);
+      else if (later) {
         const need = later.stage > s.stage ? later.stage + 1 : 0,
           line = later.second ? "ikinci hat" : "hat";
         suggestion = {
@@ -1512,7 +1533,10 @@ export function createUI(s, view, send, signal, save, swap) {
             seen.both.text +
             (seen.same ? " Sıra sonucu değiştirmez." : "")
           : "");
-    } else if (endless)
+    } else if (
+      endless &&
+      !(suggestion.hub && weighing?.line?.entry && !weighing.asks && !feedback)
+    )
       purpose = teaching
         ? "Aynı renkteki fabrika ve şehri bağla. Hiçbir şehri uzun süre bekletme."
         : "Merkez hakkın " +
@@ -1578,6 +1602,7 @@ export function createUI(s, view, send, signal, save, swap) {
     set("instruction", feedback || suggestion.text);
     get("confirm").hidden =
       !!feedback ||
+      (!!aiming && !!weighing?.asks) ||
       !(
         suggestion.confirm ||
         suggestion.upgrade ||
@@ -1588,6 +1613,7 @@ export function createUI(s, view, send, signal, save, swap) {
         suggestion.ways ||
         suggestion.waits ||
         suggestion.start ||
+        suggestion.back ||
         suggestion.draw
       );
     set(
@@ -1598,33 +1624,35 @@ export function createUI(s, view, send, signal, save, swap) {
           : "Sonuca dön"
         : suggestion.start
           ? "Bir merkez kur"
-          : suggestion.waits
-            ? suggestion.taken
-              ? "Yeni yer seç"
-              : "Taslağı gör"
-            : suggestion.wide
-              ? "Genişlet"
-              : suggestion.look && suggestion.look === away?.id
-                ? "Şehri göster"
-                : suggestion.upgrade || suggestion.look
-                  ? "İncele"
-                  : suggestion.gift
-                    ? giftWords()[suggestion.gift][1]
-                    : suggestion.pair || suggestion.ways
-                      ? "İki yolu gör"
-                      : suggestion.draw
-                        ? "Hattı önizle"
-                        : suggestion.move
-                          ? "Taşı · Ücretsiz"
-                          : suggestion.hub
-                            ? suggestion.nth
-                              ? (kept
-                                  ? "Bu planla"
-                                  : ["İlkini", "İkincisini"][
-                                      suggestion.nth - 1
-                                    ]) + " kur"
-                              : "Kur · " + hubPrice()
-                            : "Hat kur · " + suggestion.cost + " kredi",
+          : suggestion.back
+            ? "Geri al"
+            : suggestion.waits
+              ? suggestion.taken
+                ? "Yeni yer seç"
+                : "Taslağı gör"
+              : suggestion.wide
+                ? "Genişlet"
+                : suggestion.look && suggestion.look === away?.id
+                  ? "Şehri göster"
+                  : suggestion.upgrade || suggestion.look
+                    ? "İncele"
+                    : suggestion.gift
+                      ? giftWords()[suggestion.gift][1]
+                      : suggestion.pair || suggestion.ways
+                        ? "İki yolu gör"
+                        : suggestion.draw
+                          ? "Hattı önizle"
+                          : suggestion.move
+                            ? "Taşı · Ücretsiz"
+                            : suggestion.hub
+                              ? suggestion.nth
+                                ? (kept
+                                    ? "Bu planla"
+                                    : ["İlkini", "İkincisini"][
+                                        suggestion.nth - 1
+                                      ]) + " kur"
+                                : "Kur · " + hubPrice()
+                              : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm,
@@ -4650,6 +4678,9 @@ export function createUI(s, view, send, signal, save, swap) {
     if (text.length)
       warning(body, text.shift(), n, !help && !narrow && short?.cause, walk);
     body.append(text.join("\n"));
+    // A narrow line is widened first. A hub would not make it carry more.
+    if (!narrow && (!incoming.length || n.unmet > 0 || wantsLine(n)))
+      feed.push(...hubFor(n));
     actions.push(...feed, ["Kapat", resume]);
     modal(name(n.id), body, actions, "inspect pinned");
     anchor = n;
@@ -4803,6 +4834,8 @@ export function createUI(s, view, send, signal, save, swap) {
             "geç",
           ),
       ]);
+    if (n.type === "C" && (!feeding.length || n.unmet > 0))
+      actions.push(...hubFor(n));
     if (n.active && n.type !== "C") {
       // A full hub is relieved by a factory, not by one more line of its own.
       const from = short?.cause === n && spare(s, short),
@@ -4918,8 +4951,9 @@ export function createUI(s, view, send, signal, save, swap) {
           );
     if (last && (last.id === n.id || last.less.includes(n.id)))
       lines.push(last.note);
-    // Which of its two exits gives less than its city asks for.
-    if (endless && n.type === "H")
+    // Which of its two exits gives less than its city asks for. A factory shows
+    // the same, so a thin line is not taken for thin production.
+    if (endless && n.type !== "C" && s.tick)
       for (const e of outgoing) {
         const to = node(e.to),
           lack = to.unmet;
@@ -5088,6 +5122,16 @@ export function createUI(s, view, send, signal, save, swap) {
               )?.path
             : null,
       });
+    // The one price buys two things, so the building shows them apart.
+    if (offer)
+      for (const [text, side] of [
+        ["Depo " + n.cap + " → " + (n.cap + rules.upgradeCap), "left"],
+        ["Kapı " + output(n) + " → " + 2 * output(n), "right"],
+      ]) {
+        const o = sign(text, [n.x, n.y]);
+        o.gain = true;
+        o.el.classList.add("grows", side);
+      }
     pin(n);
   }
   // The cities a hub panel counts lines for stay in sight above it: the panel
@@ -5220,6 +5264,7 @@ export function createUI(s, view, send, signal, save, swap) {
     !pair &&
     !endless &&
     !moving &&
+    !(aiming && weighing?.asks) &&
     selection.command?.type === "PLACE_HUB" &&
     hubsLeft(s) > 1;
   // The place that is looked at stays where it is, and the next tap places another.
@@ -5372,9 +5417,160 @@ export function createUI(s, view, send, signal, save, swap) {
       return true;
     }
     const lead = both;
+    if (aiming && !weighing && !pair)
+      weighing = { city: aiming, asks: "factory" };
     showHub([x, y]);
     if (lead && canPair()) pairUp();
     return true;
+  }
+  // From a city that needs help: the player puts the hub, then picks the factory.
+  // Nothing is chosen for them, and nothing is paid before the last answer.
+  function hubFor(n) {
+    const kind = kindOf(s, n);
+    if (
+      s.completed ||
+      !n.active ||
+      (hubsLeft(s) < 1 && (!endless || s.credits < rules.hubPrice)) ||
+      s.edges.filter((e) => e.to === n.id).length > 1 ||
+      !s.nodes.some(
+        (p) =>
+          p.type === "P" &&
+          p.active &&
+          kindOf(s, p) === kind &&
+          s.edges.filter((e) => e.from === p.id).length < 2,
+      )
+    )
+      return [];
+    return [
+      [
+        "Yeni merkez dene",
+        () => {
+          resume();
+          ui.mode = "hub";
+          aiming = n.id;
+          guide();
+        },
+      ],
+    ];
+  }
+  // The second line after a hub, once the first one stands. Says why it cannot be
+  // built, or nothing. Counted once for this board, only the credits go on.
+  function secondLine(on) {
+    const { from, to } = on;
+    // A second tap of the same finger pays or undoes nothing.
+    on.at ??= performance.now();
+    on.way ??= validateCommand(
+      { ...s, credits: Infinity },
+      { type: "BUILD_EDGE", from, to, path: route(s, from, to) },
+    );
+    const { ok, cost } = on.way,
+      lack = Math.max(0, cost - s.credits);
+    return ok && !lack ? null : { lack, cost };
+  }
+  // The drafted hub next to one plain line between the same two buildings.
+  function weighDirect() {
+    const { x, y } = selection.command,
+      held = weighing,
+      { city, factory, line } = held,
+      { ways, reason, next } = directOrHub(s, [x, y], line),
+      [direct, over] = ways,
+      cells = (label, of) => ["", label, ...ways.map(of)],
+      body = document.createElement("div"),
+      box = document.createElement("div"),
+      say = (text, className = "wide") => {
+        const el = document.createElement("div");
+        el.className = className;
+        el.textContent = text;
+        box.append(el);
+      },
+      more = over.got - direct.got,
+      lack = over.cost - s.credits;
+    box.className = "offer versus";
+    say(
+      reason
+        ? (reason === "duplicate"
+            ? "Aralarında zaten direkt hat var. "
+            : "Direkt hat çizilemiyor, açık yol yok. ") +
+            (more > 0
+              ? "Merkez " + more + " paket ekler."
+              : "Merkez bugün fazladan paket getirmez.")
+        : more > 0
+          ? "Merkezle " + name(city) + " " + more + " paket fazla alır."
+          : more < 0
+            ? "Direkt hatla " + name(city) + " " + -more + " paket fazla alır."
+            : "Bugün ikisi de aynı paketi getirir." +
+              (direct.cost < over.cost
+                ? " Direkt hat " + (over.cost - direct.cost) + " kredi ucuz."
+                : ""),
+      "verdict",
+    );
+    box.append(
+      table("Aynı başlangıç, aynı 10 tur", [
+        ["", "", reason ? "Bugün" : "Direkt", "Merkezle"],
+        cells("Bedel", (w) => w.cost + " kredi"),
+        cells("Üretebilir", (w) => w.made + ""),
+        cells("Yola çıkar", (w) => w.sent + ""),
+        cells(name(city) + " alır", (w) => w.got + " / " + w.need),
+        cells("Yolda biriken", (w) => w.stock + ""),
+        cells("Boş çıkış", (w) => w.exits + ""),
+        ...(next
+          ? [
+              cells("Sonra " + name(next), (w) =>
+                w.later === undefined ? "yol yok" : w.later + " kredi",
+              ),
+            ]
+          : []),
+      ]),
+    );
+    const [hub, entry, exit] = over.parts;
+    say(
+      "Merkez " +
+        (hub ? hub + " kredi" : "ücretsiz") +
+        " · giriş " +
+        entry +
+        " · çıkış " +
+        exit +
+        (lack > 0 ? "\n" + lack + " kredi eksik." : ""),
+    );
+    for (const [i, w] of ways.entries())
+      if (w.less.length)
+        say(
+          (i ? "Merkezle " : "Direkt hatla ") +
+            w.less.map(([id, n]) => name(id) + " −" + n).join(", ") +
+            " paket.",
+        );
+    body.append(box);
+    modal(
+      name(factory) + " → " + name(city),
+      body,
+      [
+        [
+          "Merkeze dön",
+          () => {
+            const goal = aiming ?? city;
+            resume();
+            ui.mode = "hub";
+            aiming = goal;
+            weighing = held;
+            showHub([x, y]);
+          },
+        ],
+        ...(!reason
+          ? [
+              [
+                "Direkt hattı gör",
+                () => {
+                  ui.mode = "build";
+                  resume();
+                  ui.startLine(node(factory), node(city));
+                },
+                direct.cost > s.credits,
+              ],
+            ]
+          : []),
+      ],
+      "inspect",
+    );
   }
   // The pale hub and, when a city is picked, the line it would need. The price is
   // worked out only when the cell or the city changes.
@@ -5589,7 +5785,7 @@ export function createUI(s, view, send, signal, save, swap) {
   // worth a message, because the player may have meant something else.
   function explainPlace([x, y]) {
     // The question for a building waits. A refused cell has no price to show.
-    if (weighing?.asks) return;
+    if (weighing?.asks && !aiming) return;
     const placing = ui.mode === "hub" || !!weighing,
       { reasonKey } = validateCommand(board(), settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
@@ -7084,8 +7280,10 @@ export function createUI(s, view, send, signal, save, swap) {
         destination,
         waits: waiting,
         start: first,
+        back: stepBack,
       } = suggestion;
       if (suggestion.result) return finish();
+      if (stepBack && performance.now() - onward.at < 700) return;
       // First the place, then the same button opens what can be done there.
       if (city && city === away?.id) {
         view.show([away.x, away.y]);
@@ -7154,6 +7352,14 @@ export function createUI(s, view, send, signal, save, swap) {
           waits = { ...rest, hub: hub.id, was: rest.line?.cost };
           guide();
         }
+      } else if (stepBack) {
+        // The hub stands without a line again, where all its answers are.
+        const hub = stepBack.to;
+        onward = null;
+        if (validateCommand(s, { type: "UNDO" }).ok) {
+          send({ type: "UNDO" });
+          inspect(node(hub));
+        } else inspectLine(stepBack);
       } else if (first) {
         ui.mode = "hub";
         guide();
@@ -7215,6 +7421,7 @@ export function createUI(s, view, send, signal, save, swap) {
         ui.mode = "hub";
         guide();
       } else if (whole() && !feedback) keepPlan();
+      else if (suggestion.versus) weighDirect();
       else if (suggestion.ask) askEnd();
       else ui.swap();
     },
