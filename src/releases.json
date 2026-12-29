@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.8",
+    "title": "İlk hattın yönü",
+    "items": [
+      "Bir kaynağa dokununca hattın gidebileceği binaların altında bir halka belirir.",
+      "İlk bölümde ilk hat merkeze de, doğrudan Edirne’ye de önerilir.",
+      "Trakya’nın çevresinde çayır, ekin ve çit var. Haritanın kenarı artık düz bitmiyor."
+    ]
+  },
+  {
     "version": "0.2.7",
     "title": "Kurduğun hattın yönünü düzelt",
     "items": [

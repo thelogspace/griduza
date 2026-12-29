@@ -390,7 +390,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     trail = [cell(n)];
     if (target) suggest(target);
     else {
-      view.rebuild({ path: [], exits: n.id });
+      view.rebuild({ path: [], exits: n.id, ends: true });
       ui.guide(source);
     }
   }

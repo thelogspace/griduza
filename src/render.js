@@ -19,7 +19,13 @@ import {
   CylinderGeometry,
   BoxGeometry,
 } from "three";
-import { bridgeCells, kindOf, opensNext, rateOf } from "./game.js";
+import {
+  bridgeCells,
+  kindOf,
+  opensNext,
+  rateOf,
+  validateCommand,
+} from "./game.js";
 import { reachOf } from "./endless.js";
 import { fedBy, growsTo, narrows, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -145,6 +151,8 @@ export function createView(canvas, s) {
   // A lower, uneven shelf outside the grid gives some maps their own outline.
   // It has no cells and lies below the board, so it never looks buildable.
   const shelf = {
+    // The plain of Thrace goes on: meadow, ripe wheat and a hedge.
+    intro: [0x7fbf45, 0xe6c65c, 0x4f9a4c],
     "far-point": [0xf6d590, 0x8fe6ee],
     balanced: [0x9080c4, 0x6f5da8],
     // A beach, then the sea of Marmara in two depths.
@@ -2013,6 +2021,21 @@ export function createView(canvas, s) {
       );
     sockets = "";
     if (near && near.type !== "C") exits(near, preview.path, preview.fade);
+    // Where a line from here may end: every building the rules accept, so neither
+    // the hub nor the city looks like the only way. A path is all that is missing.
+    if (preview?.ends)
+      for (const { id, x, y } of s.nodes)
+        if (
+          validateCommand(s, {
+            type: "BUILD_EDGE",
+            from: preview.exits,
+            to: id,
+            path: [],
+          }).reasonKey === "path"
+        ) {
+          add(glow, x, 0.03, y, 1.62, 0.08, 1.62, amber);
+          add(glow, x, 0.05, y, 1.36, 0.08, 1.36, 0xffffff);
+        }
     // The other factory of a plan for two lines.
     for (const n of (preview?.also ?? []).map(node))
       if (n !== near)

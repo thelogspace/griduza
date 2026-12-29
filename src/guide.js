@@ -253,7 +253,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     )
       return step(
         "Fabrika seçildi",
-        "Şimdi dağıtım merkezine dokun.",
+        "Merkeze veya Edirne’ye dokun.",
         "h",
         "Ortadaki, çatısı açık turkuaz binaya dokun.",
       );

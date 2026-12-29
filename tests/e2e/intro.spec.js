@@ -31,6 +31,10 @@ test("touch preview, pause, undo, two connections and first delivery", async ({
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   };
   await tap("p");
+  // Neither the hub nor the city is presented as the only way.
+  await expect(page.locator("#hint")).toContainText(
+    "Merkeze veya Edirne’ye dokun.",
+  );
   await tap("h");
   await expect(page.locator("#hint")).toContainText("6 kredi");
   await expect(page.locator("#credits")).toHaveText("120");
