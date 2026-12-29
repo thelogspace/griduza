@@ -207,6 +207,21 @@ it("keeps a finished network only when it is to be looked at", () => {
   expect(save.select("short-path", save.state)).toBe(true);
   const look = openSave(null, storage);
   expect(look.stateOf("intro")?.completed).toBe(true);
+  // If switching fails after the current level was saved, the completed
+  // network must still be available in memory as well as on disk.
+  const blocked = openSave(null, {
+    ...storage,
+    setItem(k, value) {
+      if (k === key && JSON.parse(value).active === "intro")
+        throw Error("Storage full");
+      storage.setItem(k, value);
+    },
+  });
+  expect(blocked.select("intro", blocked.state)).toBe(false);
+  expect(blocked.stateOf("intro")).toEqual(look.stateOf("intro"));
+  expect(openSave(null, storage).stateOf("intro")).toEqual(
+    look.stateOf("intro"),
+  );
   expect(look.select("intro", look.state, true)).toBe(true);
   expect(openSave(null, storage).state.completed).toBe(true);
 });

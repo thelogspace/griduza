@@ -62,6 +62,21 @@ function reload(s) {
   expect(saved.status).toBe("loaded");
   return saved.state;
 }
+it("keeps the run without a usable total and rejects a zero map seed", () => {
+  const storage = memory(),
+    key = "griduza.intro";
+  expect(openSave(null, storage).write(createState(makeEndless(5)))).toBe(true);
+  const data = JSON.parse(storage.getItem(key)),
+    run = data.levels.endless;
+  run.best = { stars: 0, spent: 0 };
+  storage.setItem(key, JSON.stringify(data));
+  const loaded = openSave(null, storage);
+  expect(loaded.stateOf("endless").seed).toBe(5);
+  expect(loaded.bestOf("endless")).toBeNull();
+  run.state.seed = 0;
+  storage.setItem(key, JSON.stringify(data));
+  expect(openSave(null, storage).status).toBe("broken");
+});
 // A small fixed board: two colours whose straight lines cross.
 const board = () =>
   createState({

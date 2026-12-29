@@ -21,6 +21,12 @@ const flatShaders = {
     id.includes("/three/build/")
       ? {
           code: code
+            // Drop unused whole programs by their stable ShaderChunk names.
+            // StandardMaterial uses meshphysical, BasicMaterial uses meshbasic.
+            .replace(
+              /^(\s*(?:meshlambert|meshmatcap|meshnormal|meshphong|meshtoon|linedashed|points|sprite|shadow|distanceRGBA|depth|backgroundCube|background|cube|equirect)_(?:vert|frag): )\w+\$\w+/gm,
+              '$1""',
+            )
             .replace(
               new RegExp(
                 "^((?:const|var) (?:" + unused + ') = ").*(";)$',

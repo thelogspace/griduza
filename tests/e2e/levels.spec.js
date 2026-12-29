@@ -2953,8 +2953,8 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   await ask.tap();
   await tap(page, "p1");
   await expect(ahead).toHaveText("Viyana · 3. aşama");
-  // Its name leads to the other city and back. The two lines of today stay.
-  await tap(page, "c6");
+  // Tap the marked city itself. The two lines of today stay.
+  await cell("tile5,5");
   await expect(ahead).toHaveText("Berlin · 2. aşama");
   await expect(step).toHaveText("İki hat 20 kredi");
   // The dashed way is only a plan, so its cells stay free for the hub.
@@ -2962,9 +2962,8 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   await expect(step).toContainText("İki hat 20 →");
   await cell("tile10,2");
   await expect(ahead).toHaveText("Berlin · 2. aşama");
-  // The same city is measured from the other place. Its name can come to rest
-  // over that cell and would take the tap, but this step is about the ground.
-  await page.addStyleTag({ content: ".label.ahead { display: none }" });
+  // Its visible label must not take the tap from the cell behind it.
+  await expect(ahead).toBeVisible();
   await cell("tile8,2");
   await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
   await expect(ahead).toHaveText("Berlin · 2. aşama");

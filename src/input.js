@@ -78,6 +78,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       q = [p[0] + a.left, p[1] + a.top];
     // While a line is measured, only the question for a city makes names count.
     const weighing = ui.asking();
+    // A future city's label can cover a free hub site. The city itself
+    // and the stage button remain selectable while moving the draft.
+    if (weighing === false && ui.canPlace(view.pick(...p))) return;
     let label,
       near = Infinity;
     for (const n of s.nodes) {
@@ -85,8 +88,6 @@ export function bindInput(canvas, s, view, ui, signal) {
         r = el.getBoundingClientRect(),
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
-        // A hub goes on the ground, so a name must not hide a free cell. Only the
-        // dashed name of a later city is a mark of the hub itself.
         ((weighing ?? ui.mode !== "hub") || el.classList.contains("ahead")) &&
         (n.active || !source) &&
         el.style.visibility !== "hidden" &&

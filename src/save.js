@@ -200,14 +200,16 @@ function decode(raw) {
   const records = {};
   for (const id of [...Object.keys(stored), active]) {
     const { state, best } = stored[id] ?? {};
-    if (state?.seed) check(integer(state.seed) && state.seed < 2147483647);
+    if (id === "endless" && state)
+      check(integer(state.seed) && state.seed > 0 && state.seed < 2147483647);
     const level = find(id, state?.seed, state?.levelVersion);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
     const usable = state && !(state.levelVersion < level.version);
     records[id] = {
       state: usable ? decodeState(level, state) : null,
-      best: decodeBest(best),
+      // A missing total must not break the journey or discard a playable run.
+      best: id === "endless" && !integer(best?.total) ? null : decodeBest(best),
     };
   }
   return { settings: data.settings, active, records };
@@ -283,11 +285,14 @@ export function openSave(_first, storage) {
     // A finished network is only kept to look at it again.
     select(id, s, look) {
       if (!save.unlocked(id) || !save.write(s)) return false;
-      const old = active;
+      const old = active,
+        target = record(id),
+        previous = target.state;
       active = id;
-      if (!look && record(id).state?.completed) record(id).state = null;
+      if (!look && previous?.completed) target.state = null;
       if (!save.write()) {
         active = old;
+        target.state = previous;
         return false;
       }
       closed = true;
