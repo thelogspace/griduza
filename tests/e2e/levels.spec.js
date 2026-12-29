@@ -1321,13 +1321,14 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   await cell("tile10,2");
   await expect(confirm).toHaveText("Merkez kur · Ücretsiz");
   await cell("tile9,9");
+  // Dropped, the way to start is offered again.
   await page.locator("#cancel").tap();
-  await expect(confirm).toBeHidden();
+  await expect(confirm).toHaveText("Bir merkez kur");
   await choose();
   await cell("tile9,9");
   await expect(confirm).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(confirm).toBeHidden();
+  await expect(confirm).toHaveText("Bir merkez kur");
   await expect(page.locator("#undo")).toBeDisabled();
   await expect(page.locator("#label-b1")).toHaveCount(0);
   await choose();
