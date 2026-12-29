@@ -4319,14 +4319,10 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   expect(lines).toHaveLength(4);
   expect(errors).toEqual([]);
 });
-test("a busy city gets a second line from the source the player picks", async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await page.setViewportSize({ width: 320, height: 568 });
-  const errors = await load(page, 7);
-  // Week 8 of a plain run. Seul hangs on a hub that could feed Tokyo as well.
-  await page.evaluate(async () => {
+// Week 8 of a plain run. Seul hangs on a hub that could feed Tokyo as well, and does
+// so with `both`.
+async function openBusy(page, both) {
+  await page.evaluate(async (both) => {
     const { openSave } = await import("/src/save.js");
     const { applyCommand, createState, offers, route, tick } =
       await import("/src/game.js");
@@ -4362,19 +4358,34 @@ test("a busy city gets a second line from the source the player picks", async ({
     send({ type: "PLACE_HUB", x: 8, y: 5 });
     lay(old.from, "b1");
     lay("b1", "c2");
+    if (both) {
+      send({
+        type: "DELETE_EDGE",
+        id: s.edges.find((e) => e.to === "c1").id,
+      });
+      lay("b1", "c1");
+    }
     s.speed = 1;
     for (let i = 0; i < 60; i++) tick(s);
     s.speed = 0;
     if (!save.write(s)) throw Error("write");
-  });
+  }, both);
   await page.reload();
   await ready(page);
+  await page.locator("#actions button").first().tap();
+  await page.locator("#play").tap();
+}
+test("a busy city gets a second line from the source the player picks", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await openBusy(page, false);
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     answers = page.locator("#actions button"),
     answer = (text) => answers.filter({ hasText: text });
-  await answers.first().tap();
-  await page.locator("#play").tap();
   await tap(page, "c1");
   await expect(dialog).toContainText("3 istiyor · 2 geliyor");
   await answer("İkinci hattı dene").tap();
@@ -4427,5 +4438,43 @@ test("a busy city gets a second line from the source the player picks", async ({
   await ready(page);
   await expect(credits).toHaveText(String(before - one));
   expect(await savedLines(page, "endless")).toHaveLength(6);
+  expect(errors).toEqual([]);
+});
+test("a full hub leads along its lines to another source for one city", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await openBusy(page, true);
+  const dialog = page.locator("dialog"),
+    answer = (text) =>
+      page.locator("#actions button").filter({ hasText: text });
+  await tap(page, "c1");
+  await expect(dialog).toContainText("3 istiyor · 1 geliyor");
+  // From the gate to the factory, one line at a time, and back to the same city.
+  await dialog.locator(".diagnosis").tap();
+  await expect(dialog).toContainText("Tokyo · 1/2");
+  await expect(dialog).toContainText("2 / 2 paket dağıtıyor, çıkışı dolu.");
+  await expect(page.locator("#label-b1")).toBeInViewport({ ratio: 1 });
+  await answer("Kaynağa doğru").tap();
+  await expect(dialog).toContainText("Fabrika 1 tur başına 4 paket üretiyor");
+  await answer("Şehre dön").tap();
+  await expect(dialog).toContainText("3 istiyor · 1 geliyor");
+  await answer("Merkez").tap();
+  await expect(dialog).toContainText("Tokyo çıkışı · 1 / 2, 2 paket eksik");
+  await answer("Yükü paylaş").tap();
+  await expect(dialog).toContainText("Tokyo · 2. hat");
+  await expect(dialog).toContainText("10 turda karşılanan 10 → 30 / 30");
+  const lines = await savedLines(page, "endless");
+  await answer("Kur").tap();
+  // The line from the hub stands as it was, and the real turns tell the result.
+  expect((await savedLines(page, "endless")).slice(0, -1)).toEqual(lines);
+  await page.locator("#play").tap();
+  await expect(page.locator(".float.measured")).toHaveText(
+    "Tokyo hattı\n10 turda 30 paket\neski plana göre +20",
+  );
+  await page.locator("#play").tap();
+  await tap(page, "c1");
+  await expect(dialog).toContainText("Açık 20 → 0 paket.");
   expect(errors).toEqual([]);
 });

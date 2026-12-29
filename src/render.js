@@ -2591,6 +2591,12 @@ export function createView(canvas, s) {
       panY += box.top + box.height / 2 - v;
       resize();
     },
+    // The player's own zoom and place, to come back to after a look elsewhere.
+    place: () => ({ zoom, panX, panY }),
+    back(to) {
+      ({ zoom, panX, panY } = to);
+      resize();
+    },
     fit() {
       zoom = 1;
       panX = panY = 0;

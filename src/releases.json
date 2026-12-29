@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.5.0",
+    "title": "Yoğun hattı kaynağına kadar izle",
+    "items": [
+      "Sonsuz Ağ’da eksik alan şehrin kartında “Haritada göster”e dokun, hattı fabrikasına kadar adım adım izle. Her hattın kaç paket taşıdığı ve merkezin çıkışının dolup dolmadığı yazar.",
+      "Bir merkez iki şehri birden doyuramıyorsa kartında hangi çıkışın eksik verdiği görünür. “Yükü paylaş” o şehre başka bir kaynaktan ikinci hat denetir, eski hatların yerinde kalır.",
+      "İki hattı birlikte planlarken yalnız ilkini kurarsan ne olacağı da yazar.",
+      "Yoğun bir şehri ilk kez rahatlattığında fabrikadan şehre kadar hat ışıldar. Şehrin kartı açığın kaçtan kaça indiğini, kazanan ve kaybeden şehirleri ve yeni darboğazı söyler."
+    ]
+  },
+  {
     "version": "0.4.20",
     "title": "Büyüyen iki şehir, tek bütçe",
     "items": [

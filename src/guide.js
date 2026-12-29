@@ -1777,7 +1777,15 @@ export function feedPlan(s, city, picks) {
     applyCommand(run, line);
   }
   const total = steps.reduce((sum, l) => sum + l.cost, 0);
-  return { steps, total, left: s.credits - total, run, ...trialPay(s, steps) };
+  return {
+    steps,
+    total,
+    left: s.credits - total,
+    run,
+    // What stays when only the first of two is ever built.
+    alone: steps.length > 1 && trialPay(s, steps.slice(0, 1)).then,
+    ...trialPay(s, steps),
+  };
 }
 // One short reason why this building sends nothing more to that city.
 function noFeed(s, { from, to, path }, key) {
@@ -1798,6 +1806,19 @@ function noFeed(s, { from, to, path }, key) {
             : key === "path"
               ? name + " ile " + nodeName(s, to) + " arasında açık yol yok."
               : refusal(s, { from, to, path }, key);
+}
+// The lines behind a city, from its gate to the factory. Of two lines the fuller one
+// comes first, because that is where a shortage starts.
+export function chain(s, id) {
+  const list = [],
+    used = (e) => e.flow / e.cap;
+  for (let at = id; ; at = list.at(-1).from) {
+    const [e] = s.edges
+      .filter((e) => e.to === at && !list.includes(e))
+      .sort((a, b) => used(b) - used(a));
+    if (!e) return list;
+    list.push(e);
+  }
 }
 // The source to begin with: the one the usual advice would take.
 export function feedFrom(s, city, picks = []) {

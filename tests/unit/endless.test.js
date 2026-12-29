@@ -27,6 +27,7 @@ import {
   shortNow,
   upcoming,
   waiting,
+  chain,
   feedFrom,
   feedPlan,
 } from "../../src/guide.js";
@@ -560,6 +561,28 @@ it("plans one or two lines into a busy city and pays what it showed", () => {
       true,
     );
   expect(s.credits).toBe(credits - both.total);
+  // What stays when only the first is built is told on its own.
+  expect(of(both.alone)).toBeLessThan(of(both.then));
   // Two lines come in, so there is no third.
   expect(feedFrom(s, city)).toBeUndefined();
+});
+it("follows a city back to its factory over a hub", () => {
+  const s = played(5, 6),
+    { id, from, to } = s.edges.find((e) => e.to === "c2") ?? s.edges[0];
+  expect(chain(s, to).map((e) => e.id)).toEqual([id]);
+  const [x, y] = s.edges.find((e) => e.id === id).path.at(-2);
+  applyCommand(s, { type: "DELETE_EDGE", id });
+  applyCommand(s, { type: "PLACE_HUB", x, y });
+  const hub = s.nodes.at(-1).id;
+  for (const [a, b] of [
+    [from, hub],
+    [hub, to],
+  ])
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from: a,
+      to: b,
+      path: route(s, a, b),
+    });
+  expect(chain(s, to).map((e) => e.from)).toEqual([hub, from]);
 });

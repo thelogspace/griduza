@@ -67,6 +67,7 @@ import {
   fedBy,
   whenGrown,
   forecast,
+  chain,
   giftBoth,
   giftOpens,
   giftPlan,
@@ -401,6 +402,42 @@ export function createUI(s, view, send, signal, save) {
             .join(""),
         until: s.tick + 40,
       };
+      if (!endless) return;
+      const others = cities.filter((c) => c.more > 0 && c.id !== m.id),
+        asks = m.turns * target.demand,
+        // What holds the network back now, by the same measure as every card.
+        short = shortNow(s);
+      last.note +=
+        others
+          .map((c) => " " + name(c.id) + " " + sign(c.more) + " paket.")
+          .join("") +
+        (target.demand
+          ? " Açık " +
+            (asks - m.before[m.id]) +
+            " → " +
+            (asks - m.got[m.id]) +
+            " paket."
+          : "") +
+        (short ? " Şimdi " + explain(s, short).title + "." : "");
+      // From the factory to the gate, once in a run and only for a real relief.
+      if (relieved || more <= 0 || target.demand <= rules.branch) return;
+      relieved = true;
+      const cells = chain(s, m.id)
+        .reverse()
+        .flatMap((e) => e.path.slice(1, -1));
+      if (
+        settings.reduced ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        view.flash({ own: cells });
+        view.rebuild();
+      } else
+        cells.forEach((p, i) =>
+          setTimeout(
+            () => !signal.aborted && view.play("tile" + p, "glow", 0.4),
+            70 * i,
+          ),
+        );
     },
     // From now on the name of this city shows what really arrives, for a while.
     count: (id) => (counting = { id, from: s.tick - 1 }),
@@ -487,6 +524,8 @@ export function createUI(s, view, send, signal, save) {
     seen = null,
     // The two cities of that map in the week they were planned for. Not saved.
     order = null,
+    // The first busy city that was really helped is told once along its lines.
+    relieved = false,
     // The second tap of a fast pair would land on the board under the window.
     // How the waiting of each city turned last, see relief().
     turns = new Map(),
@@ -1707,7 +1746,8 @@ export function createUI(s, view, send, signal, save) {
     saving = chosen = null;
     outcome = null;
     looking = false;
-    seen = null;
+    seen = order = null;
+    relieved = false;
     turns.clear();
     ui.mode = "build";
     view.fit();
@@ -2886,6 +2926,7 @@ export function createUI(s, view, send, signal, save) {
     return (
       endless &&
       n.active &&
+      !s.completed &&
       into.length < 2 &&
       asks > rules.branch &&
       asks > into.reduce((v, e) => v + e.cap, 0)
@@ -2930,8 +2971,15 @@ export function createUI(s, view, send, signal, save) {
       "Kredin",
       s.credits + (left < 0 ? " · " + -left + " eksik" : " → " + left),
     );
-    if (fullSample)
-      row("10 turda", of(now) + " → " + of(then) + " / " + 10 * city.demand);
+    if (fullSample) {
+      const asks = " / " + 10 * city.demand;
+      // Each line is paid on its own, so what the first one brings alone counts too.
+      if (plan.alone) row("Yalnız ilki", of(plan.alone) + asks);
+      row(
+        plan.alone ? "İkisi birlikte" : "10 turda karşılanan",
+        of(now) + " → " + of(then) + asks,
+      );
+    }
     // Stores can cover what the factories behind both lines do not make.
     const lacking = madeText(city, plan.run),
       // What the lines carry at most once these stand.
@@ -3078,6 +3126,106 @@ export function createUI(s, view, send, signal, save) {
         },
       ],
     ];
+  }
+  // A full hub feeds two cities. The one that goes short and can still take another
+  // line gets one from elsewhere, and the lines that stand are not touched.
+  function shareAction(hub) {
+    const fed = s.edges.filter((e) => e.from === hub.id).map((e) => node(e.to));
+    if (fed.length < 2 || !fed.some((n) => n.unmet)) return [];
+    const [best] = fed
+      .filter((n) => n.type === "C")
+      .sort((a, b) => b.unmet - a.unmet)
+      .map((n) => ({ n, from: feedFrom(s, n) }))
+      .filter((l) => l.from);
+    return best
+      ? [["Yükü paylaş", () => showFeed(best.n, [{ from: best.from }])]]
+      : [];
+  }
+  // The way of the cubes, looked at line by line from the city to its factory. The
+  // board stays where it is, and closing leads back to the city.
+  function showChain(city, at = 0, view0 = view.place()) {
+    const lines = chain(s, city.id),
+      e = lines[at],
+      from = node(e.from),
+      { body, row, note } = sheet(),
+      full = (l) => l.flow >= l.cap,
+      box = get("markers").parentElement.getBoundingClientRect(),
+      home = () => {
+        view.back(view0);
+        inspect(city);
+      },
+      go = (i) => () => showChain(city, i, view0);
+    lines.forEach((l, i) =>
+      row(
+        (i === at ? "▸ " : "") + name(l.from) + " → " + name(l.to),
+        l.flow + " / " + l.cap + (full(l) ? " dolu" : ""),
+      ),
+    );
+    const hub = from.type === "H" && from,
+      sent =
+        hub &&
+        s.edges.reduce((v, l) => v + (l.from === hub.id ? l.flow : 0), 0);
+    note.textContent = hub
+      ? name(hub.id) +
+        " tur başına " +
+        sent +
+        " / " +
+        output(hub) +
+        " paket dağıtıyor" +
+        (sent >= output(hub) ? ", çıkışı dolu." : ".")
+      : from.type === "P"
+        ? name(from.id) +
+          " tur başına " +
+          from.rate +
+          " paket üretiyor, deposunda " +
+          from.stock +
+          " paket var."
+        : name(from.id) + " fabrikaya bağlı değil.";
+    const last = at === lines.length - 1;
+    modal(
+      name(city.id) + " · " + (at + 1) + "/" + lines.length,
+      body,
+      [
+        last ? ["Şehre dön", home] : ["Kaynağa doğru", go(at + 1)],
+        ...(at ? [["Şehre doğru", go(at - 1)]] : []),
+        ...(last ? [] : [["Kapat", home]]),
+      ],
+      "inspect pinned swap feed",
+    );
+    mark(
+      [],
+      s.nodes.filter((n) => n === city || lines.some((l) => l.from === n.id)),
+      {
+        path: [],
+        own: e.path.slice(1, -1),
+        flow: lines.toReversed().flatMap((l) => l.path),
+      },
+      lines.map((l) => node(l.from)),
+    );
+    routes = {
+      paths: [[]],
+      shown: e.path,
+      by: (cell) => {
+        const i = lines.findIndex((l) =>
+          l.path.some((q) => String(q) === String(cell)),
+        );
+        if (i >= 0) showChain(city, i, view0);
+      },
+    };
+    update();
+    pin();
+    // Only where the source is out of sight, and only when the player asks.
+    const [x, y] = view.project(from.x, from.y);
+    if (x < 8 || x > box.width - 8 || y < box.top || y > box.bottom) {
+      const b = document.createElement("button");
+      b.className = "diagnosis";
+      b.textContent = name(from.id) + " ↗ göster";
+      b.onclick = () => {
+        view.show([from.x, from.y]);
+        pin();
+      };
+      body.append(b);
+    }
   }
   // Too little production behind this building, or nothing.
   function madeText(n, on = s) {
@@ -3726,11 +3874,16 @@ export function createUI(s, view, send, signal, save) {
     if (hub && !hub.upgraded)
       actions.unshift([name(hub.id) + "\u00a0· İncele", () => inspect(hub)]);
     if (narrow) actions.unshift(["Hattı incele", () => inspectLine(narrow)]);
+    if (last && (last.id === n.id || last.less.includes(n.id)))
+      text.push(last.note);
     if (text[0] === "") text.shift();
     if (wantsLine(n) && incoming.length && !feed.length)
       text.push("İkinci hat kurulamıyor. " + noLine(s, n));
+    // The lines behind it, one by one up to the factory.
+    const walk = incoming.length && !dry && (() => showChain(n));
+    if (walk && !text.length && feed.length) feed.push(["Kaynağa git", walk]);
     if (text.length)
-      warning(body, text.shift(), n, !help && !narrow && short?.cause);
+      warning(body, text.shift(), n, !help && !narrow && short?.cause, walk);
     body.append(text.join("\n"));
     actions.push(...feed, ["Kapat", resume]);
     modal(name(n.id), body, actions, "inspect pinned");
@@ -3750,7 +3903,7 @@ export function createUI(s, view, send, signal, save) {
   }
   // With a cause elsewhere on the board, a tap marks it and the lines between.
   // The mark goes with the panel.
-  function warning(body, text, n, cause) {
+  function warning(body, text, n, cause, walk) {
     const note = document.createElement(cause ? "button" : "div");
     note.className = "diagnosis";
     note.textContent = text.trim();
@@ -3759,6 +3912,7 @@ export function createUI(s, view, send, signal, save) {
       hint.textContent = "Haritada göster";
       note.append(hint);
       note.onclick = () => {
+        if (walk) return follow(walk);
         const chain = [n, ...upstream(s, n.id)],
           has = (id) => chain.some((o) => o.id === id),
           own = s.edges
@@ -3835,6 +3989,7 @@ export function createUI(s, view, send, signal, save) {
           ? directLines(s, n)
           : [],
       offer = n.type === "H" && !n.upgraded && upgradeOffer(n, direct);
+    if (endless && n.type === "H") actions.push(...shareAction(n));
     const exits = 2 - s.edges.filter((e) => e.from === n.id).length;
     if (n.active && n.type === "C") actions.push(...sources(n));
     // A city that no line can reach yet says why, and what could be changed.
@@ -3983,6 +4138,20 @@ export function createUI(s, view, send, signal, save) {
           );
     if (last && (last.id === n.id || last.less.includes(n.id)))
       lines.push(last.note);
+    // Which of its two exits gives less than its city asks for.
+    if (endless && n.type === "H")
+      for (const e of outgoing) {
+        const to = node(e.to),
+          lack = to.unmet;
+        lines.push(
+          name(to.id) +
+            " çıkışı · " +
+            e.flow +
+            " / " +
+            e.cap +
+            (lack ? ", " + lack + " paket eksik" : ""),
+        );
+      }
     if (n.type !== "C" && !outgoing.length) lines.push("Çıkış hattı yok.");
     if (n.type !== "P" && !incoming.length && !block)
       lines.push(
