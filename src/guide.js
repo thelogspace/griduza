@@ -537,7 +537,10 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     s.history.filter((h) => h.delivered).length <= 2
   )
     return {
-      ...step("İlk teslimat tamam!", "Şehre ulaşan her paket hedefe sayılır."),
+      ...step(
+        name("c1") + " ilk paketini aldı!",
+        "Şehre ulaşan her paket hedefe sayılır.",
+      ),
       steady: true,
     };
   const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio),
