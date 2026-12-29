@@ -7,6 +7,7 @@ import {
   bridgeCells,
   bridgesLeft,
   diagnosis,
+  fair,
   hubsLeft,
   kindOf,
   network,
@@ -1440,6 +1441,59 @@ export function nextFeeds(s) {
       : [];
   });
 }
+// Level 4: every building that could feed this city, instead of its only line or as
+// its first one. Each network starts from empty stores, so none lives on old cubes.
+export function changeFeed(s, city, stage) {
+  const [cut, more] = s.edges.filter((e) => e.to === city.id),
+    fed = supplied(s);
+  if (s.levelId !== "tight-network" || s.completed || !city.active || more)
+    return [];
+  const sale = cut ? [{ type: "DELETE_EDGE", id: cut.id }] : [],
+    bare = structuredClone({ ...s, credits: Infinity });
+  for (const c of sale) applyCommand(bare, c);
+  return s.nodes.flatMap(({ id: from, type }) => {
+    if (type === "C" || !fed.has(from)) return [];
+    const stays = cut?.from === from,
+      line = {
+        type: "BUILD_EDGE",
+        from,
+        to: city.id,
+        path: stays ? cut.path : route(bare, from, city.id),
+      },
+      net = fair(s, stays ? [] : [...sale, line], stage);
+    return net ? [{ ...net, from, line, cut, stays }] : [];
+  });
+}
+// Level 7: the line that came with the map stays, or it is cut for its exit. Either
+// way the waiting city gets its cheapest line, and nothing is sold for credits that
+// the rules do not give back.
+export function cutPlans(s, edge) {
+  const waits = s.nodes.find(
+    (n) =>
+      n.type === "C" &&
+      n.active &&
+      n.id !== edge.to &&
+      !s.edges.some((e) => e.to === n.id),
+  );
+  if (s.levelId !== "rewire" || s.completed || edge.cost || !waits) return;
+  const plans = [[], [{ type: "DELETE_EDGE", id: edge.id }]].map((first) => {
+    const run = structuredClone({ ...s, credits: Infinity });
+    for (const c of first) applyCommand(run, c);
+    const next = feeder(run, waits.id),
+      steps = [...first, ...(next ? [next.line] : [])],
+      net = fair(s, steps);
+    return {
+      steps: net.steps,
+      line: next && { ...next.line, cost: next.cost },
+      cost: net.cost,
+      gets: net.cities.find((c) => c.id === edge.to),
+      later: nextLines(s, steps, 3).find(
+        (l) => !s.nodes.find((n) => n.id === l.id).active,
+      ),
+    };
+  });
+  return plans.every((p) => p.line) ? { waits, plans } : undefined;
+}
 // What brings this short city more: a bigger hub on its way, a line from a free
 // exit, or its line from another source. Every way is really built on a copy and
 // played for ten turns from the game as it stands, so all of them start alike.
@@ -1584,7 +1638,7 @@ const before = (s, id) => ({
 });
 // The lines to both, the chosen city first. The second one is measured on a copy
 // in which the first one stands, so no exit and no cell is counted twice.
-export function pairPlan(s, first) {
+export function pairPlan(s, first, source) {
   const ids = openPair(s).map((n) => n.id),
     plan = (id) =>
       nextLines(before(s, id), [], 1)
@@ -1594,8 +1648,38 @@ export function pairPlan(s, first) {
           from: s.nodes.find((n) => String([n.x, n.y]) === String(l.path?.[0]))
             ?.id,
         })),
-    price = (lines) => lines.reduce((sum, l) => sum + (l.cost ?? Infinity), 0),
-    other = plan(ids.find((id) => id !== first)).reverse();
+    price = (lines) => lines.reduce((sum, l) => sum + (l.cost ?? Infinity), 0);
+  // The player has picked where the first line comes from. The other city takes the
+  // cheapest line that this one leaves.
+  if (source) {
+    const line = {
+        type: "BUILD_EDGE",
+        from: source,
+        to: first,
+        path: route(s, source, first),
+      },
+      { ok, cost } = validateCommand({ ...s, credits: Infinity }, line),
+      rest =
+        ok &&
+        nextLines(s, line, 1).find(
+          (l) => ids.includes(l.id) && l.id !== first && !l.second,
+        );
+    if (rest?.cost) {
+      const lines = [
+          { id: first, cost, path: line.path, from: source },
+          {
+            ...rest,
+            from: s.nodes.find(
+              (n) => String([n.x, n.y]) === String(rest.path[0]),
+            ).id,
+          },
+        ],
+        total = cost + rest.cost;
+      return { lines, total, left: s.credits - total, picked: true };
+    }
+    return;
+  }
+  const other = plan(ids.find((id) => id !== first)).reverse();
   // A near source for one city can leave only a dear one for the other. The
   // cheaper pair counts, and its lines can be built in either order.
   let lines = plan(first);
@@ -2226,7 +2310,7 @@ export function withHub(s, [x, y], line) {
 }
 // The nearest factory and the nearest open city of a drafted hub, for a start. The
 // ends of the other draft are left to it. The player can pick any others.
-export function nearEnds(s, cell, taken = {}) {
+export function nearEnds(s, cell, taken = {}, only) {
   const lines = (key, n) => s.edges.filter((e) => e[key] === n.id).length,
     open = (type, key, most, used) =>
       s.nodes.filter(
@@ -2236,6 +2320,7 @@ export function nearEnds(s, cell, taken = {}) {
     found = [];
   for (const { id: factory } of open("P", "from", 2, taken.factory))
     for (const { id: city } of open("C", "to", 1, taken.city)) {
+      if (only && only !== city) continue;
       const line = hubLine(s, cell, city, factory);
       if (line) found.push({ city, factory, cost: line.cost });
     }

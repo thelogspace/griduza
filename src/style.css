@@ -2104,6 +2104,14 @@ dialog.dock::before {
   text-wrap: balance;
 }
 @media (max-width: 360px) {
+  dialog.dock.swap #actions button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  dialog.dock.swap #actions:has(:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
   dialog.dock.plans #actions button {
     padding-inline: 4px;
     font-size: 12px;

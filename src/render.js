@@ -827,7 +827,7 @@ export function createView(canvas, s) {
   }
   // In the level that tells its two factories apart every new stage rate opens a
   // wing. Elsewhere the halls above follow what the factory can make.
-  const wings = (n, stage = s.stage) =>
+  const wings = (n, stage = shown?.stage ?? s.stage) =>
     s.levelId === "tight-network" && n.type === "P"
       ? new Set(s.level.stages.slice(0, stage + 1).map((a) => rateOf(a, n)))
           .size - 1

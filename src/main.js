@@ -12,7 +12,7 @@ import {
 import { createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
-import { narrows, refusal } from "./guide.js";
+import { narrows, nodeName, refusal } from "./guide.js";
 import { openSave } from "./save.js";
 const save = openSave(level);
 const s = save.state;
@@ -30,6 +30,8 @@ let audio,
   // The last step that was paid for: what the cities would have got without it in
   // ten turns, and what really came since. Never saved.
   invest = null;
+// Cities that have had their first cubes, so a loaded game does not greet them again.
+const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
 const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
 document.addEventListener(
   "pointerdown",
@@ -141,7 +143,10 @@ function send(c) {
     else if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
   }
   if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = null;
-  if (c.type === "RESET_LEVEL") second = null;
+  if (c.type === "RESET_LEVEL") {
+    second = null;
+    greeted.clear();
+  }
   if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
     const shore = narrows(s).map(String),
       // The new line is the last one, so it is not measured against itself.
@@ -381,6 +386,18 @@ function frame(now) {
         ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
         ui.count(line.to);
       }
+    }
+    // A city that opened later gets its first cubes. Said once, and nothing stops.
+    for (const n of s.total > delivered ? s.nodes : []) {
+      if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
+      greeted.add(n.id);
+      if (!delivered || s.level.endless) continue;
+      view.play(n.id, "city");
+      ui.float(
+        nodeName(s, n.id) + " ilk paketini aldı",
+        [n.x, n.y],
+        "good delivery",
+      );
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);

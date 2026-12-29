@@ -14,6 +14,7 @@ import {
   bridgeCells,
   bridgesLeft,
   diagnosis,
+  fair,
   hubsLeft,
   kindOf,
   network,
@@ -60,6 +61,8 @@ const svg = (k) =>
 const get = (id) => document.getElementById(id);
 import {
   budget,
+  changeFeed,
+  cutPlans,
   buildName,
   countable,
   explain,
@@ -571,6 +574,8 @@ export function createUI(s, view, send, signal, save) {
     // Cities that the shown move leaves short in the next stage, and the note
     // beside the building where the cubes get stuck.
     soon = new Set(),
+    // Cubes in ten turns next to what is asked for, while a network is measured.
+    takes = new Map(),
     because = null,
     // The two ways of a standing line that an open panel is about, and what a tap
     // on each of them does.
@@ -595,6 +600,7 @@ export function createUI(s, view, send, signal, save) {
     marks = new Map();
     effects = new Map();
     soon = new Set();
+    takes = new Map();
     if (because) {
       because.el.remove();
       signs = signs.filter((o) => o !== because);
@@ -990,6 +996,45 @@ export function createUI(s, view, send, signal, save) {
     }
     return left.ids;
   }
+  // The line of level 7 the player wants to keep. Only a wish of this visit: it
+  // changes no rule, no save and nothing that can be undone.
+  let guarded = null,
+    guard = {};
+  function guardText() {
+    const e = s.edges.find((e) => e.id === guarded),
+      { target, result, command } = selection;
+    if (!e) guarded = null;
+    if (!e || !target || !result?.ok || dialog.open) return "";
+    const key = [
+      s.nextId,
+      s.stage,
+      !!s.notice,
+      command.from,
+      command.path,
+    ].join();
+    if (guard.key !== key) {
+      const [now, then] = [[], [command]].map((list) =>
+        fair(s, list)?.cities.find((c) => c.id === e.to),
+      );
+      guard = {
+        key,
+        text: !then
+          ? ""
+          : then.delivered < now.delivered
+            ? name(e.to) +
+              " 10 turda " +
+              (now.delivered - then.delivered) +
+              " paket az alır."
+            : name(e.to) +
+              " korunuyor. 10 turda " +
+              then.delivered +
+              "/" +
+              then.need +
+              " paket.",
+      };
+    }
+    return guard.text;
+  }
   let firstDelivery = false;
   // Say once that a real shortage is over. An edit, a new shortage or the next
   // stage makes the message out of date.
@@ -1258,7 +1303,9 @@ export function createUI(s, view, send, signal, save) {
       : needsRatio
         ? "Paketler tamam! Yüzde, son 10 turda karşılanan talebi gösterir."
         : budget(s);
-    if (teaching) purpose = decisions[s.levelId] ?? purpose;
+    // Where to put a hub is no longer the question once one stands.
+    if (teaching && !(s.levelId === "master" && s.nodes.some((n) => n.built)))
+      purpose = decisions[s.levelId] ?? purpose;
     // The lines that stand here already deliver at once, so the reason for them
     // stays until both cities have a line.
     if (
@@ -1322,6 +1369,9 @@ export function createUI(s, view, send, signal, save) {
                 )
               : afterHub(s, weighing) || purpose;
     }
+    // A kept line is watched while another one is tried.
+    const watch = guardText();
+    if (watch && !feedback) suggestion.text = watch;
     if (s.notice)
       purpose =
         s.levelId === "tight-network" && strained(s)
@@ -1510,6 +1560,8 @@ export function createUI(s, view, send, signal, save) {
         weighing?.factory &&
         !weighing.asks &&
         weighing.line;
+    // The city at the end of the line that is kept.
+    const safeCity = s.edges.find((e) => e.id === guarded)?.to;
     // The cities behind the factory that is looked at.
     const near = dialog.open ? anchor : !selection.command && selection.source,
       feeds =
@@ -1563,22 +1615,26 @@ export function createUI(s, view, send, signal, save) {
                 : low && low.gives !== null
                   ? " " + flowRatio(low.gives, n.demand)
                   : "") +
-        (actual
-          ? " " + actual
-          : change
-            ? " " +
-              (change > 0 ? "▲+" : "▼−") +
-              Math.abs(change) +
-              (soon.has(n.id) ? " · sonra eksik" : "")
-            : soon.has(n.id)
-              ? n.active
-                ? " · sonra eksik"
-                : " · hat kalmaz"
-              : news || makes.has(n.id) || (endless && n.type === "C")
-                ? ""
-                : cause
-                  ? " " + short.gives + "/" + short.needs
-                  : "") +
+        (takes.has(n.id)
+          ? " · " + takes.get(n.id)
+          : n.id === safeCity && !keep.length
+            ? " · korunuyor"
+            : actual
+              ? " " + actual
+              : change
+                ? " " +
+                  (change > 0 ? "▲+" : "▼−") +
+                  Math.abs(change) +
+                  (soon.has(n.id) ? " · sonra eksik" : "")
+                : soon.has(n.id)
+                  ? n.active
+                    ? " · sonra eksik"
+                    : " · hat kalmaz"
+                  : news || makes.has(n.id) || (endless && n.type === "C")
+                    ? ""
+                    : cause
+                      ? " " + short.gives + "/" + short.needs
+                      : "") +
         (planned && !ranks.has(n.id) && !planned.includes(null)
           ? " · " + planned.join("+") + " kredi"
           : laterCost
@@ -2570,8 +2626,10 @@ export function createUI(s, view, send, signal, save) {
   }
   // Both cities of level 6 on one board: the first line drawn through, the next
   // one dashed. Only the first one is paid here.
-  function showPair(first, via = null) {
-    const plan = via ?? pairPlan(s, first),
+  // The first city can be fed from another building as well: a tap on it moves the
+  // first line, and what is left for the second one is counted again.
+  function showPair(first, via = null, from = null, miss = "") {
+    const plan = via ?? pairPlan(s, first, from),
       { lines, total, left, bare, why } = plan,
       [now, then] = lines;
     let alt;
@@ -2593,6 +2651,18 @@ export function createUI(s, view, send, signal, save) {
       ),
       box = document.createElement("div"),
       row = totals(box, rows);
+    const net =
+      !bare &&
+      !via &&
+      fair(
+        s,
+        lines.map((l) => ({
+          type: "BUILD_EDGE",
+          from: l.from,
+          to: l.id,
+          path: l.path,
+        })),
+      );
     // A sum that cannot be built is never shown as one.
     if (bare) {
       const note = document.createElement("div");
@@ -2606,6 +2676,21 @@ export function createUI(s, view, send, signal, save) {
       row("Toplam", total + " kredi");
       row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
       if (left < 0) row("Eksik", -left + " kredi");
+      const thin = net ? net.cities.filter((c) => c.delivered < c.need) : [];
+      if (thin.length || miss) {
+        const note = document.createElement("div");
+        note.className = "wide";
+        note.textContent =
+          miss +
+          (thin.length
+            ? "10 turda " +
+              thin
+                .map((c) => name(c.id) + " " + c.delivered + "/" + c.need)
+                .join(", ") +
+              " paket alır."
+            : "");
+        box.append(note);
+      }
       // What today's lines leave for the city that grows next.
       const grows = lines.find((l) => growsTo(s, node(l.id)) > rules.branch);
       if (grows && left >= 0) {
@@ -2640,6 +2725,18 @@ export function createUI(s, view, send, signal, save) {
         if (then)
           note.textContent = (via || free ? "" : "Çıkış kalmaz. ") + then;
         if (!via && !free) alt = pairViaHub(s, plan);
+        // The same sum can still ask for more or less of it at once.
+        const turned =
+          !via && !alt && pairPlan(s, lines[1].id, from && lines[1].from);
+        if (
+          turned &&
+          turned.total === total &&
+          turned.lines[0].cost !== now.cost
+        )
+          row(
+            "Önce ödenen",
+            now.cost + ", öteki sırada " + turned.lines[0].cost,
+          );
         if (alt) {
           rows.querySelector("small").remove();
           if (!then)
@@ -2718,14 +2815,182 @@ export function createUI(s, view, send, signal, save) {
         also: [via?.from ?? then.from],
       },
     );
+    if (net) {
+      // The names keep their prices. Only a city that goes short says so.
+      takes = shares10(net.cities.filter((c) => c.delivered < c.need));
+      keep.push(...s.nodes.filter((n) => takes.has(n.id) && !keep.includes(n)));
+      update();
+    }
     pin();
     // The other source of that city answers on the board like the button does.
-    const swap = node(via ? via.from : alt?.command.id);
-    if (swap)
+    const swap = node(via ? via.from : alt?.command.id),
+      others = via
+        ? []
+        : s.nodes.filter(
+            (n) =>
+              n.type !== "C" && n !== swap && n.id !== now.from && n.active,
+          );
+    // Whoever answers keeps its name.
+    keep.push(...others.filter((n) => !keep.includes(n)));
+    update();
+    if (swap || others.length)
       feeds = {
-        makers: [swap],
-        branch: () => follow(() => showPair(first, via ? null : alt)),
+        makers: [swap, ...others].filter(Boolean),
+        branch: (n) =>
+          follow(() =>
+            n === swap
+              ? showPair(first, via ? null : alt)
+              : pairPlan(s, now.id, n.id)
+                ? showPair(now.id, null, n.id)
+                : showPair(
+                    first,
+                    null,
+                    from,
+                    name(n.id) + " ile iki hatta birden yol çıkmıyor. ",
+                  ),
+          ),
       };
+  }
+  const bigger = (n) => {
+    const next = s.level.stages[s.stage + Number(!!s.notice) + 1];
+    return s.levelId === "tight-network" && next && !s.completed
+      ? rateOf(next, n)
+      : 0;
+  };
+  // What the cities take in a measured network, on their names.
+  const shares10 = (cities) =>
+    new Map(cities.map((c) => [c.id, c.delivered + "/" + c.need]));
+  const perTurn = (v) => (v / 10).toLocaleString("tr-TR");
+  // Level 4: one source of this city after the other on the same map, today or once
+  // the factories have grown. A tap on a building asks for that one.
+  function showSource(city, from, grown = false) {
+    const stage = s.stage + Number(!!s.notice),
+      last = stage + 1 >= s.level.stages.length,
+      list = changeFeed(s, city, stage + Number(grown && !last)),
+      net =
+        list.find((c) => c.from === from) ??
+        list.find((c) => !c.stays) ??
+        list[0];
+    if (!net) return inspect(city);
+    const { line, cut, stays, cities, makers, run } = net,
+      price = net.steps.at(-1)?.cost ?? 0,
+      refund = net.cost - price,
+      { body, row, note } = sheet(),
+      again = (id, g) => () => showSource(city, id, g),
+      // The factories this city really lives on.
+      behind = upstream(run, city.id).filter((n) => n.type === "P");
+    row(
+      name(net.from) + " → " + name(city.id),
+      stays ? "bugünkü hat" : price + " kredi",
+    );
+    if (refund) row("Eski hattın iadesi", "+" + -refund);
+    for (const { id, made, sent } of makers.filter((m) =>
+      behind.some((n) => n.id === m.id),
+    ))
+      row(name(id), "üretir " + perTurn(made) + " · yollar " + perTurn(sent));
+    const pays = ([text]) => Number(/^(Kaynağı değiştir|Hat kur)/.test(text)),
+      short = cities.filter((c) => c.delivered < c.need),
+      open = cities.filter((c) => run.edges.some((e) => e.to === c.id)),
+      thin = short.filter((c) => open.includes(c));
+    note.textContent =
+      (thin.length
+        ? "10 turda eksik kalan: " +
+          thin
+            .map((c) => name(c.id) + " " + (c.need - c.delivered))
+            .join(", ") +
+          "."
+        : "Hattı olan bütün şehirler istediğini alır.") +
+      " Depodaki paketler sayılmadı.";
+    modal(
+      name(city.id) + (grown ? " · büyüdüğünde" : " · bugün"),
+      body,
+      // A line that leaves an open city short is never the first answer.
+      [
+        ...(stays
+          ? []
+          : [
+              [
+                cut
+                  ? "Kaynağı değiştir"
+                  : "Hat kur\u00a0· " + price + "\u00a0kredi",
+                () => {
+                  if (cut) return remove(cut, { line });
+                  ui.mode = "build";
+                  send(line);
+                },
+                !cut && price > s.credits,
+              ],
+            ]),
+        ...(last
+          ? []
+          : [[grown ? "Bugünü gör" : "Büyüdüğünde", again(net.from, !grown)]]),
+        ["Kapat", resume],
+      ].sort((a, b) => (thin.length && !stays ? pays(a) - pays(b) : 0)),
+      "inspect pinned detour swap",
+    );
+    mark(
+      [],
+      s.nodes.filter((n) => n.type !== "C" || n.demand || n === city),
+      {
+        path: stays ? [] : line.path,
+        own: stays ? line.path.slice(1, -1) : [],
+        ok: true,
+        solid: true,
+        fade: stays ? null : cut?.id,
+        stage: run.stage,
+      },
+      [node(net.from)],
+    );
+    takes = shares10(cities);
+    feeds = {
+      makers: list.filter((c) => c !== net).map((c) => node(c.from)),
+      branch: ({ id }) => follow(again(id, grown)),
+    };
+    update();
+    pin();
+  }
+  // Level 4: what this factory can make and what its lines take, today and in the
+  // next stage in turn. Which line to give up stays with the player.
+  function showGrown(n, grown = true) {
+    const stage = s.stage + Number(!!s.notice) + Number(grown),
+      { cities, makers, run } = fair(s, [], stage),
+      { made, sent } = makers.find((m) => m.id === n.id),
+      own = s.edges.filter((e) => e.from === n.id),
+      { body, row, note } = sheet();
+    row("Üretir", perTurn(made) + " paket/tur");
+    row("Yollar", perTurn(sent) + " paket/tur");
+    note.textContent =
+      (sent < made
+        ? perTurn(made - sent) + " paket gidecek yol bulamıyor. "
+        : "Ürettiğinin hepsi yola çıkıyor. ") +
+      (own.length > 1
+        ? "İki çıkışı da dolu: " + own.map((e) => name(e.to)).join(" ve ") + "."
+        : own.length
+          ? "Bir çıkışı boş."
+          : "İki çıkışı da boş.");
+    modal(
+      name(n.id) + (grown ? " · büyüdüğünde" : " · bugün"),
+      body,
+      [
+        [grown ? "Bugünü gör" : "Büyüdüğünde", () => showGrown(n, !grown)],
+        ["Kapat", resume],
+      ],
+      "inspect pinned detour swap",
+    );
+    mark(
+      [],
+      s.nodes.filter((o) => o === n || o.type !== "P"),
+      {
+        path: [],
+        own: own.flatMap((e) => e.path.slice(1, -1)),
+        exits: n.id,
+        stage: run.stage,
+      },
+      [n],
+    );
+    takes = shares10(cities);
+    update();
+    pin(n);
   }
   // Level 4 is about which factory feeds whom: one row for each side of the map,
   // what came and what was asked for, and the building that is at its limit.
@@ -3719,6 +3984,94 @@ export function createUI(s, view, send, signal, save) {
       by,
     };
   }
+  // Level 7: the line to İstanbul stays, or it is cut for its exit. The next line to
+  // the waiting city, what İstanbul gets and what is left for İzmit change with it.
+  // A tap on the old line goes from one to the other.
+  function showCut(e, at = 0, both = cutPlans(s, e)) {
+    const { waits, plans } = both,
+      { line, cost, gets, later } = plans[at],
+      other = plans[1 - at],
+      { body, row, note } = sheet(),
+      go = () => showCut(e, 1 - at, both),
+      // The cut city may be fed from the other hub instead of losing its cubes.
+      fed = at && reroute(s, e),
+      left = s.credits - cost;
+    row(name(line.from) + " → " + name(waits.id), line.cost + " kredi");
+    if (at)
+      row(
+        "Hazır hattın iadesi",
+        cost < line.cost ? "+" + (line.cost - cost) : "yok",
+      );
+    row(
+      "Kredin",
+      s.credits + (left < 0 ? " · " + -left + " eksik" : " → " + left),
+    );
+    note.textContent =
+      name(e.to) +
+      (gets.delivered < other.gets.delivered
+        ? " 10 turda " +
+          (other.gets.delivered - gets.delivered) +
+          " paket kaybeder."
+        : " 10 turda " +
+          gets.delivered +
+          "/" +
+          gets.need +
+          " paket almaya devam eder.") +
+      (later
+        ? " Sonra " +
+          name(later.id) +
+          (later.cost === null
+            ? " için yol kalmaz."
+            : " hattı " +
+              later.cost +
+              " kredi" +
+              (other.later?.cost && other.later.cost !== later.cost
+                ? ", diğerinde " + other.later.cost
+                : "") +
+              ".")
+        : "");
+    modal(
+      at ? name(e.to) + " hattı kesilirse" : name(e.to) + " korunursa",
+      body,
+      [
+        // What costs a city its cubes is never the first answer.
+        ...(at ? [["Koruyarak dene", go]] : []),
+        [
+          at ? "Silmeye geç" : "Hattı gör · " + line.cost + "\u00a0kredi",
+          () => {
+            if (at) return remove(e, { line });
+            ui.mode = "build";
+            guarded = e.id;
+            ui.startLine(node(line.from), waits);
+          },
+          left < 0,
+        ],
+        ...(at ? [] : [["Keserek dene", go]]),
+        ...(fed ? [["Alternatifi gör", () => showOther(e, fed, s.stage)]] : []),
+        ["Kapat", resume],
+      ],
+      "inspect pinned detour swap",
+    );
+    mark(
+      [],
+      s.nodes.filter(
+        (n) => n.demand || n.id === line.from || n.id === later?.id,
+      ),
+      {
+        path: line.path,
+        ok: true,
+        solid: true,
+        own: at ? [] : e.path.slice(1, -1),
+        fade: at ? e.id : null,
+        later: later?.path,
+      },
+      [node(e.to)],
+    );
+    takes = new Map([[e.to, gets.delivered + "/" + gets.need]]);
+    update();
+    pin();
+    routes = { paths: [e.path, line.path], shown: line.path, go };
+  }
   // The line that was measured with the new way can be looked at next. A closed
   // city only gets the stage it opens in. Nothing is built by itself.
   function offerLater({ path }, later) {
@@ -3743,18 +4096,35 @@ export function createUI(s, view, send, signal, save) {
   function inspectLine(e) {
     const way = detour(s, e),
       two = twoPlans(s, e),
+      cuts = cutPlans(s, e),
       actions = [
         ...(two ? [["İki planı gör", () => showPlans(e, two)]] : []),
-        ...(intro || endless
-          ? []
-          : [
-              [
-                "Silmeden dene",
-                () => showTrial(s.stage + Number(!!s.notice), e),
-              ],
-            ]),
+        ...(cuts
+          ? [["Keserek dene", () => showCut(e, 1, cuts)]]
+          : intro || endless
+            ? []
+            : [
+                [
+                  "Silmeden dene",
+                  () => showTrial(s.stage + Number(!!s.notice), e),
+                ],
+              ]),
         ...(canRedraw(s, e)
           ? [["Yolu değiştir", () => showDetour(e, way)]]
+          : []),
+        ...(s.levelId === "rewire" &&
+        !e.cost &&
+        !s.completed &&
+        node(e.to).type === "C"
+          ? [
+              [
+                guarded === e.id ? "Korumayı kaldır" : "Bu hattı koru",
+                () => {
+                  guarded = guarded === e.id ? null : e.id;
+                  resume();
+                },
+              ],
+            ]
           : []),
         ["Kapat", resume],
       ],
@@ -4099,8 +4469,18 @@ export function createUI(s, view, send, signal, save) {
       actions.unshift(["İki yolu gör", () => showPlans(again.edge, again)]);
     if (openPair(s).includes(n))
       actions.unshift(["İki hattı planla", () => showPair(n.id)]);
-    const supply = n.active && n.type === "C" && supplyOf(n);
-    if (supply?.other)
+    const supply = n.active && n.type === "C" && supplyOf(n),
+      feeding = s.edges.filter((e) => e.to === n.id);
+    if (
+      n.active &&
+      n.type === "C" &&
+      changeFeed(s, n, s.stage + Number(!!s.notice)).length > 1
+    )
+      actions.push([
+        feeding.length ? "Başka kaynağı dene" : "Kaynağı haritada seç",
+        () => showSource(n, supply?.other?.line.from),
+      ]);
+    else if (supply?.other)
       actions.push([
         "Başka kaynağı dene",
         () =>
@@ -4145,6 +4525,8 @@ export function createUI(s, view, send, signal, save) {
     const ahead = n.active && n.type !== "C" ? nextFeeds(s) : [];
     if (ahead.some((p) => p.from === n.id))
       actions.push(["Sonraki talebi gör", () => showNext(n.id, ahead)]);
+    if (n.active && n.type === "P" && bigger(n) > n.rate)
+      actions.push(["Büyüdüğünde", () => showGrown(n)]);
     if (movable(n.id))
       actions.push([
         "Taşı",
@@ -4669,23 +5051,6 @@ export function createUI(s, view, send, signal, save) {
       turnTo();
       return true;
     }
-    // The dashed way belongs to a later city. A finger there means that way, so
-    // the hub stays where it is.
-    if (
-      weighing?.factory &&
-      !weighing.asks &&
-      selection.command &&
-      aimed?.path.slice(1).some((q) => String(q) === String([x, y]))
-    ) {
-      view.play(aimed.id);
-      message(
-        "Bu kesikli yol " +
-          name(aimed.id) +
-          " için. Merkezi yolun dışındaki bir kareye taşıyabilirsin.",
-        "Merkez yerinde kaldı",
-      );
-      return true;
-    }
     const lead = both;
     showHub([x, y]);
     if (lead && canPair()) pairUp();
@@ -4715,7 +5080,11 @@ export function createUI(s, view, send, signal, save) {
     // The hub that is looked at would be built first, so the other draft gets what
     // this one leaves. Its old price never stays.
     if (pair) {
-      const ends = pair.weighing;
+      const ends = pair.weighing,
+        // The later cities the other hub could still reach.
+        open = (line) =>
+          line?.ahead?.filter((l) => l.cost !== null).map((l) => l.id),
+        was = open(pair.line);
       pair.line =
         ends?.factory && !ends.asks
           ? hubLine(
@@ -4726,6 +5095,19 @@ export function createUI(s, view, send, signal, save) {
               ends.sides?.get(String(pair.cell)),
             )
           : null;
+      // One short word on what this place does to the other hub.
+      const now = open(pair.line),
+        moved = String(pair.beside) !== String(cell);
+      if (moved && pair.beside && was && now) {
+        const lost = was.find((id) => !now.includes(id)),
+          won = now.find((id) => !was.includes(id));
+        pair.news = lost
+          ? name(lost) + " yolu kapandı"
+          : won
+            ? name(won) + " yolu açıldı"
+            : "";
+      }
+      pair.beside = cell;
     }
     // The other place of the pair, to compare with and to go back to.
     const back =
@@ -4768,9 +5150,9 @@ export function createUI(s, view, send, signal, save) {
       mine = kept && new Set(cells(drafts()).map(String)),
       apartFrom = (list) => list.filter((p) => !mine.has(String(p))),
       gone = kept ? kept.drafts.filter((d) => apartFrom([d.cell]).length) : [];
-    // The other way in, dotted. Two drafts together leave no room for it.
-    const turn =
-      !kept && !pair && entry && !weighing.asks ? weighing.line.other : [];
+    // The other way in, dotted. With two drafts only its sign has room, and a turn
+    // there changes this hub of this plan and nothing else.
+    const turn = entry && !weighing.asks ? weighing.line.other : [];
     view.rebuild({
       hub: cell,
       free: old
@@ -4780,7 +5162,7 @@ export function createUI(s, view, send, signal, save) {
           : [],
       path,
       entry: entry?.path,
-      other: kept ? apartFrom(cells(kept.drafts)) : turn,
+      other: kept ? apartFrom(cells(kept.drafts)) : pair ? [] : turn,
       later: later?.path,
       second: pair,
     });
@@ -4796,7 +5178,8 @@ export function createUI(s, view, send, signal, save) {
             ? pair.line.cost + " kredi"
             : pair.line === undefined
               ? "yol yok"
-              : "seç"),
+              : "seç") +
+          (pair.news ? " · " + pair.news : ""),
         pair.cell,
         cell,
       );
@@ -6092,9 +6475,25 @@ export function createUI(s, view, send, signal, save) {
         return;
       }
       if (pick || confirm) ui.mode = "build";
-      const factory = confirm && weighing?.line?.entry && weighing.factory;
-      const targetCity = factory && weighing.city,
-        entry = factory && weighing.line.entry.path,
+      const measured = !!confirm && !!weighing?.line?.entry,
+        // The first hub leads on to its way in and out, measured by the player or not.
+        ends = measured
+          ? weighing
+          : confirm?.type === "PLACE_HUB" &&
+              !endless &&
+              !s.edges.length &&
+              !s.nodes.some((n) => n.built) &&
+              !pair
+            ? nearEnds(s, [confirm.x, confirm.y], {}, weighing?.city)
+            : null,
+        factory = ends?.factory,
+        targetCity = factory && ends.city,
+        entry =
+          factory &&
+          (measured
+            ? weighing.line
+            : hubLine(s, [confirm.x, confirm.y], targetCity, factory)
+          ).entry.path,
         rest = confirm && pair;
       ui.cancel();
       if (pick) {

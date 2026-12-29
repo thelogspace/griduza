@@ -221,6 +221,49 @@ export function trial(s, stage, before = 0) {
   }
   return { cities: results, percent: Math.floor(100 * run.ratio) };
 }
+// Two networks side by side need the same start. The commands are laid on a copy with
+// empty stores and no history, played until it settles, and then ten turns are
+// counted: what every city gets and what every factory could make and really sends.
+export function fair(s, commands = [], stage = s.stage + Number(!!s.notice)) {
+  const run = structuredClone(s),
+    steps = [];
+  Object.assign(run, { stage, notice: 0, completed: false, credits: Infinity });
+  begin(run);
+  for (const c of commands) {
+    const { ok, cost } = applyCommand(run, c);
+    if (!ok) return;
+    steps.push({ ...c, cost });
+  }
+  for (const n of run.nodes) n.stock = n.wait = n.rr = 0;
+  begin(run);
+  run.stageDelivered = -Infinity;
+  run.speed = 1;
+  for (let i = 0; i < 40; i++) tick(run);
+  const count = (list, of) =>
+      Object.fromEntries(list.map((n) => [n.id, { id: n.id, ...of(n) }])),
+    cities = count(
+      run.nodes.filter((n) => n.demand > 0),
+      (n) => ({ delivered: 0, need: n.demand * 10 }),
+    ),
+    makers = count(
+      run.nodes.filter((n) => n.rate > 0),
+      (n) => ({ sent: 0, made: n.rate * 10 }),
+    );
+  for (let i = 0; i < 10; i++) {
+    tick(run);
+    for (const n of run.nodes)
+      if (cities[n.id]) cities[n.id].delivered += n.demand - n.unmet;
+    for (const e of run.edges)
+      if (makers[e.from]) makers[e.from].sent += e.flow;
+  }
+  return {
+    run,
+    steps,
+    cost: steps.reduce((sum, c) => sum + c.cost, 0),
+    cities: Object.values(cities),
+    makers: Object.values(makers),
+  };
+}
 // The same try with one hub upgraded first. Spends nothing.
 export function trialUpgrade(s, id, stage) {
   const run = structuredClone(s);

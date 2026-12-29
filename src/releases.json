@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.5.20",
+    "title": "Beş bölüm, beş ayrı karar",
+    "items": [
+      "Sıkışan Ağ’da Konya’yı hangi fabrikanın besleyeceğini haritada seç. Diğer şehirlerin kaç paket alacağı hemen değişir. “Büyüdüğünde” fabrikanın sonraki üretimini gösterir.",
+      "Uzak Nokta’da Muş yolunu çizerken Bitlis’in kesik çizgisini parmağınla başka kareden geçir. İki yolun toplamını ve ortak kareyi görürsün.",
+      "Dengeli Dağıtım’da iki yeni şehrin sırasını ve ilk kaynağı haritadan değiştir. İkinci hattın bedeli birlikte yenilenir.",
+      "Yeniden Bağla’da İstanbul hattını “Koruyarak dene” ve “Keserek dene” ile karşılaştır. “Bu hattı koru” dersen yeni yolu denerken o şehrin paketlerini izlersin.",
+      "Grid Ustası’nda iki taslak açıkken de merkezin diğer girişini seçebilirsin. İlk merkezi kurunca oyun sırayla giriş ve çıkış hattını gösterir."
+    ]
+  },
+  {
     "version": "0.5.10",
     "title": "Bölümler artık bir yolculuk",
     "items": [

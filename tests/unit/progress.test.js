@@ -3,10 +3,17 @@ import {
   advance,
   applyCommand,
   createState,
+  fair,
   route,
   tick,
 } from "../../src/game.js";
-import { gain, nextFeeds } from "../../src/guide.js";
+import {
+  changeFeed,
+  cutPlans,
+  gain,
+  nextFeeds,
+  pairPlan,
+} from "../../src/guide.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 const key = "griduza.intro";
@@ -199,4 +206,89 @@ it("keeps a finished network only when it is to be looked at", () => {
   expect(look.stateOf("intro")?.completed).toBe(true);
   expect(look.select("intro", look.state, true)).toBe(true);
   expect(openSave(null, storage).state.completed).toBe(true);
+});
+const got = (net, id) => {
+  const { delivered, need } = net.cities.find((c) => c.id === id);
+  return delivered + "/" + need;
+};
+it("measures two networks from the same empty start", () => {
+  const s = createState(levels[3]);
+  for (const [a, b] of [
+    ["p1", "h1"],
+    ["h1", "c1"],
+    ["h1", "c2"],
+    ["p2", "h2"],
+    ["h2", "c3"],
+  ])
+    connect(s, a, b);
+  const full = structuredClone(s);
+  for (const n of full.nodes) n.stock = n.cap;
+  const before = structuredClone(full);
+  // Cubes left in the stores change nothing, and the game itself stays as it is.
+  expect(fair(full).cities).toEqual(fair(s).cities);
+  expect(full).toEqual(before);
+  // A finished network can be measured too, without opening it again.
+  const done = { ...structuredClone(s), completed: true };
+  expect(fair(done).cities).toEqual(fair(s).cities);
+  expect(done.completed).toBe(true);
+  expect(fair(s, [{ type: "DELETE_EDGE", id: 99 }])).toBeUndefined();
+});
+it("shows what the source of Konya does to the other cities", () => {
+  const s = createState(levels[3]);
+  for (const [a, b] of [
+    ["p1", "h1"],
+    ["h1", "c1"],
+    ["p2", "h2"],
+    ["h2", "c3"],
+  ])
+    connect(s, a, b);
+  const konya = s.nodes.find((n) => n.id === "c2"),
+    at = (stage, from) =>
+      changeFeed(s, konya, stage).find((c) => c.from === from);
+  // Today the first factory can, later only the one that grows.
+  expect(got(at(0, "p1"), "c3")).toBe("10/10");
+  expect(got(at(0, "p2"), "c3")).toBe("5/10");
+  expect(got(at(1, "p1"), "c1")).toBe("10/20");
+  expect(got(at(1, "p2"), "c1")).toBe("20/20");
+  // Making and sending are two numbers.
+  expect(at(1, "p1").makers).toEqual([
+    { id: "p1", made: 20, sent: 20 },
+    { id: "p2", made: 30, sent: 20 },
+  ]);
+  expect(at(1, "h2").steps.at(-1).cost).toBeGreaterThan(0);
+});
+it("counts the second city of level 6 again for a picked source", () => {
+  const s = createState(levels[5]);
+  for (const [a, b] of [
+    ["p1", "h1"],
+    ["h1", "c1"],
+    ["p2", "h2"],
+    ["h2", "c3"],
+  ])
+    connect(s, a, b);
+  s.stage = 1;
+  for (const n of s.nodes) if (n.type === "C") n.active = true;
+  s.nodes.find((n) => n.id === "c2").demand = 1;
+  s.nodes.find((n) => n.id === "c4").demand = 1;
+  const sum = (first, from) => {
+    const { lines, total } = pairPlan(s, first, from);
+    return [...lines.map((l) => l.from + l.id + " " + l.cost), total];
+  };
+  expect(sum("c2", "p1")).toEqual(["p1c2 26", "p2c4 30", 56]);
+  expect(sum("c4", "p2")).toEqual(["p2c4 30", "p1c2 26", 56]);
+  expect(sum("c2", "p2")).toEqual(["p2c2 30", "p1c4 50", 80]);
+});
+it("cuts or keeps the ready line of level 7 without inventing a refund", () => {
+  const s = createState(levels[6]);
+  connect(s, "p2", "h2");
+  const line = s.edges.find((e) => e.to === "c4"),
+    before = structuredClone(s),
+    { waits, plans } = cutPlans(s, line);
+  expect(waits.id).toBe("c3");
+  expect(plans.map((p) => p.gets.delivered)).toEqual([10, 0]);
+  // Only the new line is paid. The ready one gives nothing back.
+  expect(plans.map((p) => p.cost)).toEqual(plans.map((p) => p.line.cost));
+  expect(plans[1].cost).toBeLessThan(plans[0].cost);
+  expect(plans.map((p) => p.later.id)).toEqual(["c2", "c2"]);
+  expect(s).toEqual(before);
 });

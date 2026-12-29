@@ -1,5 +1,6 @@
 ﻿import {
   alternative,
+  applyCommand,
   around,
   bridgeCells,
   bridgesLeft,
@@ -42,7 +43,12 @@ export function bindInput(canvas, s, view, ui, signal) {
     // The two lines shown last, and the cells that the chosen one left free for
     // a later city. Only kept while the page is open.
     seen,
-    left;
+    left,
+    // Level 5: the later line on the board, the way the finger picked for it, and
+    // the words that answer the last cell. Nothing of it is ever paid here.
+    aimed = null,
+    aside = null,
+    word = "";
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -164,6 +170,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   function rest() {
     start = source = trail = proposal = offer = pass = goal = null;
+    aimed = aside = null;
     drag = false;
   }
   function clear() {
@@ -209,24 +216,31 @@ export function bindInput(canvas, s, view, ui, signal) {
             .includes(String(q)),
       );
     }
-    const later = pass
+    const plain = pass
         ? pass.later
         : comparing && choice
           ? offer.later[choice - 1]
           : undefined,
-      cells = later && !pass ? offer.gate : [],
+      // The cells both lines ask for. Then the picked way cannot be the later one.
+      clash = aside
+        ? path.slice(1).filter((q) => aside.path.slice(1).some(same(q)))
+        : [],
+      later =
+        aside && !clash.length && (plain?.id ?? aside.id) === aside.id
+          ? { ...plain, ...aside }
+          : plain,
+      cells = clash.length ? clash : later && !pass && offer ? offer.gate : [],
       // The stretch only this later line has, so the price is seen in the ground.
       twin = later && !pass ? offer.later[2 - choice] : undefined,
       // Level 3: the line this one still leaves for a city that waits for its first.
       next =
-        !choice && target && result.ok && s.levelId === "double-demand"
-          ? nextLines(s, c).find(
-              (l) =>
-                l.path &&
-                l.id !== target.id &&
-                !s.edges.some((e) => e.to === l.id),
-            )
+        !choice && !pass && target && result.ok
+          ? freeFor(target, c)
           : undefined;
+    aimed =
+      s.levelId === "far-point" && target && result.ok && later?.path
+        ? later
+        : null;
     // Where a later line runs, its own marks are enough.
     if (later?.path && !pass) other = apart(other, later.path);
     view.rebuild({
@@ -244,8 +258,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       via: pass?.free ? null : pass?.cell,
       spare: pass?.free ? pass.cell : null,
       shut:
-        cells.length > 0 &&
-        offer.later[choice - 1].cost > offer.later[2 - choice].cost,
+        clash.length > 0 ||
+        (cells.length > 0 &&
+          offer.later[choice - 1].cost > offer.later[2 - choice].cost),
     });
     ui.guide(
       source,
@@ -254,16 +269,21 @@ export function bindInput(canvas, s, view, ui, signal) {
       c,
       null,
       choice,
-      pass
-        ? (pass.text ??
-            "Boş kareye dokunursan hat oradan geçer. Hattın bir karesine dokunursan orası boş kalır.")
-        : (offer?.note ??
-            (offer
-              ? (comparing ? offer.traced : offer.after)[choice - 1]
-              : other.length && !target
-                ? "Bu kare kapalı. İşaretli karelerden sürdür."
-                : undefined)),
-      later,
+      word ||
+        (clash.length
+          ? "Ortak kare: " +
+            nodeName(s, aside.id) +
+            " için seçtiğin yol da buradan geçiyor."
+          : pass
+            ? (pass.text ??
+              "Boş kareye dokunursan hat oradan geçer. Hattın bir karesine dokunursan orası boş kalır.")
+            : (offer?.note ??
+              (offer
+                ? (comparing ? offer.traced : offer.after)[choice - 1]
+                : other.length && !target
+                  ? "Bu kare kapalı. İşaretli karelerden sürdür."
+                  : undefined))),
+      later ?? (s.levelId === "far-point" ? next : undefined),
     );
     // The other pass carries both prices and answers a tap, like its cells do.
     if (later?.cost && twin?.cost && later.cost !== twin.cost) {
@@ -277,6 +297,64 @@ export function bindInput(canvas, s, view, ui, signal) {
         path.reduce((a, b) => (far(b) < far(a) ? b : a)),
       );
     }
+  }
+  const same = (q) => (p) => String(p) === String(q);
+  // The line this one still leaves for a later city. A finger that stays in its cell
+  // asks again on every move, so the last answer is kept.
+  let freed = {};
+  function freeFor(target, c) {
+    const shore = s.levelId === "far-point";
+    if (shore ? target.type !== "C" : s.levelId !== "double-demand") return;
+    const key = [s.nextId, s.stage, !!s.notice, c.from, c.path].join();
+    if (freed.key !== key)
+      freed = {
+        key,
+        line: nextLines(s, c).find(
+          (l) =>
+            l.path &&
+            l.id !== target.id &&
+            (shore || !s.edges.some((e) => e.to === l.id)),
+        ),
+      };
+    return freed.line;
+  }
+  // The finger leads the dashed line of the later city through this cell, on a copy
+  // where the line of today already stands.
+  function leadLater(q) {
+    const { id, path } = aside ?? aimed,
+      from = s.nodes.find((n) => same(path[0])(cell(n))).id,
+      today = nodeName(s, offer.target.id),
+      later = nodeName(s, id);
+    if (proposal.path.some(same(q)))
+      word = "Ortak kare: " + today + " hattı da buradan geçiyor.";
+    else {
+      const run = structuredClone(s);
+      run.credits = Infinity;
+      applyCommand(run, proposal);
+      run.nodes.find((n) => n.id === id).active = true;
+      const way = through(run, from, id, q);
+      if (way?.length) {
+        const [now, then] = [proposal.path, way].map(
+          (p) => rules.step * (p.length - 1),
+        );
+        aside = { id, path: way, cost: then };
+        word =
+          today +
+          " " +
+          now +
+          " + " +
+          later +
+          " " +
+          then +
+          " = " +
+          (now + then) +
+          " kredi. Bugün " +
+          now +
+          " ödenir.";
+      } else word = "Bu kareden " + later + " için yol çıkmıyor.";
+    }
+    preview(offer.target, proposal.path);
+    word = "";
   }
   // One free cell the offered line has to pass, picked by the player in its own
   // mode. It lives only as long as the offer. What is paid is the usual command.
@@ -595,6 +673,19 @@ export function bindInput(canvas, s, view, ui, signal) {
       };
       return;
     }
+    // The dashed line of the later city can be led by the finger as well. A tap on
+    // it still means what it always did.
+    const under = view.pick(...p);
+    if (
+      aimed &&
+      offer &&
+      !named(p) &&
+      aimed.path.slice(1, -1).some(same(under)) &&
+      !proposal.path.some(same(under))
+    ) {
+      start = { p, n: hit(p), travel: 0, later: under };
+      return;
+    }
     // A tap on the board answers the question what to build.
     if (ui.mode === "pick") ui.mode = "build";
     const n = hit(p);
@@ -670,6 +761,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       start.pin = q;
       return;
     }
+    if (start.later) {
+      const q = view.pick(...p);
+      if (!same(q)(start.later) && inside(q)) leadLater(q);
+      start.later = q;
+      return;
+    }
     // A building that was already picked by a tap can be dragged from as well.
     if (source && start.n === source && !start.fresh) {
       start.fresh = true;
@@ -681,6 +778,10 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
+    // Within one cell nothing changes, so nothing is measured again either.
+    const here = [dest, target?.id].join();
+    if (start.here === here) return;
+    start.here = here;
     offer = pass = null;
     start.wall = !target && inside(dest) && closed(dest);
     // Off the board the line waits at its last cell and leads nowhere.
@@ -763,8 +864,13 @@ export function bindInput(canvas, s, view, ui, signal) {
       rest();
       return;
     }
+    if (drag && start.later) {
+      start = null;
+      drag = false;
+      return;
+    }
     // The map was moved or the pin was led on. What is offered stays, unpaid.
-    if (drag && pass && !start.fresh) {
+    if (drag && (pass || aside) && !start.fresh) {
       const { missed, kept, was } = start;
       start = null;
       drag = false;
