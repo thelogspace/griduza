@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.17",
+    "title": "Kurmadan önce sonucunu gör",
+    "items": [
+      "Çizilmiş ama kurulmamış bir hat varken “Plan” düğmesi doğrudan o hattın ne getireceğini gösterir. Bir pencere eksildi.",
+      "Önce bu hattan en çok etkilenen iki şehir görünür. Diğerleri isteğe bağlı açılır.",
+      "“Hatta dön” seçtiğin yolu ve haritadaki yerini korur. Deneme kredi harcamaz, ağını değiştirmez."
+    ]
+  },
+  {
     "version": "0.2.16",
     "title": "Önce girişi seç",
     "items": [

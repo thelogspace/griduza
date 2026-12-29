@@ -150,7 +150,9 @@ export function createUI(s, view, send, signal, save) {
     plan.id = "plan";
     plan.onclick = () => {
       ui.hold();
-      showPlan();
+      // With a line on the board the question is what it would bring.
+      if (ui.pending()) showTrial(s.stage + Number(!!s.notice), true);
+      else showPlan();
     };
     get("stage").before(plan);
     plan.append(get("stage"));
@@ -786,9 +788,7 @@ export function createUI(s, view, send, signal, save) {
       plan = get("plan");
     if (plan) {
       plan.classList.toggle("ready", tryLine);
-      const label = tryLine
-        ? "Planı aç ve bu hattı kurmadan dene"
-        : "Ağ planını aç";
+      const label = tryLine ? "Bu hattı kurmadan dene" : "Ağ planını aç";
       if (plan.ariaLabel !== label) plan.ariaLabel = label;
     }
     set(
@@ -4026,6 +4026,14 @@ export function createUI(s, view, send, signal, save) {
       );
     }
     body.append(score);
+    // The two cities this changes most come first, the others on request.
+    const shift = (i) => Math.abs(cities[i].delivered - before(i)),
+      top = cities
+        .map((_, i) => i)
+        .sort((a, b) => shift(b) - shift(a))
+        .slice(0, command && changed ? 2 : cities.length),
+      rest = document.createElement("details");
+    rest.innerHTML = "<summary>Diğer şehirler</summary>";
     for (const [i, { id, delivered, need }] of cities.entries()) {
       const lacks = delivered < need;
       const row = document.createElement(lacks ? "button" : "div");
@@ -4049,8 +4057,9 @@ export function createUI(s, view, send, signal, save) {
           " / " +
           need,
       );
-      body.append(row);
+      (top.includes(i) ? body : rest).append(row);
     }
+    if (rest.childElementCount > 1) body.append(rest);
     const { text } = swing(s, now, then);
     if (text)
       body.append(

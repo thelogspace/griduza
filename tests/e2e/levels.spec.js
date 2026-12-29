@@ -752,8 +752,8 @@ test("the chosen line survives its trial and is built once", async ({
   await expect(stage).toHaveText("Hattı dene");
   await page.locator("#other").tap();
   const before = await savedState(page, "short-path");
+  // One tap answers what this line would bring. The plan is behind it.
   await page.locator("#plan").tap();
-  await dialog.getByText("Bu hatla dene").tap();
   await expect(dialog).toContainText("Fabrika → Merkez 2 · kurulmadı");
   await expect(dialog).toContainText("sonucu değiştirmiyor");
   await dialog.getByText("Sonraki aşama").tap();
@@ -766,6 +766,7 @@ test("the chosen line survives its trial and is built once", async ({
   // Trying it again and again leaves the whole network as it was.
   for (let i = 0; i < 2; i++) {
     await plan.tap();
+    await dialog.getByText("Plana dön").tap();
     await dialog.getByText("Bu hatla dene").tap();
     await dialog.getByText("Plana dön").tap();
     await dialog.getByText("Hatsız dene").tap();
@@ -773,10 +774,10 @@ test("the chosen line survives its trial and is built once", async ({
   }
   expect(await savedState(page, "short-path")).toEqual(before);
   // The same way in and out without a finger.
-  await expect(plan).toHaveAccessibleName("Planı aç ve bu hattı kurmadan dene");
+  await expect(plan).toHaveAccessibleName("Bu hattı kurmadan dene");
   await plan.focus();
   await page.keyboard.press("Enter");
-  await expect(dialog).toContainText("Ağ planı");
+  await expect(dialog).toContainText("Deneme · 2. aşama");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(plan).toBeFocused();
@@ -811,7 +812,6 @@ test("a line that starves another city can be dropped after its trial", async ({
     await page.locator("#plan").tap();
   };
   await offer();
-  await dialog.getByText("Bu hatla dene").tap();
   await expect(dialog.locator(".result").nth(0)).toContainText("20 → 18 / 20");
   await expect(dialog.locator(".result").nth(1)).toContainText("0 → 10 / 10");
   await expect(dialog.locator("strong")).toHaveText(
@@ -826,11 +826,14 @@ test("a line that starves another city can be dropped after its trial", async ({
   await expect(confirm).toContainText("Hat kur · ");
   // Following a hungry city, or leaving the app, drops the line.
   await page.locator("#plan").tap();
+  await dialog.getByText("Plana dön").tap();
   await dialog.getByText("Hatsız dene").tap();
   await dialog.locator("button.result").first().tap();
   await expect(confirm).toBeHidden();
   await expect(page.locator("#stage")).toHaveText("Plan 2/3");
   await offer();
+  await dialog.getByText("Plana dön").tap();
+  await expect(dialog.getByText("Bu hatla dene")).toHaveCount(1);
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
@@ -838,7 +841,7 @@ test("a line that starves another city can be dropped after its trial", async ({
   await expect(dialog.getByText("10 tur dene")).toBeVisible();
   await dialog.getByText("Kapat").tap();
   await offer();
-  await dialog.getByText("Bu hatla dene").tap();
+  await expect(dialog.getByText("Hatta dön")).toHaveCount(1);
   await page.evaluate(() =>
     document.dispatchEvent(new Event("visibilitychange")),
   );
@@ -3477,7 +3480,6 @@ test("level 5 draws the line through the cell the player picks", async ({
   await expect(words).toContainText("İki hat birlikte 66 → 62");
   // Opening the network plan must not turn a custom route into an ordinary offer.
   await page.locator("#plan").tap();
-  await page.getByText("Bu hatla dene", { exact: true }).tap();
   await page.getByText("Hatta dön", { exact: true }).tap();
   await expect(via).toHaveText("Otomatik yol");
   await expect(words).toContainText("İki hat birlikte 66 → 62");
