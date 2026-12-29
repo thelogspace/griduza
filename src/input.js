@@ -257,6 +257,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           : [],
       gate: cells,
       via: pass?.free ? null : pass?.cell,
+      bad: drag && start?.wall,
       spare: pass?.free ? pass.cell : null,
       shut:
         clash.length > 0 ||
@@ -832,7 +833,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (start.here === here) return;
     start.here = here;
     offer = pass = null;
-    start.wall = !target && inside(dest) && closed(dest);
+    start.wall = !target && inside(dest) && closed(dest) && dest;
     // Off the board the line waits at its last cell and leads nowhere.
     if (!inside(dest)) {
       preview(null, trail);

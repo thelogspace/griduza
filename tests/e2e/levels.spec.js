@@ -683,7 +683,7 @@ for (const [name, swap, total, stars, spent] of [
     await expect(page.locator("#confirm")).toHaveText("Sonuca dön");
     await page.locator("#confirm").tap();
     await expect(dialog).toContainText("Kısa Yol tamamlandı");
-    await page.getByText("Tekrar oyna").tap();
+    await page.getByText("Baştan dene").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();
     // The result to beat, and the next star only while there is one.

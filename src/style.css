@@ -1885,6 +1885,19 @@ dialog.campaign {
     backdrop-filter: blur(0);
   }
 }
+#finger {
+  position: absolute;
+  left: -15px;
+  top: -15px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 4px solid #fff;
+  background: #ffb400cc;
+  box-shadow: 0 0 0 5px #18345766;
+  pointer-events: none;
+  z-index: 3;
+}
 .closing canvas {
   filter: brightness(0.62) saturate(0.7);
 }
@@ -2566,4 +2579,13 @@ dialog.briefing {
   #hint #kit span {
     display: none;
   }
+}
+
+/* What stays after the price that is being asked for. */
+#credits:not([data-left=""])::after {
+  content: attr(data-left);
+  display: block;
+  color: #ffe27a;
+  font-size: 12px;
+  line-height: 1;
 }

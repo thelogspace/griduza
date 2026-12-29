@@ -2335,6 +2335,11 @@ export function createView(canvas, s) {
     }
     const after = preview ?? flash;
     frames(after?.free);
+    // The closed cell under the finger, until the line leaves it again.
+    if (preview?.bad) {
+      const [x, z] = preview.bad;
+      add(glow, x, 0.05, z, 1.2, 0.1, 1.2, 0xeb492e);
+    }
     if (after?.hub) {
       const [x, z] = after.hub;
       // Around a hub that stands the rim has to be wider to be seen.

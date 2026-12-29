@@ -17,7 +17,7 @@ async function load(page) {
   });
   await page.goto("/");
   await page.waitForFunction(() => window.__stats?.().calls > 0);
-  await expect(page.locator("dialog")).toContainText("Fabrikalar paket üretir");
+  await expect(page.locator("dialog")).toContainText("Fabrika paket üretir");
   await page.getByText("Başla", { exact: true }).tap();
   return errors;
 }
@@ -144,7 +144,7 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
     timeout: 90000,
   });
   await page.screenshot({ path: "test-results/finish.png" });
-  await page.getByText("Tekrar oyna").tap();
+  await page.getByText("Baştan dene").tap();
   await expect(page.locator("#credits")).toHaveText("120");
   await expect(page.locator("#stage")).toHaveText("Aşama 1/3");
   expect(errors).toEqual([]);
@@ -229,7 +229,10 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
     const b = await el.boundingBox();
     await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
   };
+  // The finger shows the first line and leaves as soon as the player begins.
+  await expect(page.locator("#finger")).toHaveCount(1);
   await next("p");
+  await expect(page.locator("#finger")).toHaveCount(0);
   await next("h");
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 6 kredi");
   await page.screenshot({ path: "test-results/preview.png" });

@@ -9,8 +9,40 @@ function element(tag, text) {
   if (text) el.textContent = text;
   return el;
 }
-export const helpText =
-  "Fabrikalar paket üretir, şehirler paket bekler. Aralarına hat kur. Dağıtım merkezi paketleri toplar ve en çok iki şehre dağıtır.\n\nBaşlangıca ve hedefe dokun, maliyeti görüp Hat kur’a bas. Vazgeçmek için boş bir yere dokun. İstersen hattı sürükleyerek çiz.\n\nOyun turlarla ilerler. 1× hızda saniyede 5 tur geçer. Her turda paketler üretilir, taşınır ve teslim edilir.\n\nKırmızı etiket aksayan yeri gösterir. Nedenini ve çözümünü görmek için dokun.\n\nSonsuz Ağ’da fabrika ve şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok beklerse oyun biter.\n\nDaha az kredi harcadıkça daha çok yıldız kazanırsın.";
+// One aim first. The rest opens under a question of its own.
+const helpTopics = {
+  "Hat nasıl kurulur?":
+    "Fabrikadan şehre parmağınla çiz ya da iki uca sırayla dokun. Fiyatı görüp Hat kur’a bas. Vazgeçmek için boş bir yere dokun.",
+  "Merkez ne işe yarar?":
+    "Paketleri toplar ve en çok iki hatla dağıtır. Yükseltince tur başına iki kat paket gönderir.",
+  "Kırmızı etiket ne demek?":
+    "Paketler orada takılıyor. Dokun, nedenini ve çözümünü gör. Bir şehre dokununca onu besleyen hatlar parlar.",
+  "Yıldız nasıl kazanılır?":
+    "Ne kadar az kredi harcarsan o kadar çok yıldız kazanırsın.",
+  "Tur nedir?":
+    "Her turda paketler üretilir, taşınır ve teslim edilir. 1× hızda saniyede 5 tur geçer.",
+  "Sonsuz Ağ’da ne farklı?":
+    "Fabrika ve şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok beklerse oyun biter.",
+};
+export function helpContent(tip) {
+  const body = element("div");
+  body.className = "about";
+  body.append(
+    element(
+      "p",
+      tip ??
+        "Fabrikalar paket üretir, şehirler paket bekler. Aralarına hat kur.",
+    ),
+  );
+  for (const [question, answer] of Object.entries(helpTopics)) {
+    const topic = element("details");
+    // Only one answer is open at a time.
+    topic.name = "help";
+    topic.append(element("summary", question), element("p", answer));
+    body.append(topic);
+  }
+  return body;
+}
 // Small line drawings of the three buildings, in the colours of the board.
 const shapes = {
   P: '<path fill="#ffc321" d="M5 42V23l11-8v8l11-8v8l11-8 5 8v19z"/><path fill="#c46315" d="M9 17V5h6v8zM19 14V8h5v5z"/><path fill="#142a4b" d="M20 42V31h9v11z"/>',
@@ -36,7 +68,7 @@ export function welcomeContent() {
   }
   body.append(
     flow,
-    "Fabrikalar paket üretir, şehirler paket bekler. Hatlarını kur, paketleri şehirlere ulaştır.\n\nNe kadar az kredi harcarsan o kadar çok yıldız kazanırsın.",
+    "Fabrika paket üretir. Parmağınla hat çiz, paketler şehre ulaşsın.",
   );
   return body;
 }

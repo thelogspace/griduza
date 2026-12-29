@@ -12,7 +12,7 @@ import {
 } from "./results.js";
 import {
   aboutContent,
-  helpText,
+  helpContent,
   welcomeContent,
   releaseContent,
   version,
@@ -718,6 +718,38 @@ export function createUI(s, view, send, signal, save, swap) {
       ? name(lost.id) + " bekliyor, haritada göster"
       : "Haritayı ortala";
   }
+  // The very first line is shown on the map itself: a finger that goes from the
+  // factory to the hub, until the player begins a line.
+  let finger = null;
+  function leadFinger() {
+    const shown =
+      intro &&
+      settings.guide &&
+      !s.edges.length &&
+      !dialog.open &&
+      !selection.source;
+    if (!shown) {
+      finger?.remove();
+      finger = null;
+      return;
+    }
+    if (!finger) {
+      finger = document.createElement("i");
+      finger.id = "finger";
+      finger.ariaHidden = "true";
+      get("markers").append(finger);
+      update();
+    }
+    const [from, to] = ["p", "h"].map((id) => {
+        const { x, y } = node(id);
+        return view.project(x, y);
+      }),
+      t = settings.reduced ? 1 : Math.min(1, (performance.now() % 2200) / 1500);
+    finger.style.transform =
+      "translate(" +
+      from.map((v, i) => v + (to[i] - v) * t + "px").join() +
+      ")";
+  }
   function position() {
     if (dialog.open && (anchor || keep.length)) pin(anchor);
     if (lifted !== lift) {
@@ -729,6 +761,7 @@ export function createUI(s, view, send, signal, save, swap) {
     const { top, bottom, width } =
       get("markers").parentElement.getBoundingClientRect();
     findLost(width, top, bottom);
+    leadFinger();
     const hint = get("hint").getBoundingClientRect(),
       taken = [],
       panelTop =
@@ -1628,6 +1661,13 @@ export function createUI(s, view, send, signal, save, swap) {
         goal.now +
         ".";
     set("purpose", purpose);
+    // While a price is asked for, what stays stands right under what is there.
+    const price =
+      selection.target && selection.result.ok
+        ? selection.result.cost
+        : suggestion.confirm && suggestion.cost;
+    get("credits").dataset.left =
+      price > 0 && price <= s.credits ? "→ " + (s.credits - price) : "";
     set(
       "step",
       feedback
@@ -1853,6 +1893,10 @@ export function createUI(s, view, send, signal, save, swap) {
         s.nodes.filter((n) => n.type === "P" && n.active).length > 1
           ? fedBy(s, near.id)
           : null;
+    // Before the first turn factories that make different amounts say so.
+    const makers = s.nodes.filter((n) => n.type === "P" && n.active),
+      unequal =
+        !endless && !s.tick && makers.some((n) => n.rate !== makers[0].rate);
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -1891,13 +1935,15 @@ export function createUI(s, view, send, signal, save, swap) {
                 : "") + " · yeni"
           : makes.has(n.id)
             ? " · " + n.rate + "→" + makes.get(n.id)
-            : calmer
-              ? " ↗"
-              : low?.critical
-                ? " ≈" + patienceOf(low) + " sn"
-                : low && low.gives !== null
-                  ? " " + flowRatio(low.gives, n.demand)
-                  : "") +
+            : unequal && n.type === "P" && n.active
+              ? " · " + n.rate + "/tur"
+              : calmer
+                ? " ↗"
+                : low?.critical
+                  ? " ≈" + patienceOf(low) + " sn"
+                  : low && low.gives !== null
+                    ? " " + flowRatio(low.gives, n.demand)
+                    : "") +
         (takes.has(n.id)
           ? " · " + takes.get(n.id)
           : n.id === safeCity && !keep.length
@@ -2013,7 +2059,9 @@ export function createUI(s, view, send, signal, save, swap) {
       el.classList.toggle("active", selection.source === n);
       el.classList.toggle(
         "next",
-        keep.length ? !!planned : n.id === suggestion.next,
+        keep.length
+          ? !!planned
+          : n.id === suggestion.next || (finger && n.id === "c1"),
       );
     }
   }
@@ -2422,7 +2470,11 @@ export function createUI(s, view, send, signal, save, swap) {
         const { total, text } = swing(s, now, then);
         helps = total > 0;
         box.classList.toggle("flat", !text);
-        box.append(text ? "10 turda " + text : "Şimdi etkisi yok.");
+        box.append(
+          text
+            ? "10 turda " + text
+            : "Şimdi etkisi yok. Bu merkez daha fazla paket taşımayacak.",
+        );
       }
     }
     // A bigger store without a line out only swallows cubes, so try that too.
@@ -2502,7 +2554,7 @@ export function createUI(s, view, send, signal, save, swap) {
         );
       else
         box.append(
-          "Şimdi etkisi yok." +
+          "Şimdi etkisi yok. Bu merkez daha fazla paket taşımayacak." +
             (stage + 1 < s.level.stages.length && compare(stage + 1).total > 0
               ? " Gelecek aşamada işe yarar."
               : ""),
@@ -6501,7 +6553,7 @@ export function createUI(s, view, send, signal, save, swap) {
           follow(() => (stop({ id }).done ? chooseLevel(id) : enter(id))),
         ));
     const actions = [
-      ["Tekrar oyna", reset],
+      ["Baştan dene", reset],
       ["Ağına bak", review],
     ];
     if (next && save.unlocked(next.id) && canSwitch())
@@ -7125,8 +7177,7 @@ export function createUI(s, view, send, signal, save, swap) {
     }
   }
   function help() {
-    const tip = tips[s.levelId];
-    modal("Nasıl oynanır?", (tip ? tip + "\n\n" : "") + helpText, [
+    modal("Nasıl oynanır?", helpContent(tips[s.levelId]), [
       ["Anladım", resume],
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);
@@ -7244,7 +7295,7 @@ export function createUI(s, view, send, signal, save, swap) {
     };
     for (const [title, content] of [
       ["Oyun", aboutContent],
-      ["Nasıl oynanır?", () => document.createTextNode(helpText)],
+      ["Nasıl oynanır?", () => helpContent()],
       ["Sürüm notları", releaseContent],
     ]) {
       const tab = document.createElement("button");

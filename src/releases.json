@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.9.0",
+    "title": "Yatırımın sonucunu gör",
+    "items": [
+      "İlk bölümde bir parmak, ilk hattı haritada gösteriyor. Sen çizmeye başlayınca çekiliyor.",
+      "Fiyat sorulurken kredi rozetinde geriye ne kalacağı da yazıyor.",
+      "Bir yükseltme bugünkü ağda işe yaramayacaksa bunu ödemeden önce okuyorsun.",
+      "Hat geçemeyeceği bir kareye gelince o kare kırmızı çerçeveyle belli oluyor. Parmağını kaldırmadan yolu düzeltebilirsin.",
+      "Fabrikaların üretimi farklıysa oyun başlamadan etiketlerinde yazıyor. Yardım ekranı da kısaldı."
+    ]
+  },
+  {
     "version": "0.8.20",
     "title": "Akışı takip et, yaptığını duy",
     "items": [
