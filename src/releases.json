@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.10",
+    "title": "Bir şehri iki kaynaktan besle",
+    "items": [
+      "Sonsuz Ağ’da şehre dokun, kaç paket istediğini ve hatlarından kaç paket geldiğini tek satırda gör. Hat yetmiyorsa “İkinci hattı dene” ile kaynağı haritadan seç.",
+      "Hiç hattı olmayan yoğun şehirde iki hattı ödemeden birlikte planla. Yolu bir kareden geçirebilir veya o kareyi boş bırakabilirsin. Her hat ayrı onayla kurulur, istersen yalnız birini kurarsın.",
+      "İkinci hat başka bir şehrin paketini azaltacaksa kurmadan görürsün. Uygun olmayan kaynağa dokununca nedeni yazar. “Genişletme” ile aynı krediyle öteki seçeneğe bakabilirsin.",
+      "Dengeli Dağıtım’da Rize ve Ordu’nun kaynağını haritadan değiştir. Grid Ustası’nda noktalı kareler artık merkeze açık, yolu “Diğer giriş” işareti değiştirir ve kart merkezin kaç çıkışı kaldığını söyler."
+    ]
+  },
+  {
     "version": "0.4.0",
     "title": "Harcadığın kredinin sonucunu gör",
     "items": [

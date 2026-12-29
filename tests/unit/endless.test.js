@@ -25,6 +25,8 @@ import {
   shortNow,
   upcoming,
   waiting,
+  feedFrom,
+  feedPlan,
 } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
@@ -480,4 +482,66 @@ it("measures a free hub with both lines, never on a taken cell", () => {
   // The cell of a building that opens much later is taken as well.
   const { x, y } = s.nodes.find((n) => n.id === "c9");
   expect(giftPlan(s, "hub", id, [x, y]).refused).toBe(true);
+});
+// An ordinary run: the cheapest line for every short city, then a wider one, and the
+// first gift. The city that has just grown still waits for its answer.
+const played = (seed, weeks) => {
+  const s = createState(makeEndless(seed)),
+    room = (n) =>
+      s.edges.reduce((sum, e) => sum + (e.to === n.id ? e.cap : 0), 0);
+  for (let week = 1; week < weeks; week++) {
+    for (let i = 0; i < 6; i++) {
+      const city = s.nodes.find(
+          (n) => n.type === "C" && n.active && room(n) < n.demand,
+        ),
+        best = city && feeder(s, city.id);
+      if (best && applyCommand(s, best.line).ok) continue;
+      const e = city && s.edges.find((e) => e.to === city.id && !e.wide);
+      if (!e || !applyCommand(s, { type: "WIDEN_LINE", id: e.id }).ok) break;
+    }
+    s.speed = 1;
+    while (!s.choosing && !s.completed) tick(s);
+    applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+  }
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  return s;
+};
+it("plans one or two lines into a busy city and pays what it showed", () => {
+  const s = played(7, 10),
+    city = s.nodes.find((n) => n.id === "c3"),
+    [wide] = s.edges.filter((e) => e.to === "c3"),
+    before = structuredClone(s),
+    from = feedFrom(s, city),
+    one = feedPlan(s, city, [{ from }]),
+    of = (t) => t.cities.find((c) => c.id === "c3").delivered;
+  // One wide line brings four, the city asks for five.
+  expect([city.demand, wide.cap, city.unmet]).toEqual([5, 4, 1]);
+  expect([of(one.now), of(one.then)]).toEqual([40, 50]);
+  // A cell of the way can be left free, and the price follows.
+  const cell = one.steps[0].path[3],
+    led = feedPlan(s, city, [{ from, cell, free: true }]);
+  expect(led.steps[0].path.map(String)).not.toContain(String(cell));
+  expect(led.total).toBe(2 * (led.steps[0].path.length - 1));
+  // Every source that cannot help says why.
+  const why = (id) => feedPlan(s, city, [{ from: id }]).why;
+  expect(why(wide.from)).toMatch(/zaten besliyor|ikisi de dolu/);
+  expect(why("p1")).toMatch(/başka renkte/);
+  expect(s).toEqual(before);
+  // Without a line both are laid on one copy, and paying one by one costs the same.
+  applyCommand(s, { type: "DELETE_EDGE", id: wide.id });
+  const first = feedFrom(s, city),
+    both = feedPlan(s, city, [
+      { from: first },
+      { from: feedFrom(s, city, [{ from: first }]) },
+    ]);
+  expect(new Set(both.steps.map((l) => l.from)).size).toBe(2);
+  const { credits } = s;
+  for (const { from, to, path } of both.steps)
+    expect(applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok).toBe(
+      true,
+    );
+  expect(s.credits).toBe(credits - both.total);
+  // Two lines come in, so there is no third.
+  expect(feedFrom(s, city)).toBeUndefined();
 });

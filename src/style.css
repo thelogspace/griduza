@@ -2020,6 +2020,28 @@ dialog.dock::before {
   }
 }
 
+/* What a busy city asks for and gets, in one line. */
+.flowing {
+  display: block;
+  font-size: 14px;
+}
+/* Small, because the sources and the cells are picked on the board above it. */
+dialog.dock.feed {
+  padding: 10px 14px 14px;
+}
+.feed .offer {
+  margin: 4px 0;
+  padding: 5px 8px;
+  gap: 0 12px;
+}
+.feed #content {
+  font-size: 13px;
+}
+.feed #actions button {
+  padding-inline: 6px;
+  font-size: 13px;
+}
+
 dialog.briefing {
   width: min(94%, 390px);
   padding: 18px;

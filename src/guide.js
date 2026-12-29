@@ -16,6 +16,7 @@ import {
   rateOf,
   route,
   trial,
+  trialPay,
   shortageOf,
   starLimit,
   starsFor,
@@ -233,7 +234,14 @@ export function guidance(s, mode, selection, enabled, idle = false) {
   if (command && target) {
     if (!result.ok)
       return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
-    const blockedCity = lastExit(s, command);
+    const blockedCity = lastExit(s, command),
+      // Level 8 is planned by the exits of its hubs.
+      exits =
+        s.levelId === "master" && source.type === "H"
+          ? s.edges.some((e) => e.from === source.id)
+            ? "Merkezin son boş çıkışını kullanır."
+            : "Merkezde 1 boş çıkış kalır."
+          : "";
     return {
       blockedCity,
       title:
@@ -249,8 +257,8 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           ? (tip ? "Maliyet aynı. " : "") + after
           : tip
             ? "Maliyet aynı, bıraktığı geçit farklı."
-            : choice
-              ? ""
+            : choice || exits
+              ? exits
               : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
       next: target.id,
       confirm: command,
@@ -857,7 +865,7 @@ export function giftPlan(s, gift, id, cell) {
   };
 }
 // Why no useful line leads to this city. Each reason needs another answer.
-function noLine(s, city) {
+export function noLine(s, city) {
   const kind = kindOf(s, city),
     lines = s.edges.filter((e) => e.to === city.id),
     free = s.nodes.filter(
@@ -1664,6 +1672,57 @@ export function sourcesFor(s, city) {
         b.ends - a.ends || b.percent - a.percent || b.credits - a.credits,
     );
 }
+// One or two more lines into this city, each from a source the player picked and,
+// where one was picked, led through a cell or around it. They are laid on a copy in
+// this order, so no exit, cell or bridge counts twice, and both boards are played
+// from the same moment. The first line that cannot be laid tells why.
+export function feedPlan(s, city, picks) {
+  const run = structuredClone(s),
+    steps = [];
+  run.credits = Infinity;
+  for (const { from, cell, free } of picks) {
+    const path = cell
+        ? (free ? around : through)(run, from, city.id, cell)
+        : route(run, from, city.id),
+      line = { type: "BUILD_EDGE", from, to: city.id, path: path ?? [] },
+      { ok, cost, reasonKey } = validateCommand(run, line);
+    if (!ok || !supplied(run).has(from))
+      return { from, why: noFeed(run, line, ok ? "dry" : reasonKey) };
+    steps.push({ ...line, cost, bridges: bridgeCells(run, line.path) });
+    applyCommand(run, line);
+  }
+  const total = steps.reduce((sum, l) => sum + l.cost, 0);
+  return { steps, total, left: s.credits - total, run, ...trialPay(s, steps) };
+}
+// One short reason why this building sends nothing more to that city.
+function noFeed(s, { from, to, path }, key) {
+  const n = s.nodes.find((o) => o.id === from),
+    name = nodeName(s, from);
+  return !n.active
+    ? name + " henüz açılmadı."
+    : key === "kind"
+      ? name + " başka renkte paket gönderiyor."
+      : key === "duplicate"
+        ? name + " bu şehri zaten besliyor."
+        : key === "dry"
+          ? name + " henüz paket almıyor."
+          : key === "ports"
+            ? s.edges.filter((e) => e.from === from).length > 1
+              ? name + " çıkışlarının ikisi de dolu."
+              : nodeName(s, to) + " iki hattan besleniyor, yer yok."
+            : key === "path"
+              ? name + " ile " + nodeName(s, to) + " arasında açık yol yok."
+              : refusal(s, { from, to, path }, key);
+}
+// The source to begin with: the one the usual advice would take.
+export function feedFrom(s, city, picks = []) {
+  const run = structuredClone(s);
+  for (const step of feedPlan(s, city, picks).steps ?? []) {
+    run.credits = Infinity;
+    applyCommand(run, step);
+  }
+  return feeder(run, city.id)?.line.from;
+}
 // Lines straight from a factory to the short cities of this hub, one for each city
 // and only those that could be built now. The very path that is offered later.
 export function directLines(s, hub) {
@@ -2304,8 +2363,8 @@ function weighed(s, { city, factory, asks, line, first, moved }, nth) {
           " · Şehre " +
           line.exit.cost +
           "." +
-          (line.other.length && !later
-            ? " Noktalı girişe de dokunabilirsin."
+          (line.other.length && !later && !nth
+            ? " Aynı ücrete diğer giriş de var."
             : later)
         : full("from", factory)
           ? nodeName(s, factory) + " iki hat çıkarıyor. Başka fabrikaya dokun."

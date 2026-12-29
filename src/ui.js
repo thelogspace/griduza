@@ -61,6 +61,8 @@ import {
   buildName,
   countable,
   explain,
+  feedFrom,
+  feedPlan,
   feeder,
   fedBy,
   whenGrown,
@@ -109,6 +111,7 @@ import {
   linePlan,
   nextLines,
   nodeName,
+  noLine,
   pricesAfter,
   reroute,
   spare,
@@ -856,10 +859,11 @@ export function createUI(s, view, send, signal, save) {
     return signs.at(-1);
   }
   function signAt({ clientX: x, clientY: y }) {
-    return signs.find(({ el, hub }) => {
+    const found = signs.find(({ el, hub }) => {
       const r = el.getBoundingClientRect();
       return hub && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-    })?.cell;
+    });
+    return found && (found.go ?? found.cell);
   }
   // Endless mode: say once that the waiting of a city is really going down. It
   // must fall clearly, and rise clearly again before the next time.
@@ -2168,7 +2172,10 @@ export function createUI(s, view, send, signal, save) {
   }
   // The reason, in few words beside the building where the cubes get stuck.
   function tellWhy({ cause, shared, gives, needs }) {
-    const { type, x, y } = shared ?? cause;
+    const { type, x, y } = shared ?? cause,
+      // A narrow way is told on the line itself, not on the city behind it.
+      way =
+        !shared && type === "C" && s.edges.find((e) => e.to === cause.id)?.path;
     because = sign(
       shared
         ? "Depo dolu"
@@ -2176,7 +2183,7 @@ export function createUI(s, view, send, signal, save) {
             gives +
             "/" +
             needs,
-      [x, y],
+      way ? way[way.length >> 1] : [x, y],
     );
   }
   function showMoves(city, list, at = 0) {
@@ -2346,7 +2353,7 @@ export function createUI(s, view, send, signal, save) {
   // One source for the second line of the grown city in level 6, with every step,
   // its price and what each city gets in the long run. The other source is dashed
   // on the board. Only the first step is paid here.
-  function showSources(city, plans, at = 0) {
+  function showSources(city, plans, at = 0, miss = "") {
     const plan = plans[at],
       { cut, steps, line, from, changes, percent, ends } = plan,
       other = plans[(at + 1) % plans.length],
@@ -2362,6 +2369,7 @@ export function createUI(s, view, send, signal, save) {
     row("Sürekli teslimat", "%" + percent + " · hedef %" + min);
     note.className = "wide";
     note.textContent = [
+      miss,
       less && "10 turda " + less + " paket az alır.",
       percent < min &&
         (ends
@@ -2411,7 +2419,8 @@ export function createUI(s, view, send, signal, save) {
       [],
       s.nodes.filter(
         (n) =>
-          [city.id, from, other.from].includes(n.id) ||
+          n === city ||
+          plans.some((p) => p.from === n.id) ||
           changes.some((c) => c.id === n.id),
       ),
       {
@@ -2426,6 +2435,26 @@ export function createUI(s, view, send, signal, save) {
     );
     effects = new Map(changes.map((c) => [c.id, c.change]));
     if (why) tellWhy(why);
+    // Every source answers on the board as well, also the one that cannot help.
+    feeds = {
+      makers: s.nodes.filter((n) => n.type !== "C"),
+      branch: ({ id }) => {
+        if (id === from) return;
+        const i = plans.findIndex((p) => p.from === id);
+        follow(() =>
+          i < 0
+            ? showSources(
+                city,
+                plans,
+                at,
+                (s.edges.filter((e) => e.to === city.id).length < 2 &&
+                  feedPlan(s, city, [{ from: id }]).why) ||
+                  name(id) + " bu şehre yetecek bir yol vermiyor.",
+              )
+            : showSources(city, plans, i),
+        );
+      },
+    };
     update();
     pin();
   }
@@ -2770,6 +2799,15 @@ export function createUI(s, view, send, signal, save) {
                 : "Sınır bu hatta değil.")),
     );
     box.append(note);
+    const end = node(e.to),
+      lacks =
+        end.demand -
+        e.cap -
+        s.edges.reduce((v, l) => v + (l.to === e.to ? l.cap : 0), 0);
+    if (end.type === "C" && lacks > 0)
+      note.append(
+        " Genişletsen de tur başına " + lacks + " paket eksik kalır.",
+      );
     if (more?.total > 0) {
       const other = document.createElement("div");
       other.className = "wide";
@@ -2783,11 +2821,229 @@ export function createUI(s, view, send, signal, save) {
       hub: more?.total > 0 ? hub : null,
     };
   }
-  // Too little production behind this building, or nothing.
-  function madeText(n) {
-    const [made, asked] = ["rate", "demand"].map((k) =>
-      network(s, n).reduce((v, o) => v + o[k], 0),
+  // What the city asks for, what its lines really brought in the last turn and what
+  // its store added. Before a turn has run there is only the room of the lines.
+  function flowText(n) {
+    const into = s.edges.filter((e) => e.to === n.id),
+      sum = (key) => into.reduce((v, e) => v + e[key], 0),
+      came = sum("flow"),
+      stored = n.demand - n.unmet - came;
+    return (
+      n.demand +
+      " istiyor · " +
+      (!into.length
+        ? "hat yok"
+        : !s.tick || s.edited
+          ? "hat kapasitesi " + sum("cap")
+          : came + " geliyor" + (stored > 0 ? " · " + stored + " depodan" : ""))
     );
+  }
+  // Whether a busy city could use one more line, now or in the coming week.
+  function wantsLine(n) {
+    const into = s.edges.filter((e) => e.to === n.id),
+      asks = Math.max(n.demand, growsTo(s, n));
+    return (
+      endless &&
+      n.active &&
+      into.length < 2 &&
+      asks > rules.branch &&
+      asks > into.reduce((v, e) => v + e.cap, 0)
+    );
+  }
+  // One more line into a busy city, or both of its lines, drawn and measured before
+  // anything is paid. A tap on a factory or a hub makes it the source of the line
+  // that is being chosen, a tap on a cell leads that line through it or leaves the
+  // cell free. The other line keeps still. Paying builds one line at a time.
+  function showFeed(city, picks, at = picks.length - 1, miss = "", was) {
+    const plan = feedPlan(s, city, picks),
+      { steps, total, left, fullSample, now, then } = plan;
+    if (!steps) return inspect(city);
+    const [first] = steps,
+      line = steps[at],
+      other = steps[1 - at],
+      into = s.edges.filter((e) => e.to === city.id),
+      [e] = into,
+      wide = e && !e.wide,
+      { body, row, note } = sheet(),
+      of = (t) => t.cities.find((c) => c.id === city.id)?.delivered ?? 0,
+      less = then.cities
+        .map((c, i) => [c.id, now.cities[i].delivered - c.delivered])
+        .filter(([id, v]) => v > 0 && id !== city.id),
+      gain = of(then) - of(now),
+      again = (list, i, text) => () => showFeed(city, list, i, text),
+      swap = (i, pick) => picks.map((p, k) => (k === i ? pick : p)),
+      // A choice that cannot be laid keeps the line that was shown.
+      choose = (pick, text) => {
+        const list = swap(at, pick),
+          { steps, why } = feedPlan(s, city, list);
+        again(steps ? list : picks, at, steps ? "" : (text ?? why))();
+      };
+    steps.forEach((l, i) =>
+      row(
+        (steps.length > 1 ? i + 1 + ". " : "") + name(l.from),
+        l.cost + " kredi",
+      ),
+    );
+    if (steps.length > 1) row("Toplam", total + " kredi");
+    row(
+      "Kredin",
+      s.credits + (left < 0 ? " · " + -left + " eksik" : " → " + left),
+    );
+    if (fullSample)
+      row("10 turda", of(now) + " → " + of(then) + " / " + 10 * city.demand);
+    // Stores can cover what the factories behind both lines do not make.
+    const lacking = madeText(city, plan.run),
+      // What the lines carry at most once these stand.
+      room = into.reduce((v, l) => v + l.cap, 0) + steps.length * rules.branch;
+    note.textContent = [
+      miss,
+      was !== undefined &&
+        was !== first.cost &&
+        "Fiyat " + was + " → " + first.cost + " oldu.",
+      less.length
+        ? "Tahmin: " +
+          less.map(([id, v]) => name(id) + " " + v).join(", ") +
+          " paket az alır."
+        : fullSample && gain <= 0
+          ? "Teslimat artmaz."
+          : lacking && "Tahmin: depolar boşalınca azalır.",
+      lacking,
+      room < city.demand &&
+        "Hatlar yine tur başına " + (city.demand - room) + " paket az taşır.",
+      first.bridges.length > 0 && "Köprü hakkı kullanır.",
+      !miss &&
+        !picks[at].cell &&
+        (other
+          ? "Kesikli hatta dokun, onu değiştir."
+          : "Kaynağı veya yolun karesini haritadan seç."),
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const pay = [
+      (steps.length > 1 ? "İlkini kur · " : "Kur · ") +
+        first.cost +
+        "\u00a0kredi",
+      () => {
+        const { type, from, to, path } = first;
+        ui.mode = "build";
+        send({ type, from, to, path });
+        const { from: made, to: end } = s.edges.at(-1) ?? {};
+        // The second line is checked again on the board as it is now, and waits
+        // for its own answer.
+        if (steps[1] && made === from && end === to)
+          showFeed(node(city.id), [picks[1]], 0, "", steps[1].cost);
+      },
+      first.cost > s.credits,
+    ];
+    const rest = [
+      ...(steps.length > 1 ? [["Tek hat", again([picks[0]], 0, "")]] : []),
+      ...(wide && steps.length === 1
+        ? [["Genişletme " + e.cost + "\u00a0kredi", () => inspectLine(e)]]
+        : []),
+    ];
+    if (steps.length === 1 && !into.length) {
+      const from = feedFrom(s, city, picks);
+      if (from)
+        rest.unshift(["İkinciyi de dene", again([...picks, { from }], 1, "")]);
+    }
+    modal(
+      name(city.id) + " · " + (into.length + at + 1) + ". hat",
+      body,
+      // A line that brings nothing is never the highlighted choice.
+      [
+        ...(gain > 0 || !fullSample || !rest.length
+          ? [pay, ...rest]
+          : [rest[0], pay, ...rest.slice(1)]),
+        ["Vazgeç", resume],
+      ],
+      "inspect pinned detour swap plans feed",
+    );
+    const makers = s.nodes.filter((n) => n.type !== "C"),
+      able = makers.filter(
+        (n) =>
+          n.id !== other?.from &&
+          feedPlan(s, city, swap(at, { from: n.id })).steps,
+      ),
+      { cell, free } = picks[at];
+    mark(
+      [],
+      s.nodes.filter(
+        (n) =>
+          n === city ||
+          able.includes(n) ||
+          steps.some((l) => l.from === n.id) ||
+          less.some(([id]) => id === n.id),
+      ),
+      {
+        path: line.path,
+        own: [],
+        ok: line.cost <= s.credits,
+        solid: true,
+        later: other?.path,
+        ...(cell && { [free ? "spare" : "via"]: cell }),
+      },
+      // Its sources keep their names, also the one of the line that stands still.
+      makers.filter(
+        (n) => able.includes(n) || steps.some((l) => l.from === n.id),
+      ),
+    );
+    effects = new Map(
+      then.cities
+        .map((c, i) => [c.id, c.delivered - now.cities[i].delivered])
+        .filter(([, v]) => v),
+    );
+    feeds = {
+      makers,
+      branch: (n) => {
+        if (n.id !== line.from) follow(() => choose({ from: n.id }));
+      },
+    };
+    routes = {
+      paths: [[]],
+      shown: line.path,
+      by: (cell) => {
+        const is = (q) => String(q) === String(cell),
+          pick = picks[at],
+          standing = into.find((l) => l.path.slice(1, -1).some(is));
+        if (is([city.x, city.y])) return showFeed(city, picks, at, miss);
+        // The other line of this plan is the one to change now.
+        if (other?.path.slice(1, -1).some(is))
+          return showFeed(city, picks, 1 - at);
+        // The line that stands leads to its own card, where it can be widened.
+        if (standing) return inspectLine(standing);
+        if (pick.cell && is(pick.cell)) choose({ from: pick.from });
+        else
+          choose(
+            { from: pick.from, cell, free: line.path.some(is) },
+            "Bu kareyle yol çıkmıyor. Önceki yol seçili.",
+          );
+      },
+    };
+    update();
+    pin();
+  }
+  // The card for one more line to this city, or nothing where no source has one.
+  function feedAction(n) {
+    if (!wantsLine(n)) return [];
+    const from = feedFrom(s, n);
+    if (!from) return [];
+    const linked = s.edges.some((e) => e.to === n.id);
+    return [
+      [
+        linked ? "İkinci hattı dene" : "İki hattı dene",
+        () => {
+          const second = !linked && feedFrom(s, n, [{ from }]);
+          showFeed(n, [{ from }, ...(second ? [{ from: second }] : [])]);
+        },
+      ],
+    ];
+  }
+  // Too little production behind this building, or nothing.
+  function madeText(n, on = s) {
+    const start = on.nodes.find((o) => o.id === n.id),
+      [made, asked] = ["rate", "demand"].map((k) =>
+        network(on, start).reduce((v, o) => v + o[k], 0),
+      );
     return made < asked
       ? "Fabrikalar tur başına " +
           made +
@@ -3276,7 +3532,20 @@ export function createUI(s, view, send, signal, save) {
         lack > 0,
       ]);
     }
-    modal(name(e.from) + " → " + name(e.to), body, actions, "inspect pinned");
+    // The other way to bring more, first where a wider line would not help.
+    const [feed] = feedAction(node(e.to));
+    if (feed) {
+      const at = actions.findIndex(([text]) => text === "Kapat"),
+        [close] = actions.splice(at, 1);
+      actions.splice(at && actions.length, 0, feed);
+      actions.push(close);
+    }
+    modal(
+      name(e.from) + " → " + name(e.to),
+      body,
+      actions,
+      "inspect pinned" + (feed && actions.length < 4 ? " swap" : ""),
+    );
     onBoard(e, {
       path: [],
       own: e.path.slice(1, -1),
@@ -3338,8 +3607,14 @@ export function createUI(s, view, send, signal, save) {
     // Another line into a short network must come from one with cubes to spare.
     // One step at a time: a line that is worth widening comes first.
     if (help && ((short && !help.rich) || narrow)) help = null;
-    body.append(cityFigures(n));
+    const tag = document.createElement("small"),
+      feed = feedAction(n);
+    tag.className = "flowing";
+    tag.textContent = flowText(n);
+    body.append(tag, cityFigures(n));
     const text = [];
+    // With a line already, the next one is looked at before it is paid.
+    if (feed.length && incoming.length) help = null;
     if (dry) text.push(name(target) + " fabrikaya bağlı değil.");
     else if (!incoming.length) text.push("Henüz bir hat gelmiyor.");
     else if (short && !hub)
@@ -3347,9 +3622,11 @@ export function createUI(s, view, send, signal, save) {
         short.cause !== n
           ? explain(s, short).title + "."
           : madeText(n) ||
-              "Gelen hatlar tur başına en çok " +
-                short.gives +
-                " paket taşıyor.",
+              (feed.length
+                ? ""
+                : "Gelen hatlar tur başına en çok " +
+                  short.gives +
+                  " paket taşıyor."),
       );
     else if (hub)
       text.push(
@@ -3408,10 +3685,13 @@ export function createUI(s, view, send, signal, save) {
     if (hub && !hub.upgraded)
       actions.unshift([name(hub.id) + "\u00a0· İncele", () => inspect(hub)]);
     if (narrow) actions.unshift(["Hattı incele", () => inspectLine(narrow)]);
+    if (text[0] === "") text.shift();
+    if (wantsLine(n) && incoming.length && !feed.length)
+      text.push("İkinci hat kurulamıyor. " + noLine(s, n));
     if (text.length)
       warning(body, text.shift(), n, !help && !narrow && short?.cause);
     body.append(text.join("\n"));
-    actions.push(["Kapat", resume]);
+    actions.push(...feed, ["Kapat", resume]);
     modal(name(n.id), body, actions, "inspect pinned");
     anchor = n;
     const pair =
@@ -4068,32 +4348,29 @@ export function createUI(s, view, send, signal, save) {
     }
     return planText(s, played.plans, 1 - kept.at, !!pair.ahead);
   }
+  // The other way into the hub that is looked at, at the same price. It has its own
+  // sign, so its cells stay free for the hub. Nothing is paid.
+  function turnEntry() {
+    const { sides } = weighing,
+      { x, y } = selection.command,
+      key = String([x, y]),
+      side = 1 - (sides.get(key) ?? 0);
+    sides.set(key, side);
+    showHub([x, y]);
+    if (sides.get(key) !== side)
+      message(
+        "O girişle şehre yol kalmıyor. Önceki giriş seçili.",
+        "Giriş değişmedi",
+      );
+    return true;
+  }
   // Offer a hub on the tapped cell. Returns false where none can stand.
-  function place([x, y]) {
+  function place(to) {
+    if (to === "entry") return turnEntry();
+    const [x, y] = to;
     if (!canPlace([x, y])) return false;
     if (drafted([x, y])) {
       turnTo();
-      return true;
-    }
-    const at = (path) => path?.some((q) => String(q) === String([x, y]));
-    // The dotted cells are the other way in, at the same price. Nothing is paid.
-    if (
-      !kept &&
-      weighing?.factory &&
-      !weighing.asks &&
-      at(weighing.line?.other)
-    ) {
-      const { sides } = weighing,
-        hub = selection.command,
-        key = String([hub.x, hub.y]),
-        side = 1 - (sides.get(key) ?? 0);
-      sides.set(key, side);
-      showHub([hub.x, hub.y]);
-      if (sides.get(key) !== side)
-        message(
-          "O girişle şehre yol kalmıyor. Önceki giriş seçili.",
-          "Giriş değişmedi",
-        );
       return true;
     }
     // The dashed way belongs to a later city. A finger there means that way, so
@@ -4195,6 +4472,9 @@ export function createUI(s, view, send, signal, save) {
       mine = kept && new Set(cells(drafts()).map(String)),
       apartFrom = (list) => list.filter((p) => !mine.has(String(p))),
       gone = kept ? kept.drafts.filter((d) => apartFrom([d.cell]).length) : [];
+    // The other way in, dotted. Two drafts together leave no room for it.
+    const turn =
+      !kept && !pair && entry && !weighing.asks ? weighing.line.other : [];
     view.rebuild({
       hub: cell,
       free: old
@@ -4204,15 +4484,13 @@ export function createUI(s, view, send, signal, save) {
           : [],
       path,
       entry: entry?.path,
-      other: kept
-        ? apartFrom(cells(kept.drafts))
-        : entry && !weighing.asks
-          ? weighing.line.other
-          : [],
+      other: kept ? apartFrom(cells(kept.drafts)) : turn,
       later: later?.path,
       second: pair,
     });
     for (const d of gone) sign("AB"[kept.at] + " · " + d.nth, d.cell);
+    if (turn.length)
+      sign("Diğer giriş", turn[turn.length >> 1], cell).go = "entry";
     if (pair) {
       sign(3 - pair.nth + ". taslak", cell);
       sign(

@@ -257,7 +257,7 @@ export function trialPay(s, command) {
   const runs = [false, true].map((paid) => {
     const run = structuredClone(s);
     run.credits = Infinity;
-    if (paid) applyCommand(run, command);
+    if (paid) for (const c of [command].flat()) applyCommand(run, c);
     run.speed = 1;
     return { run, log: [] };
   });
