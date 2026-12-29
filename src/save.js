@@ -217,7 +217,9 @@ function decodeState(level, saved) {
     s.stage + Number(s.choosing || (s.completed && !s.lost)),
     s.total,
   );
-  return { ...s, weeks, level, speed: 0, undo: null };
+  // Only a week that is counted from its first turn can be compared later.
+  const got = level.endless && !s.stageTicks ? {} : undefined;
+  return { ...s, weeks, got, trial: undefined, level, speed: 0, undo: null };
 }
 function decodeBest(best) {
   if (!best) return null;
@@ -264,7 +266,14 @@ function decode(raw) {
   }
   return { settings: data.settings, active, records };
 }
-const pack = (s) => ({ ...s, level: undefined, speed: 0, undo: null });
+const pack = (s) => ({
+  ...s,
+  level: undefined,
+  got: undefined,
+  trial: undefined,
+  speed: 0,
+  undo: null,
+});
 function encode(settings, active, records) {
   const { [first.id]: root, ...others } = records;
   return JSON.stringify({
@@ -295,7 +304,8 @@ export function openSave(_first, storage) {
   }
   let current,
     status = "new",
-    closed = false;
+    closed = false,
+    real = null;
   try {
     storage ??= window.localStorage;
     current = read(key);
@@ -340,6 +350,12 @@ export function openSave(_first, storage) {
         own?.last ?? (own?.state?.completed ? lastOf(own.state) : undefined)
       );
     },
+    // The finished game while one of its weeks is tried again. This is the only border
+    // between the two: until it is let go, nothing but the finished game is stored.
+    hold(state, s) {
+      real = state;
+      record(s.levelId).state = real ?? s;
+    },
     file(s) {
       record("endless").last = lastOf(s);
     },
@@ -380,7 +396,7 @@ export function openSave(_first, storage) {
       if (["broken", "future", "unavailable"].includes(save.status))
         return false;
       try {
-        if (s) record(s.levelId).state = s;
+        if (s) record(s.levelId).state = real ?? s;
         const raw = encode(save.settings, active, records);
         check(!decode(raw).future);
         const old = read(key);

@@ -8,6 +8,7 @@ import {
   briefing,
   figures,
   comparison,
+  trialResult,
 } from "./results.js";
 import {
   aboutContent,
@@ -174,7 +175,7 @@ const tips = {
     "Paketlerin nereden geldiğini görmek için şehre dokun. Fabrika 1’in üretimi sabit.",
   "far-point": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
 };
-export function createUI(s, view, send, signal, save) {
+export function createUI(s, view, send, signal, save, swap) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
   const node = (id) => s.nodes.find((n) => n.id === id);
@@ -370,7 +371,10 @@ export function createUI(s, view, send, signal, save) {
     finish,
     welcome,
     // The window with the gift waits this long for the coin of the week.
-    payday: (ms) => (payday = performance.now() + ms),
+    payday(ms) {
+      payday = performance.now() + ms;
+      markWeek();
+    },
     float,
     // Ten real turns after a paid step, next to what the same turns would have
     // brought without it. Whatever is done next takes it away.
@@ -1147,22 +1151,33 @@ export function createUI(s, view, send, signal, save) {
     }
     if (endless) {
       // Told once, when it happens. A loaded game that is past it only has the mark.
-      const beats = !s.completed && !!save.best && s.total > save.best.total;
+      const beats =
+        !s.completed && !s.trial && !!save.best && s.total > save.best.total;
       if (beats && beating === false && !s.choosing) topped = s.tick + 15;
       beating = beats;
       const remaining = Math.ceil(
         ((rules.weekTicks - s.stageTicks) * rules.tickMs - s.carry) /
           (1000 * (s.speed || rate)),
       );
+      const trying = !!s.trial;
       set(
         "stage",
-        s.choosing
-          ? "+" + weekIncome(s) + " kredi alındı"
-          : s.stage === s.level.stages.length - 1
-            ? "Son hafta"
-            : "Hafta sonu +" + weekIncome(s) + " kredi",
+        trying
+          ? "Kaydedilmez"
+          : s.choosing
+            ? "+" + weekIncome(s) + " kredi alındı"
+            : s.stage === s.level.stages.length - 1
+              ? "Son hafta"
+              : "Hafta sonu +" + weekIncome(s) + " kredi",
       );
-      set("goal", s.stage + 1 + ". hafta");
+      document.body.classList.toggle("trying", trying);
+      get("leave").hidden = !trying;
+      set(
+        "goal",
+        trying
+          ? "Deneme · " + (s.stage + 1 + Number(s.choosing)) + ". hafta"
+          : s.stage + 1 + ". hafta",
+      );
       set(
         "progress",
         (s.choosing
@@ -1214,7 +1229,11 @@ export function createUI(s, view, send, signal, save) {
           };
     if (s.completed)
       suggestion = {
-        title: endless ? "Son ağın" : "Bitirdiğin ağ",
+        title: s.trial
+          ? "Denemedeki ağın"
+          : endless
+            ? "Son ağın"
+            : "Bitirdiğin ağ",
         text: "Bir binaya veya hatta dokun, son durumunu gör.",
         result: true,
         // Asked once, the finished network no longer changes.
@@ -1463,7 +1482,9 @@ export function createUI(s, view, send, signal, save) {
     set(
       "confirm",
       suggestion.result
-        ? "Sonuca dön"
+        ? s.trial
+          ? "Deneme sonucu"
+          : "Sonuca dön"
         : suggestion.start
           ? "Bir merkez kur"
           : suggestion.waits
@@ -1888,8 +1909,8 @@ export function createUI(s, view, send, signal, save) {
     // Back from the plan, the line that was being considered is still there.
     if (!ui.restore()) guide();
   }
-  function reset() {
-    rate = 1;
+  // Forget what belongs to the network that is leaving the board.
+  function clear() {
     saving = chosen = null;
     outcome = null;
     retry = undefined;
@@ -1903,7 +1924,49 @@ export function createUI(s, view, send, signal, save) {
     dropped = waits = onward = guarded = null;
     ui.mode = "build";
     view.fit();
+  }
+  function reset() {
+    rate = 1;
+    clear();
     send({ type: "RESET_LEVEL" });
+    markWeek();
+  }
+  // The start of this week, before its gift is chosen. There is one, only in memory,
+  // and never one for a week that was already running when the page opened.
+  let weekStart = null,
+    real = null;
+  const copy = ({ level, ...state }) => ({
+    ...structuredClone({ ...state, undo: null, speed: 0 }),
+    level,
+  });
+  function markWeek() {
+    weekStart = endless ? copy(s) : null;
+  }
+  const canRetry = () =>
+    !!s.lost &&
+    !!weekStart &&
+    weekStart.stage + Number(weekStart.choosing) === s.stage;
+  // The lost week once more with the usual rules. The finished game waits beside it.
+  function retryWeek() {
+    real ??= { state: { ...s }, outcome };
+    const { state } = real;
+    save.hold(state, s);
+    clear();
+    swap({
+      ...copy(weekStart),
+      trial: { at: state.stageTicks, id: state.lost },
+    });
+    guide();
+  }
+  function leaveTrial() {
+    const { state, outcome: told } = real;
+    real = null;
+    clear();
+    swap(state);
+    save.hold(null, s);
+    guide();
+    outcome = told;
+    finish();
   }
   // A panel about one line stands below the board. The line is marked there, and
   // its ends and the cities without a line stay in sight.
@@ -5448,7 +5511,7 @@ export function createUI(s, view, send, signal, save) {
           .filter(Boolean)
           .join(" "),
       );
-    const past = race(s, save.last);
+    const past = !s.trial && race(s, save.last);
     if (past) {
       const line = comparison(past);
       body.append(line);
@@ -5465,6 +5528,7 @@ export function createUI(s, view, send, signal, save) {
           () => takeGift(gift),
         ]),
         ...(main ? [["Önce haritaya bak", look]] : []),
+        ...(s.trial ? [["Sonuca dön", leaveTrial]] : []),
       ],
       main ? "gift inspect pinned" : "gift",
     );
@@ -5817,7 +5881,21 @@ export function createUI(s, view, send, signal, save) {
     update();
     pin();
   }
+  function finishTrial() {
+    const { title, body } = trialResult(s, real.state);
+    modal(
+      title,
+      body,
+      [
+        ["Yeni bir deneme", retryWeek],
+        ["Sonuca dön", leaveTrial],
+        ["Ağına bak", review],
+      ],
+      s.lost ? "ending loss" : "ending",
+    );
+  }
   function finishEndless() {
+    if (s.trial) return finishTrial();
     const best = save.best,
       record = !best || s.total > best.total;
     const { last: prev } = save;
@@ -5838,13 +5916,17 @@ export function createUI(s, view, send, signal, save) {
     save.write(s);
     outcome.closed = !canSwitch();
     const again = [
-      ["Aynı haritayı dene", reset],
+      ["Aynı haritada baştan", reset],
       ["Yeni harita", () => open("endless", false, freshMap())],
     ];
     modal(
       s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
       endlessResult(s, outcome, keepButton(mapOf(s))),
       [
+        // The one decision comes before a whole new game, when it can be tried.
+        ...(canRetry()
+          ? [["Haftayı dene · " + (s.stage + 1) + ". hafta", retryWeek]]
+          : []),
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
         ["Ağına bak", review],
@@ -5852,6 +5934,7 @@ export function createUI(s, view, send, signal, save) {
       ],
       s.lost ? "ending loss" : "ending",
     );
+    get("actions").firstChild.focus({ preventScroll: true });
   }
   // An old record keeps its stars and gains one if a limit was raised later.
   const earned = (level, best) =>
@@ -6742,6 +6825,7 @@ export function createUI(s, view, send, signal, save) {
   }
   const handlers = {
     help,
+    leave: leaveTrial,
     skip: () => toggle("guide"),
     play: () => send({ type: "SET_SPEED", speed: s.speed ? 0 : rate }),
     speed: () => {
@@ -6757,6 +6841,20 @@ export function createUI(s, view, send, signal, save) {
     undo: () => send({ type: "UNDO" }),
     menu: () => {
       const body = document.createElement("div");
+      if (s.trial) {
+        modal(
+          "Deneme · " + version,
+          "Bu hafta kaydedilmez. Gerçek sonucun ve rekorun duruyor.",
+          [
+            ["Devam et", resume],
+            ["Sonuca dön", leaveTrial],
+            ["Ayarlar", preferences],
+            ["Hakkında", about],
+          ],
+          "menu",
+        );
+        return;
+      }
       body.append(
         canSwitch() ? "İlerlemen bu tarayıcıda saklanır." : "Kayıt kapalı",
       );
@@ -6965,6 +7063,7 @@ export function createUI(s, view, send, signal, save) {
       },
       { signal },
     );
+  if (!s.completed && (s.choosing || !started(s))) markWeek();
   guide();
   return ui;
 }

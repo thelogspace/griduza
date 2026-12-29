@@ -278,7 +278,19 @@ function celebrateCredit() {
     { delay: 490, duration: 440 },
   );
 }
-const ui = createUI(s, view, send, signal, save);
+// Another state in the place of the open one: a lost week from its start, and the
+// finished game again afterwards. Everything that watched the old one lets go.
+function swap(state) {
+  for (const key of Object.keys(s)) if (!(key in state)) delete s[key];
+  Object.assign(s, state);
+  invest = pass = second = onward = null;
+  document.querySelectorAll(".bonus").forEach((el) => el.remove());
+  ui.measured(null);
+  ui.float();
+  view.rebuild();
+  view.reset();
+}
+const ui = createUI(s, view, send, signal, save, swap);
 Object.assign(ui, bindInput(canvas, s, view, ui, signal));
 ui.welcome();
 let last = 0,
@@ -428,7 +440,8 @@ function frame(now) {
       );
     }
     if (s.lost) effect(175);
-    else if ((!notice && s.notice) || s.completed || paid) {
+    // A week that was only tried has nothing to celebrate.
+    else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
       effect(900);
       document.body.classList.remove("celebrate");
       requestAnimationFrame(() => document.body.classList.add("celebrate"));

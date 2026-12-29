@@ -1601,7 +1601,7 @@ test("future buildings agree with the week and a loss explains the retry", async
   await expect(dialog).toContainText("Tokyo");
   await expect(dialog.locator(".figures dd").first()).toHaveText("1");
   await expect(dialog).not.toContainText("Yeni rekor");
-  await dialog.getByText("Aynı haritayı dene").tap();
+  await dialog.getByText("Aynı haritada baştan").tap();
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -5066,12 +5066,22 @@ async function openEndless(page, seed, weeks = 0, more = {}) {
           if (!best || !applyCommand(s, best.line).ok) break;
         }
         s.speed = 1;
-        while (!s.choosing && !s.completed) tick(s);
+        while (!s.choosing && !s.completed) {
+          // Someone plays well enough to see the last week.
+          if (more.turns) for (const n of s.nodes) n.wait = 0;
+          tick(s);
+        }
         if (!more.choosing || week < weeks - 1)
           applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
       }
+      s.speed = 1;
+      for (let i = 0; i < (more.turns ?? 0); i++) {
+        for (const n of s.nodes) n.wait = 0;
+        tick(s);
+      }
       s.speed = 0;
-      if (more.wait) s.nodes.find((n) => n.id === "c1").wait = more.wait;
+      if (more.wait)
+        s.nodes.find((n) => n.id === (more.city ?? "c1")).wait = more.wait;
       if (!save.write(s)) throw Error("write");
       // The finished run before this one, given by how far off it was each week.
       if (more.last || more.best) {
@@ -5339,5 +5349,113 @@ test("passing the record is said once and written only at the end", async ({
     await page.waitForTimeout(100);
   }
   expect(await record()).toBe(was);
+  expect(errors).toEqual([]);
+});
+test("the thirtieth week ends with the record and offers no lost week", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openEndless(page, 5, 29, { turns: 147 }),
+    dialog = page.locator("dialog"),
+    act = (name) => dialog.getByRole("button", { name });
+  // Going on starts the lines, and three turns later it is over.
+  await act("Devam et").tap();
+  await expect(dialog).toContainText("Bütün haftaları tamamladın!");
+  await expect(dialog).toContainText("Yeni rekor!");
+  await expect(dialog.locator(".figures dd").first()).toHaveText("30");
+  await expect(act("Haftayı dene")).toHaveCount(0);
+  await expect(dialog).not.toContainText("Bir dahaki sefere");
+  await expect(act("Yeni harita")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/week-final.png" });
+  expect(errors).toEqual([]);
+});
+test("a lost week is tried another way and the real result stays", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const more = { choosing: true, city: "c2", wait: 380 },
+    errors = await openEndless(page, 5, 1, more),
+    dialog = page.locator("dialog"),
+    goal = page.locator("#goal"),
+    act = (name) => dialog.getByRole("button", { name }),
+    stored = () =>
+      page.evaluate(() => {
+        const data = JSON.parse(localStorage.getItem("griduza.intro"));
+        return JSON.stringify({ ...data, savedAt: 0 });
+      }),
+    // Without a line the second city gives up ten turns into its first week.
+    lose = async () => {
+      await act("40 kredi").tap();
+      await expect(dialog).toBeHidden();
+      await page.locator("#play").tap();
+    };
+  await act("Devam et").tap();
+  await lose();
+  await expect(dialog).toContainText("Ağ durdu");
+  await expect(act("Haftayı dene · 2. hafta")).toBeInViewport({ ratio: 1 });
+  await expect(act("Aynı haritada baştan")).toBeInViewport({ ratio: 1 });
+  await expect(act("Bölümler")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/week-loss.png" });
+  const before = await stored();
+  await act("Haftayı dene · 2. hafta").tap();
+  // The same gifts and the same money, paid once before the week.
+  await expect(dialog).toContainText("1. hafta bitti");
+  await expect(goal).toHaveText("Deneme · 2. hafta");
+  await expect(act("Sonuca dön")).toBeInViewport({ ratio: 1 });
+  await expect(dialog.locator(".versus")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/week-gift.png" });
+  await lose();
+  await expect(dialog).toContainText("Deneme · aynı turda durdu");
+  await expect(dialog).toContainText("aynı sayıda paket aldı");
+  await expect(dialog).toContainText("fabrikaya bağlı değildi");
+  expect(await stored()).toBe(before);
+  await act("Yeni bir deneme").tap();
+  await act("40 kredi").tap();
+  const credits = Number(await page.locator("#credits").textContent());
+  // Right after a gift a tap is let go, so a double one buys nothing.
+  await expect(page.locator("#confirm")).toBeEnabled();
+  await tap(page, "p1");
+  await tap(page, "c2");
+  await page.locator("#confirm").tap();
+  await expect
+    .poll(async () => Number(await page.locator("#credits").textContent()))
+    .toBeLessThan(credits);
+  await page.screenshot({ path: "test-results/week-trial.png" });
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect(page.locator("#leave")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/week-side.png" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  // Its menu offers nothing that belongs to the real game.
+  await page.locator("#menu").tap();
+  await expect(dialog).toContainText("Bu hafta kaydedilmez");
+  await expect(act("Bölümler")).toHaveCount(0);
+  await act("Devam et").tap();
+  await page.locator("#speed").tap();
+  await expect(dialog).toContainText("Deneme · 2. haftayı tamamladın", {
+    timeout: 60000,
+  });
+  await expect(dialog).toContainText("paket daha çok aldı");
+  await expect(dialog).not.toContainText("rekor!");
+  await page.screenshot({ path: "test-results/week-won.png" });
+  await act("Ağına bak").tap();
+  await expect(page.locator("#confirm")).toHaveText("Deneme sonucu");
+  expect(await stored()).toBe(before);
+  // One tap leads back to what really happened.
+  await page.locator("#leave").tap();
+  await expect(dialog).toContainText("Ağ durdu");
+  await expect(goal).toHaveText("2. hafta");
+  await expect(page.locator("#leave")).toBeHidden();
+  expect(await stored()).toBe(before);
+  // Closing the page in the middle of a trial does not carry it on.
+  await act("Haftayı dene").tap();
+  await act("40 kredi").tap();
+  await page.locator("#play").tap();
+  await page.reload();
+  await ready(page);
+  await expect(dialog).toContainText("Ağ durdu");
+  await expect(act("Haftayı dene")).toHaveCount(0);
+  await expect(act("Ağına bak")).toBeVisible();
+  expect(await stored()).toBe(before);
   expect(errors).toEqual([]);
 });

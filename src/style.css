@@ -100,6 +100,18 @@ header img {
   position: relative;
   margin-left: 34px;
 }
+/* While a lost week is tried again, the way back stands where the name was. */
+.trying .brand {
+  display: none;
+}
+#leave {
+  min-height: 44px;
+  padding: 6px 16px;
+  font-size: 15px;
+}
+.trying .meter {
+  outline: 2px dashed #ffb515;
+}
 /* Out of the flow, so the board keeps its size. */
 #version {
   position: absolute;
@@ -254,7 +266,7 @@ dialog.gift #actions {
     0 4px #d98304,
     0 7px 10px #36476633;
 }
-.gift #actions button:nth-child(3) {
+.gift #actions button:nth-child(3):last-child {
   grid-column: 1/-1;
 }
 .gift #actions button {
@@ -269,9 +281,9 @@ dialog.gift #actions {
     width: min(94%, 520px);
   }
   dialog.gift #actions {
-    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   }
-  .gift #actions button:nth-child(3) {
+  .gift #actions button:nth-child(3):last-child {
     grid-column: auto;
   }
 }
@@ -2333,6 +2345,11 @@ dialog.briefing {
 .keep[aria-pressed="true"] {
   border-color: var(--mint);
   background: #dcfaf1;
+}
+.ending .aside {
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 700;
 }
 .versus {
   margin: 6px -8px 0;

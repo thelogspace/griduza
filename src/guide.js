@@ -3029,6 +3029,26 @@ export function lossReason(s) {
     advice(s, city, short)
   );
 }
+// The same in one sentence without numbers, for a trial that has its own.
+export function lossCause(s) {
+  const city = s.nodes.find((n) => n.id === s.lost),
+    name = nodeName(s, city.id);
+  if (!supplied(s).has(city.id)) return name + " bir fabrikaya bağlı değildi.";
+  const short = shortageOf(s, city);
+  if (!short) return name + " uzun süre yeterli paket alamadı.";
+  const { cause, joined } = short;
+  if (cause.type === "C") return name + " için gelen hatlar yetmedi.";
+  if (cause.type === "H") return nodeName(s, cause.id) + " dağıtımı yetmedi.";
+  // Wider lines or a bigger hub are no way out of this one.
+  return (
+    (joined.filter((n) => n.type === "P").length > 1
+      ? "Toplam üretim"
+      : nodeName(s, cause.id) + " üretimi") +
+    " yetmedi. " +
+    name +
+    " için başka bir fabrika gerekiyordu."
+  );
+}
 function advice(s, city, short) {
   const name = (n) => nodeName(s, n.id),
     colour = kindNames[city.kind].toLowerCase();

@@ -21,6 +21,7 @@ import {
   giftOpens,
   giftPlan,
   guidance,
+  lossCause,
   lossReason,
   mostUrgent,
   needs,
@@ -761,4 +762,93 @@ it("races only the same map, the same rules and the same finished weeks", () => 
   const short = { ...last, week: 3, weeks: [40, 96] };
   expect(race(s, short)).toEqual({ passed: 3 });
   expect(race({ ...s, weeks: [1, 2, 3, 4] }, short)).toBeUndefined();
+});
+it("tries a week again up to the turn of the loss and stops at its end", () => {
+  const s = createState(makeEndless(5));
+  build(s, "p1", "c1");
+  s.speed = 1;
+  while (!s.choosing) tick(s);
+  const start = structuredClone(s),
+    play = (run, more) => {
+      applyCommand(run, { type: "CHOOSE_GIFT", gift: "credits" });
+      node(run, "c2").wait = 380;
+      if (more) build(run, "p1", "c2");
+      run.speed = 1;
+      while (!run.completed && !run.choosing) tick(run);
+      return run;
+    };
+  const lost = play(s);
+  expect([lost.lost, lost.stageTicks]).toEqual(["c2", 10]);
+  expect(lost.got.c2).toBe(0);
+  const trial = { at: lost.stageTicks, id: lost.lost },
+    same = play({ ...structuredClone(start), trial: { ...trial } });
+  expect([same.lost, same.stageTicks]).toEqual(["c2", 10]);
+  expect(same.trial.got).toEqual(lost.got);
+  // The other decision holds for the week, which then pays nothing and leads nowhere.
+  const saved = play({ ...structuredClone(start), trial: { ...trial } }, true);
+  expect([saved.lost, saved.stageTicks, saved.stage]).toEqual([null, 150, 1]);
+  expect([saved.completed, saved.choosing]).toEqual([true, false]);
+  expect(saved.earned).toBe(start.earned + rules.gifts.credits);
+  expect(saved.trial.got.c2).toBeGreaterThan(0);
+  expect(saved.trial.wait).toBeLessThan(380);
+});
+it("stores only the finished game while a week is tried again", () => {
+  const storage = endlessSave(3, 2),
+    save = openSave(null, storage),
+    s = save.state,
+    read = () => {
+      const data = JSON.parse(storage.getItem("griduza.intro"));
+      return JSON.stringify({ ...data, savedAt: 0 });
+    };
+  node(s, "c1").wait = rules.patience - 1;
+  s.speed = 1;
+  while (!s.completed) tick(s);
+  save.best = { stars: 0, spent: 0, total: s.total, week: 1 };
+  save.file(s);
+  save.write(s);
+  const real = { ...s },
+    before = read();
+  expect(before).not.toContain('"got"');
+  save.hold(real, s);
+  Object.assign(s, createState(s.level), { total: 900, trial: { at: 1 } });
+  save.settings.sound = true;
+  expect(save.write(s) && save.write()).toBe(true);
+  expect(read()).toBe(before);
+  // Even keeping the map from there changes nothing else.
+  expect(save.keepMap({ seed: 3, version: 2 }, s)).toBe(true);
+  expect(openSave(null, storage).state).toMatchObject({
+    completed: true,
+    lost: "c1",
+    total: real.total,
+  });
+  expect(save.keepMap(undefined, s)).toBe(true);
+  Object.assign(s, real);
+  save.hold(null, s);
+  expect(save.write(s)).toBe(true);
+  expect(read()).toBe(before);
+});
+it("names one cause for a lost trial and sells no wider line as a way out", () => {
+  const s = createState(makeEndless(5));
+  s.lost = "c1";
+  expect(lossCause(s)).toContain("bir fabrikaya bağlı değildi");
+  expect(build(s, "p1", "c1").ok).toBe(true);
+  const city = node(s, "c1");
+  Object.assign(city, { demand: 3, unmet: 1 });
+  Object.assign(node(s, "p1"), { rate: 4 });
+  s.edges[0].flow = 2;
+  expect(lossCause(s)).toBe("Tokyo için gelen hatlar yetmedi.");
+  Object.assign(s.edges[0], { cap: 4, wide: true });
+  node(s, "p1").rate = 2;
+  expect(lossCause(s)).toBe(
+    "Fabrika 1 üretimi yetmedi. Tokyo için başka bir fabrika gerekiyordu.",
+  );
+  expect(lossCause(s)).not.toMatch(/genişlet|yükselt/i);
+});
+it("ends a trial of the very last week like any other", () => {
+  const s = createState(makeEndless(5));
+  Object.assign(s, { stage: 29, stageTicks: 149, speed: 1 });
+  s.trial = { at: 60, id: "c1" };
+  for (const n of s.nodes) n.demand = 0;
+  tick(s);
+  expect([s.completed, s.lost, s.choosing]).toEqual([true, null, false]);
 });

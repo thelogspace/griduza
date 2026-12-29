@@ -1,5 +1,14 @@
+import { rules } from "./config.js";
 import { starLimit } from "./game.js";
-import { gain, longWay, lossReason, mastery, spending } from "./guide.js";
+import {
+  gain,
+  longWay,
+  lossCause,
+  lossReason,
+  mastery,
+  nodeName,
+  spending,
+} from "./guide.js";
 
 function part(tag, text, style) {
   const el = document.createElement(tag);
@@ -241,4 +250,52 @@ export function endlessResult(s, { best, closed, last, prev }, keep) {
     result.append(details);
   }
   return result;
+}
+
+// How a trial of the lost week went, next to the real loss. The cities are compared
+// at the very turn of that loss, and not at all when the trial never got there.
+export function trialResult(s, real) {
+  const { at, id, got, wait } = s.trial,
+    turns = s.stageTicks - at,
+    name = nodeName(s, id),
+    body = document.createDocumentFragment(),
+    tell = (text, style) => body.append(part("div", text, style));
+  if (got && real.got) {
+    const more = (got[id] ?? 0) - (real.got[id] ?? 0);
+    tell(
+      "Gerçek ağının durduğu tura kadar " +
+        name +
+        (more
+          ? " " + Math.abs(more) + " paket daha " + (more > 0 ? "çok" : "az")
+          : " aynı sayıda paket") +
+        " aldı." +
+        (s.lost
+          ? ""
+          : " Bekleme süresi %" +
+            Math.floor((100 * wait) / rules.patience) +
+            " dolmuştu."),
+    );
+  } else if (turns < 0)
+    tell("Gerçek ağının durduğu tura ulaşmadığı için paketler kıyaslanmadı.");
+  if (s.lost)
+    tell(
+      (s.lost === id
+        ? "Yine " + name + " beklediği için durdu. "
+        : "Bu kez " + nodeName(s, s.lost) + " beklediği için durdu. ") +
+        lossCause(s),
+      "goal",
+    );
+  tell("Gerçek sonucun ve rekorun değişmedi.", "aside");
+  return {
+    title:
+      "Deneme · " +
+      (!s.lost
+        ? s.stage + 1 + ". haftayı tamamladın"
+        : turns > 0
+          ? turns + " tur daha dayandın"
+          : turns
+            ? -turns + " tur erken durdu"
+            : "aynı turda durdu"),
+    body,
+  };
 }

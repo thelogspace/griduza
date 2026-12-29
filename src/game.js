@@ -112,6 +112,10 @@ export function createState(level, grant = r.grant) {
     lost: null,
     // What had been delivered by the end of every finished week.
     weeks: level.endless ? [] : undefined,
+    // Set only while a lost week is tried again: the turn of the real loss, and what
+    // the cities had by then. Neither this nor the count below is ever stored.
+    trial: undefined,
+    got: undefined,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -188,6 +192,8 @@ function begin(s) {
   s.stageDelivered = 0;
   s.stageTicks = 0;
   s.ratio = null;
+  // What every city got since the week began.
+  if (s.level.endless) s.got = {};
   const a = s.level.stages[s.stage];
   for (const n of s.nodes) {
     n.rate = rateOf(a, n);
@@ -888,12 +894,19 @@ export function tick(s) {
 function endWeek(s, events) {
   for (const n of s.nodes) {
     if (!n.demand) continue;
+    if (s.got) s.got[n.id] = (s.got[n.id] ?? 0) + n.demand - n.unmet;
     const change = !n.unmet ? -4 : n.unmet < n.demand ? 1 : 2;
     n.wait = Math.max(0, n.wait + change);
     if (n.wait >= r.patience) s.lost ??= n.id;
   }
   s.stageTicks++;
-  const last = s.stage === s.level.stages.length - 1;
+  if (s.trial?.at === s.stageTicks)
+    Object.assign(s.trial, {
+      got: { ...s.got },
+      wait: node(s, s.trial.id).wait,
+    });
+  // A trial is this one week. It ends without income, a gift or a week after it.
+  const last = s.trial || s.stage === s.level.stages.length - 1;
   // A game from before this list keeps none, so no week is ever made up.
   if (!s.lost && s.stageTicks >= r.weekTicks && s.weeks?.length === s.stage)
     s.weeks.push(s.total);

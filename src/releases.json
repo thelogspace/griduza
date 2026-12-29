@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.7.0",
+    "title": "Kaybettiğin haftayı dene",
+    "items": [
+      "Ağın durunca “Haftayı dene” ile kaybettiğin haftanın başına dön. Hediyeni veya hattını değiştir, haftayı gerçekten oyna.",
+      "Deneme, aynı şehrin aynı tura kadar kaç paket daha aldığını söyler. Başka bir şehir yüzünden durduysa onu da yazar.",
+      "Deneme kaydedilmez. “Sonuca dön” seni gerçek sonucuna götürür, rekorun olduğu gibi kalır.",
+      "“Aynı haritada baştan” birinci haftadan yeni bir oyun başlatır."
+    ]
+  },
+  {
     "version": "0.6.20",
     "title": "Kendi denemenle yarış",
     "items": [
