@@ -111,6 +111,12 @@ const solutions = {
       ["h1 c2 7,4 13,4", "+h1"],
       ["p2 c2 13,10"],
     ],
+    // Round the lake and the stones, so the narrow shore stays free.
+    around: [
+      ["p1 h1", "h1 c1", "p2 c3 1,14 13,14"],
+      ["p1 c2 1,4 13,4"],
+      ["p2 c2 0,10 0,15 15,15 15,8"],
+    ],
   },
   balanced: {
     direct: [
@@ -359,6 +365,8 @@ describe.each(Object.keys(solutions))("%s", (id) => {
       "short-path": "bypass",
       "tight-network": "shared",
       balanced: "lean",
+      "far-point": "around",
+      master: "west",
     };
     if (goals[id]) expect(mastery(s).met).toBe(name === goals[id]);
     else expect(mastery(s)).toBeUndefined();

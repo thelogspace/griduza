@@ -2127,9 +2127,37 @@ export function mastery(s) {
       cells: [],
     };
   }
-  if (s.levelId === "short-path" || s.levelId === "tight-network") {
-    const direct = s.levelId === "short-path",
-      city = direct ? "c1" : "c2",
+  if (s.levelId === "far-point") {
+    const shore = narrows(s).map(String),
+      used = s.edges.filter((e) =>
+        e.path.some((p) => shore.includes(String(p))),
+      );
+    return {
+      goal: "Göl kıyısındaki dar geçitten hat geçirmeden bitir.",
+      success: "Göl kıyısındaki geçidi boş bırakarak bitirdin.",
+      met: !used.length,
+      now: used.length
+        ? "Geçitten " +
+          nodeName(s, used[0].from) +
+          " → " +
+          nodeName(s, used[0].to) +
+          " hattı geçiyor"
+        : "Geçit boş",
+      nodes: used.length ? [used[0].from, used[0].to] : [],
+      cells: used.length
+        ? used[0].path.filter((p) => shore.includes(String(p)))
+        : [],
+    };
+  }
+  // One city that may only be fed by a factory, or only by a hub.
+  const [city, to] =
+    {
+      "short-path": ["c1", "İzmir’e"],
+      "tight-network": ["c2", "Konya’ya"],
+      master: ["c1", "Paris’e"],
+    }[s.levelId] ?? [];
+  if (city) {
+    const direct = s.levelId !== "tight-network",
       lines = s.edges.filter((e) => e.to === city),
       fed = supplied(s),
       type = direct ? "P" : "H",
@@ -2137,18 +2165,18 @@ export function mastery(s) {
       other = lines.find((e) => !suits(e)),
       dry = lines.find((e) => !fed.has(e.from));
     return {
-      goal: direct
-        ? "İzmir’e yalnızca fabrikadan hat çiz."
-        : "Konya’ya yalnızca merkezden hat çiz.",
-      success: direct
-        ? "İzmir’i doğrudan fabrikaya bağladın."
-        : "Konya’yı yalnızca merkeze bağladın.",
+      goal:
+        to + " yalnızca " + (direct ? "fabrikadan" : "merkezden") + " hat çiz.",
+      success:
+        to +
+        " yalnızca " +
+        (direct ? "fabrikadan" : "merkezden") +
+        " hat çizdin.",
       met: lines.length > 0 && !other && !dry,
       now: !lines.length
         ? nodeName(s, city) + " henüz bağlı değil"
         : other
-          ? nodeName(s, city) +
-            (direct ? "’e merkezden hat geliyor" : "’ya fabrikadan hat geliyor")
+          ? to + (direct ? " merkezden" : " fabrikadan") + " hat geliyor"
           : dry
             ? nodeName(s, dry.from) + " paket almıyor"
             : nodeName(s, city) +

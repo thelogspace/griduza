@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.23",
+    "title": "Bu kez başka yoldan bitir",
+    "items": [
+      "Uzak Nokta’yı bitirdiysen yeni isteğe bağlı hedefin var: göl kıyısındaki dar geçitten hiç hat geçirmeden bitir.",
+      "Grid Ustası’nda da yeni hedef var: Paris’e yalnızca fabrikadan hat çiz. İki hedefin de gerçek bir çözümü var.",
+      "“Ağ planı”ndaki “Haritada takip et” hedefi bozan hattı işaretler. Hedef yıldızını, kredini ve bölümü bitirmeni etkilemez."
+    ]
+  },
+  {
     "version": "0.2.22",
     "title": "En acil şehre tek dokunuş",
     "items": [
