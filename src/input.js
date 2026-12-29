@@ -744,7 +744,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (edge) ui.remove(edge);
       else ui.message("Silmek için hattın ortasına dokun.");
     } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
-    else if (n || !ui.place(loc)) {
+    else if (!s.completed && (n || !ui.place(loc))) {
       // The measured hub stays, so one slip does not end the comparison.
       if (ui.asking() === undefined) clear();
       ui.explainPlace(n ? cell(n) : loc);

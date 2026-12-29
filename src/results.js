@@ -81,10 +81,12 @@ export function briefing(s, best, number) {
 }
 
 // A result that cannot be stored is never announced as a record.
-function news({ record, closed }) {
+function news({ record, closed, less }) {
   if (closed)
     return [part("div", "Kayıt kapalı, bu sonuç saklanmayacak.", "unsaved")];
-  return record ? [part("div", "Yeni rekor!", "record")] : [];
+  const text =
+    "Yeni rekor!" + (less > 0 ? " " + less + " kredi daha az harcadın." : "");
+  return record ? [part("div", text, "record")] : [];
 }
 
 export function levelResult(s, stars, outcome) {

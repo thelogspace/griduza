@@ -527,7 +527,7 @@ for (const [name, swap, total, stars, spent] of [
       [780, 300],
     ]) {
       await page.setViewportSize({ width, height });
-      await expect(dialog.locator("#actions button")).toHaveCount(3);
+      await expect(dialog.locator("#actions button")).toHaveCount(4);
       for (const way of await dialog.locator("#actions button").all())
         await expect(way).toBeInViewport({ ratio: 1 });
       if (width === 320)
@@ -549,6 +549,19 @@ for (const [name, swap, total, stars, spent] of [
     await expect(dialog.locator(".mastery")).toHaveText(
       "Ustalık hedefi · İzmir’e yalnızca fabrikadan hat çiz.",
     );
+    // The finished network can be looked at. Nothing there can be paid or taken back.
+    await page.getByText("Ağına bak").tap();
+    await expect(dialog).toBeHidden();
+    for (const id of ["build", "remove", "undo", "play"])
+      await expect(page.locator("#" + id)).toBeDisabled();
+    await tap(page, "c3");
+    await expect(dialog).toContainText("Aydın");
+    await expect(dialog.locator("#actions button")).toHaveText(["Kapat"]);
+    await page.screenshot({ path: "test-results/review.png" });
+    await close(page);
+    await expect(page.locator("#confirm")).toHaveText("Sonuca dön");
+    await page.locator("#confirm").tap();
+    await expect(dialog).toContainText("Kısa Yol tamamlandı");
     await page.getByText("Tekrar oyna").tap();
     await expect(credits).toHaveText("120");
     await expect(other).toBeHidden();

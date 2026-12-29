@@ -914,6 +914,12 @@ export function createUI(s, view, send, signal, save) {
             title: s.stage + 1 + ". hafta bitti",
             text: "Ödülün hazırlanıyor.",
           };
+    if (s.completed)
+      suggestion = {
+        title: endless ? "Son ağın" : "Bitirdiğin ağ",
+        text: "Bir binaya veya hatta dokun, son durumunu gör.",
+        result: true,
+      };
     // Continue the measured pair only when its entry was actually built.
     if (onward?.city && onward.next !== s.nextId) {
       const entry = s.edges.at(-1);
@@ -1078,6 +1084,7 @@ export function createUI(s, view, send, signal, save) {
         suggestion.confirm ||
         suggestion.upgrade ||
         suggestion.look ||
+        suggestion.result ||
         suggestion.pick ||
         suggestion.gift ||
         suggestion.pair ||
@@ -1086,21 +1093,23 @@ export function createUI(s, view, send, signal, save) {
       );
     set(
       "confirm",
-      suggestion.upgrade || suggestion.look
-        ? "İncele"
-        : suggestion.gift
-          ? giftWords()[suggestion.gift][1]
-          : suggestion.pair || suggestion.ways
-            ? "İki yolu gör"
-            : suggestion.draw
-              ? "Hattı önizle"
-              : suggestion.move
-                ? "Buraya taşı · Ücretsiz"
-                : suggestion.pick
-                  ? "Merkez · " + hubPrice()
-                  : suggestion.hub
-                    ? "Merkez kur · " + hubPrice()
-                    : "Hat kur · " + suggestion.cost + " kredi",
+      suggestion.result
+        ? "Sonuca dön"
+        : suggestion.upgrade || suggestion.look
+          ? "İncele"
+          : suggestion.gift
+            ? giftWords()[suggestion.gift][1]
+            : suggestion.pair || suggestion.ways
+              ? "İki yolu gör"
+              : suggestion.draw
+                ? "Hattı önizle"
+                : suggestion.move
+                  ? "Buraya taşı · Ücretsiz"
+                  : suggestion.pick
+                    ? "Merkez · " + hubPrice()
+                    : suggestion.hub
+                      ? "Merkez kur · " + hubPrice()
+                      : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
@@ -1164,9 +1173,10 @@ export function createUI(s, view, send, signal, save) {
       // The numbers of the next stage stand on the names while it is announced.
       coming = s.choosing || (!intro && (!!s.notice || !!suggestion.preview)),
       makes = coming ? makesNext(s) : new Map();
-    // Nothing can be built between two weeks.
+    // Nothing can be built between two weeks or after the end.
     for (const id of ["build", "remove", "speed", "play"])
-      get(id).disabled = s.choosing;
+      get(id).disabled = s.choosing || s.completed;
+    if (s.completed) get("undo").disabled = true;
     syncLabels();
     const manyHubs = s.nodes.filter((n) => n.built).length > 1,
       comparing =
@@ -1362,7 +1372,9 @@ export function createUI(s, view, send, signal, save) {
       if (s.speed) send({ type: "SET_SPEED", speed: 0 });
     }
     set("title", title);
-
+    // After the end a card only tells how things stood.
+    if (s.completed && layout.startsWith("inspect"))
+      actions = [["Kapat", resume]];
     anchor = null;
     mark();
     dialog.className = layout;
@@ -3777,6 +3789,13 @@ export function createUI(s, view, send, signal, save) {
       else ui.startLine(node(step.from), node(step.to));
     }
   }
+  // The network as it stood at the end. The game refuses every command by now, so
+  // a tap only tells about a building or a line, and one button leads back.
+  function review() {
+    ui.mode = "inspect";
+    view.fit();
+    guide();
+  }
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
@@ -3796,6 +3815,7 @@ export function createUI(s, view, send, signal, save) {
       [
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
+        ["Ağına bak", review],
         ["Bölümler", chooseLevel],
       ],
       s.lost ? "ending loss" : "ending",
@@ -3822,6 +3842,8 @@ export function createUI(s, view, send, signal, save) {
     outcome ??= {
       text: verdict(best, { stars, spent: s.spent }),
       record: !!best && record,
+      less: record && best ? best.spent - s.spent : 0,
+      first: !best,
     };
     if (record) {
       save.best = { stars, spent: s.spent };
@@ -3829,12 +3851,19 @@ export function createUI(s, view, send, signal, save) {
     }
     outcome.closed = !canSwitch();
     const next = nextLevel(s.levelId);
-    const actions = [["Tekrar oyna", reset]];
+    const actions = [
+      ["Tekrar oyna", reset],
+      ["Ağına bak", review],
+    ];
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
+    else if (!next && canSwitch())
+      actions.unshift(["Sonsuz Ağ", () => open("endless")]);
     if (canSwitch()) actions.push(["Bölümler", chooseLevel]);
     modal(
-      next ? s.level.name + " tamamlandı" : "Tüm bölümleri tamamladın!",
+      next || !outcome.first
+        ? s.level.name + " tamamlandı"
+        : "Tüm bölümleri tamamladın!",
       levelResult(s, stars, outcome),
       actions,
       "ending campaign",
@@ -4525,6 +4554,7 @@ export function createUI(s, view, send, signal, save) {
         draw: from,
         destination,
       } = suggestion;
+      if (suggestion.result) return finish();
       if (suggestion.gift) {
         takeGift(suggestion.gift);
         return;

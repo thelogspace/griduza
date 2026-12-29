@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.24",
+    "title": "Bitirdiğin ağa bak",
+    "items": [
+      "Bölüm bitince “Ağına bak” son ağını gösterir. Şehirlere, merkezlere ve hatlara dokunup durumlarını görür, “Sonuca dön” ile geri gelirsin. Orada kredi harcanmaz.",
+      "Kendi rekorunu geçince kaç kredi daha az harcadığın hemen yazar.",
+      "Grid Ustası’nın sonunda “Sonsuz Ağ” doğrudan açılır. Bölümü yeniden bitirince ilk bitiriş kutlaması tekrarlanmaz."
+    ]
+  },
+  {
     "version": "0.2.23",
     "title": "Bu kez başka yoldan bitir",
     "items": [
