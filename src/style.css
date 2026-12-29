@@ -2103,6 +2103,13 @@ dialog.dock::before {
     display: flex;
     flex-direction: column;
   }
+  .compare .headline {
+    order: -2;
+  }
+  /* A table of two ways needs all of the small card. */
+  .compare:has(.choices) .headline {
+    display: none;
+  }
   .compare .upgrade,
   .compare .supply {
     order: -1;
@@ -2283,6 +2290,14 @@ dialog.briefing {
 .briefing .mastery {
   margin: 10px 0 0;
   font-size: 14px;
+}
+.headline {
+  display: block;
+  font-size: 15px;
+  text-wrap: balance;
+}
+.headline.lack {
+  color: #a13416;
 }
 .inspect .figures {
   margin: 4px 0 8px;

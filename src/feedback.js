@@ -149,12 +149,12 @@ export function createFeedback(batch, add, project) {
     for (let i = 0; i < 4 && sparks.count < 128; i++) {
       const k = (t - 0.17 * i) / 0.48;
       if (k <= 0 || k >= 1) continue;
-      const out = 1.15 - 0.95 * k,
+      const out = 1.3 - 1.05 * k,
         w = 0.34 * Math.min(1, 5 * (1 - k));
       add(
         sparks,
         g.x + dx * out,
-        0.45 + 0.75 * k + 1.5 * k * (1 - k),
+        0.45 + 0.95 * k + 1.5 * k * (1 - k),
         g.z + dz * out,
         w,
         w,
@@ -174,7 +174,7 @@ export function createFeedback(batch, add, project) {
       add(
         sparks,
         g.x + dx * (0.2 + 1.25 * k),
-        1.2 - 0.75 * k + 1.4 * k * (1 - k),
+        1.4 - 0.95 * k + 1.4 * k * (1 - k),
         g.z + dz * (0.2 + 1.25 * k),
         w,
         w,
@@ -187,14 +187,14 @@ export function createFeedback(batch, add, project) {
   // Assemble two platforms, then lower them as the finished hub settles.
   function scaffold(g, t) {
     if (sparks.count > 116) return;
-    const h = 1.6 * Math.min(1, t * 4, (1 - t) * 4);
-    for (const dx of [-0.7, 0.7])
-      for (const dz of [-0.7, 0.7])
+    const h = 1.95 * Math.min(1, t * 4, (1 - t) * 4);
+    for (const dx of [-0.84, 0.84])
+      for (const dz of [-0.84, 0.84])
         add(sparks, g.x + dx, h / 2, g.z + dz, 0.085, h, 0.085, 0x263952);
     for (const y of [h * 0.48, h])
       for (const sign of [-1, 1]) {
-        add(sparks, g.x, y, g.z + sign * 0.7, 1.56, 0.09, 0.13, 0xffaf17);
-        add(sparks, g.x + sign * 0.7, y, g.z, 0.13, 0.09, 1.56, 0xffda57);
+        add(sparks, g.x, y, g.z + sign * 0.84, 1.84, 0.09, 0.13, 0xffaf17);
+        add(sparks, g.x + sign * 0.84, y, g.z, 0.13, 0.09, 1.84, 0xffda57);
       }
   }
   // A new hub: its base first, then the frame around the rising walls, at last the
@@ -203,7 +203,7 @@ export function createFeedback(batch, add, project) {
     if (sparks.count > 108) return;
     if (t < 0.72) {
       const k = Math.min(1, t * 6);
-      add(sparks, g.x, 0.12, g.z, 1.5 * k, 0.16, 1.5 * k, 0x8b98a8);
+      add(sparks, g.x, 0.12, g.z, 1.8 * k, 0.16, 1.8 * k, 0x8b98a8);
       scaffold(g, t / 0.72);
     }
     if (t < 0.5) return;
@@ -211,12 +211,12 @@ export function createFeedback(batch, add, project) {
     for (const sign of [-1, 1])
       add(
         sparks,
-        g.x + sign * (0.29 + 0.62 * k),
-        0.95 + 0.12 * k,
+        g.x + sign * (0.36 + 0.7 * k),
+        1.16 + 0.12 * k,
         g.z,
-        0.58 * (1 - 0.75 * k),
+        0.7 * (1 - 0.75 * k),
         0.12,
-        1.12 * (1 - 0.3 * k),
+        1.36 * (1 - 0.3 * k),
         0xffaf17,
       );
   }
@@ -369,7 +369,7 @@ export function createFeedback(batch, add, project) {
         add(
           sparks,
           g.x + 0.8 * (t - 0.5),
-          1.5,
+          1.85,
           g.z - 0.8 * (t - 0.5),
           w,
           w,
@@ -380,7 +380,7 @@ export function createFeedback(batch, add, project) {
         add(
           sparks,
           g.x,
-          1.95 + 0.35 * t,
+          2.3 + 0.35 * t,
           g.z,
           0.2 * wave,
           0.2 * wave,

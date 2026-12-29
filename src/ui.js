@@ -4622,7 +4622,7 @@ export function createUI(s, view, send, signal, save, swap) {
       feed = feedAction(n);
     tag.className = "flowing";
     tag.textContent = flowText(n);
-    body.append(tag, cityFigures(n));
+    body.append(headline(n), tag, cityFigures(n));
     const text = [];
     // With a line already, the next one is looked at before it is paid.
     if (feed.length && incoming.length) help = null;
@@ -4785,6 +4785,51 @@ export function createUI(s, view, send, signal, save, swap) {
     }
     return box;
   }
+  // The first line of a card: what is missing and which line it comes by, or
+  // how full a hub is.
+  function headline(n) {
+    const into = s.edges.filter((e) => e.to === n.id),
+      line = document.createElement("strong"),
+      flows = s.tick && !s.edited;
+    line.className = "headline";
+    if (n.type === "C") {
+      const by = into.length
+        ? into
+            .map(
+              (e) =>
+                name(e.from) +
+                " hattı" +
+                (flows && n.unmet
+                  ? " " + e.flow + "\u00a0/\u00a0" + e.cap
+                  : ""),
+            )
+            .join(", ")
+        : "hat yok";
+      const lack = s.tick ? n.unmet : into.length ? 0 : n.demand;
+      line.classList.toggle("lack", !!lack || !into.length);
+      line.textContent =
+        (lack
+          ? lack + " paket eksik · "
+          : !into.length
+            ? "Depodan yiyor · "
+            : flows
+              ? "Eksik yok · "
+              : "") + by;
+    } else {
+      const out = s.edges
+          .filter((e) => e.from === n.id)
+          .reduce((v, e) => v + e.flow, 0),
+        full = flows && out >= output(n);
+      line.classList.toggle("lack", !!full);
+      line.textContent =
+        (full ? "Dolu · " : "") +
+        "tur başına " +
+        (flows ? out + "\u00a0/\u00a0" : "en çok ") +
+        output(n) +
+        " paket";
+    }
+    return line;
+  }
   function inspect(n, e) {
     if (!n) {
       inspectLine(e);
@@ -4937,7 +4982,7 @@ export function createUI(s, view, send, signal, save, swap) {
     const body = document.createElement("div");
     if (n.active) {
       if (n.type === "C") {
-        body.append(cityFigures(n));
+        body.append(headline(n), cityFigures(n));
         if (incoming.length > 1 && countable(s) && !supply)
           lines.push(
             incoming
@@ -4945,6 +4990,9 @@ export function createUI(s, view, send, signal, save, swap) {
               .join("   "),
           );
       } else {
+        // The way out comes before the numbers behind it.
+        if (n.type === "H") body.append(headline(n));
+        if (offer) body.append(offer.box);
         body.append(
           figures([
             n.type === "P"
@@ -5095,7 +5143,7 @@ export function createUI(s, view, send, signal, save, swap) {
     }
     if (issue)
       warning(body, issue, n, n.type === "C" && !supply && (shared ?? cause));
-    if (offer) body.append(offer.box);
+    if (offer && !n.active) body.append(offer.box);
     if (supply) body.append(supply.box);
     body.append(
       n.active

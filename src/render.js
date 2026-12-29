@@ -98,10 +98,10 @@ export function createView(canvas, s) {
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
   }
-  const land = batch(0, 700),
+  const land = batch(0, 1100),
     detail = batch(6, 1200),
     round = batch(2, 400),
-    pine = batch(3, 200),
+    pine = batch(3, 280),
     crown = batch(4, 240);
   const mint = 0x19ceb4,
     navy = 0x183457,
@@ -111,8 +111,14 @@ export function createView(canvas, s) {
     { wall: amber, roof: 0xffc321, cube: 0xffde35 },
     { wall: 0x7a45e0, roof: 0xa678ff, cube: 0xc9a8ff },
   ];
+  // The seed of an endless map also decides what kind of country it is.
+  const region = s.level.endless
+    ? ["coast", "mesa", "range"][s.level.seed % 3]
+    : "";
   // The two tile tones keep free cells legible across all landscapes.
   const landscapes = {
+    mesa: [0xe0d58a, 0xd3c77b, 0xf0e8ad, 0xa99a55, "#ffd49a"],
+    coast: [0x8fdc8c, 0x7ecf80, 0xbcee9c, 0x4c9a72, "#7ecff6"],
     "short-path": [0x86da91, 0x74cd88, 0xb7ec9a, 0x398a75, "#7ecff6", "mill"],
     "double-demand": [
       0xb4df88,
@@ -136,7 +142,7 @@ export function createView(canvas, s) {
     master: [0xd6edf8, 0xc2dfef, 0xffffff, 0x55849f, "#88b4eb", "snow"],
   };
   const [light, dark, accent, shadowTint, sky, landmark] = landscapes[
-    s.level.id
+    region || s.level.id
   ] ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
   document.body.style.setProperty("--sky", sky);
   const snow = landmark === "snow",
@@ -148,33 +154,135 @@ export function createView(canvas, s) {
       : [0x25b798, 0x276680];
   add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, base);
   add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, rim);
-  // A lower, uneven shelf outside the grid gives some maps their own outline.
-  // It has no cells and lies below the board, so it never looks buildable.
-  const shelf = {
-    // The plain of Thrace goes on: meadow, ripe wheat and a hedge.
-    intro: [0x7fbf45, 0xe6c65c, 0x4f9a4c],
-    "far-point": [0xf6d590, 0x8fe6ee],
-    balanced: [0x9080c4, 0x6f5da8],
-    // A beach, then the sea of Marmara in two depths.
-    rewire: [0xf8d79a, 0x5fd6e2, 0x1f9fcb],
-  }[s.level.id];
-  if (shelf)
-    for (let side = 0; side < 4; side++)
-      for (let i = 1; i < size - 1; i++) {
-        const near = Math.min(i, size - 1 - i, 3) / 3,
+  // What lies around the grid gives every map its own outline. It has no cells and
+  // stays below the board or behind it, so it never looks buildable. Sides: 0 and 1
+  // are the far ones on the left and right, 2 and 3 the near ones right and left.
+  const sea = [0xf8d79a, 0x5fd6e2, 0x1f9fcb],
+    all = [0, 1, 2, 3];
+  // Tints from the board outwards, the sides, how far it reaches and the drop.
+  // Water starts behind a narrow beach, rock goes down in even steps.
+  const shelves =
+    {
+      // The plain of Thrace goes on: meadow, ripe wheat and a hedge.
+      intro: [[[0x7fbf45, 0xe6c65c, 0x4f9a4c], all]],
+      // The Aegean in the west with deep bays, olive terraces in the east.
+      "short-path": [
+        [[0xf8e2ae, 0x6fe0e6, 0x2aa7d8], [0, 3], 2.4],
+        [[0x9ccf6a, 0x6fae57, 0x4d8d52], [1, 2], 1, 0.16],
+      ],
+      // Orchards towards the mountains and in the west, the warm sea in the south.
+      "double-demand": [
+        [[0x8fc463, 0x6ba452], [0, 1], 1.5],
+        [[0xfbe3b0, 0x7fe3e0, 0x35b3d6], [2], 2],
+        [[0x6ba452, 0xf4b13c, 0x7db555], [3]],
+      ],
+      // The edge of a high plateau: bands of rock, one below the other.
+      "tight-network": [
+        [[0xf0cf94, 0xd99a5b, 0xb9683e, 0x8f4a35], all, 0.9, 0.34],
+      ],
+      "far-point": [[[0xf6d590, 0x8fe6ee], all]],
+      // Tea steps down to the front, the Black Sea behind.
+      balanced: [
+        [[0x74c06a, 0x4c9c5a, 0x357a50, 0x2b6247], [2, 3], 0.8, 0.26],
+        [[0xb9c6cc, 0x4f9fc0, 0x2b7299], [0, 1], 1.8],
+      ],
+      // A beach, then the sea of Marmara in two depths.
+      rewire: [[sea, all]],
+      // A frozen fjord.
+      master: [[[0xf4fbff, 0x9fd6ec, 0x4f9fc6], all, 1.6]],
+    }[s.level.id] ??
+    {
+      coast: [[sea, all, 1.8]],
+      mesa: [[[0xc9b06a, 0xb07a45, 0x8a5636], all, 0.9, 0.3]],
+      range: [[[0x7fbf45, 0x5fa04b, 0x47804a], all, 1.1, 0.16]],
+    }[region] ??
+    [];
+  for (const [tints, sides, wide = 1, drop = 0.12] of shelves)
+    for (const side of sides)
+      for (let i = 0; i < size; i++) {
+        const cliff = drop > 0.2,
+          near = cliff ? 1 : Math.min(i, size - 1 - i, 3) / 3,
           deep =
-            near * (0.55 + 0.4 * Math.sin(i * 0.9 + side * 2.1 + size)) + 0.12;
-        for (const [layer, reach, y] of [
-          [0, deep, -0.4],
-          [1, deep + 0.3, -0.56],
-          [2, deep + 0.85, -0.68],
-        ].slice(0, shelf.length)) {
-          const out = side < 2 ? -0.5 - reach / 2 : size - 0.5 + reach / 2,
-            [x, z] = side % 2 ? [i, out] : [out, i],
-            [w, d] = side % 2 ? [1, reach] : [reach, 1];
-          add(land, x, y, z, w, 0.3, d, shelf[layer]);
+            near *
+              (0.55 +
+                0.28 * Math.sin(i * 0.9 + side * 2.1 + size) +
+                0.12 * Math.sin(i * 2.3 + side)) +
+            0.12;
+        for (const [layer, tint] of tints.entries()) {
+          const reach =
+              wide > 1.5 && !layer
+                ? 0.16 + 0.42 * deep
+                : wide * deep + layer * (cliff ? 0.3 : 0.42),
+            out = side < 2 ? -0.5 - reach / 2 : size - 0.5 + reach / 2,
+            // A cliff closes the near corner as well.
+            more = cliff && side === 2 && i === size - 1 ? reach : 0,
+            along = i + more / 2,
+            [x, z] = side % 2 ? [along, out] : [out, along],
+            [w, d] = side % 2 ? [1 + more, reach] : [reach, 1 + more];
+          add(land, x, -0.4 - drop * layer, z, w, 0.12 + drop * 1.5, d, tint);
         }
       }
+  // A row of mountains behind the board. Nothing on the grid stands behind it.
+  function range(side, from, to, high, rock, cap) {
+    for (let i = from, k = 0; i <= to; i += 1.15, k++) {
+      const h = high * (0.72 + 0.28 * Math.sin(k * 2.1 + side)),
+        out = -1.75 - 0.5 * (k % 2),
+        [x, z] = side ? [i, out] : [out, i];
+      fx.group("range" + side + k, "rock", x, z, h);
+      add(pine, x, h / 2 - 0.55, z, 2.3, h + 0.2, 2.1, rock[k % 2], k);
+      if (cap) add(pine, x, h * 0.86 - 0.42, z, 0.98, h * 0.42, 0.9, cap, k);
+      fx.end();
+    }
+  }
+  const id = s.level.id,
+    far = size - 2.5;
+  if (id === "double-demand")
+    range(0, 1, far, 2.6, [0x7f8f9e, 0x93a2ad], 0xffffff);
+  if (id === "master") {
+    range(0, 1, far, 3, [0x5f7ea2, 0x7492b3], 0xffffff);
+    range(1, 1, size * 0.42, 2.3, [0x7492b3, 0x5f7ea2], 0xffffff);
+    // Floes that broke off the ice.
+    for (let i = 0; i < 9; i++) {
+      const along = 1.5 + ((i * 2.37) % (size - 3)),
+        out = size + 1.3 + 0.35 * (i % 3),
+        [x, z] = i % 2 ? [along, out] : [out, along];
+      add(land, x, -0.5, z, 0.8 - 0.1 * (i % 4), 0.16, 0.62, 0xf4fbff, i);
+    }
+  }
+  if (region === "range")
+    range(s.level.seed % 2, 1, far, 2.4, [0x5f8f63, 0x74a373], 0xf6fbff);
+  if (id === "tight-network" || region === "mesa")
+    // Two balloons over the far edge of the plateau.
+    for (const [i, [x, y, z, w]] of [
+      [size * 0.2, 2.9, -2.2, 1.5],
+      [-2.1, 2.3, size * 0.42, 1.15],
+    ].entries()) {
+      fx.group("balloon" + i, "tree", x, z, y);
+      const tint = i ? 0x7a45e0 : 0xe44332;
+      add(crown, x, y, z, w, w, w, tint, i);
+      add(crown, x, y + w * 0.1, z, w * 0.9, w * 0.96, w * 0.9, tint, i + 0.6);
+      add(round, x, y - w * 0.05, z, w, w * 0.2, w, i ? 0xffc321 : 0xfff1cd);
+      add(round, x, y - w * 0.42, z, w * 0.62, w * 0.2, w * 0.62, tint);
+      add(round, x, y - w * 0.56, z, w * 0.34, w * 0.14, w * 0.34, tint);
+      add(detail, x, y - w * 0.86, z, w * 0.22, w * 0.2, w * 0.22, 0x8a5a33);
+      fx.end();
+    }
+  if (id === "short-path" || region === "coast") {
+    // Two small islands and a sail in the bay.
+    const [ix, iz] = [-2.7, size * 0.4];
+    fx.group("isle", "rock", ix, iz, 0.7);
+    add(round, ix, -0.52, iz, 1.7, 0.14, 1.9, 0xf8e2ae);
+    add(crown, ix, -0.3, iz + 0.1, 1.1, 0.7, 1.2, 0x6fae57);
+    add(land, ix - 0.1, 0.1, iz + 0.1, 0.34, 0.3, 0.34, white);
+    add(land, ix - 0.1, 0.28, iz + 0.1, 0.4, 0.1, 0.4, 0x2f7fe0);
+    fx.end();
+    const [bx, bz] = [size * 0.4, size + 1.9];
+    fx.group("sail", "tree", bx, bz, 1.2);
+    add(detail, bx, -0.42, bz, 1, 0.22, 0.4, 0xe44332);
+    add(detail, bx, -0.3, bz, 1.1, 0.07, 0.48, white);
+    add(pine, bx, 0.24, bz, 0.72, 1, 0.12, white);
+    fx.end();
+  }
   // Every level gets its own ground pattern and scenery, the same on each visit.
   let seed = [...s.level.id].reduce(
     (h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647,
@@ -1547,27 +1655,42 @@ export function createView(canvas, s) {
     box(0.78, 0.2, 0.2, 0.2, 0x1f8f55, 0.2, 0.2);
     box(0.74, 0.13, 0.13, 0.13, 0x5cc85c, 0.36, 0.36);
   }
+  // Buildings reach a little over their own cell, so they are read from afar, and
+  // never as far as the line in the next one. A city grows with what it asks for.
+  const BIG = 1.22,
+    sizeOf = (n) =>
+      n.type === "C" ? (n.demand > 2 ? 1.32 : n.demand > 1 ? BIG : 1.06) : BIG;
   // The two helpers draw relative to the middle of a cell.
-  const at = (x, z) => ({
+  const at = (x, z, k = BIG) => ({
     box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
-      peak = Math.max(peak, y + h / 2);
+      peak = Math.max(peak, k * (y + h / 2));
       if (y - h / 2 > low) return;
       const top = Math.min(y + h / 2, low + 0.2);
       add(
         blocks,
-        x + dx,
-        (y - h / 2 + top) / 2,
-        z + dz,
-        w,
-        top - y + h / 2,
-        d,
+        x + k * dx,
+        (k * (y - h / 2 + top)) / 2,
+        z + k * dz,
+        k * w,
+        k * (top - y + h / 2),
+        k * d,
         fade(tint),
         turn,
         roll,
       );
     },
     side: (y, w, h, d, tint, dx, dz) =>
-      y > low || add(parts, x + dx, y, z + dz, w, h, d, fade(tint)),
+      y > low ||
+      add(
+        parts,
+        x + k * dx,
+        k * y,
+        z + k * dz,
+        k * w,
+        k * h,
+        k * d,
+        fade(tint),
+      ),
   });
   // A tall city in front of the cell a hub is being tried on. Only what stands in
   // the way is left out, and only as long as the hub is looked at.
@@ -1606,16 +1729,16 @@ export function createView(canvas, s) {
     for (const n of s.nodes) {
       // Ground shadows never belong to the previous animated building.
       fx.end();
-      if (n.active) shadow(n.x, n.y, 1.65);
+      if (n.active) shadow(n.x, n.y, 1.4 * sizeOf(n));
       const { x, y: z, type: t } = n,
-        cell = at(x, z),
+        cell = at(x, z, sizeOf(n)),
         { box, side } = cell;
       fx.group(
         n.id,
         n.active ? { P: "factory", H: "hub", C: "city" }[t] : "locked",
         x,
         z,
-        n.active ? 1.6 : 0.2,
+        n.active ? 1.9 : 0.2,
       );
       peak = 0;
       if (!n.active) {
@@ -1755,22 +1878,22 @@ export function createView(canvas, s) {
         for (let i = 0; i < shown; i++)
           add(
             cargo,
-            n.x + (i & 1 ? 0.22 : -0.22),
-            0.91 + 0.33 * (i >> 2),
-            n.y + (i & 2 ? 0.22 : -0.22),
-            0.34,
-            0.32,
-            0.34,
+            n.x + (i & 1 ? 0.27 : -0.27),
+            1.11 + 0.4 * (i >> 2),
+            n.y + (i & 2 ? 0.27 : -0.27),
+            0.42,
+            0.39,
+            0.42,
             cube,
           );
       } else if (n.type === "P" && n.active && n.stock) {
-        const h = (1.26 * n.stock) / n.cap;
+        const h = (1.54 * n.stock) / n.cap;
         // Two crossed boxes show on both faces inside the dark frame.
         for (const [w, d] of [
-          [0.38, 0.21],
-          [0.21, 0.38],
+          [0.46, 0.26],
+          [0.26, 0.46],
         ])
-          add(cargo, n.x + 0.42, 0.29 + h / 2, n.y + 0.42, w, h, d, 0xffe06b);
+          add(cargo, n.x + 0.51, 0.35 + h / 2, n.y + 0.51, w, h, d, 0xffe06b);
       }
       if (
         n.type === "P" &&
@@ -1785,9 +1908,9 @@ export function createView(canvas, s) {
             w = (0.12 + 0.2 * k) * (1 - k ** 4);
           add(
             cargo,
-            n.x - 0.4 + 0.22 * k,
-            1.95 + 0.75 * k,
-            n.y - 0.3 - 0.1 * k,
+            n.x - 0.49 + 0.22 * k,
+            2.38 + 0.75 * k,
+            n.y - 0.37 - 0.1 * k,
             w,
             w,
             w,
@@ -1938,8 +2061,8 @@ export function createView(canvas, s) {
       ...free.map(String).slice(0, Math.max(0, 2 - used.length)),
     ].entries()) {
       const [dx, dz] = d.split(","),
-        x = n.x + 0.86 * dx,
-        z = n.y + 0.86 * dz;
+        x = n.x + 0.98 * dx,
+        z = n.y + 0.98 * dz;
       add(glow, x, 0.32, z, 0.5, 0.1, 0.5, navy);
       if (i < used.length) add(glow, x, 0.46, z, 0.32, 0.3, 0.32, 0xffbb00);
       else add(glow, x, 0.36, z, 0.32, 0.08, 0.32, 0xffffff);
@@ -2161,8 +2284,8 @@ export function createView(canvas, s) {
     if (s.choosing)
       for (const n of s.nodes)
         if (opensNext(s, n) || growsTo(s, n)) {
-          add(glow, n.x, 0.03, n.y, 1.7, 0.08, 1.7, amber);
-          add(glow, n.x, 0.05, n.y, 1.5, 0.08, 1.5, 0xffffff);
+          add(glow, n.x, 0.03, n.y, 1.9, 0.08, 1.9, amber);
+          add(glow, n.x, 0.05, n.y, 1.7, 0.08, 1.7, 0xffffff);
         }
     const near =
       preview &&
@@ -2186,8 +2309,8 @@ export function createView(canvas, s) {
             path: [],
           }).reasonKey === "path"
         ) {
-          add(glow, x, 0.03, y, 1.62, 0.08, 1.62, amber);
-          add(glow, x, 0.05, y, 1.36, 0.08, 1.36, 0xffffff);
+          add(glow, x, 0.03, y, 1.9, 0.08, 1.9, amber);
+          add(glow, x, 0.05, y, 1.66, 0.08, 1.66, 0xffffff);
         }
     // The other factory of a plan for two lines.
     for (const n of (preview?.also ?? []).map(node))
@@ -2210,7 +2333,7 @@ export function createView(canvas, s) {
     if (after?.hub) {
       const [x, z] = after.hub;
       // Around a hub that stands the rim has to be wider to be seen.
-      const rim = preview ? 1.3 : 1.7;
+      const rim = preview ? 1.6 : 1.9;
       add(glow, x, 0.03, z, rim, 0.08, rim, amber);
       add(glow, x, 0.05, z, rim - 0.14, 0.08, rim - 0.14, 0xffffff);
     }

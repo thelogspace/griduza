@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.8.10",
+    "title": "Haritadan karar ver",
+    "items": [
+      "Her bölümün artık kendi arazisi var: Ege koyları, Toroslar, yayla kayalıkları, çay terasları, Marmara ve buz tutmuş fiyort.",
+      "Sonsuz Ağ’da haritalar kıyı, yayla veya dağ eteğinde kurulur. Aynı harita numarası her zaman aynı araziyi verir.",
+      "Şehirler, fabrikalar ve merkezler büyüdü. Çok paket isteyen şehir uzaktan da daha iri görünür.",
+      "Şehir kartı önce kaç paketin eksik olduğunu ve hangi hattın geldiğini söyler. Merkez kartı önce doluluğu, hemen altında yükseltmenin etkisini gösterir.",
+      "Aynı anda büyüyen binalar kısa aralıklarla sırayla açılır."
+    ]
+  },
+  {
     "version": "0.8.0",
     "title": "Aynı bölgeyi başka merkezle yönet",
     "items": [
