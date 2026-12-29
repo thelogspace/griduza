@@ -444,6 +444,8 @@ export function createUI(s, view, send, signal, save) {
     onward = null,
     // The other city the free exit of a weighed hub could go to.
     ahead = null,
+    // The one that is shown now, with its dashed way.
+    aimed = null,
     // How far the board has moved up to keep them in sight, and should.
     lift = 0,
     lifted = 0;
@@ -3340,6 +3342,23 @@ export function createUI(s, view, send, signal, save) {
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
+    // The dashed way belongs to a later city. A finger there means that way, so
+    // the hub stays where it is.
+    if (
+      weighing?.factory &&
+      !weighing.asks &&
+      selection.command &&
+      aimed?.path.slice(1).some((q) => String(q) === String([x, y]))
+    ) {
+      view.play(aimed.id);
+      message(
+        "Bu kesikli yol " +
+          name(aimed.id) +
+          " için. Merkezi yolun dışındaki bir kareye taşıyabilirsin.",
+        "Merkez yerinde kaldı",
+      );
+      return true;
+    }
     showHub([x, y]);
     return true;
   }
@@ -3368,9 +3387,14 @@ export function createUI(s, view, send, signal, save) {
       // dashed and with its stage. One at a time, because only one can have it.
       goals =
         path && !weighing.asks && !endless
-          ? reach(weighing.line, weighing.moved ? weighing.first : null)
+          ? reach(
+              weighing.line,
+              weighing.moved ? weighing.first : null,
+              weighing.goal,
+            )
           : [],
-      later = goals.at(weighing?.near ? 0 : -1);
+      later = goals.find((l) => l.id === weighing.goal) ?? goals.at(-1);
+    aimed = later ? { id: later.id, path: later.path ?? [] } : null;
     ahead = goals.length > 1 ? goals.find((l) => l !== later) : null;
     guide(
       null,
@@ -3408,8 +3432,20 @@ export function createUI(s, view, send, signal, save) {
   function weigh(n) {
     if (!weighs(n)) return false;
     const { command } = selection,
-      { city, factory, asks } = weighing,
-      end = n.type === "C" ? "city" : "factory";
+      { city, factory, asks } = weighing;
+    // One of the two cities the free exit could go to: only what is shown changes.
+    // On the one that is shown already the other follows.
+    if (
+      factory &&
+      !asks &&
+      n.id !== city &&
+      [ahead?.id, aimed?.id].includes(n.id)
+    ) {
+      weighing.goal = n.id === ahead?.id || !ahead ? n.id : ahead.id;
+      showHub([command.x, command.y]);
+      return true;
+    }
+    const end = n.type === "C" ? "city" : "factory";
     if (n.id === weighing[end]) weighing.asks = null;
     else
       weighing = {
@@ -4488,7 +4524,7 @@ export function createUI(s, view, send, signal, save) {
     "click",
     () => {
       if (!weighing) return ui.togglePass();
-      weighing.near = !weighing.near;
+      if (ahead) weighing.goal = ahead.id;
       const { x, y } = selection.command;
       showHub([x, y]);
     },

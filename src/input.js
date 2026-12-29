@@ -69,16 +69,15 @@ export function bindInput(canvas, s, view, ui, signal) {
     let label,
       near = Infinity;
     for (const n of s.nodes) {
-      const r = document
-          .getElementById("label-" + n.id)
-          .getBoundingClientRect(),
+      const el = document.getElementById("label-" + n.id),
+        r = el.getBoundingClientRect(),
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
-        // A hub goes on the ground, so a name must not hide a free cell.
-        (weighing ?? ui.mode !== "hub") &&
+        // A hub goes on the ground, so a name must not hide a free cell. Only the
+        // dashed name of a later city is a mark of the hub itself.
+        ((weighing ?? ui.mode !== "hub") || el.classList.contains("ahead")) &&
         (n.active || !source) &&
-        document.getElementById("label-" + n.id).style.visibility !==
-          "hidden" &&
+        el.style.visibility !== "hidden" &&
         q[0] >= r.left &&
         q[0] <= r.right &&
         q[1] >= r.top &&

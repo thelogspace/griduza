@@ -2339,6 +2339,41 @@ test("level 8 shows the last city two places at one price would reach", async ({
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
+test("level 8 keeps the picked city of the free exit and the hub in place", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    ask = page.locator("#other"),
+    ahead = page.locator(".label.ahead"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await cell("tile10,2");
+  await ask.tap();
+  await tap(page, "c1");
+  await ask.tap();
+  await tap(page, "p1");
+  await expect(ahead).toHaveText("Viyana · 3. aşama");
+  // Its name leads to the other city and back. The two lines of today stay.
+  await tap(page, "c6");
+  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(step).toHaveText("İki hat 20 kredi");
+  // A finger on the dashed way does not carry the hub off.
+  await cell("tile11,4");
+  await expect(step).toHaveText("Merkez yerinde kaldı");
+  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  // The same city is measured from the other place.
+  await cell("tile8,2");
+  await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
+  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
 test("level 8 compares the line to one city from two cells", async ({
   page,
 }) => {

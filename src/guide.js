@@ -1864,8 +1864,9 @@ export function hubLine(s, [x, y], city, factory) {
     : { ...exit, ahead };
 }
 // Of the cities that open later, the nearest one of the next and of the last
-// stage. With another place to compare, that one counts as well.
-export function reach({ ahead }, other) {
+// stage. With another place to compare, that one counts as well. A city the player
+// has picked stays, also where no line can reach it.
+export function reach({ ahead }, other, goal) {
   const all = ahead.map((l) => ({
       ...l,
       was: other ? other.ahead.find((o) => o.id === l.id)?.cost : undefined,
@@ -1874,16 +1875,17 @@ export function reach({ ahead }, other) {
     stages = [...new Set(all.map((l) => l.stage))].sort((a, b) => a - b);
   return [...new Set([stages[0], stages.at(-1)])]
     .filter((stage) => stage !== undefined)
-    .map(
-      (stage) =>
-        all
-          .filter((l) => l.stage === stage)
-          .sort((a, b) => (near(a) > near(b)) - (near(a) < near(b)))[0],
-    );
+    .map((stage) => {
+      const list = all.filter((l) => l.stage === stage);
+      return (
+        list.find((l) => l.id === goal) ??
+        list.sort((a, b) => (near(a) > near(b)) - (near(a) < near(b)))[0]
+      );
+    });
 }
 // What is left after the measured lines, and what the free exit would cost to the
 // cities that open later. Prices only, it never names the better cell.
-export function afterHub(s, { line, first, moved }) {
+export function afterHub(s, { line, first, moved, goal }) {
   const left = s.credits - line.cost,
     rows = [];
   if (line.entry)
@@ -1893,18 +1895,20 @@ export function afterHub(s, { line, first, moved }) {
         : "İki hattan sonra " + left + " kredin kalır.",
     );
   const reward = s.notice ? 0 : rules.reward,
-    ways = reach(line, moved ? first : null).map(({ id, stage, cost, was }) => {
-      const lack = cost - left - reward * (stage - s.stage);
-      return (
-        nodeName(s, id) +
-        (cost === null
-          ? " (bu planda yol yok)"
-          : " " +
-            (was !== undefined && was !== cost ? (was ?? "—") + " → " : "") +
-            cost +
-            (left >= 0 && lack > 0 ? " (" + lack + " eksik)" : ""))
-      );
-    });
+    ways = reach(line, moved ? first : null, goal).map(
+      ({ id, stage, cost, was }) => {
+        const lack = cost - left - reward * (stage - s.stage);
+        return (
+          nodeName(s, id) +
+          (cost === null
+            ? " (bu planda yol yok)"
+            : " " +
+              (was !== undefined && was !== cost ? (was ?? "—") + " → " : "") +
+              cost +
+              (left >= 0 && lack > 0 ? " (" + lack + " eksik)" : ""))
+        );
+      },
+    );
   if (ways.length)
     rows.push(
       "Boş çıkış: " +

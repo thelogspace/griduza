@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.15",
+    "title": "Boş çıkış kime kalsın?",
+    "items": [
+      "Merkez yeri seçerken “Viyana · 3. aşama” gibi kesikli bir ada dokununca boş çıkışın öbür şehre gideceği yolu görürsün. Aynı ada dokunmak merkezi taşımaz.",
+      "Merkezi başka kareye götürünce seçtiğin gelecek şehir aynı kalır, yalnız fiyatı yenilenir.",
+      "Kesikli yolun üstüne yanlışlıkla dokunursan merkez yerinde durur ve yolun kime ait olduğu yazar."
+    ]
+  },
+  {
     "version": "0.2.14",
     "title": "Bu hat nereye gidiyor?",
     "items": [
