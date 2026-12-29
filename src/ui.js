@@ -64,6 +64,7 @@ import {
   fedBy,
   whenGrown,
   forecast,
+  giftBoth,
   giftPlan,
   growsTo,
   guidance,
@@ -987,7 +988,13 @@ export function createUI(s, view, send, signal, save) {
         "Merkez paketleri depolar. Şehre ulaşan her paket hedefe sayılır.";
     if (s.choosing && looking) {
       const [label, , , now] = giftWords()[seen.gift];
-      purpose = label + " " + now + " → " + (now + rules.gifts[seen.gift]);
+      purpose =
+        label +
+        " " +
+        now +
+        " → " +
+        (now + rules.gifts[seen.gift]) +
+        (seen.both ? "\n" + seen.both : "");
     } else if (endless)
       purpose = teaching
         ? "Aynı renkteki fabrika ve şehri bağla. Hiçbir şehri uzun süre bekletme."
@@ -1166,7 +1173,9 @@ export function createUI(s, view, send, signal, save) {
               "→" +
               growsTo(s, n) +
               (room ? " · hat " + room : "")
-            : " · yeni"
+            : (n.type === "C" && s.choosing && looking
+                ? " 0→" + s.level.stages[s.stage + 1].demand[n.id]
+                : "") + " · yeni"
           : makes.has(n.id)
             ? " · " + n.rate + "→" + makes.get(n.id)
             : calmer
@@ -3630,15 +3639,21 @@ export function createUI(s, view, send, signal, save) {
   function weighGift(change = {}) {
     const { gift, id, cell } = { ...seen, ...change },
       main = upcoming(s, id),
-      plan = giftPlan(s, gift, id, cell);
+      plan = giftPlan(s, gift, id, cell),
+      // The city that was looked at before this one, with the same gift.
+      first = seen.id !== id ? seen.id : seen.first,
+      other = first && giftPlan(s, gift, first, cell);
     seen = {
       gift,
       id,
       cell,
       plan,
+      first,
+      later: other?.hub?.path ?? other?.step?.path,
+      both: other && giftBoth(s, gift, { id: first, plan: other }, id),
       title: main.title,
       text: (main.limit ? main.limit + " " : "") + plan.text,
-      nodes: [id, plan.step?.from, plan.hub?.factory],
+      nodes: [id, plan.step?.from, plan.hub?.factory, first],
     };
   }
   function showGift() {
@@ -3648,13 +3663,14 @@ export function createUI(s, view, send, signal, save) {
     selection = {};
     lastInput = performance.now();
     showSigns([]);
+    const { later } = seen;
     view.rebuild(
       hub
-        ? { hub: hub.cell, entry: hub.entry, path: hub.path }
+        ? { hub: hub.cell, entry: hub.entry, path: hub.path, later }
         : step?.type === "BUILD_EDGE"
-          ? { path: step.path, ok: seen.plan.left >= 0 }
+          ? { path: step.path, ok: seen.plan.left >= 0, later }
           : step
-            ? { path: [], own: step.path.slice(1, -1) }
+            ? { path: [], own: step.path.slice(1, -1), later }
             : undefined,
     );
     for (const cell of bridges) sign("Köprü", cell);

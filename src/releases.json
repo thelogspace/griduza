@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.20",
+    "title": "Ödül hangi şehre yetsin?",
+    "items": [
+      "“Önce haritaya bak” ile bir şehre baktıktan sonra ikinci şehre dokun: aynı ödülün ikisine de yetip yetmediği yazar.",
+      "Örneğin tek köprüyle önce Dubai yapılırsa Oslo 24 yerine 28, önce Oslo yapılırsa Dubai 14 yerine 34 kredi tutabilir. İlk baktığın hat kesikli görünür.",
+      "Büyüyen şehir “1→2”, yeni açılan “0→2 · yeni” diye yazılır. Ödülü sen alana kadar hiçbir şey değişmez."
+    ]
+  },
+  {
     "version": "0.2.19",
     "title": "Tıkanan şehre git",
     "items": [

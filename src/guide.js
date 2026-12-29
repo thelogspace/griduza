@@ -694,6 +694,69 @@ export function upcoming(s, id) {
       : "",
   };
 }
+const served = (s, city) =>
+  roomOf(s, city.id) >= city.demand && supplied(s).has(city.id);
+// One more line, or a second lane where the source can fill it.
+function nextLine(s, id) {
+  const city = s.nodes.find((n) => n.id === id);
+  return (
+    [
+      feeder(s, id),
+      ...s.edges
+        .filter((e) => {
+          const from = s.nodes.find((n) => n.id === e.from);
+          return (
+            e.to === id &&
+            !e.wide &&
+            enoughMade(s, city) &&
+            (from.type === "P" || asked(s, from) <= output(from))
+          );
+        })
+        .map((e) => ({
+          line: { type: "WIDEN_LINE", id: e.id, path: e.path },
+          cost: e.cost,
+          rich: true,
+        })),
+    ]
+      // A second line from a source without cubes to spare brings nothing.
+      .filter((l) => l && (l.rich || !roomOf(s, id)))
+      .sort((a, b) => b.rich - a.rich || a.cost - b.cost)[0]
+  );
+}
+// Whether one gift is enough for two cities. The plan of the first one is really
+// carried out on a copy, so no right, exit, cell or credit counts twice.
+export function giftBoth(s, gift, { id: first, plan }, id) {
+  const run = structuredClone(s),
+    { step, hub } = plan,
+    does = (c) => applyCommand(run, c).ok;
+  if (!does({ type: "CHOOSE_GIFT", gift })) return;
+  if (hub?.path) {
+    const [x, y] = hub.cell;
+    if (!does({ type: "PLACE_HUB", x, y })) return;
+    const to = run.nodes.at(-1).id;
+    if (
+      !does({ type: "BUILD_EDGE", from: hub.factory, to, path: hub.entry }) ||
+      !does({ type: "BUILD_EDGE", from: to, to: first, path: hub.path })
+    )
+      return;
+  } else if (!step || !does(step)) return;
+  const city = run.nodes.find((n) => n.id === id);
+  if (served(run, city)) return;
+  const alone = structuredClone(s);
+  applyCommand(alone, { type: "CHOOSE_GIFT", gift });
+  const was = nextLine(alone, id),
+    now = nextLine(run, id);
+  if (!was) return;
+  const left = now && run.credits - now.cost,
+    start = "Önce " + nodeName(s, first) + " yapılırsa ";
+  return !now
+    ? start + "buraya yol kalmıyor."
+    : left < 0
+      ? start + -left + " kredi eksik kalır."
+      : now.cost === was.cost
+        ? "Kredin " + nodeName(s, first) + " ile ikisine de yeter."
+        : start + "burası " + now.cost + " kredi olur.";
+}
 // What a gift changes for one city of the next week. The week is opened by the real
 // command on a copy, so nothing here is paid, counted or saved. `step` is what the
 // player can go on with, and there is none where no real one was found.
@@ -702,9 +765,7 @@ export function giftPlan(s, gift, id, cell) {
   if (!applyCommand(run, { type: "CHOOSE_GIFT", gift }).ok) return;
   const city = run.nodes.find((n) => n.id === id),
     name = nodeName(s, id),
-    room = roomOf(run, id),
-    into = run.edges.filter((e) => e.to === id);
-  const enough = room >= city.demand && supplied(run).has(id);
+    enough = served(run, city);
   if (gift === "hub") return hubGift(s, run, city, cell, enough);
   if (enough)
     return {
@@ -713,28 +774,7 @@ export function giftPlan(s, gift, id, cell) {
         " için hat yeterli." +
         (gift === "bridge" ? " Köprü hakkın sonraya kalır." : ""),
     };
-  // One more line, or a second lane where the source can fill it.
-  const find = (state) =>
-      [
-        feeder(state, id),
-        ...into
-          .filter((e) => {
-            const from = state.nodes.find((n) => n.id === e.from);
-            return (
-              !e.wide &&
-              enoughMade(state, city) &&
-              (from.type === "P" || asked(state, from) <= output(from))
-            );
-          })
-          .map((e) => ({
-            line: { type: "WIDEN_LINE", id: e.id, path: e.path },
-            cost: e.cost,
-            rich: true,
-          })),
-      ]
-        // A second line from a source without cubes to spare brings nothing.
-        .filter((l) => l && (l.rich || !room))
-        .sort((a, b) => b.rich - a.rich || a.cost - b.cost)[0],
+  const find = (state) => nextLine(state, id),
     withRight = (more) =>
       find({
         ...run,

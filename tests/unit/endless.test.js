@@ -17,6 +17,7 @@ import {
 import { makeEndless } from "../../src/endless.js";
 import {
   feeder,
+  giftBoth,
   giftPlan,
   guidance,
   lossReason,
@@ -431,6 +432,22 @@ it("weighs a bridge for a growing city and leaves the week untouched", () => {
   const { cost, ...line } = plan.step;
   expect(applyCommand(s, line)).toMatchObject({ ok: true, cost });
   expect(bridgesLeft(s)).toBe(0);
+});
+it("counts one bridge for one of two cities only", () => {
+  const s = weeks(5, 8),
+    before = JSON.stringify(s),
+    look = (first, id) =>
+      giftBoth(
+        s,
+        "bridge",
+        { id: first, plan: giftPlan(s, "bridge", first) },
+        id,
+      );
+  // Alone they cost 14 and 24. Whichever is built first makes the other dearer.
+  expect(giftPlan(s, "bridge", "c6").step.cost).toBe(24);
+  expect(look("c3", "c6")).toBe("Önce Dubai yapılırsa burası 28 kredi olur.");
+  expect(look("c6", "c3")).toBe("Önce Oslo yapılırsa burası 34 kredi olur.");
+  expect(JSON.stringify(s)).toBe(before);
 });
 it("tells when credits or one bridge do not solve the next week", () => {
   const s = weeks(1, 2),

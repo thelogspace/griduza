@@ -2714,6 +2714,7 @@ async function openGift(page, seed, count, credits) {
 test("the map shows what a bridge brings and the new week goes on with it", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
   await openGift(page, 5, 8);
@@ -2732,6 +2733,19 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   await page.locator("#other").tap();
   await expect(note).toContainText("Bu hak olmadan 34 kredi.");
   await expect(page.locator(".sign")).toHaveText("Köprü");
+  // The second city with the same gift: what is left once the first one is built.
+  await expect(page.locator("#label-c6")).toHaveText("Oslo 1→2");
+  await tap(page, "c6");
+  await expect(note).toContainText("Oslo 24 kredi.");
+  await expect(page.locator("#purpose")).toContainText(
+    "Önce Dubai yapılırsa burası 28 kredi olur.",
+  );
+  await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
+  await page.screenshot({ path: "test-results/gift-two.png" });
+  await tap(page, "c3");
+  await expect(page.locator("#purpose")).toContainText(
+    "Önce Oslo yapılırsa burası 34 kredi olur.",
+  );
   // A look is free, is not saved, and the way back leads to the same two gifts.
   await expect(credits).toHaveText(before);
   await page.reload();
