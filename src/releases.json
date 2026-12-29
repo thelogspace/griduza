@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.5",
+    "title": "Parmağının izi doğru çıksın",
+    "items": [
+      "Hattı binadan da adından da başlatsan aynı yol ve aynı fiyat çıkar. İsimden başlayınca oluşan fazladan dönüş kalktı.",
+      "Hızlı çizince ekranın atladığı kareler tamamlanır. Bilerek verdiğin kıvrımlar olduğu gibi kalır."
+    ]
+  },
+  {
     "version": "0.2.4",
     "title": "Seçtiğin yol kaybolmasın",
     "items": [

@@ -2029,6 +2029,24 @@ test("drag across a city name without spending or bending the line", async ({
   await page.mouse.move(...end, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator("#credits")).toHaveText("100");
+  // The same swipe costs the same from the roof and from the name above it,
+  // whether the screen sent many points of it or only the last one.
+  const name = await page.locator("#label-p3").boundingBox(),
+    roof = await at("p3"),
+    goal = await at("c3");
+  for (const [from, steps] of [
+    [roof, 20],
+    [[name.x + name.width / 2, name.y + name.height / 2], 20],
+    [[name.x + name.width / 2, name.y + name.height / 2], 1],
+  ]) {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...goal, { steps });
+    await page.mouse.up();
+    await expect(page.locator("#credits")).toHaveText("72");
+    await page.locator("#undo").tap();
+    await expect(page.locator("#credits")).toHaveText("100");
+  }
   expect(errors).toEqual([]);
 });
 test("level 7 shows another way before the long line is deleted", async ({

@@ -428,6 +428,31 @@ export function bindInput(canvas, s, view, ui, signal) {
   const closed = (q) => s.level.obstacles.some((o) => String(o) === String(q));
   // The closed cell the pen has already answered.
   let stuck;
+  // Leads the line on to this cell.
+  function draw(dest) {
+    let [x, y] = trail.at(-1);
+    while (x !== dest[0] || y !== dest[1]) {
+      const across = [x + Math.sign(dest[0] - x), y],
+        down = [x, y + Math.sign(dest[1] - y)],
+        // Closed ground stops the pen. It slides along it, so the free cells beside
+        // it go on with the same line.
+        next = (
+          Math.abs(x - dest[0]) >= Math.abs(y - dest[1])
+            ? [across, down]
+            : [down, across]
+        ).find((q) => String(q) !== String([x, y]) && !closed(q));
+      if (!next) {
+        if (stuck !== String(dest)) view.play("tile" + [x, y], "invalid");
+        stuck = String(dest);
+        break;
+      }
+      [x, y] = next;
+      // Coming back to a cell drops the loop, which could never be built.
+      const seen = trail.findIndex((q) => String(q) === String([x, y]));
+      if (seen < 0) trail.push([x, y]);
+      else trail.length = seen + 1;
+    }
+  }
   function move(e) {
     if (!fingers.has(e.pointerId)) return;
     const old = fingers.get(e.pointerId),
@@ -467,28 +492,18 @@ export function bindInput(canvas, s, view, ui, signal) {
       preview(null, trail);
       return;
     }
-    let [x, y] = trail.at(-1);
-    while (x !== dest[0] || y !== dest[1]) {
-      const across = [x + Math.sign(dest[0] - x), y],
-        down = [x, y + Math.sign(dest[1] - y)],
-        // Closed ground stops the pen. It slides along it, so the free cells beside
-        // it go on with the same line.
-        next = (
-          Math.abs(x - dest[0]) >= Math.abs(y - dest[1])
-            ? [across, down]
-            : [down, across]
-        ).find((q) => String(q) !== String([x, y]) && !closed(q));
-      if (!next) {
-        if (stuck !== String(dest)) view.play("tile" + [x, y], "invalid");
-        stuck = String(dest);
-        break;
-      }
-      [x, y] = next;
-      // Coming back to a cell drops the loop, which could never be built.
-      const seen = trail.findIndex((q) => String(q) === String([x, y]));
-      if (seen < 0) trail.push([x, y]);
-      else trail.length = seen + 1;
+    // A straight swipe means the same line wherever on the building or its name it
+    // began, and however few points the screen sent. So it is drawn from the ground
+    // of the building. The first real bend keeps what stands and goes on from it.
+    if (start.travel <= distance(start.p, p) * 1.05 + 2) {
+      const from = view.project(source.x, source.y),
+        to = target ? view.project(target.x, target.y) : p,
+        steps = Math.ceil((2 * distance(from, to)) / view.scale());
+      trail = [cell(source)];
+      for (let i = 1; i < steps; i++)
+        draw(view.pick(...from.map((v, k) => v + ((to[k] - v) * i) / steps)));
     }
+    draw(dest);
     // Back at the start nothing is drawn, so there is nothing to refuse either.
     if (target === source) {
       preview(null, trail);
