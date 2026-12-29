@@ -619,6 +619,8 @@ export function createUI(s, view, send, signal, save, swap) {
     // How far the board has moved up to keep them in sight, and should.
     lift = 0,
     lifted = 0;
+  // The city whose card shows the lines behind it.
+  let follows = null;
   function mark(lines = [], nodes = [], preview = null, pair = []) {
     if (!lines.length && !nodes.length && !keep.length && !preview && !drawn)
       return;
@@ -642,6 +644,8 @@ export function createUI(s, view, send, signal, save, swap) {
     );
     if (ranks.size)
       keep.sort((a, b) => Number(ranks.has(b.id)) - Number(ranks.has(a.id)));
+    // Another card is about something else than the city that was followed.
+    if (preview && !follows) view.trace();
     if (drawn || preview) view.rebuild(preview);
     drawn = !!preview;
     shown = preview?.path.slice(1, -1) ?? [];
@@ -658,7 +662,18 @@ export function createUI(s, view, send, signal, save, swap) {
       marks.set(id, [...(marks.get(id) ?? []), cost]);
     update();
   }
-  dialog.addEventListener("close", () => dialog.open || mark(), { signal });
+  // The lines of a city that is short stay in sight when its card is closed, until
+  // the board is tapped or something changes.
+  dialog.addEventListener(
+    "close",
+    () => {
+      if (dialog.open) return;
+      if (follows && !dialog.querySelector(".headline.lack")) view.trace();
+      follows = null;
+      mark();
+    },
+    { signal },
+  );
   function roofHeight(n) {
     if (n.type === "H") return n.upgraded ? 2.4 : 1.7;
     // Only cities outgrow this. The names of the factories keep their places.
@@ -4790,41 +4805,43 @@ export function createUI(s, view, send, signal, save, swap) {
   function headline(n) {
     const into = s.edges.filter((e) => e.to === n.id),
       line = document.createElement("strong"),
-      flows = s.tick && !s.edited;
+      flows = s.tick && !s.edited,
+      out = (id) =>
+        s.edges.reduce((v, e) => v + (e.from === id ? e.flow : 0), 0),
+      full = (o) => flows && o.type === "H" && out(o.id) >= output(o);
     line.className = "headline";
     if (n.type === "C") {
-      const by = into.length
-        ? into
-            .map(
-              (e) =>
-                name(e.from) +
-                " hattı" +
-                (flows && n.unmet
-                  ? " " + e.flow + "\u00a0/\u00a0" + e.cap
-                  : ""),
-            )
-            .join(", ")
-        : "hat yok";
-      const lack = s.tick ? n.unmet : into.length ? 0 : n.demand;
-      line.classList.toggle("lack", !!lack || !into.length);
+      // One good turn between two bad ones is no end of a shortage.
+      const count = s.history.length,
+        gone = countable(s) ? count * n.demand - arrived(s, n) : 0,
+        many = gone > n.unmet && !n.stock,
+        lack = many ? gone : s.tick ? n.unmet : into.length ? 0 : n.demand,
+        [e] = into;
+      // Only what the last turn proves. With two lines both are just named.
+      const by = !e
+        ? "hat yok"
+        : lack && flows && into.length === 1
+          ? full(node(e.from))
+            ? name(e.from) + " dolu"
+            : e.flow
+              ? name(e.from) + " hattı " + e.flow + "\u00a0/\u00a0" + e.cap
+              : name(e.from) + " paket göndermiyor"
+          : into.map((o) => name(o.from)).join(" ve ") + " hattı";
+      line.classList.toggle("lack", !!lack || !e);
       line.textContent =
         (lack
-          ? lack + " paket eksik · "
-          : !into.length
-            ? "Depodan yiyor · "
+          ? (many ? count + " turda " : "") + lack + " paket eksik · "
+          : !e
+            ? "Şimdilik depodan · "
             : flows
               ? "Eksik yok · "
               : "") + by;
     } else {
-      const out = s.edges
-          .filter((e) => e.from === n.id)
-          .reduce((v, e) => v + e.flow, 0),
-        full = flows && out >= output(n);
-      line.classList.toggle("lack", !!full);
+      line.classList.toggle("lack", !!full(n));
       line.textContent =
-        (full ? "Dolu · " : "") +
+        (full(n) ? "Dolu · " : "") +
         "tur başına " +
-        (flows ? out + "\u00a0/\u00a0" : "en çok ") +
+        (flows ? out(n.id) + "\u00a0/\u00a0" : "en çok ") +
         output(n) +
         " paket";
     }
@@ -4834,6 +4851,14 @@ export function createUI(s, view, send, signal, save, swap) {
     if (!n) {
       inspectLine(e);
       return;
+    }
+    follows = null;
+    if (n.active && n.type === "C" && !s.completed) {
+      const behind = [n, ...upstream(s, n.id)];
+      follows = n;
+      view.trace(
+        s.edges.filter((o) => behind.includes(node(o.to))).map((o) => o.id),
+      );
     }
     if (endless && n.type === "C" && n.active) {
       inspectCity(n);

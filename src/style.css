@@ -1885,6 +1885,18 @@ dialog.campaign {
     backdrop-filter: blur(0);
   }
 }
+.closing canvas {
+  filter: brightness(0.62) saturate(0.7);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.closing:not(.reduced) canvas {
+    transition: filter 0.9s;
+  }
+}
+.float.lost {
+  background: #a13416;
+  color: #fff;
+}
 @keyframes reveal {
   from {
     opacity: 0;

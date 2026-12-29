@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.8.20",
+    "title": "Akışı takip et, yaptığını duy",
+    "items": [
+      "Bir şehre dokun, onu besleyen hatlar ve paketler parlasın, diğer kollar geri çekilsin. Şehir eksik alıyorsa kartı kapatınca da görünür kalır. Boş yere dokununca biter.",
+      "Şehir kartı eksiğin nedenini yalnız son turların gösterdiği kadar söyler. Merkez dolu mu, fabrika mı göndermiyor, hat mı dar?",
+      "Hat kurma, geçersiz hamle, yükseltme, teslimat, ödül ve bölüm sonu artık farklı sesler çıkarır. Kıyıda dalga, iç kesimde kuş sesi duyulur. Hepsi Ayarlar’daki sesle kapanır.",
+      "Bölümün son teslimatı sonuçtan önce haritada görünür. Ağ durduğunda hangi şehrin artık bekleyemediği işaretlenir. Bir dokunuşla geçebilirsin."
+    ]
+  },
+  {
     "version": "0.8.10",
     "title": "Haritadan karar ver",
     "items": [

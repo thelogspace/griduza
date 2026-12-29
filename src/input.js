@@ -994,6 +994,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const stray = !drag && !source && ui.stray(n, edge);
     goal = stray && n ? n : null;
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
+    if (!n && !edge) view.trace();
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
         const c = proposal;

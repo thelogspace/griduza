@@ -4779,6 +4779,34 @@ test("a busy city gets a second line from the source the player picks", async ({
   expect(await savedLines(page, "endless")).toHaveLength(6);
   expect(errors).toEqual([]);
 });
+test("a city that goes short keeps its own lines in sight until the board is tapped", async ({
+  page,
+}) => {
+  const errors = await load(page, 3);
+  await page.getByText("Başla", { exact: true }).tap();
+  for (const line of ["p1 h1", "h1 c1", "h1 c2", "p1 c3"]) {
+    for (const id of line.split(" ")) await tap(page, id);
+    await page.locator("#confirm").tap();
+  }
+  const traced = () => page.evaluate(() => window.__stats().traced),
+    dialog = page.locator("dialog");
+  await page.locator("#play").tap();
+  await expect(page.locator("#label-p1")).toHaveClass(/alert/);
+  const credits = await page.locator("#credits").textContent();
+  await tap(page, "c1");
+  // Factory, hub and city: two of the four lines, and what is missing comes first.
+  await expect(dialog.locator(".headline")).toContainText(/paket eksik/);
+  expect(await traced()).toBe(2);
+  await dialog.getByText("Kapat").tap();
+  await expect(dialog).toBeHidden();
+  await expect.poll(traced).toBe(2);
+  // Looking costs nothing. Undoing, building or an empty cell ends it.
+  await expect(page.locator("#credits")).toHaveText(credits);
+  const box = await page.locator("main").boundingBox();
+  await page.touchscreen.tap(box.x + 24, box.y + 90);
+  await expect.poll(traced).toBe(0);
+  expect(errors).toEqual([]);
+});
 test("a full hub leads along its lines to another source for one city", async ({
   page,
 }) => {

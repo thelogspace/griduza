@@ -2181,6 +2181,8 @@ export function createView(canvas, s) {
   let framed = s.stage;
   // A line shown as if it were gone. Only the picture changes.
   let faded = [],
+    // The lines that bring a city its cubes, while the player follows them.
+    traced = null,
     // The buildings one factory feeds, while the player looks at it.
     fed;
   // The line that is being widened, and how much of it is done.
@@ -2204,7 +2206,9 @@ export function createView(canvas, s) {
         true,
         e.wide && !half,
         first ? 0xe4622c : tint,
-        faded.includes(e.id) || (fed && !fed.has(node(e.from))),
+        faded.includes(e.id) ||
+          (fed && !fed.has(node(e.from))) ||
+          (traced && !traced.has(e.id)),
       );
       jetties(belt, e.path);
       // The given lines of level 7 have ties across, nobody paid for them. A line
@@ -2270,6 +2274,7 @@ export function createView(canvas, s) {
     }
     buildings();
     glow.count = 0;
+    if (preview?.path?.length) traced = null;
     faded = [preview?.fade ?? []].flat();
     fed =
       !s.level.endless &&
@@ -2611,12 +2616,17 @@ export function createView(canvas, s) {
     goods(time, reduce);
     orders();
     for (const e of s.edges) {
+      const mine = traced?.has(e.id);
+      // Standing cubes and an empty line only tell the direction.
+      if (mine && !reduce && (!s.speed || !e.flow))
+        for (let i = 1; i < e.path.length - 1; i += 2)
+          arrow(cargo, e.path[i], e.path[i + 1], white, 0.75);
       if (!e.flow || faded.includes(e.id)) continue;
       const length = e.path.length - 1,
         // The second lane stays empty until more is really carried.
         lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
         count = Math.min(4, Math.ceil(length / 1.4)),
-        w = e.wide ? 0.27 : 0.34,
+        w = (e.wide ? 0.27 : 0.34) * (mine ? 1.3 : traced ? 0.7 : 1),
         place = (t) => {
           const i = Math.min(length - 1, Math.floor(Math.max(0, t))),
             [a, b] = [e.path[i], e.path[i + 1]];
@@ -2673,9 +2683,19 @@ export function createView(canvas, s) {
     rebuild,
     loop: (f) => renderer.setAnimationLoop(f),
     ports: () => ports ?? [],
-    stats: () => ({ ...renderer.info.render, ...fx.stats(), exits: sockets }),
+    stats: () => ({
+      ...renderer.info.render,
+      ...fx.stats(),
+      exits: sockets,
+      traced: traced?.size ?? 0,
+    }),
     tap: (p, n, loc, edge) => fx.tap(p, n, loc, edge, unit),
     play: fx.play,
+    trace(ids) {
+      if (!ids && !traced) return;
+      traced = ids ? new Set(ids) : null;
+      rebuild(ids ? null : shown);
+    },
     watch: (cells) => (watched = cells),
     // The hub that is being moved is pale until it stands again.
     away(id) {

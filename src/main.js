@@ -15,14 +15,14 @@ import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { narrows, nodeName, refusal } from "./guide.js";
 import { openSave } from "./save.js";
+import { createSound } from "./sound.js";
 const save = openSave(level);
 const s = save.state;
 const canvas = document.querySelector("canvas");
 const controller = new AbortController(),
   { signal } = controller;
 const view = createView(canvas, s);
-let audio,
-  // A second line into a city that has not brought anything yet. Kept only
+let // A second line into a city that has not brought anything yet. Kept only
   // while the page is open, so loading a save never repeats the unloading.
   second = null,
   // A new line through the shore of level 5, or from another source in level 7,
@@ -38,38 +38,20 @@ let audio,
 // Cities that have had their first cubes, so a loaded game does not greet them again.
 const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
 const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
-document.addEventListener(
-  "pointerdown",
-  () => {
-    if (!save.settings.sound || !window.AudioContext) return;
-    try {
-      audio ??= new AudioContext();
-      if (audio.state === "suspended") audio.resume().catch(() => {});
-    } catch {
-      audio = null;
-    }
-  },
-  { signal },
-);
-function effect(hz) {
-  if (!save.settings.sound || !audio || audio.state !== "running") return;
-  const osc = audio.createOscillator(),
-    gain = audio.createGain(),
-    now = audio.currentTime;
-  osc.frequency.setValueAtTime(hz, now);
-  osc.frequency.exponentialRampToValueAtTime(hz * 1.35, now + 0.085);
-  gain.gain.setValueAtTime(0.035, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-  osc.connect(gain).connect(audio.destination);
-  osc.start();
-  osc.stop(now + 0.15);
-}
+const sound = createSound(save.settings),
+  effect = sound.play;
+document.addEventListener("pointerdown", sound.wake, { signal });
+// The coast and the inland maps sound different, now and then and very quietly.
+const shore = s.level.endless
+  ? s.level.seed % 3 === 0
+  : !["intro", "tight-network"].includes(s.levelId);
 let onward = null;
 // One visual sequence for simultaneous openings, on both maps and weekly gifts.
 // The game has already moved on. Only the poses use the delay.
 function showGrowth(stage) {
   const previous = s.level.stages[stage];
-  let delay = 0;
+  let delay = 0,
+    heard = false;
   for (const n of s.nodes) {
     if (!n.active || n.type === "H") continue;
     const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
@@ -78,6 +60,9 @@ function showGrowth(stage) {
     delay = Math.min(360, delay + (was ? 80 : 110));
     if (was && n.type === "C" && !s.level.endless)
       ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
+    // One sound for the whole group, with the first building.
+    if (!heard) effect("growth");
+    heard = true;
   }
 }
 function send(c) {
@@ -91,7 +76,7 @@ function send(c) {
     if (!s.completed) {
       ui.message(refusal(s, c, result.reasonKey));
       if (c.to) view.play(c.to, "invalid");
-      effect(145);
+      effect("invalid");
     }
     return;
   }
@@ -122,7 +107,17 @@ function send(c) {
         }
       : null;
   report(c, s.credits - credits, c.path ?? edge?.path, node);
-  if (c.type !== "SET_SPEED") effect(c.type === "UPGRADE_HUB" ? 760 : 430);
+  if (c.type !== "SET_SPEED") {
+    // The map no longer shows what the player was following.
+    view.trace();
+    effect(
+      c.type === "UPGRADE_HUB" || c.type === "WIDEN_LINE"
+        ? "upgrade"
+        : built || c.type === "REROUTE_EDGE"
+          ? "line"
+          : "tap",
+    );
+  }
   if (c.type === "WIDEN_LINE") view.widen(c.id);
   if (c.type !== "SET_SPEED") view.flash(moved(c, edge, node));
   view.rebuild();
@@ -312,17 +307,54 @@ function swap(state) {
   document.querySelectorAll(".bonus").forEach((el) => el.remove());
   ui.measured(null);
   ui.float();
+  view.trace();
   view.rebuild();
   view.reset();
 }
 const ui = createUI(s, view, send, signal, save, swap);
 Object.assign(ui, bindInput(canvas, s, view, ui, signal));
 ui.welcome();
+// The last delivery, or the city that could wait no longer, stays in sight for a
+// moment before the result. One tap goes on at once.
+function close() {
+  const wait = new AbortController(),
+    on = { capture: true, signal: wait.signal },
+    show = () => {
+      if (wait.signal.aborted) return;
+      wait.abort();
+      document.body.classList.remove("closing");
+      if (s.completed) ui.finish();
+    },
+    city = s.nodes.find((n) => n.id === s.lost);
+  signal.addEventListener("abort", () => wait.abort(), on);
+  if (city) {
+    document.body.classList.add("closing");
+    view.play(city.id, "invalid");
+    ui.float(
+      nodeName(s, city.id) + " artık bekleyemedi",
+      [city.x, city.y],
+      "lost",
+    );
+  }
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      show();
+    },
+    on,
+  );
+  document.addEventListener("keydown", show, on);
+  setTimeout(show, city ? 1300 : still() ? 0 : 750);
+}
 let last = 0,
   time = 0,
   dirty = 0,
   checkpoint = 0;
-let lastPulse = -Infinity;
+let lastPulse = -Infinity,
+  chimed = 0,
+  breeze = 5000;
 // The first cube that something new really moves. A hub that turns cubes around
 // says more than a factory that loads, so only the stronger one is shown.
 function begins() {
@@ -408,6 +440,7 @@ function frame(now) {
     if (stage !== s.stage) {
       ui.cancel();
       ui.measured(null);
+      view.trace();
       showGrowth(stage);
     }
     // One light along the line with the first cube that really takes this way.
@@ -459,7 +492,8 @@ function frame(now) {
     }
     if (!delivered && s.total) {
       const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
-      effect(680);
+      effect("delivery");
+      chimed = now;
       view.play(id, "city");
       ui.float("+" + s.total + " teslimat", [x, y], "good delivery");
       // The counter and the hint tell the same delivery in the same moment.
@@ -485,12 +519,21 @@ function frame(now) {
         "good",
       );
     }
-    if (s.lost) effect(175);
+    if (s.lost) effect("loss");
     // A week that was only tried has nothing to celebrate.
     else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
-      effect(900);
+      effect(s.completed ? "win" : "credit");
       document.body.classList.remove("celebrate");
       requestAnimationFrame(() => document.body.classList.add("celebrate"));
+    }
+    // At normal speed a delivery is heard now and then, never each cube.
+    if (s.total > delivered && s.speed === 1 && now - chimed > 1800) {
+      effect("delivery");
+      chimed = now;
+    }
+    if (now > breeze) {
+      effect(shore ? "coast" : "land");
+      breeze = now + 9000 + 5000 * Math.random();
     }
     // A reward stops or slows the updates, so the counter must be right at once.
     if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
@@ -507,7 +550,7 @@ function frame(now) {
       save.write(s);
       checkpoint = now;
     }
-    if (!done && s.completed) ui.finish();
+    if (!done && s.completed) close();
   }
   ui.position();
   view.draw(time, dt, reduced.matches || save.settings.reduced);
@@ -516,6 +559,8 @@ document.addEventListener(
   "visibilitychange",
   () => {
     last = performance.now();
+    breeze = last + 5000;
+    if (document.hidden) sound.stop();
     ui.leaveBoard();
     if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });
   },
@@ -533,7 +578,7 @@ if (import.meta.env.DEV) window.__stats = view.stats;
 if (import.meta.hot)
   import.meta.hot.dispose(() => {
     controller.abort();
-    audio?.close();
+    sound.stop();
     view.dispose();
     document.querySelector("#markers").replaceChildren();
   });
