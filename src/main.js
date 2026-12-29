@@ -112,9 +112,12 @@ function send(c) {
       cells =
         s.levelId === "rewire" && c.type === "REROUTE_EDGE"
           ? c.path.slice(1, -1)
-          : s.level.endless
-            ? over
-            : c.path.filter((p) => shore.includes(String(p)));
+          : ui.led(c)
+            ? // The way the player picked lights up with its first real cube.
+              c.path.slice(1, -1)
+            : s.level.endless
+              ? over
+              : c.path.filter((p) => shore.includes(String(p)));
     // A changed line is a new one, so it is always the last.
     if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
     if (over.length) view.raise(s.edges.at(-1).id);

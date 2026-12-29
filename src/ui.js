@@ -432,6 +432,8 @@ export function createUI(s, view, send, signal, save) {
     // not paid. Neither of the two exists in the game.
     pair = null,
     pairing = false,
+    // The player asked for two from the start, so the first place leads on.
+    both = false,
     // The draft that was not built with the first one. It waits as long as that hub
     // stands and a right is left.
     waits = null,
@@ -710,6 +712,8 @@ export function createUI(s, view, send, signal, save) {
     selection = { source, target, result, command, focus, choice, after };
     selection.later = later;
     selection.weigh = weighing;
+    if (ui.mode !== "hub" || command) both = false;
+    selection.both = both;
     selection.nth = pair && 3 - pair.nth;
     selection.moving = moving;
     selection.movable = !!source && !target && movable(source.id);
@@ -1136,34 +1140,37 @@ export function createUI(s, view, send, signal, save) {
         suggestion.pair ||
         suggestion.ways ||
         suggestion.waits ||
+        suggestion.start ||
         suggestion.draw
       );
     set(
       "confirm",
       suggestion.result
         ? "Sonuca dön"
-        : suggestion.waits
-          ? suggestion.taken
-            ? "Yer seç"
-            : "Taslağı gör"
-          : suggestion.upgrade || suggestion.look
-            ? "İncele"
-            : suggestion.gift
-              ? giftWords()[suggestion.gift][1]
-              : suggestion.pair || suggestion.ways
-                ? "İki yolu gör"
-                : suggestion.draw
-                  ? "Hattı önizle"
-                  : suggestion.move
-                    ? "Buraya taşı · Ücretsiz"
-                    : suggestion.pick
-                      ? "Merkez · " + hubPrice()
-                      : suggestion.hub
-                        ? suggestion.nth
-                          ? ["İlkini", "İkincisini"][suggestion.nth - 1] +
-                            " kur"
-                          : "Merkez kur · " + hubPrice()
-                        : "Hat kur · " + suggestion.cost + " kredi",
+        : suggestion.start
+          ? "Bir merkez kur"
+          : suggestion.waits
+            ? suggestion.taken
+              ? "Yer seç"
+              : "Taslağı gör"
+            : suggestion.upgrade || suggestion.look
+              ? "İncele"
+              : suggestion.gift
+                ? giftWords()[suggestion.gift][1]
+                : suggestion.pair || suggestion.ways
+                  ? "İki yolu gör"
+                  : suggestion.draw
+                    ? "Hattı önizle"
+                    : suggestion.move
+                      ? "Buraya taşı · Ücretsiz"
+                      : suggestion.pick
+                        ? "Merkez · " + hubPrice()
+                        : suggestion.hub
+                          ? suggestion.nth
+                            ? ["İlkini", "İkincisini"][suggestion.nth - 1] +
+                              " kur"
+                            : "Merkez kur · " + hubPrice()
+                          : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
@@ -1183,6 +1190,7 @@ export function createUI(s, view, send, signal, save) {
         !(
           selection.choice ||
           suggestion.pick ||
+          suggestion.start ||
           suggestion.ask ||
           suggestion.gift
         ));
@@ -1193,14 +1201,16 @@ export function createUI(s, view, send, signal, save) {
         : suggestion.gift
           ? giftWords()[otherGift()][2]
           : suggestion.ask ||
-            (suggestion.pick
-              ? "Hat çiz"
-              : // Only one of the two offered lines in Endless needs a bridge.
-                !endless
-                ? "Diğer yol"
-                : selection.result?.bridges
-                  ? "Hakkı sakla"
-                  : "Köprülü yol"),
+            (suggestion.start
+              ? "İki merkezi dene"
+              : suggestion.pick
+                ? "Hat çiz"
+                : // Only one of the two offered lines in Endless needs a bridge.
+                  !endless
+                  ? "Diğer yol"
+                  : selection.result?.bridges
+                    ? "Hakkı sakla"
+                    : "Köprülü yol"),
     );
     get("hint").classList.toggle(
       "ask",
@@ -3630,7 +3640,9 @@ export function createUI(s, view, send, signal, save) {
       );
       return true;
     }
+    const lead = both;
     showHub([x, y]);
+    if (lead && canPair()) pairUp();
     return true;
   }
   // The pale hub and, when a city is picked, the line it would need. The price is
@@ -4800,6 +4812,7 @@ export function createUI(s, view, send, signal, save) {
         draw: from,
         destination,
         waits: waiting,
+        start: first,
       } = suggestion;
       if (suggestion.result) return finish();
       if (suggestion.gift) {
@@ -4847,6 +4860,9 @@ export function createUI(s, view, send, signal, save) {
           waits = { ...rest, hub: hub.id, was: rest.line?.cost };
           guide();
         }
+      } else if (first) {
+        ui.mode = "hub";
+        guide();
       } else if (waiting) {
         // An ordinary place for the last right, with the ends it was measured to.
         const { cell, weighing: ends } = waits,
@@ -4898,6 +4914,10 @@ export function createUI(s, view, send, signal, save) {
       } else if (suggestion.gift) {
         weighGift({ gift: otherGift() });
         showGift();
+      } else if (suggestion.start) {
+        both = true;
+        ui.mode = "hub";
+        guide();
       } else if (suggestion.pick) drop();
       else if (suggestion.ask) askEnd();
       else ui.swap();

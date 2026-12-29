@@ -2587,8 +2587,16 @@ test("level 8 builds a drafted pair step by step and may stop anywhere", async (
         ...(await page.evaluate((id) => window.__stats().spots[id], id)),
       ),
     lines = async () => (await savedLines(page, "master")).map((l) => l[0]);
+  // Both starts stand side by side, and two drafts need no other button.
+  await expect(confirm).toHaveText("Bir merkez kur");
+  await expect(page.locator("#other")).toHaveText("İki merkezi dene");
+  for (const id of ["#confirm", "#other"])
+    await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/two-starts.png" });
+  await page.locator("#other").tap();
+  await expect(step).toHaveText("1. taslak nereye?");
   await cell("tile10,2");
-  await page.locator("#via").tap();
+  await expect(step).toHaveText("2. taslak nereye?");
   await cell("tile9,9");
   await page.locator("#other").tap();
   await cell("tile10,2");
@@ -2766,7 +2774,7 @@ test("level 8 compares the line to one city from two cells", async ({
     await expect(page.locator(id)).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/two-cells.png" });
   await page.locator("#cancel").tap();
-  await expect(ask).toBeHidden();
+  await expect(ask).toHaveText("İki merkezi dene");
   await expect(page.locator("#label-b1")).toHaveCount(0);
   // Only the hub is built, on the cell that was shown last.
   await cell("tile13,9");

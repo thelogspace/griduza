@@ -125,7 +125,7 @@ const canSend = (s, n, kind) =>
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command, focus, choice, tip, after } =
       selection,
-    { weigh, moving, nth } = selection;
+    { weigh, moving, nth, both } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -219,7 +219,11 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   if (mode === "hub")
     return {
-      title: nth ? "2. taslak nereye?" : "Dağıtım merkezi",
+      title: nth
+        ? "2. taslak nereye?"
+        : both
+          ? "1. taslak nereye?"
+          : "Dağıtım merkezi",
       text: nth
         ? "Boş bir kareye dokun. İlki yerinde kalır."
         : "Boş bir kareye dokun.",
@@ -316,11 +320,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           ? " " + Math.ceil(s.notice / 1000) + " sn"
           : " Sürdürmek için Başlat’a dokun."),
     );
+  // One hub, or two that are drafted side by side first. A bare cell still does.
   if (left > 0 && !endless && !s.edges.length)
-    return step(
-      "Dağıtım merkezinin yerini seç",
-      "Boş bir kareye veya İnşa et’e dokun. " + left + " hakkın var.",
-    );
+    return {
+      title: "Dağıtım merkezinin yerini seç",
+      text: "Boş bir kareye dokun. " + left + " hakkın var.",
+      start: left > 1,
+    };
   if (!s.edges.length && !endless)
     return enabled && intro
       ? step(

@@ -273,7 +273,9 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   // One free cell the offered line has to pass, picked by the player in its own
   // mode. It lives only as long as the offer. What is paid is the usual command.
-  let pass = null;
+  let pass = null,
+    // The last way that was picked on the board instead of an offered one.
+    ownWay = null;
   const passing = () =>
     offer?.paths[0].length && passes.includes(s.levelId)
       ? { on: !!pass }
@@ -323,6 +325,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         other?.cost != null &&
         mine.stage === other.stage &&
         mine.second === other.second;
+    ownWay = String(path) === String(auto) ? null : String(path);
     // What this way leaves is remembered like the difference of two offered ones.
     if (both && mine.cost !== other.cost)
       seen = {
@@ -884,6 +887,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     nodeAt,
     corridor,
     leave,
+    led: ({ path }) => String(path) === ownWay,
     startLine,
     ready,
     hold,

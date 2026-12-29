@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.5",
+    "title": "Tasarımdan ilk teslimata",
+    "items": [
+      "Grid Ustası’nda başlangıç iki düğme sunar: “Bir merkez kur” ve “İki merkezi dene”. Boş kareye dokunmak eskisi gibi çalışır.",
+      "“İki merkezi dene” seçilince iki kareye art arda dokunman yeter.",
+      "Kendi seçtiğin kareden geçen hat, ilk gerçek paketiyle bir kez ışıldar."
+    ]
+  },
+  {
     "version": "0.3.4",
     "title": "Şehrin ihtiyacı kapısından okunur",
     "items": [
