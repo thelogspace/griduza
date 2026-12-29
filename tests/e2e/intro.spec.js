@@ -372,3 +372,18 @@ test("a game paused before the second line stays paused in the first level", asy
   await expect(page.locator("#play")).toHaveText("Başlat");
   expect(errors).toEqual([]);
 });
+test("a swipe beside the board stays in the game", async ({ page }) => {
+  await page.goto("about:blank");
+  await load(page);
+  const touch = await page.context().newCDPSession(page),
+    send = (type, touchPoints) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+  await send("touchStart", [{ x: 60, y: 175 }]);
+  for (let x = 80; x <= 360; x += 20) {
+    await send("touchMove", [{ x, y: 175 }]);
+    await page.waitForTimeout(16);
+  }
+  await send("touchEnd", []);
+  await page.waitForTimeout(900);
+  await expect(page.locator("#goal")).toBeVisible();
+});

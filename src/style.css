@@ -12,9 +12,12 @@
     900 16px Nunito,
     sans-serif;
   color: var(--ink);
+  /* A drag beside the board must not pull the page down or turn it back. */
+  overscroll-behavior: none;
 }
 body {
   margin: 0;
+  overscroll-behavior: none;
   /* Two quick taps beside the board must not enlarge the page. */
   touch-action: manipulation;
   height: 100dvh;
