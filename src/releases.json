@@ -4,18 +4,9 @@
     "title": "Kaybettiğin haftayı dene",
     "items": [
       "Ağın durunca “Haftayı dene” ile kaybettiğin haftanın başına dön. Hediyeni veya hattını değiştir, haftayı gerçekten oyna.",
-      "Deneme, aynı şehrin aynı tura kadar kaç paket daha aldığını söyler. Başka bir şehir yüzünden durduysa onu da yazar.",
-      "Deneme kaydedilmez. “Sonuca dön” seni gerçek sonucuna götürür, rekorun olduğu gibi kalır.",
-      "“Aynı haritada baştan” birinci haftadan yeni bir oyun başlatır."
-    ]
-  },
-  {
-    "version": "0.6.20",
-    "title": "Kendi denemenle yarış",
-    "items": [
+      "Deneme, şehrin aynı tura kadar kaç paket daha aldığını söyler ve kaydedilmez. “Sonuca dön” seni gerçek sonucuna götürür, rekorun aynı kalır.",
       "Aynı haritayı yeniden oynarken her hafta sonunda geçen denemenle kaç paket fark olduğunu gör. Satıra dokununca iki toplam ve haftaların çizgisi açılır.",
       "Bir şehir ekranın dışında beklerken “Şehri göster” haritayı oraya götürür.",
-      "Hafta sonunda iki şehirden hangisini öne alırsan ödülün ikisine de yettiği yazıyor.",
       "Oynarken rekorunu geçersen paket sayısının yanında ★ belirir. Rekor yine oyunun sonunda yazılır."
     ]
   },
