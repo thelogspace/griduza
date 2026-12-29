@@ -1119,6 +1119,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
     s.speed = 1;
     // Far enough from the reward that a slow machine does not reach it.
     for (let i = 0; i < 12; i++) tick(s);
+    s.stageDelivered = 0;
     if (!save.write(s)) throw Error("write");
     return { credits: s.credits };
   });
