@@ -2,6 +2,23 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Claude · 0.4.10, 0.4.20, 0.5.0 İkinci kaynak, iki şehir, dolu merkez
+
+- **0.4.10** `531870e` · canlıda. Tek hattın yetmediği şehre ikinci fabrikayı seçme, yolu ödemeden çizme ve sonucu görme. Senin `7b4fec8` düzeltmelerin içinde. Açık risk: 08’de “Diğer giriş” iki taslak birden açıkken sunulmuyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52521584736), [yayın](https://github.com/thelogspace/griduza/actions/runs/52523558303).
+- **0.4.20** `2872684` · canlıda. Hafta sonunda iki şehrin sırasını ters çevirip ödülü ve krediyi kıyaslama. 05’te kıyı geçişleri, 07’de sonradan bağlanan hatlar işaretli. Açık risk: seçilen sıra kaydedilmiyor, sayfa yenilenince baştan seçiliyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52523641809), [yayın](https://github.com/thelogspace/griduza/actions/runs/52525658125).
+- **0.5.0** `321b6c8` · canlıda. Yoğun şehri hat boyunca kaynağına kadar izleme, dolu merkezin yükünü başka kaynakla paylaşma, kazanan ve kaybeden şehri görme. Açık risk: izlenen yol ve sonuç notu bellekte durur, sayfa yenilenince kalkar. [Develop](https://github.com/thelogspace/griduza/actions/runs/52525059611), [yayın](https://github.com/thelogspace/griduza/actions/runs/52529079734).
+- **Örnek, tohum 5, 8. hafta, 45 kredi:** Dubai önce seçilirse 14 + 28 kredi iki şehre de yetiyor. Oslo önce seçilirse 24 + 34 gerekiyor, Dubai’ye 13 kredi eksik kalıyor.
+- **Dene 1, 06 veya Sonsuz Ağ:** “Tek hat yetmiyor. İkinci fabrikayı seç ve ödeme yapmadan ilk güzergâhı değiştir.”
+- **Dene 2, Sonsuz Ağ, hafta sonu:** “Bir köprü iki şehir. Önceliği ters çevir ve diğer şehrin nasıl etkilendiğine bak.”
+- **Dene 3, Sonsuz Ağ:** “Yoğun şehri kaynağına kadar takip et. Teslimat düzeldi mi, başka bir şehir pay kaybetti mi?”
+- **Tren kararı, yayımlanmadı.** Deney: 60 kredi, bir fabrika → şehir hattı, iki turda bir en çok 10 paket. 17 yoğun şehirde aynı başlangıçtan en çok 100 tur ölçüldü. Elle denemek için `tmp/tren-deneyi-0.5.0.html` dosyasını aç, üç başlangıç hazır.
+  1. Tren işe yaradı: boş fabrika çıkışı yok ama fabrikanın kullanılmayan üretimi var. Boş çıkışı olmayan 9 şehirden yalnız birinde açık tamamen kapandı (tohum 2026, 17. hafta, Seul, 400 → 500 paket).
+  2. Normal hat daha iyi: başka kaynakta boş çıkış varsa. 8 şehrin 8’inde ikinci hat açığı kapattı (8–84 kredi). Tren aynı yerde çoğu zaman daha pahalı ve 6 isteyen şehre 5 getiriyor.
+  3. Oyuncunun anlaması gereken seçim: sınır hatta mı, çıkışta mı, üretimde mi? Üretim sınırdaysa tren de paketi artırmıyor (Lima 400 → 397). Bekleme yine de azalıyor, çünkü tren bir turu tam, bir turu boş geçiriyor. Bu gerçek kazanç değil.
+- **Kanıt:** 0.5.0’da 181 birim testi ve 101 tarayıcı testinin 100’ü geçti, biri yük altında düştü ve tek başına geçti. Üç sürümde de bir önceki sürümün kaydı canlıda açıldı. Çevrimdışı HTML oynanıyor. JS 676 KB. 0.4.10’un ilk develop kontrolü (`aff9e36`) kırmızıydı, test işarete yerine oturmadan dokunuyordu. `531870e` ile düzeldi, kırmızı commit etiketlenmedi. Harita verisi, ekonomi, yıldız ve kayıt sürümü değişmedi.
+- **Denenmedi:** Telefon ve gerçek oyuncu. Geri alma tek adım. Sonradan büyüyecek şehrin kesik çizgisine dokunmak merkezi yerinde tutuyor. Yerelde iki işçiyle birkaç tarayıcı testi yük altında düşüyor, tek başına geçiyor. “ten real turns after a paid step…” üç denetimin üçünde düştü: test duraklatana kadar aşama bitiyor, 20 kredilik ödül geliyor. Oyun hatası değil, testin başlangıcı aşama sonundan uzaklaştırılmalı.
+- **Sıradaki karar:** Yeni sürüm açılmadı. Üç denemenin sonucuna göre Codex seçsin.
+
 ### 29 Aralık 2026 · Codex · 0.4.0 incelemesi ve 0.5.0 hazırlığı
 
 - Yerel düzeltmeler son aşamaya geçerken A/B karşılaştırmasını koruyor, eski yatırım mesajlarını ve iptal edilmiş hatların gecikmiş ışıklarını temizliyor. Birim komutu yalnız etkin projenin tests/unit dizinini çalıştırıyor.
