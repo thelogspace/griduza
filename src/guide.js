@@ -187,7 +187,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       move: true,
     };
   // Begun at a city that needs help. It stays the goal of whatever is placed.
-  if (mode === "hub" && aim && !command)
+  if (mode === "hub" && aim && !command && !nth)
     return {
       title: "Merkez nerede dursun?",
       text: name(aim) + " için boş bir kareye dokun.",
@@ -208,7 +208,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   if (command?.type === "PLACE_HUB")
     return {
-      ask: endless ? "" : "Maliyeti hesapla",
+      ask: "Maliyeti hesapla",
       title:
         "Dağıtım merkezi" +
         (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
@@ -2295,11 +2295,15 @@ export function pricesAfter(s, commands) {
 // With two ways into the hub at one price, `side` takes the second one.
 // Two drafted hubs share the map: the copy below has the first of them in it, with
 // the lines it was measured with, so the second one is measured on what is left.
+// What this many new hubs cost: the free ones first, every other one its price.
+export const hubBill = (s, count) =>
+  Math.max(0, count - hubsLeft(s)) * rules.hubPrice;
 export function withHub(s, [x, y], line) {
   const run = structuredClone(s),
     { credits } = run;
   run.credits = Infinity;
-  if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return run;
+  const { ok, cost } = applyCommand(run, { type: "PLACE_HUB", x, y });
+  if (!ok) return run;
   const { id } = run.nodes.at(-1),
     lay = (from, to, path) => {
       run.nodes.find((n) => n.id === to).active = true;
@@ -2309,7 +2313,8 @@ export function withHub(s, [x, y], line) {
     lay(line.factory, id, line.entry.path);
     lay(id, line.city, line.exit.path);
   }
-  run.credits = credits;
+  // What the first one takes is gone for the second. Lines are counted apart.
+  run.credits = credits - cost;
   return run;
 }
 // The nearest factory and the nearest open city of a drafted hub, for a start. The
@@ -2325,6 +2330,13 @@ export function nearEnds(s, cell, taken = {}, only) {
   for (const { id: factory } of open("P", "from", 2, taken.factory))
     for (const { id: city } of open("C", "to", 1, taken.city)) {
       if (only && only !== city) continue;
+      const [a, b] = [factory, city].map((id) =>
+        kindOf(
+          s,
+          s.nodes.find((n) => n.id === id),
+        ),
+      );
+      if (a !== b) continue;
       const line = hubLine(s, cell, city, factory);
       if (line) found.push({ city, factory, cost: line.cost });
     }
@@ -2487,10 +2499,13 @@ export function reach({ ahead }, other, goal) {
 // has no sum, because it cannot be built like that.
 export function draftSum(s, lines, shut) {
   const known = lines.filter(Boolean),
+    hubs = hubBill(s, 2),
     total = known.reduce((sum, l) => sum + l.cost, 0),
-    left = s.credits - total;
+    left = s.credits - total - hubs;
   return (
-    "Merkezler ücretsiz · Hatlar " +
+    (hubs
+      ? "Merkezler " + hubs + " · Hatlar "
+      : "Merkezler ücretsiz · Hatlar ") +
     (known.length < 2
       ? known.length
         ? total + " kredi"

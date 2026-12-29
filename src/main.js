@@ -29,7 +29,11 @@ let audio,
   pass = null,
   // The last step that was paid for: what the cities would have got without it in
   // ten turns, and what really came since. Never saved.
-  invest = null;
+  invest = null,
+  // A hub and lines that were just built and have not carried anything yet. Only
+  // their first cube is shown, and only while the page is open.
+  debut = null,
+  maiden = new Set();
 // Cities that have had their first cubes, so a loaded game does not greet them again.
 const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
 const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
@@ -142,7 +146,9 @@ function send(c) {
     if (c.gift === "credits") celebrateCredit();
     else if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
   }
-  if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = null;
+  if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = debut = null;
+  if (c.type === "PLACE_HUB") debut = s.nodes.at(-1).id;
+  if (c.type === "BUILD_EDGE") maiden.add(s.edges.at(-1).id);
   if (c.type === "RESET_LEVEL") {
     second = null;
     greeted.clear();
@@ -284,7 +290,8 @@ function celebrateCredit() {
 function swap(state) {
   for (const key of Object.keys(s)) if (!(key in state)) delete s[key];
   Object.assign(s, state);
-  invest = pass = second = onward = null;
+  invest = pass = second = onward = debut = null;
+  maiden.clear();
   document.querySelectorAll(".bonus").forEach((el) => el.remove());
   ui.measured(null);
   ui.float();
@@ -299,6 +306,33 @@ let last = 0,
   dirty = 0,
   checkpoint = 0;
 let lastPulse = -Infinity;
+// The first cube that something new really moves. A hub that turns cubes around
+// says more than a factory that loads, so only the stronger one is shown.
+function begins() {
+  const way = ({ path }, end) => {
+      const [[a, b], [x, y]] = end ? path.slice(-2).reverse() : path;
+      return [x - a, y - b];
+    },
+    first = s.edges.filter((e) => e.flow && maiden.has(e.id)),
+    into = debut && s.edges.find((e) => e.to === debut && e.flow),
+    out = debut && s.edges.find((e) => e.from === debut && e.flow);
+  for (const e of first) maiden.delete(e.id);
+  if (into && out) {
+    if (still()) {
+      view.flash({ own: out.path.slice(1, -1) });
+      view.rebuild();
+    } else
+      view.play(debut, "turn", Object.assign(way(into, true), { 2: way(out) }));
+    debut = null;
+    return true;
+  }
+  const line = first.find((e) =>
+    s.nodes.some((n) => n.id === e.from && n.rate),
+  );
+  if (!line || still()) return false;
+  view.play(line.from, "load", way(line));
+  return true;
+}
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const still = () => reduced.matches || save.settings.reduced;
 function frame(now) {
@@ -336,6 +370,7 @@ function frame(now) {
         ui.measured({ ...invest, before: invest.before[invest.turns] });
       if (over) invest = null;
     }
+    if (tick !== s.tick && begins()) lastPulse = now;
     if (
       !(reduced.matches || save.settings.reduced) &&
       tick !== s.tick &&

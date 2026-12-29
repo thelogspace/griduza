@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { makeEndless } from "../../src/endless.js";
 import {
   advance,
   alternative,
@@ -24,7 +25,6 @@ import {
   budget,
   draftSum,
   hubLine,
-  nearEnds,
   withHub,
   cutOff,
   directLines,
@@ -37,6 +37,8 @@ import {
   sourcesFor,
   moves,
   directOrHub,
+  hubBill,
+  nearEnds,
   planText,
   playPlan,
   shortLater,
@@ -72,6 +74,7 @@ import {
   supplier,
 } from "../../src/guide.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
+import { rules } from "../../src/config.js";
 import { openSave } from "../../src/save.js";
 
 const files = import.meta.glob("../../src/levels/*.json", {
@@ -1053,6 +1056,38 @@ it("weighs one plain line against a hub from the same start", () => {
   expect([direct.exits, over.exits]).toEqual([1, 2]);
   expect(over.got).toBeLessThanOrEqual(over.need);
   expect(s.nodes.find((n) => n.id === next).active).toBe(false);
+});
+it("counts the free hubs first and the price of every other one", () => {
+  const s = createState(levels.master);
+  expect([1, 2, 3].map((n) => hubBill(s, n))).toEqual([0, 0, rules.hubPrice]);
+  // The first draft takes its price from what the second one can use.
+  const e = createState(makeEndless(7));
+  Object.assign(e, {
+    credits: rules.hubPrice + 10,
+    gifts: { hub: 0, bridge: 0 },
+  });
+  const free = hubBill(e, 2);
+  e.level = { ...e.level, hubs: 0 };
+  const cells = [];
+  for (let x = 2; x < e.level.size; x++)
+    for (let y = 2; y < e.level.size; y++)
+      if (validateCommand(e, { type: "PLACE_HUB", x, y }).ok)
+        cells.push([x, y]);
+  const [first, second] = [cells[0], cells.at(-1)],
+    after = withHub(e, first),
+    place = ([x, y]) => validateCommand(after, { type: "PLACE_HUB", x, y });
+  expect(free).toBeLessThanOrEqual(hubBill(e, 2));
+  if (hubBill(e, 2) === 2 * rules.hubPrice) {
+    expect(after.credits).toBe(10);
+    expect(place(second).reasonKey).toBe("funds");
+  }
+  // Never the same cell, and never a city of another colour.
+  expect(place(first).ok).toBe(false);
+  const ends = nearEnds(e, first);
+  if (ends) {
+    const kind = (id) => e.nodes.find((n) => n.id === id).kind;
+    expect(kind(ends.city)).toBe(kind(ends.factory));
+  }
 });
 it("plays two plans of hubs from one board without touching it", () => {
   const s = createState(levels.master),

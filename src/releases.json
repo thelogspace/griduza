@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.8.0",
+    "title": "Aynı bölgeyi başka merkezle yönet",
+    "items": [
+      "Sonsuz Ağ’da iki merkezi birlikte taslak olarak dene. İkinci binanın bedeli hesaba katılır, onaylayana kadar hiçbir şey ödemezsin.",
+      "“Şehirleri değiştir” aynı iki şehri iki merkez arasında yer değiştirir. Bedeli, bugün gelen paketi ve hangi şehrin kaybettiğini görürsün.",
+      "“Sonraki hafta” iki planı yalnız açıklanmış taleplerle kıyaslar. Gelecek hediye bugünkü kredine eklenmez.",
+      "Yeni merkezin ilk yükü bir yandan girip öteki yandan çıkar, yeni hatta fabrikanın ilk yüklemesi görünür.",
+      "Kalabalık haritada sonraki şehirlerin adı artık bugünkü binaların ve isimlerin üstüne gelmez."
+    ]
+  },
+  {
     "version": "0.7.20",
     "title": "Zor durumdaki şehre merkez kur",
     "items": [

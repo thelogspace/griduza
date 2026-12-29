@@ -82,6 +82,8 @@ export function createFeedback(batch, add, project) {
     delivery: 180,
     transfer: 260,
     unload: 1100,
+    load: 900,
+    turn: 980,
     produce: 100,
     connect: 150,
     edge: 245,
@@ -148,6 +150,26 @@ export function createFeedback(batch, add, project) {
         g.x + dx * out,
         0.45 + 0.75 * k + 1.5 * k * (1 - k),
         g.z + dz * out,
+        w,
+        w,
+        w,
+        0xffbb00,
+        2.4 * k,
+      );
+    }
+  }
+  // The other way: cubes leave the building towards the line that takes them. A new
+  // hub gets its first ones on one side and sends them out on the other.
+  function ship(g, t, [dx, dz]) {
+    for (let i = 0; i < 3 && sparks.count < 128; i++) {
+      const k = (t - 0.2 * i) / 0.5;
+      if (k <= 0 || k >= 1) continue;
+      const w = 0.36 * Math.min(1, 5 * k);
+      add(
+        sparks,
+        g.x + dx * (0.2 + 1.25 * k),
+        1.2 - 0.75 * k + 1.4 * k * (1 - k),
+        g.z + dz * (0.2 + 1.25 * k),
         w,
         w,
         w,
@@ -253,7 +275,9 @@ export function createFeedback(batch, add, project) {
               : 1 +
                 (kind === "upgrade"
                   ? 0.3
-                  : ["produce", "unload", "transfer"].includes(kind)
+                  : ["produce", "unload", "load", "turn", "transfer"].includes(
+                        kind,
+                      )
                     ? 0.055
                     : 0.16) *
                   spring;
@@ -299,7 +323,11 @@ export function createFeedback(batch, add, project) {
       if (kind === "raise") site(g, t);
       else if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
       else if (kind === "unload") crates(g, t);
-      else if (tree) particles(g, t, 6, 0x8bdd40, true);
+      else if (kind === "load") ship(g, t, g.from);
+      else if (kind === "turn") {
+        if (t < 0.55) crates(g, t / 0.55);
+        else ship(g, (t - 0.45) / 0.55, g.from[2]);
+      } else if (tree) particles(g, t, 6, 0x8bdd40, true);
       else if (tile || blocked) {
         const k = 0.54 * Math.max(0.1, wave);
         for (const angle of [-0.785, 0.785])

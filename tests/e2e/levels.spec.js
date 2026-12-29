@@ -2842,6 +2842,118 @@ test("level 8 measures the lines of two drafted hubs together", async ({
   expect(await savedLines(page, "master")).toEqual([]);
   expect(errors).toEqual([]);
 });
+test("level 8 gives two cities to the other hub and pays nothing for the look", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const purpose = page.locator("#purpose"),
+    swap = page.locator("#swap"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await page.locator("#other").tap();
+  await cell("tile10,2");
+  await cell("tile9,9");
+  await expect(swap).toBeHidden();
+  await page.locator("#other").tap();
+  await expect(purpose).toContainText("Hatlar 20 + 20 = 40 kredi");
+  await expect(swap).toBeInViewport({ ratio: 1 });
+  await swap.tap();
+  // The old plan stays as A. The new one tells its price and who gets less today.
+  await expect(purpose).toHaveText(
+    /^A 40 · B \d+ kredi · B ile (\d+ kalır|\d+ eksik)\n10 turda /,
+  );
+  await page.screenshot({ path: "test-results/cities-swapped.png" });
+  await page.locator("#other").tap();
+  await expect(purpose).toContainText("A ile 80 kalır");
+  await page.locator("#other").tap();
+  await swap.tap();
+  // Back again, B is the same plan as A.
+  await expect(purpose).toContainText("A 40 · B 40 kredi");
+  await page.locator("#cancel").tap();
+  await expect(swap).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText("120");
+  await expect(page.locator("#undo")).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+test("two hubs are planned in the endless network with the price of the second", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openEndless(page, 7);
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js"),
+      { applyCommand, route, tick } = await import("/src/game.js"),
+      save = openSave(),
+      s = save.state,
+      { rate, demand } = s.level.stages[5];
+    s.stage = 5;
+    s.credits += 60;
+    s.earned += 60;
+    for (const n of s.nodes) {
+      n.rate = rate[n.id] ?? 0;
+      n.demand = demand[n.id] ?? 0;
+      n.active = n.rate + n.demand > 0;
+    }
+    for (const [from, to] of [
+      ["p3", "c1"],
+      ["p1", "c2"],
+      ["p2", "c3"],
+    ])
+      applyCommand(s, {
+        type: "BUILD_EDGE",
+        from,
+        to,
+        path: route(s, from, to),
+      });
+    s.speed = 1;
+    tick(s);
+    s.speed = 0;
+    if (!save.write(s)) throw Error("write");
+  });
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const purpose = page.locator("#purpose"),
+    step = page.locator("#step"),
+    via = page.locator("#via"),
+    credits = await page.locator("#credits").textContent(),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await page.locator("#build").tap();
+  await page.locator("#kit-hub").tap();
+  await cell("tile14,4");
+  await expect(via).toHaveText("İkinci merkezi dene");
+  await via.tap();
+  await cell("tile10,14");
+  // One right is left, so the second hub is counted with its price.
+  await page.locator("#other").tap();
+  await expect(purpose).toContainText("Merkezler 50 · Hatlar ");
+  await expect(purpose).toContainText(/kalır|eksik/);
+  await page.locator("#swap").tap();
+  await expect(step).toHaveText("Şehirler değişmedi");
+  await expect(page.locator("#instruction")).toContainText("Renkleri farklı");
+  await page.locator("#other").tap();
+  await page.locator("#other").tap();
+  // Only what is announced for the coming week, against the kept plan.
+  await expect(via).toHaveText("Sonraki hafta");
+  await via.tap();
+  await expect(via).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: "test-results/endless-two-hubs.png" });
+  await page.locator("#cancel").tap();
+  await expect(page.locator("#credits")).toHaveText(credits);
+  await expect(page.locator("#swap")).toBeHidden();
+  expect(errors).toEqual([]);
+});
 test("level 8 counts a waiting draft again when the first hub moves", async ({
   page,
 }) => {

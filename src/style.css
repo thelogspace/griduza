@@ -687,6 +687,17 @@ p {
     line-height: 1.2;
   }
 }
+#hint > #swap {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: calc(50% - 49px);
+  width: 98px;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--ink);
+}
 #via[aria-pressed="true"] {
   outline: 3px solid #ffb515;
 }
@@ -694,6 +705,10 @@ p {
   #hint > #via {
     bottom: 0;
     right: auto;
+    left: calc(100% + 8px);
+  }
+  #hint > #swap {
+    bottom: 60px;
     left: calc(100% + 8px);
   }
 }

@@ -110,6 +110,7 @@ import {
   waiting,
   flowRatio,
   directOrHub,
+  hubBill,
   hubLine,
   nearEnds,
   withHub,
@@ -764,7 +765,15 @@ export function createUI(s, view, send, signal, save, swap) {
         (get("via").hidden ? hint : get("via").getBoundingClientRect()).top,
       );
     // Numbered cities have fewer positions than their sources near a corner.
-    for (const n of ranks.size ? keep : s.nodes) {
+    if (!get("swap").hidden) {
+      const r = get("swap").getBoundingClientRect(),
+        half = r.width / 2;
+      taken.push([r.left + half, r.top + 8, half]);
+    }
+    // With two drafts the cities they feed choose their place before the factories.
+    const early = (n) => (n.type === "C" ? 2 : 1) * Number(planned(n.id)),
+      order = pair ? [...s.nodes].sort((a, b) => early(b) - early(a)) : s.nodes;
+    for (const n of ranks.size ? keep : order) {
       const el = labels.get(n.id);
       if (el.classList.contains("hidden")) continue;
       const [x, y] = view.project(n.x, n.y, roofHeight(n)),
@@ -827,15 +836,26 @@ export function createUI(s, view, send, signal, save, swap) {
         row = spot
           ? spot.row
           : clamp(below ? lower : upper, top + 5, limit - h - 5);
+      // The name of a later city gives way to the names and buildings of today.
+      const gives =
+        spot?.cost >= 4 &&
+        el.classList.contains("soon") &&
+        selection.later?.id !== n.id &&
+        !planned(n.id);
       el.style.visibility =
-        x < 0 || x > width || base < top || y > bottom || bottom - top < h + 10
+        gives ||
+        x < 0 ||
+        x > width ||
+        base < top ||
+        y > bottom ||
+        bottom - top < h + 10
           ? "hidden"
           : "";
       el.style.setProperty(
         "--tip",
         Math.round(clamp(x - left, 10 - half, half - 10)) + "px",
       );
-      taken.push([left, row + h / 2, half]);
+      if (!gives) taken.push([left, row + h / 2, half]);
       const transform =
         "translate(" +
         Math.round(left - half) +
@@ -1382,7 +1402,7 @@ export function createUI(s, view, send, signal, save, swap) {
     if (
       waits &&
       (s.completed ||
-        hubsLeft(s) < 1 ||
+        (hubsLeft(s) < 1 && (!endless || s.credits < rules.hubPrice)) ||
         !s.nodes.some((n) => n.id === waits.hub))
     )
       waits = null;
@@ -1548,7 +1568,9 @@ export function createUI(s, view, send, signal, save, swap) {
       purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
     else if (suggestion.hub) {
       purpose = pair
-        ? "İkisi de ücretsiz taslak. Kurmadan hiçbir şey değişmez."
+        ? (hubBill(s, 2)
+            ? "İkisi de taslak, merkezler " + hubBill(s, 2) + " kredi."
+            : "İkisi de ücretsiz taslak.") + " Kurmadan hiçbir şey değişmez."
         : hubsLeft(s) + " ücretsiz merkez hakkın var.";
       if (weighing?.line && !weighing.asks && !feedback)
         purpose =
@@ -1748,6 +1770,8 @@ export function createUI(s, view, send, signal, save, swap) {
         !!pair &&
         !!weighing?.line?.entry &&
         !weighing.asks &&
+        // The coming week can only be set against another plan.
+        (!endless || !!kept) &&
         !!s.level.stages[s.stage + Number(!!s.notice) + 1];
     const twin = !feedback && !goal2 && canPair();
     const turns2 = looking && s.choosing && !!seen?.both && !seen.same;
@@ -1772,7 +1796,10 @@ export function createUI(s, view, send, signal, save, swap) {
       set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
       get("via").ariaPressed = null;
     } else if (beyond) {
-      set("via", kept ? "Sonraki aşama" : "Sonraki şehir");
+      set(
+        "via",
+        endless ? "Sonraki hafta" : kept ? "Sonraki aşama" : "Sonraki şehir",
+      );
       get("via").ariaPressed = String(!!pair.ahead);
     } else if (twin) {
       set("via", "İkinci merkezi dene");
@@ -1781,6 +1808,7 @@ export function createUI(s, view, send, signal, save, swap) {
       set("via", pass.on ? "Otomatik yol" : "Buradan geçir");
       get("via").ariaPressed = String(pass.on);
     }
+    get("swap").hidden = !!feedback || dialog.open || !whole();
     get("skip").hidden = !teaching || canCancel || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
     const short = shortNow(s),
@@ -2131,7 +2159,8 @@ export function createUI(s, view, send, signal, save, swap) {
     topped = 0;
     turns.clear();
     // Nothing that was drafted or measured in the last game is offered again.
-    dropped = waits = onward = guarded = null;
+    dropped = waits = onward = guarded = aiming = null;
+    weighing = pair = kept = played = null;
     ui.mode = "build";
     view.fit();
   }
@@ -5262,11 +5291,10 @@ export function createUI(s, view, send, signal, save, swap) {
   // Both rights are still there, and one place is being looked at.
   const canPair = () =>
     !pair &&
-    !endless &&
     !moving &&
     !(aiming && weighing?.asks) &&
     selection.command?.type === "PLACE_HUB" &&
-    hubsLeft(s) > 1;
+    (endless ? s.credits >= hubBill(s, 2) : hubsLeft(s) > 1);
   // The place that is looked at stays where it is, and the next tap places another.
   function pairUp() {
     const { x, y } = selection.command;
@@ -5303,17 +5331,21 @@ export function createUI(s, view, send, signal, save, swap) {
             )
           : null;
     }
-    const { free, now } = waits;
+    const { free, now } = waits,
+      right =
+        hubsLeft(s) > 0
+          ? "Hakkın duruyor."
+          : "Merkez " + rules.hubPrice + " kredi.";
     if (!free)
       return {
         title: "Bu kare artık dolu",
-        text: nth + ". taslak için yeni yer seç. Hakkın duruyor.",
+        text: nth + ". taslak için yeni yer seç. " + right,
         taken: true,
       };
     return {
       title: nth + ". taslak bekliyor",
       text: !ends?.factory
-        ? "Hakkın duruyor. İstersen sonra kur."
+        ? right + " İstersen sonra kur."
         : !now
           ? "Hatlarına bu hâliyle yol yok. Yerini değiştirebilirsin."
           : was && was !== now.cost
@@ -5363,6 +5395,35 @@ export function createUI(s, view, send, signal, save, swap) {
       return;
     }
     showHub(now[0].cell);
+  }
+  // The same two cities the other way round. What stood before is kept as plan A, so
+  // both prices, what comes today and who pays for it are told at once.
+  function swapCities() {
+    if (!whole()) return;
+    const mine = weighing,
+      theirs = pair.weighing,
+      had = kept,
+      { x, y } = selection.command,
+      [a, b] = [mine, theirs].map((w) => kindOf(s, node(w.city))),
+      take = (w, { city }) => ({ factory: w.factory, city, sides: new Map() });
+    if (a !== b)
+      return message(
+        "Renkleri farklı. Her merkez tek renk taşır.",
+        "Şehirler değişmedi",
+      );
+    kept ??= { at: 0, drafts: drafts() };
+    weighing = take(mine, theirs);
+    pair.weighing = take(theirs, mine);
+    showHub([x, y]);
+    if (whole()) return;
+    kept = had;
+    weighing = mine;
+    pair.weighing = theirs;
+    showHub([x, y]);
+    message(
+      "Bu yerlerde ikisine birden yol kalmıyor. Planın duruyor.",
+      "Şehirler değişmedi",
+    );
   }
   // Both plans from the same board at the same moment.
   function versus() {
@@ -5649,7 +5710,11 @@ export function createUI(s, view, send, signal, save, swap) {
     guide(
       null,
       null,
-      validateCommand(board(), command),
+      // Whichever is built first takes the free right.
+      {
+        ...validateCommand(board(), command),
+        cost: validateCommand(s, command).cost,
+      },
       command,
       undefined,
       undefined,
@@ -5769,8 +5834,7 @@ export function createUI(s, view, send, signal, save, swap) {
     else weighing = { asks: "city" };
     showHub([x, y]);
   }
-  const lackOfHub = () =>
-    hubsLeft(s) > 0 ? 0 : Math.max(0, rules.hubPrice - s.credits);
+  const lackOfHub = () => Math.max(0, hubBill(s, pair ? 2 : 1) - s.credits);
   function poor() {
     message(
       "Ek merkez " +
@@ -7439,6 +7503,7 @@ export function createUI(s, view, send, signal, save, swap) {
     else ui.mode = ui.mode === "build" ? "inspect" : "build";
     guide();
   };
+  get("swap").addEventListener("click", swapCities, { signal });
   // It works on the offer that is shown, so nothing is dropped first.
   get("via").addEventListener(
     "click",
