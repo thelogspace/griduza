@@ -877,8 +877,13 @@ export function createUI(s, view, send, signal, save, swap) {
   // buildings, ways and places. The side stays until another one is clearly better.
   function placeCard(taken, top, bottom) {
     const el = get("card"),
-      { x, y } = selection.command,
-      [u, v] = view.project(x, y, 0.5),
+      { x: hx, y: hy } = selection.command,
+      { size } = s.level,
+      [u, v] = view.project(hx, hy, 0.5),
+      // The board is flat and seen from afar: two steps give every cell.
+      [ox, oy] = view.project(0, 0, 0),
+      [ex, ey] = view.project(1, 0, 0).map((n, i) => n - [ox, oy][i]),
+      [fx, fy] = view.project(0, 1, 0).map((n, i) => n - [ox, oy][i]),
       width = innerWidth,
       w = el.offsetWidth / 2,
       h = el.offsetHeight / 2,
@@ -921,6 +926,19 @@ export function createUI(s, view, send, signal, save, swap) {
         cost += k < 1 ? (off < 10) * k : (k * clamp(14 - off, 0, 28)) / 7;
       }
       if (String(i) === el.dataset.side) cost -= 2.5;
+      // Some signs are buttons as well.
+      for (const [p, q, half] of taken)
+        if (Math.abs(a - p) < w + half && Math.abs(b - q) < h + 12) cost += 8;
+      // The next place is one of the cells around, so bare sky beats bare ground.
+      for (let c = 0; c < size * size && cost < best.cost; c++) {
+        const p = c % size,
+          q = (c - p) / size;
+        if (
+          Math.abs(a - ox - p * ex - q * fx) < w + 4 &&
+          Math.abs(b - oy - p * ey - q * fy) < h + 4
+        )
+          cost += Math.hypot(p - hx, q - hy) < 5 ? 1.5 : 0.8;
+      }
       if (cost < best.cost) Object.assign(best, { cost, a, b, at: i });
     }
     el.dataset.side = best.at;
@@ -1597,7 +1615,9 @@ export function createUI(s, view, send, signal, save, swap) {
                             : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
-      ghost = isHub(suggestion.confirm) && suggestion.confirm;
+      ghost = isHub(suggestion.confirm) && suggestion.confirm,
+      // While a building is asked for, no card may lie over one of them.
+      held = !!ghost && !weighing?.asks;
     const canCancel =
       placing ||
       !!suggestion.bridge ||
@@ -1610,14 +1630,14 @@ export function createUI(s, view, send, signal, save, swap) {
     // The same two buttons, next to the hub instead of in the bar. The card stays
     // small, because the cells around the hub are the next ones to try.
     const card = get("card"),
-      home = ghost ? card : get("hint");
+      home = held ? card : get("hint");
     if (get("confirm").parentElement !== home)
       for (const [id, next] of [
         ["confirm", "skip"],
         ["cancel", "other"],
       ])
-        home.insertBefore(get(id), ghost ? get("rest") : get(next));
-    card.hidden = !ghost;
+        home.insertBefore(get(id), held ? get("rest") : get(next));
+    card.hidden = !held;
     if (ghost)
       set(
         "rest",
@@ -1674,11 +1694,11 @@ export function createUI(s, view, send, signal, save, swap) {
     );
     get("hint").classList.toggle(
       "ask",
-      !!suggestion.ask && !get("other").hidden && !ghost,
+      !!suggestion.ask && !get("other").hidden && !held,
     );
     get("hint").classList.toggle(
       "choice",
-      !ghost && (!get("other").hidden || (canCancel && !get("confirm").hidden)),
+      !held && (!get("other").hidden || (canCancel && !get("confirm").hidden)),
     );
     const pass = !feedback && ui.passing?.(),
       goal2 = !feedback && !!weighing?.line && !weighing.asks && !pair && ahead,
