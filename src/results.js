@@ -199,7 +199,7 @@ export function comparison({ passed, week, now, was, gaps }) {
     ),
     part(
       "div",
-      week + ". hafta sonu · Geçen " + text(was) + " · Bugün " + text(now),
+      week + ". hafta sonu · Geçen " + text(was) + " · Bu kez " + text(now),
     ),
   );
   if (gaps.length > 2) {
@@ -266,7 +266,7 @@ export function trialResult(s, real) {
       "Gerçek ağının durduğu tura kadar " +
         name +
         (more
-          ? " " + Math.abs(more) + " paket daha " + (more > 0 ? "çok" : "az")
+          ? " " + Math.abs(more) + " paket daha " + (more > 0 ? "fazla" : "az")
           : " aynı sayıda paket") +
         " aldı." +
         (s.lost

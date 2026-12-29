@@ -5464,7 +5464,7 @@ export function createUI(s, view, send, signal, save, swap) {
     const box = add(body, "div", "");
     box.className = "offer";
     for (const [label, value] of [
-      ["Gelen gelir ", "+" + weekIncome(s)],
+      [s.trial ? "Önceki haftadan " : "Hafta geliri ", "+" + weekIncome(s)],
       ["Kredin ", s.credits],
     ])
       add(add(box, "div", label), "b", value);
@@ -5475,7 +5475,7 @@ export function createUI(s, view, send, signal, save, swap) {
         ? main.title + "." + (main.limit ? " " + main.limit : "")
         : (news[0] ?? "Gelecek hafta yeni bir şey yok."),
     );
-    const more = news.length - cities.length,
+    const extraChanges = news.length - cities.length,
       // Which gift makes which of the two lines possible at all.
       opens = gifts
         .map((gift) => [gift, giftOpens(s, gift, cities)])
@@ -5500,13 +5500,13 @@ export function createUI(s, view, send, signal, save, swap) {
           opens.join(" "),
       );
     else if (opens.length) add(body, "div", opens.join(" "));
-    if (more > 0 || critical)
+    if (extraChanges > 0 || critical)
       add(
         body,
         "small",
         [
           critical && name(critical.id) + " şu an paket bekliyor.",
-          more > 0 && "Haritada " + more + " değişim daha var.",
+          extraChanges > 0 && "Haritada " + extraChanges + " değişim daha var.",
         ]
           .filter(Boolean)
           .join(" "),
@@ -5520,7 +5520,9 @@ export function createUI(s, view, send, signal, save, swap) {
     }
     looking = false;
     modal(
-      s.stage + 1 + ". hafta bitti",
+      s.trial
+        ? "Deneme · " + (s.stage + 2) + ". hafta"
+        : s.stage + 1 + ". hafta bitti",
       body,
       [
         ...gifts.map((gift) => [

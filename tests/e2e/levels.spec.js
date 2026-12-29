@@ -5400,7 +5400,8 @@ test("a lost week is tried another way and the real result stays", async ({
   const before = await stored();
   await act("Haftayı dene · 2. hafta").tap();
   // The same gifts and the same money, paid once before the week.
-  await expect(dialog).toContainText("1. hafta bitti");
+  await expect(dialog).toContainText("Deneme · 2. hafta");
+  await expect(dialog).toContainText("Önceki haftadan");
   await expect(goal).toHaveText("Deneme · 2. hafta");
   await expect(act("Sonuca dön")).toBeInViewport({ ratio: 1 });
   await expect(dialog.locator(".versus")).toHaveCount(0);
@@ -5435,7 +5436,7 @@ test("a lost week is tried another way and the real result stays", async ({
   await expect(dialog).toContainText("Deneme · 2. haftayı tamamladın", {
     timeout: 60000,
   });
-  await expect(dialog).toContainText("paket daha çok aldı");
+  await expect(dialog).toContainText("paket daha fazla aldı");
   await expect(dialog).not.toContainText("rekor!");
   await page.screenshot({ path: "test-results/week-won.png" });
   await act("Ağına bak").tap();
