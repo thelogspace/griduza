@@ -896,7 +896,11 @@ export function createUI(s, view, send, signal, save, swap) {
         ...(pair ? [[...pair.cell, 12]] : []),
         ...lines.map((c) => [...c, 0.8]),
       ].map(([x, y, k]) => [...view.project(x, y, 0.4), k]),
-      best = { cost: Infinity };
+      best = { cost: Infinity },
+      // The round buttons over the board keep their places.
+      fixed = ["help", "fit", "via"]
+        .map((id) => get(id).getBoundingClientRect())
+        .filter((r) => r.width);
     const low = top + h + 6,
       high = Math.max(low, bottom - h - 10),
       sides = [w + gap, 0, -w - gap].flatMap((dx) =>
@@ -929,6 +933,14 @@ export function createUI(s, view, send, signal, save, swap) {
       // Some signs are buttons as well.
       for (const [p, q, half] of taken)
         if (Math.abs(a - p) < w + half && Math.abs(b - q) < h + 12) cost += 8;
+      for (const r of fixed)
+        if (
+          a + w > r.left - 4 &&
+          a - w < r.right + 4 &&
+          b + h > r.top - 4 &&
+          b - h < r.bottom + 4
+        )
+          cost += 60;
       // The next place is one of the cells around, so bare sky beats bare ground.
       for (let c = 0; c < size * size && cost < best.cost; c++) {
         const p = c % size,
