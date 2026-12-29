@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.2.13",
+    "title": "Sırtın kenarından geç",
+    "items": [
+      "Dengeli Dağıtım’da da hattın geçeceği kareyi sen seçebilirsin. Aynı ücretle Ordu’nun ikinci hattı 20 yerine 16 krediye inebilir.",
+      "Seçtiğin kare bugünkü hattı da sonraki hattı da değiştirirse iki hattın toplamı birlikte yazar."
+    ]
+  },
+  {
     "version": "0.2.12",
     "title": "Gölün kıyısından dolaş",
     "items": [

@@ -1803,6 +1803,31 @@ const pauseFlow = async (page) => {
   const play = page.locator("#play");
   if ((await play.textContent()) === "Duraklat") await play.tap();
 };
+test("level 6 weighs a picked cell of today's line against the later one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 5),
+    words = page.locator("#instruction"),
+    credits = page.locator("#credits");
+  await openStage(page, firstLines, [], 2);
+  await pauseFlow(page);
+  await tap(page, "p1");
+  await tap(page, "c2");
+  await page.getByText("Buradan geçir").tap();
+  await page.touchscreen.tap(
+    ...(await page.evaluate(() => window.__stats().spots["tile1,6"])),
+  );
+  await expect(words).toHaveText(
+    "Ordu için ikinci hat 20 → 16 kredi. İki hat birlikte 46 → 42.",
+  );
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 26 kredi");
+  await expect(credits).toHaveText("92");
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText("66");
+  expect((await savedLines(page, "balanced")).at(-1)[2]).toContain("1,6");
+  expect(errors).toEqual([]);
+});
 test("level 6 reserves the factory exit with three separate payments", async ({
   page,
 }) => {

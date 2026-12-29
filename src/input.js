@@ -17,7 +17,7 @@ import {
   nodeName,
 } from "./guide.js";
 // Where the player can pick a cell for the line.
-const passes = ["far-point", "rewire", "master"];
+const passes = ["far-point", "balanced", "rewire", "master"];
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
   let start,

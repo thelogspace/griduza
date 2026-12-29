@@ -259,6 +259,30 @@ function play(level, stages) {
   return s;
 }
 
+it("lets a picked cell of level 6 move the price of the later line both ways", () => {
+  const s = play(levels.balanced, [["p1 h1", "h1 c1", "p2 h2", "h2 c3"]]);
+  while (s.notice) advance(s, 100);
+  s.speed = 0;
+  const from = "p1",
+    to = "c2",
+    way = (cell) => ({
+      type: "BUILD_EDGE",
+      from,
+      to,
+      path: cell ? through(s, from, to, cell) : route(s, from, to),
+    }),
+    auto = way(),
+    // The same price today, and the first two cells of the way down to Ordu.
+    same = way([1, 6]),
+    dear = way([0, 5]);
+  expect(same.path.length).toBe(auto.path.length);
+  expect(dear.path.length).toBeGreaterThan(auto.path.length);
+  const [picked, plain] = compareLines(s, [same, auto]);
+  expect(picked).toMatchObject({ id: "c2", second: true, cost: 16 });
+  expect(plain).toMatchObject({ id: "c2", second: true, cost: 20 });
+  for (const c of [same, dear])
+    expect(applyCommand(structuredClone(s), c).ok).toBe(true);
+});
 it("leads a paid line of level 2 through a picked cell in one step", () => {
   const s = play(levels["short-path"], [["p1 h1 2,3", "h1 c1"]]);
   while (s.notice) advance(s, 100);
