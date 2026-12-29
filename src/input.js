@@ -16,12 +16,17 @@ import {
   nextLines,
   nextText,
   nodeName,
+  supplied,
 } from "./guide.js";
 // Where the player can pick a cell for the line.
-const passes = ["far-point", "balanced", "rewire", "master"];
+const passes = ["short-path", "far-point", "balanced", "rewire", "master"];
 export function bindInput(canvas, s, view, ui, signal) {
   const fingers = new Map();
+  // Levels 2 and 3 keep the first choice of a line while another one is looked at.
+  const twice = ["short-path", "double-demand"].includes(s.levelId);
   let start,
+    // The city a first line is started from. It waits for the building behind it.
+    goal,
     drag,
     pinching = false,
     source,
@@ -158,7 +163,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       return near;
   }
   function rest() {
-    start = source = trail = proposal = offer = pass = null;
+    start = source = trail = proposal = offer = pass = goal = null;
     drag = false;
   }
   function clear() {
@@ -170,6 +175,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const c = { type: "BUILD_EDGE", from: source.id, to: target?.id, path };
     const result = validateCommand(s, c);
     proposal = c;
+    if (offer?.slots) offer.slots[offer.at] = { from: source.id, path, pass };
     const choice = !pass && offer?.paths[1] && offer.paths.indexOf(path) + 1;
     // The two lines can be one cell apart, so mark the cells only this one uses.
     // While the line has no end yet, the cell it would go on from.
@@ -181,6 +187,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     };
     // The way the pin came from stays dotted while it is led on.
     if (start?.was) other = apart(start.was, path);
+    if (offer?.rival) other = apart(offer.slots[1 - offer.at].path, path);
     if (choice) {
       own = apart(path, offer.paths[2 - choice]);
       other = apart(offer.paths[2 - choice], path);
@@ -405,11 +412,28 @@ export function bindInput(canvas, s, view, ui, signal) {
       ),
     };
   }
-  function suggest(target, short) {
+  // Another source for the same line of level 3, so both can be tried on the board.
+  function rival(target) {
+    if (s.levelId !== "double-demand" || target.type !== "C") return;
+    return s.nodes
+      .filter((n) => n.type !== "C" && n !== source)
+      .map((n) => ({ from: n.id, path: route(s, n.id, target.id) }))
+      .find(
+        (c) =>
+          supplied(s).has(c.from) &&
+          validateCommand(
+            { ...s, credits: Infinity },
+            { ...c, type: "BUILD_EDGE", to: target.id },
+          ).ok,
+      );
+  }
+  function suggest(target, short, kept) {
     pass = null;
     const first = route(s, source.id, target.id),
-      second = alternative(s, source.id, target.id, first);
+      other = twice && rival(target),
+      second = !other && alternative(s, source.id, target.id, first);
     offer = {
+      rival: !!other,
       target,
       paths: second ? [first, second] : [first],
       after: [],
@@ -469,6 +493,21 @@ export function bindInput(canvas, s, view, ui, signal) {
       offer.note = "Bu şehre köprüsüz yol yok.";
     if (short && !bridgeCells(s, first).length)
       offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
+    if (twice && (other || second)) {
+      offer.slots = kept?.slots ?? [
+        null,
+        other || { from: source.id, path: second },
+      ];
+      offer.at = kept?.at ?? 0;
+    }
+    if (kept) {
+      const { path, pass: pin } = kept.slots[kept.at];
+      pass = pin;
+      return preview(
+        target,
+        offer.paths.find((p) => String(p) === String(path)) ?? path,
+      );
+    }
     // After a step back the way that was chosen last is still the shown one.
     const same = offer.paths.find(
       (path) => String(path) === picked.get(source.id + target.id),
@@ -478,10 +517,18 @@ export function bindInput(canvas, s, view, ui, signal) {
   const picked = new Map();
   // Show the other offered line. Only the preview changes.
   function swap() {
-    if (offer?.paths[1])
+    if (offer?.slots) {
+      const { slots, target } = offer,
+        at = 1 - offer.at;
+      source = s.nodes.find((n) => n.id === slots[at].from);
+      comparing = true;
+      picked.set(source.id + target.id, String(slots[at].path));
+      suggest(target, false, { slots, at });
+    } else if (offer?.paths[1])
       choose(offer.paths.find((path) => path !== proposal.path));
   }
   function choose(path) {
+    if (offer.slots && path !== proposal.path) return swap();
     comparing = true;
     picked.set(source.id + offer.target.id, String(path));
     if (path !== proposal.path) preview(offer.target, path);
@@ -742,8 +789,14 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     // A tap on one of the two offered lines shows it. Paying stays with the button.
     const way =
-      !drag && !start.fresh && ui.mode === "build" && offer?.paths[1]
-        ? pickWay(p, offer.paths)
+      !drag &&
+      !start.fresh &&
+      ui.mode === "build" &&
+      (offer?.paths[1] || offer?.rival)
+        ? pickWay(
+            p,
+            offer.rival ? offer.slots.map((slot) => slot.path) : offer.paths,
+          )
         : undefined;
     if (way !== undefined) {
       if (way) choose(way);
@@ -760,7 +813,23 @@ export function bindInput(canvas, s, view, ui, signal) {
             )
             .at(-1) ??
           (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
+    // The first line may begin at the city: by a tap, or drawn back to its source.
+    if (goal && !drag && n && n.type !== "C") {
+      const city = goal;
+      start = goal = null;
+      view.tap(p, n, loc);
+      startLine(n, city);
+      return;
+    }
+    if (drag && start.n && n && n.type !== "C" && ui.stray(start.n)) {
+      const city = start.n;
+      start = null;
+      drag = false;
+      startLine(n, city);
+      return;
+    }
     const stray = !drag && !source && ui.stray(n, edge);
+    goal = stray && n ? n : null;
     if (!drag || (start.fresh && n)) view.tap(p, n, loc, edge);
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
@@ -881,6 +950,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     cancel,
     swap,
     passing,
+    // Whether the line on the board has another choice beside it, and which is shown.
+    turning: () => (offer?.slots ? offer.at + 1 : 0),
     togglePass,
     wayAt,
     cellAt,

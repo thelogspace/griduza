@@ -264,7 +264,7 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   await touch("rock0", "rock");
   // A city cannot start a line: it answers with the first step, not a card.
   await touch("c1", "city");
-  await expect(page.locator("#hint")).toContainText("Önce fabrikaya dokun");
+  await expect(page.locator("#hint")).toContainText("Şimdi fabrikaya dokun");
   await expect(page.locator("dialog")).toBeHidden();
   await touch("h", "hub");
   await touch("tile3,8", "tile");

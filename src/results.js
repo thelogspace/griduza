@@ -1,5 +1,5 @@
 import { starLimit } from "./game.js";
-import { longWay, lossReason, mastery, spending } from "./guide.js";
+import { gain, longWay, lossReason, mastery, spending } from "./guide.js";
 
 function part(tag, text, style) {
   const el = document.createElement(tag);
@@ -120,6 +120,9 @@ export function levelResult(s, stars, outcome) {
   }
   const details = document.createElement("details");
   details.append(part("summary", "Ayrıntılar"));
+  // The first time through, a level of the first region says what it was about.
+  const won = outcome.first && gain(s);
+  if (won) result.append(part("div", won, "goal"));
   const challenge = mastery(s);
   if (challenge) {
     const note = part(
@@ -129,7 +132,7 @@ export function levelResult(s, stars, outcome) {
         : "Ustalık hedefi · " + challenge.goal,
       challenge.met ? "mastery met" : "mastery",
     );
-    (challenge.met || stars === 3 ? result : details).append(note);
+    (!won && (challenge.met || stars === 3) ? result : details).append(note);
   }
   details.append(
     part(

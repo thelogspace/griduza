@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.5.10",
+    "title": "Bölümler artık bir yolculuk",
+    "items": [
+      "Bölümler sekiz duraklı bir yol oldu. Her durakta o haritanın küçük görüntüsü, yıldızların ve yarım kalan ağın görünür. “Devam et” seni kaldığın yere götürür.",
+      "Bitirdiğin bölüme dokununca “Ağı incele” ile son ağına bak veya “Yeniden oyna” ile baştan başla.",
+      "Kısa Yol ve Çift Talep’te “Diğer yolu dene” öteki seçeneği aynı haritada gösterir. “İlk seçime dön” geri getirir, denerken kredi harcanmaz.",
+      "Çift Talep’te merkeze veya fabrikaya iki kez dokunup “Sonraki talebi gör” de. Yeni şehri hangisinden beslersen kimin eksik kalacağını önceden gör.",
+      "İlk Hat’ta hattı Edirne’ye dokunarak da başlatabilirsin. Kısa Yol’da hattı seçtiğin kareden geçirebilirsin."
+    ]
+  },
+  {
     "version": "0.5.0",
     "title": "Yoğun hattı kaynağına kadar izle",
     "items": [

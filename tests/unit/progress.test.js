@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { applyCommand, createState, route, tick } from "../../src/game.js";
+import {
+  advance,
+  applyCommand,
+  createState,
+  route,
+  tick,
+} from "../../src/game.js";
+import { gain, nextFeeds } from "../../src/guide.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 const key = "griduza.intro";
@@ -149,4 +156,47 @@ it("erases levels, records and settings at once", () => {
   // The backup must not bring the old progress back.
   storage.setItem(key, "broken");
   expect(openSave(null, storage).best).toBe(null);
+});
+it("compares both sources of the next city of level 3 without changing the game", () => {
+  const s = createState(levels[2]);
+  connect(s, "p1", "h1");
+  connect(s, "h1", "c1");
+  const before = structuredClone(s),
+    [factory, hub] = nextFeeds(s);
+  expect(s).toEqual(before);
+  expect([factory.from, hub.from]).toEqual(["p1", "h1"]);
+  expect(factory.cities.every((c) => c.delivered === c.need)).toBe(true);
+  // The hub can send two, so the city that grows goes short.
+  expect(hub.cities.find((c) => c.id === "c1").delivered).toBeLessThan(20);
+  expect(hub.later.map((c) => c.id)).toContain("c1");
+  expect(nextFeeds(createState(levels[1]))).toEqual([]);
+});
+it("tells the first gain from the lines that really stand", () => {
+  const s = createState(levels[0]);
+  connect(s, "p", "h");
+  connect(s, "h", "c1");
+  expect(gain(s)).toContain("Tek merkez");
+  s.nodes.find((n) => n.id === "c2").active = true;
+  connect(s, "p", "c2");
+  expect(gain(s)).toContain("Tekirdağ paketini doğrudan fabrikadan");
+  expect(gain(createState(levels[4]))).toBeUndefined();
+});
+it("keeps a finished network only when it is to be looked at", () => {
+  const storage = memory(),
+    save = finishIntro(storage),
+    s = save.state;
+  connect(s, "h", "c1");
+  for (let i = 0; i < 3000 && !s.completed; i++) {
+    s.speed = 1;
+    if (s.notice) {
+      while (s.notice) advance(s, 100);
+      if (s.stage === 1) connect(s, "p", "c2");
+    } else tick(s);
+  }
+  expect(s.completed).toBe(true);
+  expect(save.select("short-path", save.state)).toBe(true);
+  const look = openSave(null, storage);
+  expect(look.stateOf("intro")?.completed).toBe(true);
+  expect(look.select("intro", look.state, true)).toBe(true);
+  expect(openSave(null, storage).state.completed).toBe(true);
 });

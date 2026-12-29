@@ -280,12 +280,15 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       !linked("c1") &&
       enabled
     )
-      return step(
-        "Fabrika seçildi",
-        "Merkeze veya Edirne’ye dokun.",
-        "h",
-        "Ortadaki, çatısı açık turkuaz binaya dokun.",
-      );
+      return {
+        ...step(
+          "Fabrika seçildi",
+          "Merkeze veya Edirne’ye dokun.",
+          "h",
+          "Ortadaki, çatısı açık turkuaz binaya dokun.",
+        ),
+        match: "c1",
+      };
     if (intro && missing && enabled)
       return step(
         name(source.id) + " seçildi",
@@ -340,7 +343,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     return enabled && intro
       ? step(
           "Edirne ilk paketlerini bekliyor",
-          "Fabrikadan dağıtım merkezine bir hat çiz.",
+          "Fabrikaya veya Edirne’ye dokunup hattı başlat.",
           "p",
           "Önce bacalı sarı fabrikaya, sonra turkuaz merkeze dokun.",
         )
@@ -521,7 +524,13 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       ...step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır."),
       steady: true,
     };
-  if (intro && s.total && s.total <= 20)
+  // Only for the first two turns that bring something. Then it leaves by itself.
+  if (
+    intro &&
+    s.total &&
+    s.total === s.stageDelivered &&
+    s.history.filter((h) => h.delivered).length <= 2
+  )
     return {
       ...step("İlk teslimat tamam!", "Şehre ulaşan her paket hedefe sayılır."),
       steady: true,
@@ -1394,6 +1403,40 @@ export function shortLater(s) {
     const linked = s.edges.some((e) => e.to === id);
     return delivered < need && (linked || !cheapestLine(open, id))
       ? [{ id, linked, lack: need - delivered }]
+      : [];
+  });
+}
+// Level 3 before the next stage: the city that opens then could be fed by the hub or
+// by the factory. Each line is laid on a copy that is already there, and played until
+// no store helps any more. `later` are the cities that it leaves short after that.
+export function nextFeeds(s) {
+  const stage = s.stage + Number(!!s.notice) + 1,
+    due = s.level.stages[stage]?.demand;
+  if (s.levelId !== "double-demand" || s.completed || !due) return [];
+  const run = structuredClone(s),
+    fed = supplied(s),
+    city = run.nodes.find((n) => n.type === "C" && !n.active && due[n.id]);
+  if (!city) return [];
+  Object.assign(run, { credits: Infinity, notice: 0, stage });
+  city.active = true;
+  return s.nodes.flatMap(({ id: from, type }) => {
+    if (type === "C" || !fed.has(from)) return [];
+    const copy = structuredClone(run),
+      line = {
+        type: "BUILD_EDGE",
+        from,
+        to: city.id,
+        path: route(run, from, city.id),
+      },
+      { ok, cost } = applyCommand(copy, line);
+    return ok
+      ? {
+          ...line,
+          cost,
+          stage,
+          cities: trial(copy, stage, 40).cities,
+          later: shortLater(copy),
+        }
       : [];
   });
 }
@@ -2643,6 +2686,31 @@ export function mastery(s) {
       cells: lines.filter(suits).flatMap((e) => e.path.slice(1, -1)),
     };
   }
+}
+// What the first three levels were about, read from the network that finished them.
+export function gain(s) {
+  const fed = supplied(s),
+    ends = (id) => s.nodes.find((n) => n.id === id),
+    lines = s.edges.filter((e) => fed.has(e.from) && ends(e.to).type === "C"),
+    direct = lines.filter((e) => ends(e.from).type === "P"),
+    names = (list) =>
+      [...new Set(list.map((e) => nodeName(s, e.to)))].join(" ve ");
+  if (s.levelId === "intro")
+    return direct.length
+      ? names(direct) + " paketini doğrudan fabrikadan alıyor."
+      : "Tek merkez iki şehri birden besliyor.";
+  if (s.levelId === "short-path") {
+    const last = lines.find((e) => e.to === "c3"),
+      [a, b] = last ? [ends(last.from), ends(last.to)] : [];
+    return last &&
+      last.path.length - 1 === Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+      ? "Aydın’ın en kısa yolunu boş bırakmıştın."
+      : "Üç şehir de kendi yolunu buldu.";
+  }
+  if (s.levelId === "double-demand")
+    return direct.length
+      ? names(direct) + " paketini fabrikadan aldı, merkezde yer kaldı."
+      : "Merkezin iki çıkışı bütün şehirlere yetti.";
 }
 // A finished level against the best result before it. Spending less is a record,
 // never a payment, so the credits are always "daha az harcadın".

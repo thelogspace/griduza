@@ -611,7 +611,7 @@ p {
 #other {
   color: var(--ink);
   padding: 6px 13px;
-  white-space: nowrap;
+  line-height: 1.15;
   border-radius: 14px;
   min-height: 44px;
 }
@@ -1127,24 +1127,125 @@ dialog.inspect h2 {
   outline-offset: 3px;
 }
 dialog.choose {
-  width: min(94%, 410px);
+  width: min(96%, 410px);
+  padding: 14px;
 }
+/* Three rows, the middle one from right to left, so the stops make one way. */
 .levels {
   display: grid;
-  gap: 11px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 6px 14px;
+}
+.levels .area {
+  grid-column: 1/-1;
+  z-index: 1;
+  justify-self: center;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: #e4dcc6;
+  font-size: 13px;
 }
 .levels button {
-  justify-content: space-between;
-  min-height: 52px;
-  padding: 6px 14px;
-  gap: 10px;
-  text-align: left;
+  position: relative;
+  flex-direction: column;
+  justify-content: start;
+  min-height: 88px;
+  padding: 3px 2px 5px;
+  gap: 1px;
+  font-size: 13px;
+  line-height: 1.12;
+  text-align: center;
+}
+.levels svg {
+  width: 100%;
+  height: 46px;
+}
+.levels span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  min-width: 19px;
+  border-radius: 10px;
+  line-height: 19px;
+  background: #1b355a;
+  color: white;
+}
+/* The way back into the game stays in reach on a short screen. */
+.choose #actions {
+  position: sticky;
+  bottom: -14px;
+  z-index: 2;
+  grid-auto-flow: column;
+  gap: 8px;
+  padding: 8px 0 4px;
+  background: #fff8ea;
+}
+.choose #actions button {
+  font-size: 15px;
+}
+.choose #content {
+  margin: 4px 0 8px;
 }
 .levels small {
-  text-align: right;
+  font-size: 12px;
+}
+.levels .to3 {
+  grid-column: 3;
+}
+.levels .to4 {
+  grid-column: 2;
+}
+.levels .to5 {
+  grid-column: 1;
 }
 .levels .current {
   border-color: var(--mint);
+  background: #dcfaf1;
+}
+.levels .half {
+  border-style: dashed;
+}
+.levels .picked {
+  outline: 3px solid #ffb700;
+}
+.levels .shut svg {
+  filter: grayscale(1);
+}
+/* The way on: grey while it is closed. */
+.levels [class*="to"]::after {
+  content: "";
+  position: absolute;
+  top: 28px;
+  left: calc(100% + 2px);
+  width: 14px;
+  height: 7px;
+  background: #c9c1ab;
+}
+.levels .to2::after,
+.levels .to5::after {
+  top: calc(100% + 2px);
+  left: calc(50% - 4px);
+  width: 7px;
+  height: 34px;
+}
+.levels .to3::after,
+.levels .to4::after {
+  left: -16px;
+}
+.levels .past::after {
+  background: var(--mint);
+}
+.levels .fresh::after {
+  animation: way 0.7s 0.2s backwards;
+}
+@keyframes way {
+  from {
+    scale: 0;
+  }
+}
+.reduced .levels .fresh::after {
+  animation: none;
 }
 
 .task {

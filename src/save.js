@@ -269,6 +269,7 @@ export function openSave(_first, storage) {
       record(active).best = value;
     },
     bestOf: (id) => records[id]?.best ?? null,
+    stateOf: (id) => records[id]?.state ?? null,
     started: (id) => {
       const s = records[id]?.state;
       return !!s && !s.completed && started(s);
@@ -279,11 +280,12 @@ export function openSave(_first, storage) {
       return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
     },
     // Store the current level, then make another one active for the next page load.
-    select(id, s) {
+    // A finished network is only kept to look at it again.
+    select(id, s, look) {
       if (!save.unlocked(id) || !save.write(s)) return false;
       const old = active;
       active = id;
-      if (record(id).state?.completed) record(id).state = null;
+      if (!look && record(id).state?.completed) record(id).state = null;
       if (!save.write()) {
         active = old;
         return false;

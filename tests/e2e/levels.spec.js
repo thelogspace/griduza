@@ -74,16 +74,20 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await expect(rows).toHaveCount(9);
   await expect(rows.nth(8)).toContainText("Sonsuz Ağ");
   await expect(rows.nth(8)).toBeDisabled();
-  await expect(rows.nth(0)).toContainText("★★☆ · 60 kredi");
-  await expect(rows.nth(1)).toContainText("Oynanıyor");
+  await expect(rows.nth(0)).toContainText("★★☆ 60");
+  await expect(rows.nth(1)).toHaveClass(/current/);
+  await expect(rows.nth(1)).toContainText("Yarım 1/3");
   await expect(rows.nth(2)).toBeDisabled();
   await page.screenshot({ path: "test-results/levels.png" });
+  // The old save knows the result of the first level, but no network to look at.
   await rows.nth(0).tap();
+  await expect(page.locator("#actions")).not.toContainText("Ağı incele");
+  await page.getByText("Yeniden oyna", { exact: true }).tap();
   await expect(page.locator("#label-p")).toHaveText("Fabrika");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#menu").tap();
   await page.getByText("Bölümler", { exact: true }).tap();
-  await expect(rows.nth(1)).toContainText("Devam ediyor");
+  await expect(rows.nth(1)).toContainText("Yarım 1/3");
   await rows.nth(1).tap();
   await expect(dialog).toContainText("Kaldığın yerden");
   await expect(page.locator("#credits")).toHaveText("106");
@@ -158,7 +162,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
   test.setTimeout(240000);
   const errors = await load(page, 3);
   await page.getByText("Bölümler", { exact: true }).tap();
-  await page.getByText("Sonsuz Ağ").tap();
+  await page.locator(".levels .endless").tap();
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText("kendi rengindeki şehirleri");
   await page.getByText("Başla", { exact: true }).tap();
@@ -4477,5 +4481,133 @@ test("a full hub leads along its lines to another source for one city", async ({
   await page.locator("#play").tap();
   await tap(page, "c1");
   await expect(dialog).toContainText("Açık 20 → 0 paket.");
+  expect(errors).toEqual([]);
+});
+test("the route opens a finished network and brings a half level back", async ({
+  page,
+}) => {
+  const errors = await load(page, 0);
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js");
+    const { advance, applyCommand, route, tick } = await import("/src/game.js");
+    const save = openSave(),
+      s = save.state,
+      build = (s, from, to) => {
+        const path = route(s, from, to);
+        if (!applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok)
+          throw Error("Cannot build " + from + to);
+      };
+    build(s, "p", "h");
+    build(s, "h", "c1");
+    s.speed = 1;
+    for (let i = 0; i < 3000 && !s.completed; i++) {
+      if (s.notice) {
+        while (s.notice) advance(s, 100);
+        if (s.stage === 1) build(s, "p", "c2");
+        s.speed = 1;
+      } else tick(s);
+    }
+    if (!s.completed) throw Error("Stuck in stage " + s.stage);
+    save.best = { stars: 3, spent: s.spent };
+    if (!save.select("short-path", s)) throw Error("select");
+    const half = openSave();
+    build(half.state, "p1", "h1");
+    half.write(half.state);
+  });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.reload();
+  await ready(page);
+  const dialog = page.locator("dialog"),
+    rows = page.locator(".levels button"),
+    route = async () => {
+      await page.locator("#menu").tap();
+      await page.getByText("Bölümler", { exact: true }).tap();
+    };
+  await page.locator("#actions button").first().tap();
+  await route();
+  await expect(rows.nth(1)).toContainText("Yarım 1/3");
+  expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);
+  await rows.nth(0).tap();
+  await page.getByText("Ağı incele", { exact: true }).tap();
+  await expect(page.locator("#step")).toHaveText("Bitirdiğin ağ");
+  await expect(dialog).toBeHidden();
+  await route();
+  await page.getByText("Devam et · 2. Kısa Yol").tap();
+  await expect(dialog).toContainText("Kaldığın yerden");
+  await expect(page.locator("#credits")).toHaveText("106");
+  expect(errors).toEqual([]);
+});
+test("level 1 can start at the city", async ({ page }) => {
+  const errors = await load(page, 0);
+  await tap(page, "c1");
+  await expect(page.locator("#step")).toHaveText("Edirne seçildi");
+  await expect(page.locator("#label-p")).toHaveClass(/next/);
+  await tap(page, "p");
+  await expect(page.locator("#step")).toContainText("Fabrika → Edirne");
+  await page.locator("#confirm").tap();
+  await expect(page.locator("#credits")).toHaveText("102");
+  expect(errors).toEqual([]);
+});
+test("the other way of level 2 is tried and left without paying", async ({
+  page,
+}) => {
+  const errors = await load(page, 1);
+  await openStage(page, [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ]);
+  const step = page.locator("#step"),
+    other = page.locator("#other"),
+    credits = await page.locator("#credits").textContent();
+  await tap(page, "p1");
+  await tap(page, "h2");
+  await expect(step).toContainText("Yol 1/2");
+  await expect(other).toHaveText("Diğer yolu dene");
+  await other.tap();
+  await expect(step).toContainText("Yol 2/2");
+  await expect(page.locator("#label-c3")).toContainText("kredi");
+  await expect(other).toHaveText("İlk seçime dön");
+  await other.tap();
+  await expect(step).toContainText("Yol 1/2");
+  await expect(page.locator("#credits")).toHaveText(credits);
+  await expect(page.locator("#undo")).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+test("level 3 tries the same line from another source", async ({ page }) => {
+  const errors = await load(page, 2);
+  await openStage(page, [
+    ["p1", "h1"],
+    ["h1", "c1"],
+  ]);
+  const step = page.locator("#step"),
+    credits = await page.locator("#credits").textContent();
+  await tap(page, "h1");
+  await tap(page, "c2");
+  await expect(step).toHaveText("Merkez → Mersin");
+  // This line takes from the city that has grown, the one of the factory does not.
+  await expect(page.locator("#label-c1")).toContainText("sonra eksik");
+  await page.locator("#other").tap();
+  await expect(step).toHaveText("Fabrika → Mersin");
+  await expect(page.locator("#label-c1")).not.toContainText("sonra eksik");
+  await page.locator("#other").tap();
+  await expect(step).toHaveText("Merkez → Mersin");
+  await expect(page.locator("#credits")).toHaveText(credits);
+  expect(errors).toEqual([]);
+});
+test("level 3 shows the next demand before it comes", async ({ page }) => {
+  const errors = await load(page, 2);
+  await page.locator("#actions button").first().tap();
+  for (const id of ["p1", "h1", "h1", "h1", "c1", "c1"]) await tap(page, id);
+  const dialog = page.locator("dialog"),
+    credits = await page.locator("#credits").textContent();
+  await tap(page, "h1");
+  await tap(page, "h1");
+  await dialog.getByText("Sonraki talebi gör").tap();
+  await expect(dialog).toContainText("Merkez → Mersin");
+  await dialog.getByText("Fabrika ile dene").tap();
+  await expect(dialog).toContainText("Fabrika → Mersin");
+  await expect(dialog).toContainText("Bugün ödenmez.");
+  await close(page);
+  await expect(page.locator("#credits")).toHaveText(credits);
   expect(errors).toEqual([]);
 });
