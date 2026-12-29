@@ -1754,6 +1754,13 @@ it("compares keeping the long line with changing its source", () => {
     for (let i = 0; i < 20; i++) tick(run);
     expect(run.edges.at(-1).flow).toBeGreaterThan(0);
   }
+  // A cell picked for one plan changes its line and total. The other one stays.
+  const led = twoPlans(s, edge, [null, { cell: [10, 10] }]).plans;
+  expect(led.map((p) => p.total)).toEqual([36, 46]);
+  expect(led[1].steps[1].path.map(String)).toContain("10,10");
+  const free = twoPlans(s, edge, [null, { cell: [8, 11], free: true }]).plans;
+  expect(free[1].steps[1].path.map(String)).not.toContain("8,11");
+  expect(twoPlans(s, edge, [{ cell: [6, 12] }])).toBeUndefined();
   // Too few credits are told, and a plan is never cut short for them.
   expect(
     twoPlans({ ...s, credits: 30 }, edge).plans.map((p) => p.left),

@@ -464,13 +464,18 @@ export function bindInput(canvas, s, view, ui, signal) {
     picked.set(source.id + offer.target.id, String(path));
     if (path !== proposal.path) preview(offer.target, path);
   }
-  function startLine(n, target, way) {
+  // `pick` is a cell that was picked for this line before it could be drawn.
+  function startLine(n, target, way, pick) {
     source = n;
     trail = [cell(n)];
     if (target) {
       suggest(target);
       const same = offer.paths.find((path) => String(path) === String(way));
       if (same) preview(target, same);
+      if (pick) {
+        pass = {};
+        passBy(pick.cell, !pick.free);
+      }
     } else {
       view.rebuild({ path: [], exits: n.id, ends: true });
       ui.guide(source);

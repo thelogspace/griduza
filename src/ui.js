@@ -2552,7 +2552,9 @@ export function createUI(s, view, send, signal, save) {
   // Level 7: the given line stays or its source changes, both up to the first line
   // of the waiting city. Level 2: the earlier line stays or is drawn again. The chosen way is marked, the other one dotted, and that
   // city's line is dashed. Only the first step is paid, and none by looking.
-  function showPlans(e, two, at = 0) {
+  // On level 7 a free cell leads the waiting city's line of this plan through it, and
+  // a cell of that line is left free. Both plans keep what was picked for them.
+  function showPlans(e, two, at = 0, picks = [], miss = "") {
     const { city, plans, gets, later, refund } = two,
       { steps, total, left } = plans[at],
       other = plans[1 - at],
@@ -2564,13 +2566,17 @@ export function createUI(s, view, send, signal, save) {
       redrawn = plans[1].steps[0].from === e.from,
       mine = later[at],
       theirs = later[1 - at];
+    // The board needs the room here, because its cells can be picked.
+    const brief = s.levelId === "rewire" && steps.length > 1;
     for (const c of steps)
-      row(
-        c.type === "UPGRADE_HUB"
-          ? name(c.id) + " yükseltmesi"
-          : name(c.to) + (again && c === first ? " yeni yolu" : " hattı"),
-        (again && c === first ? c.cost + refund : c.cost) + " kredi",
-      );
+      if (brief) row(name(c.to), c.cost);
+      else
+        row(
+          c.type === "UPGRADE_HUB"
+            ? name(c.id) + " yükseltmesi"
+            : name(c.to) + (again && c === first ? " yeni yolu" : " hattı"),
+          (again && c === first ? c.cost + refund : c.cost) + " kredi",
+        );
     if (at && refund)
       row(again ? "Eski yolun iadesi" : "İade düşüldü", "+" + refund);
     if (steps.length > 1) row("Toplam", total + " kredi");
@@ -2580,6 +2586,23 @@ export function createUI(s, view, send, signal, save) {
       starsFor(s.level, s.spent + p.total),
     );
     if (redrawn && stars[0] !== stars[1]) row("Yıldız", "★".repeat(stars[1]));
+    const pick = picks[at],
+      by =
+        s.levelId === "rewire" &&
+        ((cell) => {
+          const same = String(pick?.cell) === String(cell),
+            free = last.path.some((p) => String(p) === String(cell)),
+            wish = [...picks];
+          wish[at] = same ? null : { cell, free };
+          const then = twoPlans(s, e, wish);
+          showPlans(
+            e,
+            then ?? two,
+            at,
+            then ? wish : picks,
+            then ? "" : "Bu kareyle yol çıkmıyor. Önceki yol seçili. ",
+          );
+        });
     note.textContent = redrawn
       ? at
         ? "Bu plan " + (other.total - total) + " kredi daha ucuz."
@@ -2601,7 +2624,8 @@ export function createUI(s, view, send, signal, save) {
               ? ", diğer planda yok."
               : ", diğer planda " + theirs.cost + ".")
           : "Teslimat ve sonraki hatlar aynı.";
-    const draw = () => ui.startLine(node(last.from), node(city));
+    note.prepend(miss, brief && !refund ? "Eski hat iadesiz. " : "");
+    const draw = () => ui.startLine(node(last.from), node(city), null, pick);
     const next = () => {
       if (!upgrade) return draw();
       modal(
@@ -2653,8 +2677,10 @@ export function createUI(s, view, send, signal, save) {
           left < 0,
         ],
         [
-          "Diğer planı gör " + other.total + "\u00a0kredi",
-          () => showPlans(e, two, 1 - at),
+          (redrawn ? "Diğer planı gör " : "Diğer plan ") +
+            other.total +
+            "\u00a0kredi",
+          () => showPlans(e, two, 1 - at, picks),
         ],
         ["Vazgeç", resume],
       ],
@@ -2675,13 +2701,15 @@ export function createUI(s, view, send, signal, save) {
         own: apart(paths[at], paths[1 - at]),
         other: apart(paths[1 - at], paths[at]),
         later: last.path,
+        ...(pick && { [pick.free ? "spare" : "via"]: pick.cell }),
       },
     );
     pin();
     routes = {
       paths,
       shown: paths[at],
-      go: () => showPlans(e, two, 1 - at),
+      go: () => showPlans(e, two, 1 - at, picks),
+      by,
     };
   }
   // The line that was measured with the new way can be looked at next. A closed
@@ -3380,8 +3408,11 @@ export function createUI(s, view, send, signal, save) {
         const two = routes,
           // Where a cell can be picked, only the cells of a way stand for it.
           cell = two?.by && ui.cellAt(e);
-        if (cell && !two.paths.flat().some((q) => String(q) === String(cell)))
-          return follow(() => two.by(cell));
+        if (cell && !two.paths.flat().some((q) => String(q) === String(cell))) {
+          // The cell behind a building is not what the finger means there.
+          const built = ui.nodeAt(e);
+          return follow(() => two.by(built ? [built.x, built.y] : cell));
+        }
         const way = two ? ui.wayAt(e, two.paths) : undefined;
         if (way === null || (way && way === two.shown)) return;
         follow(way ? two.go : s.choosing ? look : resume);

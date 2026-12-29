@@ -3,6 +3,7 @@ import {
   advance,
   alternative,
   applyCommand,
+  around,
   bridgeCells,
   bridgesLeft,
   diagnosis,
@@ -1592,7 +1593,9 @@ export function reroute(s, edge) {
 // Level 7 while an open city still waits for a line: the given line stays, or its
 // source changes first. Both start from the same game and are really built on a
 // copy. A plan is what is left to pay, so lines that stand cost nothing here.
-export function twoPlans(s, edge) {
+// `picks` holds the cell the player picked for the waiting city's line in each plan,
+// to lead through or to leave free. A cell without a way gives no plans.
+export function twoPlans(s, edge, picks = []) {
   if (
     s.levelId !== "rewire" ||
     s.completed ||
@@ -1607,11 +1610,22 @@ export function twoPlans(s, edge) {
     other = city && reroute(rich, edge);
   if (!other) return;
   const { from, path } = other.line,
-    plan = (steps) => {
+    plan = (steps, pick) => {
       const run = structuredClone(rich),
         first = steps.map((c) => applyCommand(run, c)),
         next = first.every((r) => r.ok) && feeder(run, city.id);
-      if (!next || !applyCommand(run, next.line).ok) return;
+      if (!next) return;
+      if (pick) {
+        const { from, to } = next.line;
+        next.line.path = (pick.free ? around : through)(
+          run,
+          from,
+          to,
+          pick.cell,
+        );
+        next.cost = rules.step * ((next.line.path?.length ?? 0) - 1);
+      }
+      if (!next.line.path?.length || !applyCommand(run, next.line).ok) return;
       const all = [...steps, next.line],
         total = first.reduce((sum, r) => sum + r.cost, next.cost);
       return {
@@ -1622,8 +1636,11 @@ export function twoPlans(s, edge) {
       };
     },
     plans = [
-      plan([]),
-      plan([{ type: "REROUTE_EDGE", id: edge.id, from, to: edge.to, path }]),
+      plan([], picks[0]),
+      plan(
+        [{ type: "REROUTE_EDGE", id: edge.id, from, to: edge.to, path }],
+        picks[1],
+      ),
     ];
   // Both have to feed the waiting city, not only reach it.
   if (

@@ -1031,6 +1031,10 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
     await page.touchscreen.tap(...cell);
     await expect(dialog).toContainText("Hat silinsin mi?");
   };
+  // The clock stands while a slow machine loads, or the next stage could open.
+  if ((await speed.textContent()) === "Duraklat") await speed.tap();
+  await page.locator("#remove").tap();
+  await speed.tap();
   // The line the level starts with. Trying and leaving keeps line and speed.
   await ask("h1", "c4");
   await expect(dialog).toContainText("Merkez 1 → İstanbul");
@@ -2319,6 +2323,60 @@ test("level 7 compares two plans from the long line and pays step by step", asyn
     null,
     { polling: "raf" },
   );
+  expect(errors).toEqual([]);
+});
+test("level 7 keeps the way picked in a plan until it is paid", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openWith(page, 6, [["p2", "h2"]], 0),
+    dialog = page.locator("dialog"),
+    title = page.locator("#title"),
+    credits = page.locator("#credits"),
+    confirm = page.locator("#confirm"),
+    before = Number(await credits.textContent()),
+    lines = await savedLines(page, "rewire"),
+    touch = async (id) => {
+      let was, now;
+      do {
+        was = now;
+        await page.waitForTimeout(100);
+        now = await page.evaluate((id) => window.__stats().spots[id], id);
+      } while (String(was) !== String(now));
+      await page.touchscreen.tap(...now);
+    };
+  await touch("tile9,5");
+  await dialog.getByText("İki planı gör").tap();
+  await dialog.getByText(/^Diğer plan/).tap();
+  await expect(dialog).toContainText("Toplam 42 kredi");
+  await expect(dialog).toContainText("Eski hat iadesiz");
+  await touch("tile10,10");
+  await expect(title).toHaveText("Kaynağı değiştir");
+  await expect(dialog).toContainText("Toplam 46 kredi");
+  await page.screenshot({ path: "test-results/plan-way.png" });
+  // A cell of a building is no way, and the picked one stays, also behind the
+  // other plan.
+  await touch("p1");
+  await expect(dialog).toContainText("Önceki yol seçili.");
+  await expect(dialog).toContainText("Toplam 46 kredi");
+  await dialog.getByText(/^Diğer plan/).tap();
+  await expect(title).toHaveText("Hattı koru");
+  await page.screenshot({ path: "test-results/plan-keep.png" });
+  await dialog.getByText("Diğer plan 46").tap();
+  await expect(dialog).toContainText("Toplam 46 kredi");
+  await expect(credits).toHaveText(String(before));
+  expect(await savedLines(page, "rewire")).toEqual(lines);
+  // The source is paid once, then the line that was picked asks for its own price.
+  await page.locator("#actions .primary").tap();
+  await expect(credits).toHaveText(String(before - 22));
+  await expect(confirm).toHaveText("Hat kur · 24 kredi");
+  await page.screenshot({ path: "test-results/plan-paid.png" });
+  await confirm.tap();
+  await expect(credits).toHaveText(String(before - 46));
+  expect((await savedLines(page, "rewire")).at(-1)[2]).toContain("10,10");
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(String(before - 22));
   expect(errors).toEqual([]);
 });
 test("level 8 shows the last city two places at one price would reach", async ({

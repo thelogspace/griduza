@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.28",
+    "title": "Hazır ağı kendi yolunla değiştir",
+    "items": [
+      "Yeniden Bağla’da iki planı karşılaştırırken Yalova yolunu haritadan seç: boş kareye dokununca hat oradan geçer, hattın karesine dokununca o kare boş kalır.",
+      "Toplam, kalan kredin ve İzmit’e kalan hat seçtiğin yola göre hesaplanır. İki planın yolu ayrı ayrı akılda kalır.",
+      "Kaynağı değiştirince seçtiğin Yalova yolu onayını bekler. Eski hattın iadesiz olduğu yazar. Panel kısaldı, harita büyüdü."
+    ]
+  },
+  {
     "version": "0.2.27",
     "title": "Burayı boş bırak",
     "items": [
