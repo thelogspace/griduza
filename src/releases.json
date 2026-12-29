@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.26",
+    "title": "Geçidi haritada seç",
+    "items": [
+      "İki yol varken öteki geçidin üstünde iki tutar birden yazar: “Diğer 26 + 28”. İlki bugünkü hat, ikincisi sonraki şehre kalan hattın tahminidir.",
+      "Yazıya veya o geçidin karelerine dokununca oradan geçen yol seçilir. Ortak kareler seçimi değiştirmez.",
+      "Bu Uzak Nokta’da Bitlis için, öbür bölümlerde de sonraki şehri farklı etkileyen iki yol için çalışır. Kurmadıkça kredi harcanmaz."
+    ]
+  },
+  {
     "version": "0.2.25",
     "title": "Son seçimin kalsın",
     "items": [

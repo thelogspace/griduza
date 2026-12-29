@@ -256,6 +256,18 @@ export function bindInput(canvas, s, view, ui, signal) {
                 : undefined)),
       later,
     );
+    // The other pass carries both prices and answers a tap, like its cells do.
+    if (later?.cost && twin?.cost && later.cost !== twin.cost) {
+      const cells = apart(offer.paths[2 - choice], path),
+        at = cells[Math.floor(cells.length / 3)],
+        far = ([x, y]) => Math.abs(x - at[0]) + Math.abs(y - at[1]);
+      ui.sign(
+        "Diğer " + result.cost + " + " + twin.cost,
+        at,
+        // It stands on the side away from the shown line.
+        path.reduce((a, b) => (far(b) < far(a) ? b : a)),
+      );
+    }
   }
   // One free cell the offered line has to pass, picked by the player in its own
   // mode. It lives only as long as the offer. What is paid is the usual command.
@@ -654,6 +666,11 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     if (start.back && !drag) {
+      if (offer) {
+        start = null;
+        swap();
+        return;
+      }
       ui.place(start.back);
       rest();
       return;

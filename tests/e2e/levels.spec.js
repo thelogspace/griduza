@@ -33,7 +33,13 @@ async function load(page, count) {
 const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 async function tap(page, id) {
-  const b = await page.locator("#label-" + id).boundingBox();
+  // Names go along with the board. A tap waits until this one stands still.
+  let b, was;
+  do {
+    was = b;
+    await page.waitForTimeout(50);
+    b = await page.locator("#label-" + id).boundingBox();
+  } while (b.x !== was?.x || b.y !== was.y);
   await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
 }
 test("levels unlock in order and keep separate progress", async ({ page }) => {
@@ -2248,7 +2254,13 @@ test("level 7 compares two plans from the long line and pays step by step", asyn
       await page.touchscreen.tap(...now);
     },
     plans = async () => {
-      await touch("tile9,5");
+      // Right after the screen has turned the board is still on its way.
+      await expect(async () => {
+        await touch("tile9,5");
+        await dialog
+          .getByText("İki planı gör")
+          .waitFor({ state: "visible", timeout: 2000 });
+      }).toPass();
       await dialog.getByText("İki planı gör").tap();
       await expect(title).toHaveText("Hattı koru");
     };
@@ -3320,6 +3332,24 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
   await tap(page, "c3");
   await expect(step).toContainText("Yol 1/2");
   await expect(bitlis).toHaveText(/^Bitlis · 40\skredi$/);
+  // The other pass carries both prices, and a tap on them takes it.
+  const other = page.locator(".sign");
+  await expect(other).toHaveText("Diğer 26 + 28");
+  // Once the board stands still, or the sign would be read on its way.
+  let mark, seen;
+  do {
+    seen = mark;
+    await page.waitForTimeout(100);
+    mark = await other.boundingBox();
+  } while (mark.x !== seen?.x || mark.y !== seen.y);
+  await page.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await expect(step).toContainText("Yol 2/2");
+  await expect(other).toHaveText("Diğer 26 + 40");
+  await expect(bitlis).toHaveText(/^Bitlis · 28\skredi$/);
+  await expect(credits).toHaveText(String(before));
+  await page.screenshot({ path: "test-results/shore-sign.png" });
+  await page.locator("#other").tap();
+  await expect(step).toContainText("Yol 1/2");
   await touch("tile8,11");
   await expect(step).toContainText("Yol 2/2");
   await expect(bitlis).toHaveText(/^Bitlis · 28\skredi$/);

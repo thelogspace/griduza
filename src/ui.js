@@ -323,6 +323,7 @@ export function createUI(s, view, send, signal, save) {
     signAt,
     calm: () => get("confirm").disabled,
     explainPlace,
+    sign,
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
       const refresh = dialog.open && ui.pending();
