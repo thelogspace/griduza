@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.10",
+    "title": "Beğendiğin haritayı sakla",
+    "items": [
+      "Bölümler ekranındaki Haritalar düğmesinden devam eden ağını, son oyununu ve sakladığın haritayı görebilirsin.",
+      "Beğendiğin haritayı sakla, istediğinde aynı yerleşimle baştan oyna.",
+      "Başka bir haritaya bakmak devam eden oyununu etkilemez. Yeni oyundan önce tek kez sorulur.",
+      "08’de şehir adı artık merkezi taşıyacağın kareyi kapatmıyor."
+    ]
+  },
+  {
     "version": "0.6.0",
     "title": "Bitirdiğin ağda başka çözüm dene",
     "items": [

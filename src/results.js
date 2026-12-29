@@ -165,7 +165,7 @@ export function levelResult(s, stars, outcome) {
   return result;
 }
 
-export function endlessResult(s, { best, closed, last }) {
+export function endlessResult(s, { best, closed, last }, keep) {
   const result = document.createDocumentFragment(),
     record = s.total > (best?.total ?? 0);
   result.append(
@@ -181,6 +181,7 @@ export function endlessResult(s, { best, closed, last }) {
     const [reason, ...advice] = lossReason(s).split("\n");
     result.append(part("div", reason), part("div", advice.join("\n"), "goal"));
   }
+  if (!closed) result.append(keep);
   if (last) {
     const details = document.createElement("details");
     details.append(part("summary", "Ayrıntılar"), part("div", last));

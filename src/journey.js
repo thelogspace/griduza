@@ -122,5 +122,7 @@ export function journey(stop, last, pick) {
   );
   btn.disabled = last.shut;
   btn.onclick = () => pick("endless");
+  // Other maps are a second question. The stop itself goes on with the game.
+  if (last.maps) button("Haritalar", [], "maps-open").onclick = last.maps;
   return route;
 }

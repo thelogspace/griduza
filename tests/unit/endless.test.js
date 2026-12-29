@@ -32,6 +32,7 @@ import {
   feedPlan,
 } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
+import { clues, known, outline } from "../../src/maps.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
 const build = (s, from, to) =>
@@ -601,4 +602,97 @@ it("follows a city back to its factory over a hub", () => {
       path: route(s, a, b),
     });
   expect(chain(s, to).map((e) => e.from)).toEqual([hub, from]);
+});
+
+// A save that has the endless map open.
+function endlessSave(seed, version) {
+  const storage = memory();
+  for (const id of ["short-path", "double-demand", "tight-network"]) {
+    const step = openSave(null, storage);
+    step.best = { stars: 1, spent: 1 };
+    expect(step.select(id, step.state)).toBe(true);
+  }
+  const step = openSave(null, storage);
+  expect(step.select("endless", step.state, false, { seed, version })).toBe(
+    true,
+  );
+  return storage;
+}
+it("keeps one map beside the game and starts it from nothing", () => {
+  const storage = endlessSave(3, 2),
+    save = openSave(null, storage),
+    s = save.state;
+  expect([s.seed, s.levelVersion, s.tick]).toEqual([3, 2, 0]);
+  build(s, "p1", "c1");
+  s.speed = 1;
+  for (let i = 0; i < 40; i++) tick(s);
+  s.speed = 0;
+  expect(save.keepMap({ seed: 5, version: 1 }, s)).toBe(true);
+  const again = openSave(null, storage);
+  expect(again.keep).toEqual({ seed: 5, version: 1 });
+  expect(again.state.total).toBe(s.total);
+  expect(again.last).toBeUndefined();
+  // The finished run is known by its map, its week and its cubes.
+  again.file({ ...again.state, stage: 4, total: 77 });
+  expect(again.write(again.state)).toBe(true);
+  const next = openSave(null, storage);
+  expect(next.last).toEqual({ seed: 3, version: 2, week: 5, total: 77 });
+  // The picked map takes the place of the game, with its own rules.
+  expect(next.select("endless", next.state, false, next.keep)).toBe(true);
+  const fresh = openSave(null, storage);
+  expect(fresh.state.level).toEqual(makeEndless(5, 1));
+  expect(fresh.state).toEqual(createState(makeEndless(5, 1)));
+  expect([fresh.keep.seed, fresh.last.total]).toEqual([5, 77]);
+});
+it("keeps the running game when the new map cannot be stored", () => {
+  const storage = endlessSave(3, 2),
+    save = openSave(null, storage),
+    { setItem } = storage;
+  build(save.state, "p1", "c1");
+  let left = 2;
+  storage.setItem = (...a) => {
+    if (left-- <= 0) throw Error("full");
+    setItem(...a);
+  };
+  expect(
+    save.select("endless", save.state, false, { seed: 8, version: 2 }),
+  ).toBe(false);
+  expect(save.stateOf("endless")).toBe(save.state);
+  storage.setItem = setItem;
+  const { state } = openSave(null, storage);
+  expect([state.seed, state.edges.length]).toEqual([3, 1]);
+});
+it("plays on when the kept map or the last run does not read", () => {
+  for (const bad of [
+    { keep: { seed: 0, version: 2 } },
+    { keep: { seed: 2147483647, version: 2 } },
+    { keep: { seed: 4, version: 3 } },
+    { keep: "x", last: 5 },
+    { last: { seed: 4, version: 2, week: 31, total: 5 } },
+    { last: { seed: 4, version: 2, week: 3, total: -5 } },
+  ]) {
+    const storage = endlessSave(3, 2),
+      data = JSON.parse(storage.getItem("griduza.intro"));
+    Object.assign(data.levels.endless, bad);
+    storage.setItem("griduza.intro", JSON.stringify(data));
+    const save = openSave(null, storage);
+    expect([save.status, save.state.seed]).toEqual(["loaded", 3]);
+    expect([save.keep, save.last]).toEqual([undefined, undefined]);
+  }
+});
+it("shows every known map once and nothing that has not opened yet", () => {
+  const run = createState(makeEndless(3)),
+    map = { seed: 3, version: 2 },
+    last = { seed: 4, version: 2, week: 6, total: 9 };
+  expect(known(run, last, map).map((m) => [m.kind, m.kept])).toEqual([
+    ["run", true],
+    ["last", false],
+  ]);
+  // The same seed grows differently under the old rules, so it is another map.
+  expect(known(run, last, { seed: 3, version: 1 })).toHaveLength(3);
+  expect(known({ ...run, completed: true }, last, last)).toHaveLength(1);
+  const dots = (item) => outline(item).match(/fill="#fff" d="([^"]*)"/)[1];
+  expect(dots({ map }).split("M")).toHaveLength(2);
+  expect(dots({ map, week: 5 }).split("M").length).toBeGreaterThan(2);
+  for (const seed of seeds) expect(clues({ seed, version: 2 })).toHaveLength(2);
 });

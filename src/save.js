@@ -15,6 +15,28 @@ const key = "griduza.intro",
   backup = key + ".backup";
 const defaults = { guide: true, sound: true, reduced: false };
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
+// An endless map is its seed and the rules it grows by, nothing else.
+export const mapOf = (s) => ({ seed: s.seed, version: s.levelVersion });
+export const sameMap = (a, b) =>
+  !!a && !!b && a.seed === b.seed && a.version === b.version;
+const goodSeed = (x) => integer(x) && x > 0 && x < 2147483647;
+// What a player keeps beside the game must never cost the game itself, so
+// anything that does not read is left out.
+const readMap = (x) =>
+  goodSeed(x?.seed) && [1, 2].includes(x.version)
+    ? { seed: x.seed, version: x.version }
+    : undefined;
+function readLast(x) {
+  const map = readMap(x);
+  return map &&
+    integer(x.total) &&
+    x.week > 0 &&
+    x.week <= 30 &&
+    integer(x.week)
+    ? { ...map, week: x.week, total: x.total }
+    : undefined;
+}
+const lastOf = (s) => ({ ...mapOf(s), week: s.stage + 1, total: s.total });
 function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
@@ -200,8 +222,7 @@ function decode(raw) {
   const records = {};
   for (const id of [...Object.keys(stored), active]) {
     const { state, best } = stored[id] ?? {};
-    if (id === "endless" && state)
-      check(integer(state.seed) && state.seed > 0 && state.seed < 2147483647);
+    if (id === "endless" && state) check(goodSeed(state.seed));
     const level = find(id, state?.seed, state?.levelVersion);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
@@ -211,6 +232,11 @@ function decode(raw) {
       // A missing total must not break the journey or discard a playable run.
       best: id === "endless" && !integer(best?.total) ? null : decodeBest(best),
     };
+    if (id === "endless")
+      Object.assign(records[id], {
+        keep: readMap(stored[id]?.keep),
+        last: readLast(stored[id]?.last),
+      });
   }
   return { settings: data.settings, active, records };
 }
@@ -225,9 +251,9 @@ function encode(settings, active, records) {
     state: pack(root?.state ?? createState(first)),
     active,
     levels: Object.fromEntries(
-      Object.entries(others).map(([id, { state, best }]) => [
+      Object.entries(others).map(([id, { state, ...rest }]) => [
         id,
-        { state: state && pack(state), best },
+        { state: state && pack(state), ...rest },
       ]),
     ),
   });
@@ -270,6 +296,29 @@ export function openSave(_first, storage) {
     set best(value) {
       record(active).best = value;
     },
+    // The one endless map the player keeps. The running game is not touched.
+    get keep() {
+      return records.endless?.keep;
+    },
+    keepMap(map, s) {
+      const own = record("endless"),
+        old = own.keep;
+      own.keep = map;
+      if (save.write(s)) return true;
+      own.keep = old;
+      return false;
+    },
+    // The endless run that was finished last. A save from before knows it only
+    // from the finished network itself.
+    get last() {
+      const own = records.endless;
+      return (
+        own?.last ?? (own?.state?.completed ? lastOf(own.state) : undefined)
+      );
+    },
+    file(s) {
+      record("endless").last = lastOf(s);
+    },
     bestOf: (id) => records[id]?.best ?? null,
     stateOf: (id) => records[id]?.state ?? null,
     started: (id) => {
@@ -282,17 +331,21 @@ export function openSave(_first, storage) {
       return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
     },
     // Store the current level, then make another one active for the next page load.
-    // A finished network is only kept to look at it again.
-    select(id, s, look) {
+    // A finished network is only kept to look at it again. A picked endless map
+    // starts from nothing and takes the place of the running game.
+    select(id, s, look, map) {
       if (!save.unlocked(id) || !save.write(s)) return false;
       const old = active,
         target = record(id),
-        previous = target.state;
+        previous = target.state,
+        { last } = target;
       active = id;
-      if (!look && previous?.completed) target.state = null;
+      if (id === "endless") target.last = save.last;
+      if (map) target.state = createState(find(id, map.seed, map.version));
+      else if (!look && previous?.completed) target.state = null;
       if (!save.write()) {
         active = old;
-        target.state = previous;
+        Object.assign(target, { state: previous, last });
         return false;
       }
       closed = true;

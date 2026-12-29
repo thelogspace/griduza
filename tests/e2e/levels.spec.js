@@ -4988,3 +4988,199 @@ test("the end of the last level shows the eight stops and two ways on", async ({
   await expect(page.locator("#title")).toHaveText("3. Çift Talep");
   expect(errors).toEqual([]);
 });
+// Put an endless game into the save, played by a plain player for some weeks, and
+// open it. `run` changes the state before it is written.
+async function openEndless(page, seed, weeks = 0, more = {}) {
+  const errors = await load(page, 3);
+  await page.evaluate(
+    async ({ seed, weeks, more }) => {
+      const { openSave } = await import("/src/save.js");
+      const { applyCommand, createState, offers, tick } =
+        await import("/src/game.js");
+      const { makeEndless } = await import("/src/endless.js");
+      const { feeder } = await import("/src/guide.js");
+      let save = openSave();
+      if (!save.select("endless", save.state)) throw Error("select");
+      save = openSave();
+      const s = createState(makeEndless(seed, more.version));
+      for (let week = 0; week < weeks; week++) {
+        for (let i = 0; i < 4; i++) {
+          const city = s.nodes.find(
+              (n) =>
+                n.type === "C" &&
+                n.active &&
+                s.edges
+                  .filter((e) => e.to === n.id)
+                  .reduce((sum, e) => sum + e.cap, 0) < n.demand,
+            ),
+            best = city && feeder(s, city.id);
+          if (!best || !applyCommand(s, best.line).ok) break;
+        }
+        s.speed = 1;
+        while (!s.choosing && !s.completed) tick(s);
+        if (!more.choosing || week < weeks - 1)
+          applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+      }
+      s.speed = 0;
+      if (more.wait) s.nodes.find((n) => n.id === "c1").wait = more.wait;
+      if (!save.write(s)) throw Error("write");
+    },
+    { seed, weeks, more },
+  );
+  await page.reload();
+  await ready(page);
+  return errors;
+}
+const endlessSave = (page) =>
+  page.evaluate(() => {
+    const data = JSON.parse(localStorage.getItem("griduza.intro")),
+      { state, keep, last } = data.levels.endless;
+    return {
+      active: data.active,
+      seed: state?.seed,
+      version: state?.levelVersion,
+      week: state && state.stage + 1,
+      credits: state?.credits,
+      tick: state?.tick,
+      lines: state?.edges.length,
+      gifts: state?.gifts,
+      keep,
+      last,
+    };
+  });
+test("a kept map is looked at without losing the game and starts afresh when asked", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await openEndless(page, 7, 2),
+    dialog = page.locator("dialog"),
+    act = (name) => dialog.getByRole("button", { name }),
+    maps = async () => {
+      await page.locator("#menu").tap();
+      await act("Bölümler").tap();
+      await expect(dialog.locator(".endless")).toContainText(
+        "Devam et · 3. hafta",
+      );
+      await act("Haritalar").tap();
+    };
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const before = await endlessSave(page);
+  // Kept from the running game: only the map, nothing of the network.
+  await page.locator("#menu").tap();
+  await act("Haritayı sakla").tap();
+  await expect(act("Harita saklandı")).toHaveAttribute("aria-pressed", "true");
+  await expect(act("Hakkında")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/maps-menu.png" });
+  await act("Devam et").tap();
+  expect(await endlessSave(page)).toEqual({
+    ...before,
+    keep: { seed: 7, version: 2 },
+  });
+  // The running map is the kept one, so it stands there once beside the new one.
+  await maps();
+  await expect(dialog.locator(".maps button")).toHaveCount(2);
+  await expect(dialog.locator(".maps button").first()).toContainText(
+    "★ Devam eden ağ · 3. hafta",
+  );
+  await page.screenshot({ path: "test-results/maps-list.png" });
+  // A look at the new map does not draw another one.
+  await dialog.locator(".maps button").last().tap();
+  const code = await dialog.locator(".map > small").textContent();
+  await expect(act("Bu haritada başla")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/maps-new.png" });
+  await act("Geri").tap();
+  await dialog.locator(".maps button").last().tap();
+  await expect(dialog.locator(".map > small")).toHaveText(code);
+  // Only the start asks, and giving up leads back to the same week.
+  await act("Bu haritada başla").tap();
+  await expect(dialog).toContainText("3. haftadaki ağın silinecek");
+  await act("Vazgeç").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#goal")).toHaveText("3. hafta");
+  expect((await endlessSave(page)).seed).toBe(7);
+  // Storage that refuses the new game leaves the old one where it is.
+  await maps();
+  await dialog.locator(".maps button").last().tap();
+  await act("Bu haritada başla").tap();
+  await page.evaluate(() => {
+    const { setItem } = Storage.prototype;
+    let left = 2;
+    Storage.prototype.setItem = function (...a) {
+      if (left-- <= 0) throw Error("full");
+      return setItem.apply(this, a);
+    };
+    window.free = () => (Storage.prototype.setItem = setItem);
+  });
+  await act("Yeni oyunu başlat").tap();
+  await expect(dialog).toContainText("Harita açılamadı");
+  await act("Kapat").tap();
+  await expect(page.locator("#goal")).toHaveText("3. hafta");
+  await page.evaluate(() => window.free());
+  expect((await endlessSave(page)).seed).toBe(7);
+  await page.reload();
+  await ready(page);
+  await expect(dialog).toContainText("3. hafta");
+  await act("Devam et").tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  // The map that was looked at is the one that opens.
+  await maps();
+  await dialog.locator(".maps button").last().tap();
+  const picked = await dialog.locator(".map > small").textContent();
+  await act("Bu haritada başla").tap();
+  await act("Yeni oyunu başlat").tap();
+  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  const fresh = await endlessSave(page);
+  expect("Harita " + fresh.seed.toString(36).toUpperCase()).toBe(picked);
+  expect(fresh).toMatchObject({
+    active: "endless",
+    week: 1,
+    credits: 120,
+    tick: 0,
+    lines: 0,
+    gifts: { hub: 0, bridge: 0 },
+    keep: { seed: 7, version: 2 },
+  });
+  // The kept map waits there and begins again with its own seed.
+  await act("Bölümler").tap();
+  await act("Haritalar").tap();
+  await dialog.getByRole("button", { name: "Sakladığın harita" }).tap();
+  await act("Bu haritada başla").tap();
+  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  expect(await endlessSave(page)).toMatchObject({ seed: 7, week: 1, tick: 0 });
+  expect(errors).toEqual([]);
+});
+test("an ended map of the old rules can be kept and played again", async ({
+  page,
+}) => {
+  const errors = await openEndless(page, 9, 0, { wait: 398, version: 1 }),
+    dialog = page.locator("dialog"),
+    act = (name) => dialog.getByRole("button", { name });
+  await act("Başla").tap();
+  await page.locator("#play").tap();
+  await expect(dialog).toContainText("Ağ durdu");
+  await act("Haritayı sakla").tap();
+  await expect(act("Harita saklandı")).toBeVisible();
+  await page.screenshot({ path: "test-results/maps-loss.png" });
+  await page.reload();
+  await ready(page);
+  await expect(act("Harita saklandı")).toBeVisible();
+  // One card for a map that is both the last one and the kept one.
+  await act("Bölümler").tap();
+  await dialog.locator(".levels .endless").tap();
+  await expect(dialog.locator(".maps button")).toHaveCount(2);
+  await dialog.locator(".maps button").first().tap();
+  await expect(dialog).toContainText("Eski büyüme kuralı");
+  await act("Bu haritada başla").tap();
+  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  expect(await endlessSave(page)).toMatchObject({
+    seed: 9,
+    version: 1,
+    tick: 0,
+    last: { seed: 9, version: 1, week: 1 },
+  });
+  expect(errors).toEqual([]);
+});

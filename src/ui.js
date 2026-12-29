@@ -1,4 +1,7 @@
 import { journey, tour } from "./journey.js";
+import { clues, codeOf, known, outline } from "./maps.js";
+import { mapOf, sameMap } from "./save.js";
+import { randomSeed } from "./endless.js";
 import { levelResult, endlessResult, briefing, figures } from "./results.js";
 import {
   aboutContent,
@@ -1846,6 +1849,8 @@ export function createUI(s, view, send, signal, save) {
     seen = order = null;
     relieved = false;
     turns.clear();
+    // Nothing that was drafted or measured in the last game is offered again.
+    dropped = waits = onward = guarded = null;
     ui.mode = "build";
     view.fit();
     send({ type: "RESET_LEVEL" });
@@ -5755,18 +5760,18 @@ export function createUI(s, view, send, signal, save) {
     const best = save.best,
       record = !best || s.total > best.total;
     outcome ??= { best, closed: false, last: last?.note };
-    if (record) {
+    if (record)
       save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
-      save.write(s);
-    }
+    save.file(s);
+    save.write(s);
     outcome.closed = !canSwitch();
     const again = [
       ["Aynı haritayı dene", reset],
-      ["Yeni harita", () => open("endless")],
+      ["Yeni harita", () => open("endless", false, freshMap())],
     ];
     modal(
       s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
-      endlessResult(s, outcome),
+      endlessResult(s, outcome, keepButton(mapOf(s))),
       [
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
@@ -5862,12 +5867,18 @@ export function createUI(s, view, send, signal, save) {
     !["unavailable", "broken", "future"].includes(save.status);
   // A page load rebuilds the board, scene and listeners for the chosen level. The
   // wish to look at a finished network has to outlive it, but not a second one.
-  function open(id, look) {
-    if (save.select(id, s, look)) {
+  function open(id, look, map) {
+    if (save.select(id, s, look, map)) {
       history.replaceState(look ? { look } : null, "");
       location.reload();
     } else
-      modal("Bölüm açılamadı", "İlerlemen kaydedilemedi.", [["Kapat", back]]);
+      modal(
+        map ? "Harita açılamadı" : "Bölüm açılamadı",
+        map
+          ? "Kaydedilemedi. Ağın olduğu gibi duruyor."
+          : "İlerlemen kaydedilemedi.",
+        [["Kapat", back]],
+      );
   }
   function back() {
     if (s.completed) finish();
@@ -5916,20 +5927,129 @@ export function createUI(s, view, send, signal, save) {
     );
   }
   function enter(id) {
-    if (id !== s.levelId) open(id);
+    // Without a game to go on with, the player picks the map.
+    if (id === "endless" && !running() && maps().length) chooseMap();
+    else if (id !== s.levelId) open(id);
     else if (s.completed) reset();
     else resume();
+  }
+  // The endless game that can go on, open or saved, also between two weeks.
+  function running() {
+    const run = endless ? s : save.stateOf("endless");
+    return run && !run.completed ? run : null;
+  }
+  const maps = () => known(running(), save.last, save.keep);
+  // One new map for as long as the page is open, so a look never changes it.
+  let newMap;
+  const freshMap = () => (newMap ??= { seed: randomSeed(), version: 2 });
+  // Only the map is kept. The game saves itself as always.
+  function keepButton(map) {
+    const btn = document.createElement("button"),
+      title = document.createElement("span"),
+      note = document.createElement("small"),
+      tell = (failed) => {
+        const on = sameMap(save.keep, map);
+        btn.ariaPressed = String(on);
+        title.textContent = on ? "★ Harita saklandı" : "☆ Haritayı sakla";
+        note.textContent = failed
+          ? "Saklanamadı, kayıt kapalı."
+          : on
+            ? "Kaldırmak için dokun. Ağın etkilenmez."
+            : save.keep
+              ? "Önceki saklanan haritanın yerine geçer."
+              : "Sonra baştan oynayabilirsin.";
+      };
+    btn.className = "keep";
+    btn.append(title, note);
+    btn.onclick = () =>
+      tell(!save.keepMap(sameMap(save.keep, map) ? undefined : map, s));
+    tell();
+    return btn;
+  }
+  function chooseMap() {
+    const body = document.createElement("div");
+    body.className = "maps";
+    for (const item of [...maps(), { kind: "new", map: freshMap() }]) {
+      const btn = document.createElement("button"),
+        text = document.createElement("span"),
+        title = document.createElement("b"),
+        note = document.createElement("small");
+      title.textContent = (item.kept ? "★ " : "") + mapTitle(item);
+      note.textContent =
+        item.kind === "last"
+          ? item.week +
+            ". haftada bitti · " +
+            item.total.toLocaleString("tr-TR") +
+            " paket"
+          : clues(item.map)[0];
+      btn.innerHTML = outline(item);
+      text.append(title, note);
+      btn.append(text);
+      btn.onclick = () => follow(() => showMap(item));
+      body.append(btn);
+    }
+    modal("Haritalar", body, [["Geri", () => chooseLevel()]], "choose");
+  }
+  const mapTitle = ({ kind, week }) =>
+    ({
+      run: "Devam eden ağ · " + week + ". hafta",
+      last: "Son oyunun",
+      keep: "Sakladığın harita",
+      new: "Yeni harita",
+    })[kind];
+  // Only a look. Nothing is written until the player asks for the game itself.
+  function showMap(item) {
+    const { kind, map } = item,
+      body = document.createElement("div"),
+      note = document.createElement("div"),
+      code = document.createElement("small");
+    body.className = "map";
+    body.innerHTML = outline(item);
+    note.textContent = clues(map).join(". ") + ".";
+    code.textContent =
+      "Harita " +
+      codeOf(map) +
+      (map.version === 1 ? " · Eski büyüme kuralı" : "");
+    body.append(note, code);
+    if (kind !== "new") body.append(keepButton(map));
+    modal(
+      mapTitle(item),
+      body,
+      [
+        kind === "run"
+          ? ["Devam et · " + item.week + ". hafta", () => enter("endless")]
+          : ["Bu haritada başla", () => begin(map)],
+        ["Geri", chooseMap],
+      ],
+      "choose",
+    );
+  }
+  // Only a week that would really be lost asks once more.
+  function begin(map) {
+    const run = running(),
+      go = () => open("endless", false, map);
+    if (!run || !started(run)) return go();
+    modal(
+      run.stage + 1 + ". haftadaki ağın silinecek",
+      "Devam eden oyunun biter ve seçtiğin harita baştan başlar. Rekorun kalır.",
+      [
+        ["Vazgeç", back],
+        ["Yeni oyunu başlat", go],
+      ],
+    );
   }
   // One route instead of a list. A finished stop asks what to do with it.
   function chooseLevel(picked) {
     const best = save.bestOf("endless"),
-      run = endless ? s : save.stateOf("endless"),
+      run = running(),
       ready = save.unlocked("endless"),
       on = onwardLevel(),
       level = levels.find((l) => l.id === picked),
       label = (id) =>
         id === "endless"
-          ? "Sonsuz Ağ"
+          ? run
+            ? run.stage + 1 + ". hafta"
+            : "Sonsuz Ağ"
           : levelNumber(id) + ". " + levels[levelNumber(id) - 1].name,
       body = document.createElement("div");
     body.append(
@@ -5940,20 +6060,26 @@ export function createUI(s, view, send, signal, save) {
           notes: [
             !ready
               ? "3’ten sonra"
-              : run && !run.completed && run.tick
-                ? run.stage + 1 + ". hafta"
+              : run && started(run)
+                ? "Devam et · " + (run.stage + 1) + ". hafta"
                 : "",
             ready &&
               (best
                 ? "Rekor " + best.total.toLocaleString("tr-TR")
                 : "Ne kadar dayanırsın?"),
           ],
+          maps:
+            ready &&
+            canSwitch() &&
+            (!run || started(run) || save.keep || save.last) &&
+            maps().length &&
+            (() => follow(chooseMap)),
         },
         (id) =>
           follow(() =>
             id !== "endless" && stop({ id }).done
               ? chooseLevel(id)
-              : id === "endless" && endless
+              : id === "endless" && endless && !(s.completed && canSwitch())
                 ? back()
                 : enter(id),
           ),
@@ -6557,12 +6683,15 @@ export function createUI(s, view, send, signal, save) {
       view.play(lost.id);
     },
     undo: () => send({ type: "UNDO" }),
-    menu: () =>
+    menu: () => {
+      const body = document.createElement("div");
+      body.append(
+        canSwitch() ? "İlerlemen bu tarayıcıda saklanır." : "Kayıt kapalı",
+      );
+      if (endless && s.tick && canSwitch()) body.append(keepButton(mapOf(s)));
       modal(
         s.level.name + " · " + version,
-        ["unavailable", "broken", "future"].includes(save.status)
-          ? "Kayıt kapalı"
-          : "İlerlemen bu tarayıcıda saklanır.",
+        body,
         [
           ["Devam et", resume],
           ["Bölümler", () => chooseLevel()],
@@ -6571,7 +6700,8 @@ export function createUI(s, view, send, signal, save) {
           ["Yeniden başlat", confirmReset],
         ],
         "menu",
-      ),
+      );
+    },
   };
   get("confirm").addEventListener(
     "click",
