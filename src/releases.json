@@ -1,47 +1,21 @@
 [
   {
+    "version": "0.3.10",
+    "title": "Sorundan çözüme",
+    "items": [
+      "Az paket alan bir şehre dokununca nerede tıkandığı o binanın yanında yazar ve şehri besleyen hatlar aydınlanır.",
+      "Kart, gerçekten işe yarayan en fazla iki hamleyi haritada dener. Bedeli, kalan kredini, hangi şehrin kazanıp hangisinin kaybettiğini kurmadan görürsün.",
+      "Bugün ucuz olan hamle sonraki aşamada bir şehri hatsız veya eksik bırakacaksa haritada işaretlenir."
+    ]
+  },
+  {
     "version": "0.3.5",
     "title": "Tasarımdan ilk teslimata",
     "items": [
-      "Grid Ustası’nda başlangıç iki düğme sunar: “Bir merkez kur” ve “İki merkezi dene”. Boş kareye dokunmak eskisi gibi çalışır.",
-      "“İki merkezi dene” seçilince iki kareye art arda dokunman yeter.",
+      "Grid Ustası’nda iki merkezi ve dört hattını kurmadan tasarla. Toplam ücreti, kalan kredini ve yolun kapanıp kapanmadığını baştan görürsün.",
+      "Planı adım adım kurarsın. Her ücret ayrı onay bekler, yarıda durursan öteki taslak bugünkü haritaya göre yeniden ölçülür.",
+      "Merkezin çatısı ve şehrin kapısı gerçek teslimatla değişir: hat gelince açılır, paket gelince ışıklanır.",
       "Kendi seçtiğin kareden geçen hat, ilk gerçek paketiyle bir kez ışıldar."
-    ]
-  },
-  {
-    "version": "0.3.4",
-    "title": "Şehrin ihtiyacı kapısından okunur",
-    "items": [
-      "Paket alan şehrin kapısı açık ve ışıklıdır. Hattı var ama paket gelmiyorsa kepengi iner. Tek bir eksik tur ışığı söndürmez.",
-      "Merkez yeri seçerken önünde yüksek bir şehir varsa yalnız görüşü kapatan katları geçici olarak kalkar.",
-      "Talep büyüyünce eklenen katlar yerinde kalır, teslimat düşünce şehir küçülmez."
-    ]
-  },
-  {
-    "version": "0.3.3",
-    "title": "Merkezin durumu çatısından okunur",
-    "items": [
-      "Bağlantısı olmayan merkezin üstü kapalıdır. Giriş hattı gelince depo açılır, paketler gelip dağılmaya başlayınca ön kenarı ışıklanır.",
-      "Işık yalnız gerçek paketle yanar. Yükseltilen merkez çatısındaki vinçle ayrılır.",
-      "Bütün bölümlerde ve Sonsuz Ağ’da aynı işaretler geçerli."
-    ]
-  },
-  {
-    "version": "0.3.2",
-    "title": "Planını adım adım kur",
-    "items": [
-      "Hangi taslakla başlayacağını sen seç. Merkez, giriş ve çıkış ayrı ayrı onay bekler, çift dokunuş ikinci bir ödeme yapmaz.",
-      "Bir adımda durursan kurduğun kısım kalır, öteki taslak bekler. “Taslağı gör” onu bugünkü haritaya göre yeniden ölçer.",
-      "Taslağın karesinden bir hat geçtiyse oyun bunu söyler ve yeni yer sorar. Sayfa yenilenince yalnız gerçekten kurdukların gelir."
-    ]
-  },
-  {
-    "version": "0.3.1",
-    "title": "İki merkezin hatlarını birlikte ölç",
-    "items": [
-      "İki taslak dururken “Hatları dene” ikisinin de giriş ve çıkış hattını çizer. En yakın fabrika ve şehirle başlar, bir binaya dokunup değiştirirsin.",
-      "“Merkezler” ile “Hatlar” ayrı yazılır: örneğin 20 + 20 = 40 kredi. Bir taslağı oynatınca öbürünün yolu ve ücreti yeniden hesaplanır.",
-      "Yol kapanırsa eski ücret kalmaz, “yol yok” yazar. “Sonraki şehir” boş çıkışın ileride nereye gidebileceğini gösterir, toplama katılmaz."
     ]
   },
   {

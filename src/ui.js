@@ -71,6 +71,7 @@ import {
   makesNext,
   narrowNext,
   mostUrgent,
+  moves,
   shortNow,
   strained,
   verdict,
@@ -452,6 +453,10 @@ export function createUI(s, view, send, signal, save) {
     chosen = null,
     // What an open panel would change for each city, shown on the names.
     effects = new Map(),
+    // Cities that the shown move leaves short in the next stage, and the note
+    // beside the building where the cubes get stuck.
+    soon = new Set(),
+    because = null,
     // The two ways of a standing line that an open panel is about, and what a tap
     // on each of them does.
     routes = null,
@@ -474,6 +479,12 @@ export function createUI(s, view, send, signal, save) {
     matched = pair;
     marks = new Map();
     effects = new Map();
+    soon = new Set();
+    if (because) {
+      because.el.remove();
+      signs = signs.filter((o) => o !== because);
+      because = null;
+    }
     routes = null;
     ranks = new Map(
       lines.filter((l) => l.rank).map(({ id, rank }) => [id, rank]),
@@ -748,6 +759,7 @@ export function createUI(s, view, send, signal, save) {
     el.textContent = text;
     get("markers").append(el);
     signs.push({ el, cell, hub });
+    return signs.at(-1);
   }
   function signAt({ clientX: x, clientY: y }) {
     return signs.find(({ el, hub }) => {
@@ -1151,7 +1163,7 @@ export function createUI(s, view, send, signal, save) {
           ? "Bir merkez kur"
           : suggestion.waits
             ? suggestion.taken
-              ? "Yer seç"
+              ? "Yeni yer seç"
               : "Taslağı gör"
             : suggestion.upgrade || suggestion.look
               ? "İncele"
@@ -1306,17 +1318,24 @@ export function createUI(s, view, send, signal, save) {
         (actual
           ? " " + actual
           : change
-            ? " " + (change > 0 ? "▲+" : "▼−") + Math.abs(change)
-            : news || makes.has(n.id) || (endless && n.type === "C")
-              ? ""
-              : cause
-                ? " " + short.gives + "/" + short.needs
-                : "") +
+            ? " " +
+              (change > 0 ? "▲+" : "▼−") +
+              Math.abs(change) +
+              (soon.has(n.id) ? " · sonra eksik" : "")
+            : soon.has(n.id)
+              ? n.active
+                ? " · sonra eksik"
+                : " · hat kalmaz"
+              : news || makes.has(n.id) || (endless && n.type === "C")
+                ? ""
+                : cause
+                  ? " " + short.gives + "/" + short.needs
+                  : "") +
         (planned && !ranks.has(n.id) && !planned.includes(null)
           ? " · " + planned.join("+") + " kredi"
           : laterCost
             ? " · " + laterCost + " kredi"
-            : n.active || news
+            : n.active || news || soon.has(n.id)
               ? ""
               : endless
                 ? " · " + opensAt(s, n) + ". hf."
@@ -1780,7 +1799,7 @@ export function createUI(s, view, send, signal, save) {
         );
       else
         box.append(
-          "Teslimat 10 turda değişmez." +
+          "Şimdi etkisi yok." +
             (stage + 1 < s.level.stages.length && compare(stage + 1).total > 0
               ? " Gelecek aşamada işe yarar."
               : ""),
@@ -1980,6 +1999,201 @@ export function createUI(s, view, send, signal, save) {
     );
     onBoard(cut, { ...line, ok: true, fade: cut.id });
   }
+  // What the short city is waiting for and the moves that would really help, one at
+  // a time on the board. The first building where the cubes get stuck has its reason
+  // beside it, and the lines that feed the city are lit. Nothing is paid here.
+  function movesFor(n) {
+    if (
+      intro ||
+      endless ||
+      n.type !== "C" ||
+      !n.active ||
+      !s.edges.some((e) => e.to === n.id) ||
+      ["tight-network", "rewire"].includes(s.levelId) ||
+      // The grown city of level 6 has a measure of its own.
+      [narrowCity(s), doubleCity(s)].includes(n) ||
+      !reason(n)
+    )
+      return [];
+    return moves(s, n);
+  }
+  // The reason, in few words beside the building where the cubes get stuck.
+  function tellWhy({ cause, shared, gives, needs }) {
+    const { type, x, y } = shared ?? cause;
+    because = sign(
+      shared
+        ? "Depo dolu"
+        : { H: "Çıkış dolu ", P: "Üretim yetmiyor ", C: "Hat dolu " }[type] +
+            gives +
+            "/" +
+            needs,
+      [x, y],
+    );
+  }
+  function showMoves(city, list, at = 0) {
+    const {
+        kind,
+        node: with_,
+        steps,
+        cut,
+        line,
+        changes,
+        credits,
+        later,
+      } = list[at],
+      other = list[1 - at],
+      short = shortageOf(s, city) ?? shortNow(s),
+      stuck = short.shared ?? short.cause,
+      hub = kind === "raise" && node(with_),
+      body = document.createElement("div"),
+      box = document.createElement("div"),
+      cost = s.credits - credits,
+      say = (label, value) => {
+        const el = document.createElement("div"),
+          b = document.createElement("b");
+        b.textContent = value;
+        el.append(label + " ", b);
+        box.append(el);
+      },
+      wide = (text) => {
+        const el = document.createElement("div");
+        el.className = "wide";
+        el.textContent = text;
+        box.append(el);
+      },
+      // The city that is looked at first, then who pays for it.
+      told = [...changes].sort(
+        (a, b) =>
+          Number(b.id === city.id) - Number(a.id === city.id) ||
+          b.change - a.change,
+      );
+    box.className = "offer";
+    // The price stands on the button, and only a sale and a line make a sum here.
+    if (hub) say(name(with_), "yükselir");
+    else wide(name(line.from) + " → " + name(city.id));
+    if (cut)
+      wide(
+        "Eski hat +" + -steps[0].cost + ", yeni hat −" + line.cost + " kredi.",
+      );
+    say("Kredin", s.credits + " → " + credits);
+    wide(
+      "10 turda " +
+        told
+          .map(
+            (c) =>
+              name(c.id) +
+              " " +
+              Math.abs(c.change) +
+              " paket " +
+              (c.change > 0 ? "fazla" : "az"),
+          )
+          .join(", ") +
+        " alır.",
+    );
+    if (later.length) {
+      // What the other move would not spare them either is told as such.
+      const names = (linked) =>
+          later
+            .filter((c) => c.linked === linked)
+            .map((c) => name(c.id))
+            .join(", "),
+        short = names(true),
+        shut = names(false),
+        still = other?.later.length === later.length ? " yine" : "";
+      wide(
+        "Sonraki aşamada " +
+          [
+            short && short + still + " eksik kalır",
+            shut && shut + " için hat kalmaz",
+          ]
+            .filter(Boolean)
+            .join(", ") +
+          ".",
+      );
+    }
+    box.classList.toggle(
+      "loss",
+      changes.reduce((sum, c) => sum + c.change, 0) < 0,
+    );
+    const more = document.createElement("details"),
+      head = document.createElement("summary");
+    head.textContent = "Ayrıntılar";
+    more.append(head, explain(s, short).title, cityFigures(city));
+    if (hub)
+      more.append(
+        "Çıkış " +
+          output(hub) +
+          " → " +
+          2 * output(hub) +
+          " paket/tur. Depo " +
+          hub.cap +
+          " → " +
+          (hub.cap + rules.upgradeCap) +
+          " paket.",
+      );
+    body.append(box, more);
+    const go = () => showMoves(city, list, 1 - at);
+    modal(
+      name(city.id),
+      body,
+      [
+        [
+          { raise: "Yükselt · ", line: "Hat çek · ", swap: "Kaynağı değiştir" }[
+            kind
+          ] + (cut ? "" : cost + "\u00a0kredi"),
+          () => {
+            if (cut) return remove(cut, { line });
+            ui.mode = "build";
+            send(steps[0]);
+          },
+        ],
+        ...(other
+          ? [
+              [
+                {
+                  raise: "Yükseltmeyi dene",
+                  line: "Yeni hattı dene",
+                  swap: "Başka kaynağı dene",
+                }[other.kind],
+                go,
+              ],
+            ]
+          : []),
+        ...(kind === "line"
+          ? [draw(node(line.from), "Elle çiz", null, city)]
+          : []),
+        ["Kapat", resume],
+      ],
+      "inspect pinned moves",
+    );
+    const chain = upstream(s, city.id),
+      own = s.edges
+        .filter((e) => chain.some((n) => n.id === e.to))
+        .flatMap((e) => e.path.slice(1, -1)),
+      dotted = other?.line?.path;
+    mark(
+      [],
+      s.nodes.filter(
+        (n) =>
+          n === city ||
+          n === stuck ||
+          [with_, other?.node].includes(n.id) ||
+          [...changes, ...later].some((c) => c.id === n.id),
+      ),
+      hub
+        ? { path: [], own, exits: hub.id, raise: hub.id, later: dotted }
+        : { ...line, own, ok: true, solid: true, fade: cut?.id, later: dotted },
+      [node(with_)],
+    );
+    effects = new Map(changes.map((c) => [c.id, c.change]));
+    soon = new Set(later.map((c) => c.id));
+    tellWhy(short);
+    // The building of the other move answers on the board like its button.
+    if (other && other.node !== with_)
+      feeds = { makers: [node(other.node)], branch: () => follow(go) };
+    update();
+    pin();
+  }
   // One source for the second line of the grown city in level 6, with every step,
   // its price and what each city gets in the long run. The other source is dashed
   // on the board. Only the first step is paid here.
@@ -2009,6 +2223,7 @@ export function createUI(s, view, send, signal, save) {
       .join(" ");
     if (note.textContent) box.append(note);
     box.classList.toggle("loss", !ends);
+    const why = strain(s, city);
     body.append(box);
     const [first] = steps,
       pay = [
@@ -2061,6 +2276,7 @@ export function createUI(s, view, send, signal, save) {
       s.nodes.filter((n) => n.id === from),
     );
     effects = new Map(changes.map((c) => [c.id, c.change]));
+    if (why) tellWhy(why);
     update();
     pin();
   }
@@ -3099,6 +3315,18 @@ export function createUI(s, view, send, signal, save) {
       inspectCity(n);
       return;
     }
+    const found = movesFor(n);
+    if (found.length) return showMoves(n, found);
+    if (
+      n.active &&
+      [narrowCity(s), doubleCity(s)].includes(n) &&
+      strain(s, n)
+    ) {
+      // The stores have moved on since the last look.
+      ways = {};
+      const plans = rescues(n);
+      if (plans.length) return showSources(n, plans);
+    }
     const actions = [],
       short = shortNow(s),
       // Another way out of a full hub, only while it is the measured cause.
@@ -3387,6 +3615,15 @@ export function createUI(s, view, send, signal, save) {
       supply.branch(null);
       for (const o of supply.feeding) view.play(o.id);
     }
+    // Without a line the first question is where one could start.
+    const start =
+      n.type === "C" &&
+      n.active &&
+      !intro &&
+      !incoming.length &&
+      !block &&
+      supplier(s, n);
+    if (start) mark([], [n, start], { path: [], exits: start.id }, [start]);
     // The exits of this building, and what an upgrade would add to it.
     if (n.active && n.type !== "C")
       mark(offer ? offer.lines : [], [], {
@@ -3550,7 +3787,11 @@ export function createUI(s, view, send, signal, save) {
   // were really built may differ from the plan, so its price is counted again.
   function waitingHub() {
     const { cell, nth, was, weighing: ends } = waits,
-      key = s.nodes.length + "," + s.edges.map((e) => e.id);
+      // A hub that was moved can take the cell as well.
+      key = [
+        ...s.nodes.map((n) => [n.id, n.x, n.y]),
+        ...s.edges.map((e) => e.id),
+      ].join();
     if (waits.key !== key) {
       const [x, y] = cell;
       waits.key = key;
@@ -3569,8 +3810,8 @@ export function createUI(s, view, send, signal, save) {
     const { free, now } = waits;
     if (!free)
       return {
-        title: nth + ". taslağın yeri doldu",
-        text: "Başka bir boş kare seçebilirsin.",
+        title: "Bu kare artık dolu",
+        text: nth + ". taslak için yeni yer seç. Hakkın duruyor.",
         taken: true,
       };
     return {

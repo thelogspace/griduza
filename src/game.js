@@ -196,13 +196,17 @@ function begin(s) {
   }
 }
 // Try the player's layout with the selected stage rates and the stock on hand.
-// A fresh ten-tick window keeps old delivery counts out of the comparison.
-export function trial(s, stage) {
+// A fresh ten-tick window keeps old delivery counts out of the comparison. With
+// some ticks before it, the stock on hand no longer hides a flow that is too thin.
+export function trial(s, stage, before = 0) {
   const run = structuredClone(s);
   run.stage = stage;
   run.speed = 1;
   run.notice = 0;
   begin(run);
+  // Reaching the target must not end this copy.
+  if (before) run.stageDelivered = -Infinity;
+  for (let i = 0; i < before; i++) tick(run);
   const cities = run.nodes.filter((n) => n.demand > 0);
   const results = cities.map((n) => ({
     id: n.id,

@@ -1289,6 +1289,101 @@ export function blockade(s, city) {
     );
   return { key: free ? "path" : "ports" };
 }
+// The cities that this network leaves short in the next stage. One that opens then
+// only counts when no line could reach it any more.
+export function shortLater(s) {
+  const stage = s.stage + Number(!!s.notice) + 1;
+  if (!s.level.stages[stage]) return [];
+  const open = structuredClone(s);
+  open.credits = Infinity;
+  for (const n of open.nodes) n.active ||= !!s.level.stages[stage].demand[n.id];
+  return trial(s, stage, 40).cities.flatMap(({ id, delivered, need }) => {
+    const linked = s.edges.some((e) => e.to === id);
+    return delivered < need && (linked || !cheapestLine(open, id))
+      ? [{ id, linked, lack: need - delivered }]
+      : [];
+  });
+}
+// What brings this short city more: a bigger hub on its way, a line from a free
+// exit, or its line from another source. Every way is really built on a copy and
+// played for ten turns from the game as it stands, so all of them start alike.
+// The best of each kind, two at most, and none that brings the city nothing.
+export function moves(s, city) {
+  const stage = s.stage + Number(!!s.notice),
+    now = trial(s, stage),
+    into = s.edges.filter((e) => e.to === city.id),
+    found = [],
+    go = (kind, node, steps, cut) => {
+      const run = structuredClone(s),
+        paid = [];
+      for (const c of steps) {
+        const { ok, cost } = applyCommand(run, c);
+        if (!ok) return;
+        paid.push({ ...c, cost });
+      }
+      const changes = trial(run, stage)
+          .cities.map((c, i) => ({
+            id: c.id,
+            change: c.delivered - now.cities[i].delivered,
+          }))
+          .filter((c) => c.change),
+        gain = changes.find((c) => c.id === city.id)?.change ?? 0;
+      if (gain <= 0) return;
+      found.push({
+        kind,
+        node,
+        steps: paid,
+        cut,
+        line: paid.find((c) => c.type === "BUILD_EDGE"),
+        gain,
+        // Another city can pay for it.
+        lost: changes.reduce((sum, c) => sum + Math.min(0, c.change), 0),
+        changes,
+        credits: run.credits,
+        later: shortLater(run),
+      });
+    },
+    draw = (kind, state, cut) => {
+      const fed = supplied(state);
+      for (const { id: from, type } of state.nodes)
+        if (type !== "C" && fed.has(from) && !into.some((e) => e.from === from))
+          go(
+            kind,
+            from,
+            [
+              ...(cut ? [{ type: "DELETE_EDGE", id: cut.id }] : []),
+              {
+                type: "BUILD_EDGE",
+                from,
+                to: city.id,
+                path: route(state, from, city.id),
+              },
+            ],
+            cut,
+          );
+    };
+  // With too little made, a bigger hub would only empty the stores for a while.
+  const made = shortageOf(s, city)?.cause.type !== "P";
+  for (const n of upstream(s, city.id))
+    if (made && n.type === "H" && !n.upgraded)
+      go("raise", n.id, [{ type: "UPGRADE_HUB", id: n.id }]);
+  draw("line", s);
+  for (const cut of into) {
+    const run = structuredClone(s);
+    if (applyCommand(run, { type: "DELETE_EDGE", id: cut.id }).ok)
+      draw("swap", run, cut);
+  }
+  const worth = (a, b) =>
+    b.gain + b.lost - a.gain - a.lost ||
+    a.later.length - b.later.length ||
+    b.credits - a.credits;
+  return ["raise", "line", "swap"]
+    .flatMap(
+      (kind) => found.filter((m) => m.kind === kind).sort(worth)[0] ?? [],
+    )
+    .sort(worth)
+    .slice(0, 2);
+}
 // Ways to bring an open city into a full network of level 3: at most one line
 // sold, one hub upgraded and one line built, in this order and with the credits
 // at hand. Every way is tried on a copy and only counts when all open cities

@@ -1428,6 +1428,7 @@ dialog.dock.beside {
   text-wrap: balance;
 }
 dialog.dock:has(.outlet, .totals),
+dialog.dock.moves,
 dialog.dock.beside.plans {
   max-height: min(92dvh, max(278px, var(--room)));
 }

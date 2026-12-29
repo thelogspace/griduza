@@ -301,7 +301,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await close(page);
   await tap(page, "h1");
   await expect(dialog).toContainText("yeterince paket gelmiyor");
-  await expect(dialog).toContainText("Teslimat 10 turda değişmez");
+  await expect(dialog).toContainText("Şimdi etkisi yok");
   await expect(dialog).toContainText("Yükselt · 20 kredi");
   await close(page);
   await page.locator("#build").tap();
@@ -1404,18 +1404,28 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await page.mouse.move(5, 5);
   await page.mouse.up();
   await expect(dialog).toBeHidden();
-  // The waiting city names its source and leads to it.
+  // The waiting city shows where the packages get stuck and what would help.
   await tap(page, "c1");
-  await expect(dialog.locator(".figures dd")).toHaveText([
-    "2",
-    "10 / 20",
-    /\d+ \/ \d+/,
-  ]);
-  await page.screenshot({ path: "test-results/city.png" });
-  // The warning shows on the map where the packages get stuck.
-  await dialog.getByText("Haritada göster").tap();
-  await expect(page.locator(".label.match")).toHaveText(/Merkez/);
-  await dialog.getByText("Merkez · İncele").tap();
+  const offer1 = dialog.locator(".offer"),
+    sign = page.locator(".sign");
+  await expect(sign).toHaveText("Çıkış dolu 2/3");
+  await expect(offer1).toContainText("Kredin 100 → 80");
+  await expect(offer1).toContainText("10 turda Adana 10 paket fazla alır");
+  await expect(page.locator("#label-c1")).toHaveText("Adana ▲+10");
+  await page.screenshot({ path: "test-results/move-raise.png" });
+  // The cheaper move leaves the next city without a line. Nothing is paid.
+  await dialog.getByText("Başka kaynağı dene").tap();
+  await expect(offer1).toContainText("Kredin 100 → 88");
+  await expect(offer1).toContainText("Hatay için hat kalmaz");
+  await expect(page.locator("#label-c3")).toHaveText("Hatay · hat kalmaz");
+  await page.screenshot({ path: "test-results/move-swap.png" });
+  // The hub itself leads back to its own move, like the button.
+  await tap(page, "h1");
+  await expect(offer1).toContainText("Merkez yükselir");
+  await expect(page.locator("#credits")).toHaveText(credits);
+  await dialog.getByText("Kapat").tap();
+  await expect(sign).toHaveCount(0);
+  await tap(page, "h1");
   await expect(dialog).toContainText("Adana 10 paket fazla alır");
   // A line given up leads back to the same choice.
   const offer = page.locator("#actions").getByText(/^Adana hattı\s· \d+/),
@@ -1939,8 +1949,7 @@ test("level 6 lets the player choose who feeds the grown city", async ({
   const spot = () => page.evaluate(() => window.__stats().spots.c2),
     home = await spot();
   await confirm.tap();
-  await expect(dialog.locator(".diagnosis")).toContainText("Hat sınırda");
-  await actions.first().tap();
+  await expect(page.locator(".sign")).toHaveText("Hat dolu 2/3");
   await expect(offer).toContainText("Kredin 56 → 16");
   await expect(offer).toContainText("Trabzon 5 paket az alır");
   await expect(label("c3")).toHaveText("Trabzon ▼−5");
@@ -1971,7 +1980,6 @@ test("level 6 lets the player choose who feeds the grown city", async ({
     .toEqual(home.map(Math.round));
   // One payment at a time, and a step taken back keeps the chosen source.
   await confirm.tap();
-  await actions.first().tap();
   await actions.first().tap();
   await expect(credits).toHaveText("36");
   await expect(step).toHaveText("Merkez 2 → Ordu");
@@ -2008,7 +2016,6 @@ test("level 6 shows the way back from a source that starves a neighbour", async 
   await openStage(page, firstLines, nextPair, 2, false, true);
   await pauseFlow(page);
   await confirm.tap();
-  await actions.first().tap();
   await actions.nth(1).tap();
   await dialog.getByText(/^Hat kur 32\skredi$/).tap();
   await expect(credits).toHaveText("24");
@@ -2570,6 +2577,38 @@ test("level 8 measures the lines of two drafted hubs together", async ({
   await expect(purpose).toContainText("2. taslağa yol kalmıyor");
   await expect(credits).toHaveText("120");
   expect(await savedLines(page, "master")).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("level 8 counts a waiting draft again when the first hub moves", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await page.locator("#other").tap();
+  await cell("tile10,2");
+  await cell("tile9,9");
+  await cell("tile10,2");
+  await confirm.tap();
+  await expect(step).toHaveText("2. taslak bekliyor");
+  // The hub that stands goes to the very cell the draft waits for.
+  await tap(page, "b1");
+  await tap(page, "b1");
+  await page.locator("dialog").getByText("Taşı", { exact: true }).tap();
+  await cell("tile9,9");
+  await confirm.tap();
+  await expect(step).toHaveText("Bu kare artık dolu");
+  await expect(confirm).toHaveText("Yeni yer seç");
+  await expect(page.locator("#credits")).toHaveText("120");
+  // Taken back, the cell is free again and so is the draft.
+  await page.locator("#undo").tap();
+  await expect(step).toHaveText("2. taslak bekliyor");
   expect(errors).toEqual([]);
 });
 test("level 8 builds a drafted pair step by step and may stop anywhere", async ({
@@ -3418,7 +3457,7 @@ test("level 3 shows once that Adana wants more", async ({ page }) => {
   });
   await page.locator("#play").tap();
   await tap(page, "c1");
-  await expect(page.locator("#actions")).toContainText("Merkez · İncele");
+  await expect(page.locator("#actions")).toContainText("Yükselt · 20 kredi");
   expect(errors).toEqual([]);
 });
 test("level 5 marks who gains and who pays for a second line", async ({

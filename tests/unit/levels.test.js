@@ -34,6 +34,8 @@ import {
   pairPlan,
   pairViaHub,
   sourcesFor,
+  moves,
+  shortLater,
   strain,
   explain,
   guidance,
@@ -967,6 +969,58 @@ it("offers a straight line beside an upgrade only when it could be built", () =>
   expect(applyCommand(s, way.line).ok).toBe(true);
   expect(before.credits - s.credits).toBe(way.cost);
   expect(directLines(s, hub)).toEqual([]);
+});
+it("tries the moves that would help a short city from one and the same game", () => {
+  // The network a player gets by tapping: every line takes its shortest way.
+  const s = createState(levels["double-demand"]),
+    tap = (from, to) =>
+      expect(
+        applyCommand(s, {
+          type: "BUILD_EDGE",
+          from,
+          to,
+          path: route(s, from, to),
+        }).ok,
+      ).toBe(true);
+  tap("p1", "h1");
+  tap("h1", "c1");
+  s.speed = 1;
+  while (!s.stage || s.notice) advance(s, 100);
+  tap("h1", "c2");
+  for (let i = 0; i < 25; i++) tick(s);
+  const adana = s.nodes.find((n) => n.id === "c1"),
+    before = structuredClone(s),
+    found = moves(s, adana);
+  // One cube in ten turns is a real difference, also where the percentage hides it.
+  // The bigger hub costs more and keeps the last exit for Hatay.
+  expect(found.map((m) => [m.kind, m.node, m.gain, m.later])).toEqual([
+    ["raise", "h1", 1, []],
+    ["swap", "p1", 1, [{ id: "c3", linked: false, lack: 10 }]],
+  ]);
+  expect(found[0].credits).toBe(s.credits - 20);
+  expect(found[1].credits).toBeGreaterThan(found[0].credits);
+  expect(s).toEqual(before);
+  // Each one is exactly what the same commands do in the real game.
+  for (const { steps, changes, credits } of found) {
+    const run = structuredClone(s),
+      now = trial(s, 1);
+    for (const { cost, ...c } of steps)
+      expect(applyCommand(run, c)).toMatchObject({ ok: true, cost });
+    expect(run.credits).toBe(credits);
+    expect(
+      trial(run, 1).cities.flatMap((c, i) =>
+        c.delivered === now.cities[i].delivered
+          ? []
+          : [{ id: c.id, change: c.delivered - now.cities[i].delivered }],
+      ),
+    ).toEqual(changes);
+  }
+  // Nothing is offered that cannot be paid, or that brings the city nothing.
+  expect(moves({ ...s, credits: 11 }, adana).map((m) => m.kind)).toEqual([]);
+  applyCommand(s, found[0].steps[0]);
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(moves(s, adana)).toEqual([]);
+  expect(shortLater({ ...s, stage: 2 })).toEqual([]);
 });
 // Both exits of the factory and of the hub are taken when Hatay opens.
 const jammed = () => {
