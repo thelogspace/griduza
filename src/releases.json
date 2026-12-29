@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.4",
+    "title": "Şehrin ihtiyacı kapısından okunur",
+    "items": [
+      "Paket alan şehrin kapısı açık ve ışıklıdır. Hattı var ama paket gelmiyorsa kepengi iner. Tek bir eksik tur ışığı söndürmez.",
+      "Merkez yeri seçerken önünde yüksek bir şehir varsa yalnız görüşü kapatan katları geçici olarak kalkar.",
+      "Talep büyüyünce eklenen katlar yerinde kalır, teslimat düşünce şehir küçülmez."
+    ]
+  },
+  {
     "version": "0.3.3",
     "title": "Merkezin durumu çatısından okunur",
     "items": [

@@ -767,8 +767,17 @@ export function createView(canvas, s) {
     master: { c1: "spire" },
   }[s.level.id];
   // Lights are on while cubes arrive or are left in store.
-  const lit = (n) =>
-    n.stock > 0 || s.edges.some((e) => e.to === n.id && e.flow > 0);
+  // One short turn does not put them out, only a line that really brings nothing.
+  const litAt = new Map();
+  function lit(n) {
+    const lines = s.edges.filter((e) => e.to === n.id);
+    if (n.stock > 0 || lines.some((e) => e.flow > 0)) {
+      litAt.set(n.id, s.tick);
+      return true;
+    }
+    const since = s.tick - litAt.get(n.id);
+    return lines.length > 0 && since >= 0 && since < 4;
+  }
   // Everything a building shows that a tick can change.
   const looks = () =>
     s.nodes
@@ -1542,11 +1551,38 @@ export function createView(canvas, s) {
   const at = (x, z) => ({
     box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
       peak = Math.max(peak, y + h / 2);
-      add(blocks, x + dx, y, z + dz, w, h, d, fade(tint), turn, roll);
+      if (y - h / 2 > low) return;
+      const top = Math.min(y + h / 2, low + 0.2);
+      add(
+        blocks,
+        x + dx,
+        (y - h / 2 + top) / 2,
+        z + dz,
+        w,
+        top - y + h / 2,
+        d,
+        fade(tint),
+        turn,
+        roll,
+      );
     },
     side: (y, w, h, d, tint, dx, dz) =>
-      add(parts, x + dx, y, z + dz, w, h, d, fade(tint)),
+      y > low || add(parts, x + dx, y, z + dz, w, h, d, fade(tint)),
   });
+  // A tall city in front of the cell a hub is being tried on. Only what stands in
+  // the way is left out, and only as long as the hub is looked at.
+  const hides = ({ x, y, type, id }) => {
+    const [u, v] = shown?.hub ?? [x, y],
+      [dx, dz] = [x - u, y - v];
+    return (
+      type === "C" &&
+      Math.min(dx, dz) >= 0 &&
+      Math.abs(dx - dz) <= 1 &&
+      dx + dz > 0 &&
+      0.5 * (dx + dz) < (tops.get(id) ?? 0) - 0.9
+    );
+  };
+  let low = Infinity;
   // Most of the way to white, for a building that is not there yet.
   const fade = (tint) =>
     pale
@@ -1633,7 +1669,16 @@ export function createView(canvas, s) {
           if (n.upgraded)
             for (const along of [-0.14, 0.14])
               face(0.42, 0.22, 0.34, lamp, 0.575, along);
-          else face(0.42, 0.48, 0.34, navy, 0.575);
+          // The gate of a city stands open and lit while cubes come, and has a
+          // shutter down while its line brings none.
+          else if (t !== "C") face(0.42, 0.48, 0.34, navy, 0.575);
+          else if (lit(n)) {
+            face(0.42, 0.48, 0.34, lamp, 0.575);
+            face(0.36, 0.2, 0.22, navy, 0.59);
+          } else {
+            face(0.42, 0.48, 0.34, 0x8fa3b5, 0.575);
+            for (const y of [0.34, 0.44, 0.54]) face(y, 0.48, 0.03, navy, 0.59);
+          }
           face(0.66, 0.66, 0.07, t === "P" ? brick : mint, 0.59);
         } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
         else face(0.42, 0.7, 0.12, glass, 0.55);
@@ -1642,7 +1687,11 @@ export function createView(canvas, s) {
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
       else if (t === "P") factory(cell, tone, n.rate);
       else if (t === "H") depot(cell, mint, n.upgraded, white, hubState(n));
-      else city(cell, n, tone, special?.[n.id]);
+      else {
+        low = hides(n) ? 1.1 : Infinity;
+        city(cell, n, tone, special?.[n.id]);
+        low = Infinity;
+      }
       tops.set(n.id, peak);
     }
     fx.end();
