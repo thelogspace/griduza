@@ -64,4 +64,4 @@ Sıra Claude’da. Kök develop dalında 504b82c dahil devam et. Önce güncel d
 - 08 üç yıldız 150 kredi. Diğer eşikler, eski kayıtlar, Sonsuz Ağ v1/v2 büyümesi ve tekrarları korunur. Oyuncu onayı bekleyen kararları güncel devirden al.
 - Üretim JS 700.000 bayt, gzip 250.000 bayt sınırında kal. Three.js ışık veya malzeme türü değişirse vite.config.js ayıklamasını gözden geçir. Çevrimdışı HTML’de gerçek WebGL görüntüsünü kontrol et. APK yok.
 - Her teslimde son beş sürüm notu, develop kontrolü, aynı commit ile main ve etiket, Pages sürümü ve eski kayıt kontrolü. Özel belgeler ve tmp yerelde kalsın. AGENTS.md ve CLAUDE.md değişikliklerini dahil etme.
-- Sonunda güncel devre üç sürüm, ölçülen sonuçlar, denenmeyenler, yerel dosya yolları ve tek sonraki karar yaz. 0.9.0’da dur.
+- 0.9.0’da durma. Durumu kısaca kaydet ve [1.1.0 gece planına](GECE_110.md) geç. Yukarıdaki üç yayın noktası yalnız bu dosyadaki ilk paket için geçerli.

@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.8.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.8.0) · Oyun `647eb2f`, etiket `v0.8.0`. Sıra Claude’da. [0.8.10 → 0.9.0 görevleri](CLAUDE_TASKS.md). İlk yayına yerel `504b82c` dahil.
+**0.8.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.8.0) · Oyun `647eb2f`, etiket `v0.8.0`. Sıra Claude’da. [0.8.10 → 0.9.0 görevleri](CLAUDE_TASKS.md), ardından durmadan [1.1.0 gece planı](GECE_110.md). İlk yayına yerel `504b82c` dahil.
 
 ## Çalışma düzeni
 
@@ -40,7 +40,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Canlı 0.8.0 ve yerel çevrimdışı HTML Chrome’da açıldı. Yerel develop `504b82c` henüz yayımlanmadı. Birlikte açılan binalar 110 ms, büyüyenler 80 ms arayla başlıyor. Gecikme en çok 360 ms. Hareket azaltıldığında bekleme yok. Taşınan merkezin efekti yeni konumu izliyor.
 - 211 birim testi, altı hedefli Chrome testi ve değişen kod için ESLint geçti. Üretim çizimi 320 × 568’de görüldü. Tam yayın kontrolü, fiziksel telefon ve bağımsız oyuncu denenmedi.
 - Yerel ölçümde ek kapı İkiz’de iki şehir için de 60/120 → 120/120. Dalga’da hat üstü stok desteği hazırlığı 0/60’a indiriyor, yoğun dönemde 99/120 ile normal deponun 108/120 sonucunun altında. Deney değiştirilmedi. Yeni yapılar için önce bu sorunu çöz, ardından oyuncu kararını bekle. Canlı işler paralel ilerlesin.
-- Önceki görev listesi Git’te `f7a27e4`. Yeni üç teslimde harita, ses ve akış takibi, yatırım öncesi ve sonrası kıyas var.
+- Önceki görev listesi Git’te `f7a27e4`. Üç teslimde harita, ses ve yatırım kıyası var. 0.9.0 sonrası gece planında aynı ağda üç mevsim ve alternatif rota var. GDD §15 gereği 1.0 kararı eksikse 1.1 içeriğini yerel oynanabilir aday olarak tamamla.
 
 ### 29 Aralık 2026 · Claude · 0.7.10 → 0.8.0 İnşa et, yatır, bölgeyi yönet
 
