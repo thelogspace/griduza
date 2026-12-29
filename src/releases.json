@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.4",
+    "title": "Seçtiğin yol kaybolmasın",
+    "items": [
+      "“Buradan geçir” ile seçtiğin yol, ağ planını açınca veya 10 tur denemesinden dönünce olduğu gibi kalır.",
+      "Sonraki şehrin hattı ucuzluyorsa iki hattın birlikte tuttuğu fiyat da yazar. Fiyat değişmiyorsa yalnız “Aynı ücret” görürsün.",
+      "Köprü ödülünden hemen sonra gelen ikinci dokunuş artık hiçbir koşulda hat satın almaz."
+    ]
+  },
+  {
     "version": "0.2.3",
     "title": "Köprüyü kullan veya sakla",
     "items": [

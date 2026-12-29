@@ -317,7 +317,7 @@ export function createUI(s, view, send, signal, save) {
     // A hub is shown on the board but not built yet.
     placing: () => isHub(selection.command) || !!seen,
     signAt,
-    calm: () => performance.now() < calm,
+    calm: () => get("confirm").disabled,
     explainPlace,
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
@@ -412,7 +412,6 @@ export function createUI(s, view, send, signal, save) {
     // The gift, the city and the cell the player looks at then, see glance().
     seen = null,
     // The second tap of a fast pair would land on the board under the window.
-    calm = 0,
     // How the waiting of each city turned last, see relief().
     turns = new Map(),
     // Signs on the cells where the offered line needs a bridge.
@@ -3558,9 +3557,12 @@ export function createUI(s, view, send, signal, save) {
     if (!s.choosing) return;
     const plan = seen?.gift === gift && seen.plan;
     // Counted from the picture of the new week, however long that takes to draw.
-    calm = Infinity;
+    const confirm = get("confirm");
+    confirm.disabled = true;
     requestAnimationFrame(() =>
-      requestAnimationFrame(() => (calm = performance.now() + 600)),
+      requestAnimationFrame(() =>
+        setTimeout(() => (confirm.disabled = false), 600),
+      ),
     );
     looking = false;
     seen = null;

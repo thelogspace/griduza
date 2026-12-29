@@ -229,14 +229,17 @@ export function bindInput(canvas, s, view, ui, signal) {
     const [auto] = offer.paths,
       from = source.id,
       to = offer.target.id,
-      path = through(s, from, to, q);
+      // Picking a cell already on this route must not jump to a different route.
+      path = proposal.path.some(([x, y]) => x === q[0] && y === q[1])
+        ? proposal.path
+        : through(s, from, to, q);
     if (!path) {
       // What was shown before stays, only the reason is new.
       pass.text = closed(q)
-        ? "Bu kare kapalı. Boş bir kare seç."
+        ? "Bu kare kapalı. Önceki yol seçili."
         : s.edges.some((e) => e.path.some((o) => String(o) === String(q)))
-          ? "Burada başka bir hat var. Boş bir kare seç."
-          : "Bu kareden geçen yol bulunamadı. Başka bir kare dene.";
+          ? "Burada başka bir hat var. Önceki yol seçili."
+          : "Bu kareden geçilemiyor. Önceki yol seçili.";
       view.play("tile" + q, "invalid");
       preview(offer.target, proposal.path);
       return;
@@ -245,20 +248,38 @@ export function bindInput(canvas, s, view, ui, signal) {
         s,
         [path, auto].map((path) => ({ type: "BUILD_EDGE", from, to, path })),
       ),
-      more = rules.step * (path.length - auto.length);
+      more = rules.step * (path.length - auto.length),
+      both =
+        mine?.cost != null &&
+        other?.cost != null &&
+        mine.stage === other.stage &&
+        mine.second === other.second;
     pass = {
       cell: q,
       later: mine,
       text:
         String(path) === String(auto)
           ? "Otomatik yol zaten buradan geçiyor."
-          : (more
-              ? "Otomatik yoldan " +
-                Math.abs(more) +
-                " kredi " +
-                (more > 0 ? "fazla. " : "az. ")
-              : "Otomatik yolla aynı fiyat. ") +
-            (mine ? nextText(s, mine, other.cost) : ""),
+          : both && !more && mine.cost === other.cost
+            ? "Aynı ücret."
+            : both
+              ? nodeName(s, mine.id) +
+                (mine.second ? " için ikinci hat " : " hattı ") +
+                other.cost +
+                " → " +
+                mine.cost +
+                " kredi. İki hat birlikte " +
+                (rules.step * (auto.length - 1) + other.cost) +
+                " → " +
+                (rules.step * (path.length - 1) + mine.cost) +
+                "."
+              : more
+                ? "Otomatik yoldan " +
+                  Math.abs(more) +
+                  " kredi " +
+                  (more > 0 ? "fazla. " : "az. ") +
+                  (mine ? nextText(s, mine, other.cost) : "")
+                : "Aynı ücret. " + (mine ? nextText(s, mine, other.cost) : ""),
     };
     preview(offer.target, path);
   }
@@ -618,7 +639,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     validateCommand(s, proposal).ok;
   // Keep that offer, but show and select nothing.
   function hold() {
-    const keep = ready() && { source, offer, command: proposal };
+    const keep = ready() && { source, offer, pass, command: proposal };
     cancel();
     held = keep;
   }
@@ -627,7 +648,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   function restore() {
     const command = pending();
     if (!command) return false;
-    ({ source, offer } = held);
+    ({ source, offer, pass } = held);
     held = null;
     preview(
       s.nodes.find((n) => n.id === command.to),

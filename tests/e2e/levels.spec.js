@@ -2593,7 +2593,7 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   // The second tap finds the line under the finger and pays nothing either.
   await expect(credits).toHaveText(before);
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
-  await page.waitForTimeout(900);
+  await expect(page.locator("#confirm")).toBeEnabled();
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(String(before - 14));
   await page.reload();
@@ -3235,8 +3235,16 @@ test("level 5 draws the line through the cell the player picks", async ({
   await expect(words).toContainText("boş bir kareye dokun");
   await touch("tile5,12");
   await expect(confirm).toHaveText("Hat kur · 30 kredi");
-  await expect(words).toContainText("4 kredi fazla");
-  await expect(words).toContainText("32 kredi, diğer yolla 40");
+  await expect(words).toContainText("Bitlis için ikinci hat 40 → 32 kredi");
+  await expect(words).toContainText("İki hat birlikte 66 → 62");
+  // Opening the network plan must not turn a custom route into an ordinary offer.
+  await page.locator("#plan").tap();
+  await page.getByText("Bu hatla dene", { exact: true }).tap();
+  await page.getByText("Hatta dön", { exact: true }).tap();
+  await expect(via).toHaveText("Otomatik yol");
+  await expect(words).toContainText("İki hat birlikte 66 → 62");
+  await expect(confirm).toHaveText("Hat kur · 30 kredi");
+  await expect(credits).toHaveText(String(before));
   // Another cell takes the place of the first one, a closed one changes nothing.
   await touch("tile5,14");
   await expect(confirm).toHaveText("Hat kur · 38 kredi");
