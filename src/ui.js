@@ -9,6 +9,7 @@ import {
   shape,
 } from "./about.js";
 import {
+  applyCommand,
   bridgeCells,
   bridgesLeft,
   diagnosis,
@@ -317,7 +318,7 @@ export function createUI(s, view, send, signal, save) {
     weighs,
     // True when the next tap on a building, or on its name, answers which one to
     // measure, false when that is known. Nothing when no line is being measured.
-    asking: () => (weighing ? !!weighing.asks : undefined),
+    asking: () => (weighing ? !!weighing.asks : pair ? false : undefined),
     // A hub is shown on the board but not built yet.
     placing: () => isHub(selection.command) || !!seen,
     signAt,
@@ -424,6 +425,14 @@ export function createUI(s, view, send, signal, save) {
     // The city, and the factory if the player wants both lines, that a hub which
     // is not built yet is measured to, with their first price.
     weighing = null,
+    // A second hub that is only drawn, next to the one that is being looked at. It
+    // is numbered, keeps its own ends and is gone with everything else that was
+    // not paid. Neither of the two exists in the game.
+    pair = null,
+    pairing = false,
+    // The draft that was not built with the first one. It waits as long as that hub
+    // stands and a right is left.
+    waits = null,
     // The two buildings of the last one, to go on from after a step back.
     dropped = null,
     // The hub that is looking for another cell.
@@ -690,14 +699,16 @@ export function createUI(s, view, send, signal, save) {
     if (!isHub(command)) {
       if (weighing?.factory && !weighing.asks) dropped = weighing;
       weighing = null;
-      // The hub that was only shown goes with its hint.
-      if (isHub(selection.command)) view.rebuild();
+      // The hubs that were only shown go with their hint.
+      if (isHub(selection.command) || (pair && !pairing)) view.rebuild();
+      if (!pairing) pair = null;
     }
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
     selection = { source, target, result, command, focus, choice, after };
     selection.later = later;
     selection.weigh = weighing;
+    selection.nth = pair && 3 - pair.nth;
     selection.moving = moving;
     selection.movable = !!source && !target && movable(source.id);
     selection.tip = tip === "shown" && !endless;
@@ -946,6 +957,28 @@ export function createUI(s, view, send, signal, save) {
         s.edges.some((e) => e.id === onward.id))
     )
       onward = null;
+    if (
+      waits &&
+      (s.completed ||
+        hubsLeft(s) < 1 ||
+        !s.nodes.some((n) => n.id === waits.hub))
+    )
+      waits = null;
+    if (
+      waits &&
+      !onward &&
+      ui.mode === "build" &&
+      !s.notice &&
+      !feedback &&
+      !selection.source &&
+      !selection.command &&
+      !selection.focus
+    )
+      suggestion = {
+        title: waits.nth + ". taslak bekliyor",
+        text: "Hakkın duruyor. İstersen sonra kur.",
+        waits: true,
+      };
     if (onward && ui.mode === "build" && !s.notice && !feedback) {
       const { from, to, city, entry, later, open } = onward;
       if (later) {
@@ -1049,7 +1082,9 @@ export function createUI(s, view, send, signal, save) {
     else if (suggestion.move)
       purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
     else if (suggestion.hub) {
-      purpose = hubsLeft(s) + " ücretsiz merkez hakkın var.";
+      purpose = pair
+        ? "İkisi de ücretsiz taslak. Kurmadan hiçbir şey değişmez."
+        : hubsLeft(s) + " ücretsiz merkez hakkın var.";
       if (weighing?.line && !weighing.asks && !feedback)
         purpose = afterHub(s, weighing) || purpose;
     }
@@ -1093,32 +1128,39 @@ export function createUI(s, view, send, signal, save) {
         suggestion.gift ||
         suggestion.pair ||
         suggestion.ways ||
+        suggestion.waits ||
         suggestion.draw
       );
     set(
       "confirm",
       suggestion.result
         ? "Sonuca dön"
-        : suggestion.upgrade || suggestion.look
-          ? "İncele"
-          : suggestion.gift
-            ? giftWords()[suggestion.gift][1]
-            : suggestion.pair || suggestion.ways
-              ? "İki yolu gör"
-              : suggestion.draw
-                ? "Hattı önizle"
-                : suggestion.move
-                  ? "Buraya taşı · Ücretsiz"
-                  : suggestion.pick
-                    ? "Merkez · " + hubPrice()
-                    : suggestion.hub
-                      ? "Merkez kur · " + hubPrice()
-                      : "Hat kur · " + suggestion.cost + " kredi",
+        : suggestion.waits
+          ? "Taslağı gör"
+          : suggestion.upgrade || suggestion.look
+            ? "İncele"
+            : suggestion.gift
+              ? giftWords()[suggestion.gift][1]
+              : suggestion.pair || suggestion.ways
+                ? "İki yolu gör"
+                : suggestion.draw
+                  ? "Hattı önizle"
+                  : suggestion.move
+                    ? "Buraya taşı · Ücretsiz"
+                    : suggestion.pick
+                      ? "Merkez · " + hubPrice()
+                      : suggestion.hub
+                        ? suggestion.nth
+                          ? ["İlkini", "İkincisini"][suggestion.nth - 1] +
+                            " kur"
+                          : "Merkez kur · " + hubPrice()
+                        : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
     const canCancel =
       placing ||
+      !!suggestion.waits ||
       (!!asked && !!selection.source) ||
       !!suggestion.gift ||
       suggestion.confirm?.type === "BUILD_EDGE";
@@ -1161,9 +1203,13 @@ export function createUI(s, view, send, signal, save) {
     );
     const pass = !feedback && ui.passing?.(),
       goal2 = !feedback && !!weighing?.line && !weighing.asks && ahead;
-    get("via").hidden = !(pass || goal2) || dialog.open;
+    const twin = !feedback && !goal2 && canPair();
+    get("via").hidden = !(pass || goal2 || twin) || dialog.open;
     if (goal2) {
       set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
+      get("via").ariaPressed = null;
+    } else if (twin) {
+      set("via", "İkinci merkezi dene");
       get("via").ariaPressed = null;
     } else if (pass) {
       set("via", pass.on ? "Otomatik yol" : "Buradan geçir");
@@ -3445,14 +3491,57 @@ export function createUI(s, view, send, signal, save) {
   // Every cell refuses for its own reason, so any other one means that it cannot.
   const movable = (id) =>
     validateCommand(s, { type: "MOVE_HUB", id }).reasonKey === "cell";
+  // The game with the other drafted hub in it, so nothing may use its cell.
+  function board() {
+    if (!pair) return s;
+    const run = structuredClone(s),
+      [x, y] = pair.cell;
+    applyCommand(run, { type: "PLACE_HUB", x, y });
+    return run;
+  }
+  const drafted = (cell) => !!cell && String(pair?.cell) === String(cell);
   const canPlace = (cell) =>
     s.choosing
       ? seen?.gift === "hub" && !!cell && open_(cell)
       : ["build", "hub"].includes(ui.mode) &&
-        validateCommand(s, settle(cell)).ok;
+        (drafted(cell) || validateCommand(board(), settle(cell)).ok);
+  // Both rights are still there, and one place is being looked at.
+  const canPair = () =>
+    !pair &&
+    !endless &&
+    !moving &&
+    selection.command?.type === "PLACE_HUB" &&
+    hubsLeft(s) > 1;
+  // The place that is looked at stays where it is, and the next tap places another.
+  function pairUp() {
+    const { x, y } = selection.command;
+    ui.mode = "hub";
+    pair = { cell: [x, y], nth: 1, weighing };
+    pairing = true;
+    guide();
+    pairing = false;
+    view.rebuild({ path: [], second: pair });
+    // Off the board, so nothing pushes the sign away from its hub.
+    sign("1. taslak", pair.cell, [-9, -9]);
+  }
+  // The other draft is looked at now, and this one waits. Before a second one has
+  // its place, there is only the first again.
+  function turnTo() {
+    const { cell, nth, weighing: ends } = pair,
+      { command } = selection;
+    pair = isHub(command)
+      ? { cell: [command.x, command.y], nth: 3 - nth, weighing }
+      : null;
+    weighing = ends;
+    showHub(cell);
+  }
   // Offer a hub on the tapped cell. Returns false where none can stand.
   function place([x, y]) {
     if (!canPlace([x, y])) return false;
+    if (drafted([x, y])) {
+      turnTo();
+      return true;
+    }
     const at = (path) => path?.some((q) => String(q) === String([x, y]));
     // The dotted cells are the other way in, at the same price. Nothing is paid.
     if (weighing?.factory && !weighing.asks && at(weighing.line?.other)) {
@@ -3499,7 +3588,7 @@ export function createUI(s, view, send, signal, save) {
         sides = (weighing.sides ??= new Map()),
         key = String(cell),
         side = sides.get(key) ?? 0,
-        measure = (side) => hubLine(s, cell, city, factory, side);
+        measure = (side) => hubLine(board(), cell, city, factory, side);
       let line = measure(side);
       // When it shuts the way out, the other way in is taken.
       if (!line && factory && (line = measure(1 - side)))
@@ -3512,7 +3601,7 @@ export function createUI(s, view, send, signal, save) {
     }
     // The other place of the pair, to compare with and to go back to.
     const back =
-      weighing?.city && !weighing.asks
+      weighing?.city && !weighing.asks && !pair
         ? weighing.moved
           ? weighing.first
           : weighing.other
@@ -3534,7 +3623,7 @@ export function createUI(s, view, send, signal, save) {
     guide(
       null,
       null,
-      validateCommand(s, command),
+      validateCommand(board(), command),
       command,
       undefined,
       undefined,
@@ -3544,12 +3633,21 @@ export function createUI(s, view, send, signal, save) {
     const old = moving && s.nodes.find((n) => n.id === moving);
     view.rebuild({
       hub: cell,
-      free: old ? [[old.x, old.y]] : back ? [back.cell] : [],
+      free: old
+        ? [[old.x, old.y]]
+        : (pair ?? back)
+          ? [(pair ?? back).cell]
+          : [],
       path,
       entry: entry?.path,
       other: entry && !weighing.asks ? weighing.line.other : [],
       later: later?.path,
+      second: pair,
     });
+    if (pair) {
+      sign(3 - pair.nth + ". taslak", cell);
+      sign(pair.nth + ". taslak · seç", pair.cell, cell);
+    }
     if (back)
       sign(
         (back === weighing.first ? "İlk yer · " : "Diğer yer · ") + back.cost,
@@ -3628,7 +3726,7 @@ export function createUI(s, view, send, signal, save) {
     // The question for a building waits. A refused cell has no price to show.
     if (weighing?.asks) return;
     const placing = ui.mode === "hub" || !!weighing,
-      { reasonKey } = validateCommand(s, settle([x, y]));
+      { reasonKey } = validateCommand(board(), settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
     else if (placing && reasonKey === "cell") {
       const at = (p) => String(p) === x + "," + y,
@@ -4612,6 +4710,7 @@ export function createUI(s, view, send, signal, save) {
         pick,
         draw: from,
         destination,
+        waits: waiting,
       } = suggestion;
       if (suggestion.result) return finish();
       if (suggestion.gift) {
@@ -4629,7 +4728,8 @@ export function createUI(s, view, send, signal, save) {
       if (pick || confirm) ui.mode = "build";
       const factory = confirm && weighing?.line?.entry && weighing.factory;
       const targetCity = factory && weighing.city,
-        entry = factory && weighing.line.entry.path;
+        entry = factory && weighing.line.entry.path,
+        rest = confirm && pair;
       ui.cancel();
       if (pick) {
         if (lackOfHub()) poor();
@@ -4653,6 +4753,18 @@ export function createUI(s, view, send, signal, save) {
           };
           guide();
         }
+        // The other draft asks for its own answer, never with the same tap.
+        if (rest && hub.x === confirm.x && hub.y === confirm.y) {
+          waits = { ...rest, hub: hub.id };
+          guide();
+        }
+      } else if (waiting) {
+        // An ordinary place for the last right, with the ends it was measured to.
+        const { cell, weighing: ends } = waits;
+        waits = null;
+        ui.mode = "hub";
+        weighing = ends;
+        showHub(cell);
       } else if (from) {
         // The way in that was picked with the place comes first.
         const way = onward?.city && onward.path;
@@ -4671,6 +4783,7 @@ export function createUI(s, view, send, signal, save) {
       return;
     }
     const hub = asked;
+    if (suggestion.waits) waits = null;
     if (ui.mode !== "remove") ui.mode = "build";
     ui.cancel();
     if (hub) inspect(hub);
@@ -4711,6 +4824,7 @@ export function createUI(s, view, send, signal, save) {
   get("via").addEventListener(
     "click",
     () => {
+      if (!get("via").ariaPressed && !ahead && canPair()) return pairUp();
       if (!weighing) return ui.togglePass();
       if (ahead) weighing.goal = ahead.id;
       const { x, y } = selection.command;

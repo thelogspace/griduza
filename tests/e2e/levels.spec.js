@@ -2445,6 +2445,80 @@ test("level 8 shows the last city two places at one price would reach", async ({
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
+test("level 8 drafts two hubs at once and builds only the chosen one", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    words = page.locator("#instruction"),
+    via = page.locator("#via"),
+    confirm = page.locator("#confirm"),
+    signs = page.locator(".sign"),
+    credits = page.locator("#credits"),
+    hubs = () =>
+      page.evaluate(async () => {
+        dispatchEvent(new Event("pagehide"));
+        const { openSave } = await import("/src/save.js");
+        return openSave()
+          .state.nodes.filter((n) => n.built)
+          .map((n) => [n.x, n.y].join());
+      }),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      ),
+    two = async () => {
+      await cell("tile10,2");
+      await expect(via).toHaveText("İkinci merkezi dene");
+      await expect(via).toBeInViewport({ ratio: 1 });
+      await via.tap();
+      await expect(step).toHaveText("2. taslak nereye?");
+    };
+  await two();
+  // The place of a later city refuses, and the first draft stays.
+  await cell("tile11,5");
+  await expect(words).toContainText("için ayrıldı");
+  await expect(signs).toHaveText(["1. taslak"]);
+  await cell("tile9,9");
+  await expect(step).toHaveText("2. taslak");
+  await expect(signs).toHaveText(["2. taslak", "1. taslak · seç"]);
+  await expect(confirm).toHaveText("İkincisini kur");
+  await page.screenshot({ path: "test-results/two-drafts.png" });
+  // The first one is picked and moved. The second one keeps its place.
+  await cell("tile10,2");
+  await expect(step).toHaveText("1. taslak");
+  await cell("tile8,2");
+  await expect(signs).toHaveText(["1. taslak", "2. taslak · seç"]);
+  await expect(credits).toHaveText("120");
+  expect(await hubs()).toEqual([]);
+  // Giving up takes both of them.
+  await page.locator("#cancel").tap();
+  await expect(signs).toHaveCount(0);
+  await expect(via).toBeHidden();
+  await two();
+  await cell("tile9,9");
+  await cell("tile10,2");
+  await expect(confirm).toHaveText("İlkini kur");
+  await confirm.tap();
+  await expect(page.locator("#label-b1")).toHaveCount(1);
+  expect(await hubs()).toEqual(["10,2"]);
+  // The other one waits. A second quick tap shows it and builds nothing.
+  await expect(step).toHaveText("2. taslak bekliyor");
+  await expect(confirm).toHaveText("Taslağı gör");
+  await confirm.tap();
+  expect(await hubs()).toEqual(["10,2"]);
+  await expect(step).toHaveText("Dağıtım merkezi 2/2");
+  await expect(via).toBeHidden();
+  await expect(page.locator("#label-b2")).toHaveCount(0);
+  await confirm.tap();
+  await expect(page.locator("#label-b2")).toHaveCount(1);
+  expect(await hubs()).toEqual(["10,2", "9,9"]);
+  await expect(credits).toHaveText("120");
+  expect(errors).toEqual([]);
+});
 test("level 8 picks the way into a hub before it stands and keeps it", async ({
   page,
 }) => {

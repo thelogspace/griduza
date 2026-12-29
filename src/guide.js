@@ -125,7 +125,7 @@ const canSend = (s, n, kind) =>
 export function guidance(s, mode, selection, enabled, idle = false) {
   const { source, target, result, command, focus, choice, tip, after } =
       selection,
-    { weigh, moving } = selection;
+    { weigh, moving, nth } = selection;
   const linked = (id) => s.edges.some((e) => e.to === id);
   const intro = s.levelId === "intro";
   const name = (id) => nodeName(s, id);
@@ -182,6 +182,16 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       hub: true,
       move: true,
     };
+  // One of two drafts. The other one stands beside it, and both rights are left.
+  if (command?.type === "PLACE_HUB" && nth)
+    return {
+      title: nth + ". taslak",
+      text: "Boş kareye dokun, taşı. Öteki taslağa dokun, onu seç.",
+      confirm: command,
+      cost: 0,
+      hub: true,
+      nth,
+    };
   if (command?.type === "PLACE_HUB")
     return {
       ask: endless ? "" : "Maliyeti hesapla",
@@ -207,8 +217,10 @@ export function guidance(s, mode, selection, enabled, idle = false) {
     };
   if (mode === "hub")
     return {
-      title: "Dağıtım merkezi",
-      text: "Boş bir kareye dokun.",
+      title: nth ? "2. taslak nereye?" : "Dağıtım merkezi",
+      text: nth
+        ? "Boş bir kareye dokun. İlki yerinde kalır."
+        : "Boş bir kareye dokun.",
       placing: true,
       hub: true,
     };

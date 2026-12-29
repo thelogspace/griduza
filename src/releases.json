@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.0",
+    "title": "İki merkezi birlikte tasarla",
+    "items": [
+      "Grid Ustası’nda iki merkezi kurmadan yan yana dene. Bir yere dokun, “İkinci merkezi dene”yi seç, ikinci kareye dokun.",
+      "İki taslak numaralı durur. Birine dokunup yerini değiştir, öteki yerinde kalır. Vazgeçersen ikisi de gider.",
+      "Yalnız seçtiğin taslak kurulur, öteki son hakkın için bekler. Taslaklar kredi ve hak harcamaz."
+    ]
+  },
+  {
     "version": "0.2.29",
     "title": "Her bölgenin kendi kararı",
     "items": [

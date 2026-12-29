@@ -2099,7 +2099,9 @@ export function createView(canvas, s) {
       if (preview.path) network(preview.path, true);
       if (preview.later) trace(preview.later);
       dots(preview.other);
+      sketch(preview.second);
     } else if (preview) {
+      sketch(preview.second);
       if (preview.solid && preview.ok) solidLine(preview.path);
       else network(preview.path, true, preview.ok);
       if (preview.ok) arrows(preview.path);
@@ -2139,6 +2141,12 @@ export function createView(canvas, s) {
       dots(preview.other);
       gates(preview.gate, preview.shut);
     } else underline(flash?.own ?? watched?.());
+  }
+  // The other one of two drafted hubs: paler than the one that is looked at.
+  function sketch(second) {
+    if (!second) return;
+    const [x, z] = second.cell;
+    depot(at(x, z), 0xd3dae8, false, 0xffffff);
   }
   // The cells of the pass that decide about the later line, in its colour: crossed
   // out while this way takes them, one frame around them while it leaves them free.
