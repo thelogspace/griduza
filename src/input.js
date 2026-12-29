@@ -422,6 +422,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       !ui.weighs(n)
     ) {
       start.fresh = true;
+      start.high = distance(p, view.project(n.x, n.y, 0.65)) > 22;
       startLine(n);
     }
   }
@@ -492,10 +493,10 @@ export function bindInput(canvas, s, view, ui, signal) {
       preview(null, trail);
       return;
     }
-    // A straight swipe means the same line wherever on the building or its name it
-    // began, and however few points the screen sent. So it is drawn from the ground
-    // of the building. The first real bend keeps what stands and goes on from it.
-    if (start.travel <= distance(start.p, p) * 1.05 + 2) {
+    // The name of a building floats over other cells. A swipe that began there is
+    // drawn from the ground of the building until its first real bend.
+    const straight = start.travel <= distance(start.p, p) * 1.05 + 2;
+    if (start.high && straight) {
       const from = view.project(source.x, source.y),
         to = target ? view.project(target.x, target.y) : p,
         steps = Math.ceil((2 * distance(from, to)) / view.scale());
@@ -509,13 +510,9 @@ export function bindInput(canvas, s, view, ui, signal) {
       preview(null, trail);
       return;
     }
-    // A straight swipe between building roofs can cross an adjacent ground tile.
-    // Snap only to a clear, collinear path. Preserve intentional bends.
-    if (
-      target &&
-      start.travel <= distance(start.p, p) * 1.05 + 2 &&
-      (source.x === target.x || source.y === target.y)
-    ) {
+    // A straight swipe has no bend to keep, only the steps of the grid. It means the
+    // plain line of that length, if there is one. Bends of the player stay.
+    if (target && straight) {
       const direct = route(s, source.id, target.id);
       if (
         direct.length ===
