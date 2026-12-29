@@ -772,8 +772,11 @@ export function createView(canvas, s) {
   // Everything a building shows that a tick can change.
   const looks = () =>
     s.nodes
-      .filter((n) => n.type !== "H")
-      .map((n) => (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)))
+      .map((n) =>
+        n.type === "H"
+          ? hubState(n)
+          : (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)),
+      )
       .join("");
   // How many halls stand on the roof of a common factory, by what it can make.
   const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
@@ -892,15 +895,33 @@ export function createView(canvas, s) {
     silo({ box });
   }
   // An open depot. The cubes in store lie on its roof, see goods().
-  function depot({ box }, wall, upgraded, trim = white) {
+  // Its state comes from the lines alone: a lid while none leads in, the open store
+  // after that, and a lit front edge once cubes really come in and go on.
+  function depot({ box }, wall, upgraded, trim = white, state = "closed") {
     box(0.48, 1.09, 0.4, 1.09, wall);
     box(0.7, 1.16, 0.1, 1.16, navy);
     for (const d of [-0.53, 0.53]) {
       box(0.79, 0.1, 0.2, 1.16, trim, d, 0);
       box(0.79, 1.16, 0.2, 0.1, trim, 0, d);
     }
+    if (state === "closed") {
+      box(0.8, 0.98, 0.14, 0.98, 0xdfe7ec);
+      for (const d of [-0.24, 0.24]) box(0.88, 0.94, 0.05, 0.12, wall, 0, d);
+    }
+    if (state === "works") {
+      box(0.93, 0.1, 0.09, 1.2, lamp, 0.55, 0);
+      box(0.93, 1.2, 0.09, 0.1, lamp, 0, 0.55);
+    }
     if (upgraded) gantry({ box });
   }
+  const hubState = (n) => {
+    const into = s.edges.filter((e) => e.to === n.id);
+    if (!into.length) return n.stock ? "open" : "closed";
+    return s.edges.some((e) => e.from === n.id) &&
+      (n.stock > 0 || into.some((e) => e.flow > 0))
+      ? "works"
+      : "open";
+  };
   // The part an upgrade adds. Over the store, clear of the cubes and as wide as
   // the building, so the hub is told by its outline.
   function gantry({ box }) {
@@ -1620,7 +1641,7 @@ export function createView(canvas, s) {
       if (t === "P" && s.levelId === "tight-network")
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
       else if (t === "P") factory(cell, tone, n.rate);
-      else if (t === "H") depot(cell, mint, n.upgraded);
+      else if (t === "H") depot(cell, mint, n.upgraded, white, hubState(n));
       else city(cell, n, tone, special?.[n.id]);
       tops.set(n.id, peak);
     }

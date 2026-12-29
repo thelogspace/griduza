@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.3.3",
+    "title": "Merkezin durumu çatısından okunur",
+    "items": [
+      "Bağlantısı olmayan merkezin üstü kapalıdır. Giriş hattı gelince depo açılır, paketler gelip dağılmaya başlayınca ön kenarı ışıklanır.",
+      "Işık yalnız gerçek paketle yanar. Yükseltilen merkez çatısındaki vinçle ayrılır.",
+      "Bütün bölümlerde ve Sonsuz Ağ’da aynı işaretler geçerli."
+    ]
+  },
+  {
     "version": "0.3.2",
     "title": "Planını adım adım kur",
     "items": [
