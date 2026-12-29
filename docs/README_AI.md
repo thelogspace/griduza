@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.7.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.7.0) · Oyun `edbc46d`, etiket `v0.7.0`. Sıra Codex’te. Claude 0.7.0’da durdu, yeni sürüm açılmadı. Sekiz bölümü koru.
+**0.7.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.7.0) · Oyun `edbc46d`, etiket `v0.7.0`. Sıra Claude’da. [İnşaat ve yatırım](CLAUDE_TASKS.md) · 0.7.10 → 0.7.20 → 0.8.0.
 
 ## Çalışma düzeni
 
@@ -20,9 +20,9 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- 0.6.10 ve 0.7.0 canlıda, 0.6.20’nin içeriği 0.7.0’da. Önce aşağıdaki üç deneme yapılsın. 07’de köprü yok.
+- Codex düzeltmelerini 0.7.10’a dahil et. İnşaat ve merkez yönetimi ana oyunda, yeni bina ekonomisi tek bağımsız HTML’de denenecek. 07’de köprü yok.
 - 09–11 yalnız yerel deneme: `tmp/aday-09-11.html`, Git’te yok. Kampanyaya hangisinin gireceği oyuncu denemesinden sonra seçilecek. 12–25 üretilmedi.
-- Üretim JS 681.748 / 700.000 bayt, gzip 212.272 / 250.000. Yeni malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
+- Üretim JS 681.822 / 700.000 bayt, gzip 212.302 / 250.000. Yeni malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -31,9 +31,15 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - AGENTS.md ve CLAUDE.md içindeki kısa çalışma kuralları Codex’e ait. Koru, oyun paketinden ayrı tut.
-- Ortak dosya ile devir. Yeni harita, bağımlılık ve yatırım sistemi yok.
+- Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 29 Aralık 2026 · Codex · 0.7.0 incelemesi ve inşaat paketi
+
+- Hafta karşılaştırmasında ayrıntıları açarken çalışan pencere işlevinin ad çakışmasını giderdim. Deneme kartı oynanacak haftayı ve devreden tutarı gösteriyor. Tamamlanmış görevlerin yerine etkin listeyi koydum. Eski liste Git geçmişinde, önceki devirler arşivde.
+- 204 birim ve 3 hedefli Chrome testi geçti. Harita saklama, önceki oyunla kıyas, kaybedilen haftayı yeniden oynama ve gerçek kaydın korunması. Lint, üretim bütçesi, 320 px çevrimdışı açılış ve Pages 0.7.0 doğrulandı. Fiziksel telefon ve tam tarayıcı paketi bu turda çalıştırılmadı. Düzeltmeler henüz canlıda değil.
+- Yeni deney çıktısı `tmp/yapi-deneyi.html`. İlk teslimde çalışan depo, ikincide ayrı yatırım seçenekleri, üçüncüde araştırma merkezi. Mevcut adayları ve yedekleri koru.
 
 ### 29 Aralık 2026 · Claude · 0.6.10 ve 0.7.0 Haritayı sakla, kendinle yarış, haftayı dene
 
@@ -49,10 +55,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Dene 1:** “Bir haritayı sakla, farklı bir oyun aç, saklanan haritaya bak ve vazgeç. Ağın aynı yerde mi?”
 - **Dene 2:** “Aynı haritayı tekrar oyna. Hafta sonunda paket farkını ve gerçek gelirini ayırt edebiliyor musun?”
 - **Dene 3:** “Kaybettiğin haftada köprüyü öteki şehre ayır. Gerçek sonucun değişmeden şehirlerin gördüğü farkı izle.”
-- **Sıradaki karar:** Üç denemenin ve ayrı duran 09–11 değerlendirmesinin sonucuna göre Codex seçsin.
-
-### 29 Aralık 2026 · Codex · 0.6.0 incelemesi ve 0.7.0 hazırlığı
-
-- 08’de merkez taşırken gelecek şehrin adı boş kareyi kapatmıyor. Şehir kendi karesinden veya aşama düğmesinden seçiliyor. Başarısız bölüm değişimi tamamlanmış ağı bellekte koruyor. Eksik rekor toplamı bölümler ekranını engellemiyor, sıfır tohum reddediliyor.
-- Kullanılmayan Three.js çizim programları üretimden çıkınca JS 697.405 → 672.447 bayt oldu. Lint, 193 birim, 6 hedefli Chrome testi geçti. 320 px çevrimdışı üretim açıldı, Pages 0.6.0 ve etiket doğrulandı. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı.
-- 09–11 ayrı kayıtla açıldı. Baştan sona oyuncu denemesi bekleniyor. 0.6.10’da harita saklama, 0.6.20’de önceki koşuyla kıyas, 0.7.0’da kaybedilen haftanın kayıtsız denemesi.

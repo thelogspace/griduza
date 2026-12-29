@@ -21,7 +21,7 @@ flowchart LR
 - `assets/branding` vektörler, `backup/branding` özgün PNG dosyaları içindir. Marka dosyalarının yalnızca yazı logosu ve amblem sürüme girer.
 - `src/guide.js` sıradaki eylemi seçer. `src/save.js` kayıt sürümünü, veriyi ve yedeği denetler. Tüm seviyeler tek kayıtta durur: İlk Hat eski sürümler ve Android kabuğu için kökte, diğerleri `levels` altındadır. Seviye değişince `active` yazılır ve sayfa yeniden yüklenir. `scripts/offline.js` tek HTML üretir.
 - `tests/unit` kuralları, `tests/e2e` tarayıcıyı sınar. `scripts/budget.js` üretim boyutunu denetler.
-- LogSpace Skills sürümü ve kaynak dizinleri `.logspace` altındadır. Ana şartname gereği kökte Vanilla JS kullanıldı. Flutter kabuğu W3 kapsamındadır.
+- `src/journey.js` bölüm yolculuğunu, `src/maps.js` Sonsuz Ağ haritalarını ve önceki oyunla kıyaslamayı, `src/results.js` sonuç ekranlarını yönetir. Dağıtım tek HTML ve GitHub Pages üzerinden yapılır.
 
 İlk açılış → İlk Hat → Bağla → Darboğaz → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
 

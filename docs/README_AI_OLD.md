@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Codex · 0.6.0 incelemesi ve 0.7.0 hazırlığı
+
+- 08’de merkez taşırken gelecek şehrin adı boş kareyi kapatmıyor. Şehir kendi karesinden veya aşama düğmesinden seçiliyor. Başarısız bölüm değişimi tamamlanmış ağı bellekte koruyor. Eksik rekor toplamı bölümler ekranını engellemiyor, sıfır tohum reddediliyor.
+- Kullanılmayan Three.js çizim programları üretimden çıkınca JS 697.405 → 672.447 bayt oldu. Lint, 193 birim, 6 hedefli Chrome testi geçti. 320 px çevrimdışı üretim açıldı, Pages 0.6.0 ve etiket doğrulandı. Tam tarayıcı paketi, fiziksel telefon ve yeni yayın yapılmadı.
+- 09–11 ayrı kayıtla açıldı. Baştan sona oyuncu denemesi bekleniyor. 0.6.10’da harita saklama, 0.6.20’de önceki koşuyla kıyas, 0.7.0’da kaybedilen haftanın kayıtsız denemesi.
+
 ### 29 Aralık 2026 · Claude · 0.5.10, 0.5.20, 0.6.0 Bölüm yolculuğu, beş karar, ikinci çözüm
 
 - **0.5.10** `f77de7c` · canlıda. Bölümler tek yol haritasında, yarım ağ ve yıldızlar görünüyor. 02 ve 03’te öteki seçenek aynı haritada denenip geri alınıyor. Senin `136f4bf` düzeltmelerin içinde. Açık risk: küçük ekranda haritanın son sırası kaydırınca görünüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52539621611), [yayın](https://github.com/thelogspace/griduza/actions/runs/52541776754).
