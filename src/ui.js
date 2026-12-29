@@ -892,32 +892,36 @@ export function createUI(s, view, send, signal, save, swap) {
         ...lines.map((c) => [...c, 0.8]),
       ].map(([x, y, k]) => [...view.project(x, y, 0.4), k]),
       best = { cost: Infinity };
-    // Eight sides, near first. Farther out only when a building needs the room.
-    for (const [i, [at, far]] of [1, 1.8, 2.7]
-      .flatMap((far) => [..."ewsnabcd"].map((at) => [at, far]))
-      .entries()) {
-      const dx =
-          (w + gap) *
-          far *
-          ("eac".includes(at) ? 1 : "wbd".includes(at) ? -1 : 0),
-        dy =
-          (h + gap) *
-          far *
-          ("sab".includes(at) ? 1 : "ncd".includes(at) ? -1.2 : 0);
-      const a = clamp(u + dx, w + 3, width - w - 3),
-        b = clamp(v + dy, top + h + 6, Math.max(top + h + 6, bottom - h - 10));
+    const low = top + h + 6,
+      high = Math.max(low, bottom - h - 10),
+      sides = [w + gap, 0, -w - gap].flatMap((dx) =>
+        [0, h + gap, -1.2 * (h + gap)].map((dy) => [u + dx, v + dy]),
+      ),
+      rows = Array.from({ length: 9 }, (_, i) => low + ((high - low) * i) / 8);
+    // Beside the hub if it can be. Any other bare part of the board after that.
+    for (const [i, [x, y]] of [
+      ...sides,
+      ...rows.flatMap((y) => [0, width / 2, width].map((x) => [x, y])),
+    ].entries()) {
+      const a = clamp(x, w + 3, width - w - 3),
+        b = clamp(y, low, high);
       let cost =
-        (Math.abs(a - u - dx) + Math.abs(b - v - dy)) / 12 + 3 * (i >> 3);
+        i < 9
+          ? (Math.abs(a - x) + Math.abs(b - y)) / 12
+          : 4 + Math.hypot(a - u, b - v) / 25;
       // Never over the hub it belongs to.
       if (
         Math.abs(a - u) < w + 0.6 * view.scale() &&
         Math.abs(b - v) < h + view.scale()
       )
         cost += 30;
-      for (const [p, q, k] of weights)
-        if (Math.abs(a - p) < w + 9 && Math.abs(b - q) < h + 11) cost += k;
-      if (at + far === el.dataset.side) cost -= 2.5;
-      if (cost < best.cost) Object.assign(best, { cost, a, b, at: at + far });
+      // Over a building is worse than close to it, where a finger may still slip.
+      for (const [p, q, k] of weights) {
+        const off = Math.max(Math.abs(a - p) - w, Math.abs(b - q) - h);
+        cost += k < 1 ? (off < 10) * k : (k * clamp(14 - off, 0, 28)) / 7;
+      }
+      if (String(i) === el.dataset.side) cost -= 2.5;
+      if (cost < best.cost) Object.assign(best, { cost, a, b, at: i });
     }
     el.dataset.side = best.at;
     el.style.transform =
@@ -6901,6 +6905,7 @@ export function createUI(s, view, send, signal, save, swap) {
     btn.append(title, note);
     let timer,
       held,
+      since,
       armed = false;
     const stop = () => {
       clearTimeout(timer);
@@ -6912,9 +6917,10 @@ export function createUI(s, view, send, signal, save, swap) {
       document.removeEventListener("visibilitychange", stop);
     };
     // Even a late slide off the button must be able to cancel the hold.
-    const start = (input) => {
+    const start = (input, at) => {
       if (held !== undefined) return stop();
       held = input;
+      since = at;
       note.textContent = hint;
       btn.classList.add("holding");
       window.addEventListener("blur", stop);
@@ -6924,8 +6930,10 @@ export function createUI(s, view, send, signal, save, swap) {
         note.textContent = "Bırakınca silinir. Kaydırırsan iptal.";
       }, 1300);
     };
-    const release = (input) => {
-      const erase = armed && input === held;
+    // The length counts by the finger, so a stalled page never makes a short
+    // press long.
+    const release = (input, at) => {
+      const erase = armed && input === held && at - since >= 1300;
       stop();
       if (!erase || !btn.isConnected || !dialog.open) return;
       if (save.eraseAll()) location.reload();
@@ -6940,15 +6948,17 @@ export function createUI(s, view, send, signal, save, swap) {
         e.clientY < r.bottom
       );
     };
-    btn.onpointerdown = (e) => e.button === 0 && start(e.pointerId);
+    btn.onpointerdown = (e) =>
+      e.button === 0 && start(e.pointerId, e.timeStamp);
     btn.onpointermove = (e) => {
       if (held === e.pointerId && !inside(e)) stop();
     };
-    btn.onpointerup = (e) => (inside(e) ? release(e.pointerId) : stop());
+    btn.onpointerup = (e) =>
+      inside(e) ? release(e.pointerId, e.timeStamp) : stop();
     btn.onpointerleave = btn.onpointercancel = btn.onblur = stop;
     btn.onkeydown = (e) =>
-      !e.repeat && ["Enter", " "].includes(e.key) && start(e.key);
-    btn.onkeyup = (e) => release(e.key);
+      !e.repeat && ["Enter", " "].includes(e.key) && start(e.key, e.timeStamp);
+    btn.onkeyup = (e) => release(e.key, e.timeStamp);
     btn.oncontextmenu = (e) => e.preventDefault();
     return btn;
   }
