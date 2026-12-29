@@ -110,6 +110,8 @@ export function createState(level, grant = r.grant) {
     stageTicks: 0,
     choosing: false,
     lost: null,
+    // What had been delivered by the end of every finished week.
+    weeks: level.endless ? [] : undefined,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -892,6 +894,9 @@ function endWeek(s, events) {
   }
   s.stageTicks++;
   const last = s.stage === s.level.stages.length - 1;
+  // A game from before this list keeps none, so no week is ever made up.
+  if (!s.lost && s.stageTicks >= r.weekTicks && s.weeks?.length === s.stage)
+    s.weeks.push(s.total);
   if (s.lost || (last && s.stageTicks >= r.weekTicks)) {
     s.completed = true;
     s.speed = 0;

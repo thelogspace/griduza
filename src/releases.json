@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.20",
+    "title": "Kendi denemenle yarış",
+    "items": [
+      "Aynı haritayı yeniden oynarken her hafta sonunda geçen denemenle kaç paket fark olduğunu gör. Satıra dokununca iki toplam ve haftaların çizgisi açılır.",
+      "Bir şehir ekranın dışında beklerken “Bekleyen şehri göster” haritayı oraya götürür.",
+      "Hafta sonunda iki şehirden hangisini öne alırsan ödülün ikisine de yettiği yazıyor.",
+      "Oynarken rekorunu geçersen paket sayısının yanında ★ belirir. Rekor yine oyunun sonunda yazılır."
+    ]
+  },
+  {
     "version": "0.6.10",
     "title": "Beğendiğin haritayı sakla",
     "items": [

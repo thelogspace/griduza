@@ -1,7 +1,7 @@
 import { silhouette } from "./journey.js";
 import { rateOf } from "./game.js";
 import { makeEndless } from "./endless.js";
-import { sameMap } from "./save.js";
+import { mapOf, sameMap } from "./save.js";
 // Endless maps the player can come back to. A map is only its seed and its rules, so
 // everything here is read from the same level the game would build.
 export const levelOf = ({ seed, version }) =>
@@ -39,6 +39,17 @@ export function outline({ map, state, week = 1 }) {
     { ...level, hubs: 0 },
     { nodes, edges: state ? state.edges : [] },
   );
+}
+// This run next to the finished one before it, on the same map only and over weeks
+// that both really finished. Past the end of that run its last week is all we know.
+export function race(s, last) {
+  const { weeks } = s,
+    old = last?.weeks;
+  if (!old || !weeks?.length || !sameMap(mapOf(s), last)) return;
+  const at = weeks.length;
+  if (at > old.length) return at === last.week ? { passed: at } : undefined;
+  const gaps = weeks.map((v, i) => v - old[i]);
+  return { week: at, now: weeks[at - 1], was: old[at - 1], gaps };
 }
 // Right and down on the screen, as the board is seen.
 const seen = (x, y) => [x - y, x + y];

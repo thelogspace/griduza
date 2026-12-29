@@ -2334,3 +2334,27 @@ dialog.briefing {
   border-color: var(--mint);
   background: #dcfaf1;
 }
+.versus {
+  margin: 6px -8px 0;
+  font-size: 13px;
+  color: #00695f;
+}
+.versus summary {
+  min-height: 32px;
+  align-content: center;
+  cursor: pointer;
+}
+.versus div {
+  color: var(--ink);
+}
+.versus svg {
+  width: min(100%, 260px);
+}
+.versus text {
+  font-size: 14px;
+  font-weight: 900;
+  fill: var(--ink);
+}
+#via.better {
+  outline: 3px solid #ffb515;
+}

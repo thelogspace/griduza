@@ -165,7 +165,48 @@ export function levelResult(s, stars, outcome) {
   return result;
 }
 
-export function endlessResult(s, { best, closed, last }, keep) {
+const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v);
+// One line about the run before on this map. A tap opens the two totals and, from
+// the third week on, how the difference went. The sign says ahead or behind.
+export function comparison({ passed, week, now, was, gaps }) {
+  if (passed)
+    return part(
+      "div",
+      "Geçen denemen " + passed + ". haftada bitmişti, bu hafta onu geçtin.",
+      "versus",
+    );
+  const box = part("details", "", "versus"),
+    gap = now - was,
+    text = (v) => v.toLocaleString("tr-TR");
+  box.append(
+    part(
+      "summary",
+      gap
+        ? "Geçen denemenden " +
+            text(Math.abs(gap)) +
+            " paket " +
+            (gap > 0 ? "öndesin." : "geridesin.")
+        : "Geçen denemenle aynı sayıda paket.",
+    ),
+    part(
+      "div",
+      week + ". hafta sonu · Geçen " + text(was) + " · Bugün " + text(now),
+    ),
+  );
+  if (gaps.length > 2) {
+    const top = Math.max(1, ...gaps.map(Math.abs)),
+      x = (i) => 8 + (196 * i) / (gaps.length - 1),
+      y = (v) => 26 - (20 * v) / top,
+      line = gaps.map((v, i) => (i ? "L" : "M") + x(i) + " " + y(v)).join("");
+    box.insertAdjacentHTML(
+      "beforeend",
+      `<svg viewBox="0 0 260 52" role="img" aria-label="Haftalara göre fark: ${gaps.map(signed).join(", ")}"><path d="M8 26H204" stroke="#a89f88" stroke-dasharray="3 4"/><path d="${line}" fill="none" stroke="#142a4b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="204" cy="${y(gap)}" r="4" fill="#142a4b"/><text x="214" y="${y(gap) + 5}">${signed(gap)}</text></svg>`,
+    );
+  }
+  return box;
+}
+
+export function endlessResult(s, { best, closed, last, prev }, keep) {
   const result = document.createDocumentFragment(),
     record = s.total > (best?.total ?? 0);
   result.append(
@@ -181,6 +222,18 @@ export function endlessResult(s, { best, closed, last }, keep) {
     const [reason, ...advice] = lossReason(s).split("\n");
     result.append(part("div", reason), part("div", advice.join("\n"), "goal"));
   }
+  if (prev)
+    result.append(
+      part(
+        "div",
+        "Bu haritada geçen sefer " +
+          prev.week +
+          ". hafta, " +
+          prev.total.toLocaleString("tr-TR") +
+          " paket.",
+        "versus",
+      ),
+    );
   if (!closed) result.append(keep);
   if (last) {
     const details = document.createElement("details");

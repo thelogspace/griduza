@@ -1,8 +1,14 @@
 import { journey, tour } from "./journey.js";
-import { clues, codeOf, known, outline } from "./maps.js";
+import { clues, codeOf, known, outline, race } from "./maps.js";
 import { mapOf, sameMap } from "./save.js";
 import { randomSeed } from "./endless.js";
-import { levelResult, endlessResult, briefing, figures } from "./results.js";
+import {
+  levelResult,
+  endlessResult,
+  briefing,
+  figures,
+  comparison,
+} from "./results.js";
 import {
   aboutContent,
   helpText,
@@ -648,23 +654,39 @@ export function createUI(s, view, send, signal, save) {
   }
   // The city with the least time left, while the player has moved it out of sight.
   // Nothing moves by itself, and not at all while a line or a place is chosen.
-  let lost = null;
+  let lost = null,
+    // The first city to help when it is out of sight, critical or not.
+    away = null;
   function findLost(width, top, bottom) {
-    const low =
+    const list =
         endless &&
         !dialog.open &&
         !s.choosing &&
         !selection.source &&
-        !selection.command &&
-        waiting(s).find((c) => c.critical),
-      n = low && s.nodes.find((o) => o.id === low.id),
-      [x, y] = n ? view.project(n.x, n.y) : [];
-    lost = n && (x < 8 || x > width - 8 || y < top || y > bottom) ? n : null;
-    const text = lost ? "! " + name(n.id) + " ≈" + patienceOf(low) + " sn" : "";
+        !selection.command
+          ? waiting(s)
+          : [],
+      hidden = (c) => {
+        const n = c && node(c.id),
+          [x, y] = n ? view.project(n.x, n.y) : [];
+        return n && (x < 8 || x > width - 8 || y < top || y > bottom)
+          ? n
+          : null;
+      },
+      low = list.find((c) => c.critical),
+      far = hidden(list[0]);
+    lost = hidden(low);
+    if (far !== away) {
+      away = far;
+      update();
+    }
+    const text = lost
+      ? "! " + name(lost.id) + " ≈" + patienceOf(low) + " sn"
+      : "";
     if (get("fit").dataset.city === text) return;
     get("fit").dataset.city = text;
     get("fit").ariaLabel = lost
-      ? name(n.id) + " bekliyor, haritada göster"
+      ? name(lost.id) + " bekliyor, haritada göster"
       : "Haritayı ortala";
   }
   function position() {
@@ -1124,6 +1146,10 @@ export function createUI(s, view, send, signal, save) {
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
     if (endless) {
+      // Told once, when it happens. A loaded game that is past it only has the mark.
+      const beats = !s.completed && !!save.best && s.total > save.best.total;
+      if (beats && beating === false && !s.choosing) topped = s.tick + 15;
+      beating = beats;
       const remaining = Math.ceil(
         ((rules.weekTicks - s.stageTicks) * rules.tickMs - s.carry) /
           (1000 * (s.speed || rate)),
@@ -1144,6 +1170,7 @@ export function createUI(s, view, send, signal, save) {
           : s.completed
             ? ""
             : remaining + " sn kaldı · ") +
+          (beating ? "★ " : "") +
           s.total.toLocaleString("tr-TR") +
           " paket",
       );
@@ -1170,7 +1197,11 @@ export function createUI(s, view, send, signal, save) {
       get("progress").classList.toggle("pop", firstDelivery);
     }
     suggestion = guidance(s, ui.mode, selection, settings.guide, idle);
-    if (recovery() && suggestion.steady) {
+    const calm = recovery();
+    if (s.tick < topped && suggestion.steady) {
+      suggestion.title = "★ Rekorunu geçtin";
+      suggestion.text = "Yeni rekor oyunun sonunda yazılır.";
+    } else if (calm && suggestion.steady) {
       suggestion.title = "Akış düzeldi";
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
@@ -1437,27 +1468,29 @@ export function createUI(s, view, send, signal, save) {
               : "Taslağı gör"
             : suggestion.wide
               ? "Genişlet"
-              : suggestion.upgrade || suggestion.look
-                ? "İncele"
-                : suggestion.gift
-                  ? giftWords()[suggestion.gift][1]
-                  : suggestion.pair || suggestion.ways
-                    ? "İki yolu gör"
-                    : suggestion.draw
-                      ? "Hattı önizle"
-                      : suggestion.move
-                        ? "Buraya taşı · Ücretsiz"
-                        : suggestion.pick
-                          ? "Merkez · " + hubPrice()
-                          : suggestion.hub
-                            ? suggestion.nth
-                              ? (kept
-                                  ? "Bu planla"
-                                  : ["İlkini", "İkincisini"][
-                                      suggestion.nth - 1
-                                    ]) + " kur"
-                              : "Merkez kur · " + hubPrice()
-                            : "Hat kur · " + suggestion.cost + " kredi",
+              : suggestion.look && suggestion.look === away?.id
+                ? "Bekleyen şehri göster"
+                : suggestion.upgrade || suggestion.look
+                  ? "İncele"
+                  : suggestion.gift
+                    ? giftWords()[suggestion.gift][1]
+                    : suggestion.pair || suggestion.ways
+                      ? "İki yolu gör"
+                      : suggestion.draw
+                        ? "Hattı önizle"
+                        : suggestion.move
+                          ? "Buraya taşı · Ücretsiz"
+                          : suggestion.pick
+                            ? "Merkez · " + hubPrice()
+                            : suggestion.hub
+                              ? suggestion.nth
+                                ? (kept
+                                    ? "Bu planla"
+                                    : ["İlkini", "İkincisini"][
+                                        suggestion.nth - 1
+                                      ]) + " kur"
+                                : "Merkez kur · " + hubPrice()
+                              : "Hat kur · " + suggestion.cost + " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm;
@@ -1533,12 +1566,20 @@ export function createUI(s, view, send, signal, save) {
     const turns2 = looking && s.choosing && !!seen?.both && !seen.same;
     get("via").hidden =
       !(pass || goal2 || twin || beyond || turns2) || dialog.open;
+    get("via").classList.toggle("better", turns2 && seen.better);
     get("via").classList.toggle(
       "aside",
-      beyond || turns2 || (pass && s.levelId === "short-path"),
+      beyond ||
+        (turns2 && !seen.better) ||
+        (pass && s.levelId === "short-path"),
     );
     if (turns2) {
-      set("via", "Önce " + name(seen.second));
+      set(
+        "via",
+        "Önce " +
+          name(seen.second) +
+          (seen.better ? " · ikisine de yeter" : ""),
+      );
       get("via").ariaPressed = null;
     } else if (goal2) {
       set("via", goal2.stage + 1 + ". aşama · " + name(goal2.id));
@@ -1782,7 +1823,10 @@ export function createUI(s, view, send, signal, save) {
     // What the finished game was compared with the best one before it.
     outcome = null,
     // The last paid step whose ten turns are over. Lives only in memory.
-    last = null;
+    last = null,
+    // Whether this run has more cubes than the record, and until when it is said.
+    beating,
+    topped = 0;
   function modal(title, body, actions, layout = "") {
     if (!dialog.open) {
       if (!nested) previous = s.speed;
@@ -1848,6 +1892,8 @@ export function createUI(s, view, send, signal, save) {
     looking = false;
     seen = order = null;
     relieved = false;
+    beating = false;
+    topped = 0;
     turns.clear();
     // Nothing that was drafted or measured in the last game is offered again.
     dropped = waits = onward = guarded = null;
@@ -5398,6 +5444,13 @@ export function createUI(s, view, send, signal, save) {
           .filter(Boolean)
           .join(" "),
       );
+    const past = race(s, save.last);
+    if (past) {
+      const line = comparison(past);
+      body.append(line);
+      // The window grows under the player's finger, so it is placed again.
+      line.addEventListener("toggle", () => (main ? pin() : more()));
+    }
     looking = false;
     modal(
       s.stage + 1 + ". hafta bitti",
@@ -5418,6 +5471,8 @@ export function createUI(s, view, send, signal, save) {
         sum = add(button, "small", now + " → " + (now + rules.gifts[gift]));
       sum.insertAdjacentHTML("afterbegin", svg(gift));
     }
+    // The gifts have the focus, not the line above them.
+    if (past) get("actions").firstChild.focus({ preventScroll: true });
     // The city in question stays in sight above the window.
     if (main) {
       mark([], [node(main.id)]);
@@ -5460,6 +5515,8 @@ export function createUI(s, view, send, signal, save) {
         back?.ok &&
         both.cost === cost(turned) &&
         back.cost === cost(plan),
+      // Only the other order pays for both, so the way to it stands out.
+      better: !led && !!both && !both.ok && !!back?.ok,
       title: main.title,
       text: (main.limit ? main.limit + " " : "") + plan.text,
       nodes: [id, plan.step?.from, plan.hub?.factory, second, both?.line?.from],
@@ -5759,7 +5816,18 @@ export function createUI(s, view, send, signal, save) {
   function finishEndless() {
     const best = save.best,
       record = !best || s.total > best.total;
-    outcome ??= { best, closed: false, last: last?.note };
+    const { last: prev } = save;
+    outcome ??= {
+      best,
+      closed: false,
+      last: last?.note,
+      // After a reload the last run is this very one, so there is nothing to tell.
+      prev:
+        sameMap(prev, mapOf(s)) &&
+        (prev.total !== s.total || prev.week !== s.stage + 1)
+          ? prev
+          : null,
+    };
     if (record)
       save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
     save.file(s);
@@ -6719,6 +6787,12 @@ export function createUI(s, view, send, signal, save) {
         start: first,
       } = suggestion;
       if (suggestion.result) return finish();
+      // First the place, then the same button opens what can be done there.
+      if (city && city === away?.id) {
+        view.show([away.x, away.y]);
+        view.play(city);
+        return;
+      }
       if (suggestion.gift) {
         takeGift(suggestion.gift);
         return;

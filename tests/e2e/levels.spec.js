@@ -3248,6 +3248,31 @@ test("a waiting city out of sight comes back with one tap late in a run", async 
   await page.screenshot({ path: "test-results/lost-near.png" });
   expect(errors).toEqual([]);
 });
+test("the hint leads to a waiting city out of sight before it is looked into", async ({
+  page,
+}) => {
+  const errors = await openEndless(page, 3, 1),
+    confirm = page.locator("#confirm"),
+    city = page.locator("#label-c2");
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await expect(confirm).toHaveText("İncele");
+  const credits = await page.locator("#credits").textContent();
+  await page.mouse.move(180, 330);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -200);
+  const [x, y] = await page.evaluate(() => window.__stats().spots.c2);
+  await page.mouse.down();
+  await page.mouse.move(x < 180 ? 30 : 330, y < 330 ? 200 : 460, { steps: 6 });
+  await page.mouse.up();
+  await expect(confirm).toHaveText("Bekleyen şehri göster");
+  await confirm.tap();
+  await expect(confirm).toHaveText("İncele");
+  await expect(city).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("dialog")).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText(credits);
+  expect(errors).toEqual([]);
+});
 
 // The end of a week, reached by a plain player: the cheapest line for every short
 // city and the first gift each week.
@@ -3324,7 +3349,10 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
     "2. Dubai 14 yerine 34 kredi",
   );
   await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
+  // Both orders can be paid here, so neither is held out.
   await expect(page.locator("#via")).toHaveText("Önce Dubai");
+  await expect(page.locator("#via")).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/gift-both.png" });
   await page.locator("#via").tap();
   await expect(note).toContainText("Bu hak olmadan 34 kredi.");
   await expect(page.locator(".sign")).toHaveText(["1 · Köprü", "2"]);
@@ -3377,6 +3405,27 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   await ready(page);
   await expect(dialog).toContainText("9. hafta");
   await expect(credits).toHaveText(String(before - 14));
+  expect(errors).toEqual([]);
+});
+test("the order that pays for both cities is held out before the other", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = await load(page, 3);
+  await openGift(page, 5, 8, 45);
+  const via = page.locator("#via");
+  await page.locator("dialog").getByText("Önce haritaya bak").tap();
+  // Oslo first leaves too little for Dubai, the other way round there is enough.
+  if (!(await page.locator("#confirm").textContent()).includes("Köprü"))
+    await page.locator("#other").tap();
+  await expect(page.locator("#label-c6")).toContainText("1. Oslo");
+  await expect(via).toHaveText("Önce Dubai · ikisine de yeter");
+  await expect(via).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/gift-order.png" });
+  await via.tap();
+  await expect(page.locator("#label-c3")).toContainText("1. Dubai");
+  await expect(via).toHaveText("Önce Oslo");
+  await expect(page.locator("#credits")).toHaveText("45");
   expect(errors).toEqual([]);
 });
 test("a gift that is not enough promises nothing on a phone held sideways", async ({
@@ -5024,6 +5073,29 @@ async function openEndless(page, seed, weeks = 0, more = {}) {
       s.speed = 0;
       if (more.wait) s.nodes.find((n) => n.id === "c1").wait = more.wait;
       if (!save.write(s)) throw Error("write");
+      // The finished run before this one, given by how far off it was each week.
+      if (more.last || more.best) {
+        const key = "griduza.intro",
+          data = JSON.parse(localStorage.getItem(key)),
+          { gaps, ...last } = more.last ?? {};
+        if (more.last)
+          data.levels.endless.last = {
+            seed,
+            version: s.levelVersion,
+            week: gaps.length + 1,
+            total: s.total + 500,
+            weeks: gaps.map((v, i) => (s.weeks[i] ?? s.total) - v),
+            ...last,
+          };
+        if (more.best)
+          data.levels.endless.best = {
+            stars: 0,
+            spent: 0,
+            total: s.total + more.best,
+            week: 9,
+          };
+        localStorage.setItem(key, JSON.stringify(data));
+      }
     },
     { seed, weeks, more },
   );
@@ -5182,5 +5254,90 @@ test("an ended map of the old rules can be kept and played again", async ({
     tick: 0,
     last: { seed: 9, version: 1, week: 1 },
   });
+  expect(errors).toEqual([]);
+});
+test("the end of a week stands next to the last run on the same map only", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.setViewportSize({ width: 320, height: 568 });
+  const dialog = page.locator("dialog"),
+    line = dialog.locator(".versus"),
+    show = async (more) => {
+      // A page that closes stores its own game, so the next one starts without any.
+      await page.route("**/favicon.ico", (route) => route.fulfill());
+      await page.goto("/assets/branding/Griduza_Yazi_Logo.svg");
+      await page.evaluate(() => localStorage.clear());
+      const errors = await openEndless(page, 5, 4, { choosing: true, ...more });
+      await dialog.locator("#actions button").first().tap();
+      await expect(dialog).toContainText("4. hafta bitti");
+      return errors;
+    };
+  const errors = await show({ last: { gaps: [0, -6, 4, 18, -30] } });
+  await expect(line.locator("summary")).toHaveText(
+    "Geçen denemenden 18 paket öndesin.",
+  );
+  const gifts = dialog.locator("#actions button"),
+    credits = await page.locator("#credits").textContent();
+  for (const gift of await gifts.all())
+    await expect(gift).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/race-card.png" });
+  await line.locator("summary").tap();
+  await expect(line).toContainText("4. hafta sonu · Geçen");
+  await expect(line.getByRole("img")).toHaveAccessibleName(
+    "Haftalara göre fark: ±0, −6, +4, +18",
+  );
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: "test-results/race-open.png" });
+  // The week was paid once, whatever is looked at and however often it is loaded.
+  await page.reload();
+  await ready(page);
+  await dialog.locator("#actions button").first().tap();
+  await expect(line).toHaveCount(1);
+  await expect(page.locator("#credits")).toHaveText(credits);
+  // The other run ended in this very week, then nothing more is known about it.
+  await show({ last: { gaps: [0, -6, 4] } });
+  await expect(line).toHaveText(
+    "Geçen denemen 4. haftada bitmişti, bu hafta onu geçtin.",
+  );
+  // Another map, other rules or a run without a history: nothing is made up.
+  for (const last of [
+    { gaps: [0, 1, 2, 3], seed: 6 },
+    { gaps: [0, 1, 2, 3], version: 1 },
+    { gaps: [0, 1, 2, 3], weeks: undefined },
+  ]) {
+    await show({ last });
+    await expect(line).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+test("passing the record is said once and written only at the end", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const errors = await openEndless(page, 5, 1, { best: 3 }),
+    step = page.locator("#step"),
+    progress = page.locator("#progress"),
+    record = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem("griduza.intro")).levels.endless.best
+            .total,
+      ),
+    was = await record();
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").textContent()) === "Başlat")
+    await page.locator("#play").tap();
+  await expect(progress).toContainText("★");
+  await expect(page.locator(".bonus")).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await expect(progress).toContainText("★");
+  for (let i = 0; i < 10; i++) {
+    await expect(step).not.toContainText("Rekorunu geçtin", { timeout: 1 });
+    await page.waitForTimeout(100);
+  }
+  expect(await record()).toBe(was);
   expect(errors).toEqual([]);
 });

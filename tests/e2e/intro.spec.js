@@ -105,12 +105,20 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
     }).observe(document.body, { childList: true });
   });
   for (const id of ["p", "h", "h", "h", "c1", "c1"]) await tap(id);
+  // Paused by the page itself as the second stage opens. While a slow machine takes
+  // its time, the stores fill and the third stage, with its higher demand, comes.
+  await page.evaluate(() => {
+    const stage = document.querySelector("#stage");
+    new MutationObserver((_, observer) => {
+      if (stage.textContent !== "Aşama 2/3") return;
+      observer.disconnect();
+      document.querySelector("#play").click();
+    }).observe(stage, { childList: true, characterData: true, subtree: true });
+  });
   await page.locator("#speed").tap();
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3", {
     timeout: 90000,
   });
-  // On a slow machine the next stage, with its higher demand, came first.
-  await page.locator("#play").tap();
   await expect(page.locator("#play")).toHaveText("Başlat");
   expect(await page.evaluate(() => window.coins)).toBe(1);
   await expect(page.locator(".bonus")).toHaveCount(0);

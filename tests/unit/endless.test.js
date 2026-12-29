@@ -32,7 +32,7 @@ import {
   feedPlan,
 } from "../../src/guide.js";
 import { openSave } from "../../src/save.js";
-import { clues, known, outline } from "../../src/maps.js";
+import { clues, known, outline, race } from "../../src/maps.js";
 import { rules } from "../../src/config.js";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
 const build = (s, from, to) =>
@@ -636,7 +636,7 @@ it("keeps one map beside the game and starts it from nothing", () => {
   again.file({ ...again.state, stage: 4, total: 77 });
   expect(again.write(again.state)).toBe(true);
   const next = openSave(null, storage);
-  expect(next.last).toEqual({ seed: 3, version: 2, week: 5, total: 77 });
+  expect(next.last).toMatchObject({ seed: 3, version: 2, week: 5, total: 77 });
   // The picked map takes the place of the game, with its own rules.
   expect(next.select("endless", next.state, false, next.keep)).toBe(true);
   const fresh = openSave(null, storage);
@@ -695,4 +695,70 @@ it("shows every known map once and nothing that has not opened yet", () => {
   expect(dots({ map }).split("M")).toHaveLength(2);
   expect(dots({ map, week: 5 }).split("M").length).toBeGreaterThan(2);
   for (const seed of seeds) expect(clues({ seed, version: 2 })).toHaveLength(2);
+});
+it("keeps one total for every finished week and never invents one", () => {
+  const s = weeks(5, 4);
+  expect(s.weeks).toHaveLength(4);
+  expect(s.weeks.at(-1)).toBe(s.total);
+  expect(reload(s).weeks).toEqual(s.weeks);
+  // In the middle of the next week nothing is added.
+  applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+  s.speed = 1;
+  for (let i = 0; i < 40; i++) tick(s);
+  expect(s.weeks).toHaveLength(4);
+  // A game from before the list, or with a wrong one, goes on without it.
+  for (const list of [undefined, [1], [9, 5, 6, 7], [1, 2, 3, "4"]]) {
+    const old = reload({ ...s, weeks: list });
+    expect([old.total, old.weeks]).toEqual([s.total, undefined]);
+    old.speed = 1;
+    while (!old.choosing && !old.completed) tick(old);
+    expect(old.weeks).toBeUndefined();
+  }
+  // A new game on the same map begins an own list.
+  const { level } = s;
+  applyCommand(s, { type: "RESET_LEVEL" });
+  expect([s.weeks, s.level]).toEqual([[], level]);
+});
+it("counts all thirty weeks at the end and none after a loss", () => {
+  const s = createState(makeEndless(5));
+  Object.assign(s, { stage: 29, stageTicks: 149, speed: 1, total: 400 });
+  s.weeks = Array.from({ length: 29 }, (_, i) => i * 10);
+  const lost = structuredClone(s);
+  lost.nodes.find((n) => n.id === "c1").wait = rules.patience - 1;
+  for (const n of lost.nodes) n.demand = n.id === "c1" ? 1 : 0;
+  tick(s);
+  tick(lost);
+  expect([s.completed, s.lost, s.weeks.length, s.choosing]).toEqual([
+    true,
+    null,
+    30,
+    false,
+  ]);
+  expect([lost.lost, lost.weeks.length]).toEqual(["c1", 29]);
+});
+it("races only the same map, the same rules and the same finished weeks", () => {
+  const s = { seed: 5, levelVersion: 2, weeks: [40, 90, 150] },
+    last = {
+      seed: 5,
+      version: 2,
+      week: 5,
+      total: 260,
+      weeks: [40, 96, 132, 200],
+    };
+  expect(race(s, last)).toEqual({
+    week: 3,
+    now: 150,
+    was: 132,
+    gaps: [0, -6, 18],
+  });
+  expect(race(s, { ...last, seed: 6 })).toBeUndefined();
+  expect(race(s, { ...last, version: 1 })).toBeUndefined();
+  expect(race(s, { ...last, weeks: undefined })).toBeUndefined();
+  expect(race({ ...s, weeks: undefined }, last)).toBeUndefined();
+  expect(race({ ...s, weeks: [] }, last)).toBeUndefined();
+  expect(race(s, undefined)).toBeUndefined();
+  // It ended in the third week, so later weeks have nothing to stand beside.
+  const short = { ...last, week: 3, weeks: [40, 96] };
+  expect(race(s, short)).toEqual({ passed: 3 });
+  expect(race({ ...s, weeks: [1, 2, 3, 4] }, short)).toBeUndefined();
 });

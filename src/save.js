@@ -26,6 +26,13 @@ const readMap = (x) =>
   goodSeed(x?.seed) && [1, 2].includes(x.version)
     ? { seed: x.seed, version: x.version }
     : undefined;
+// Totals only grow, and every finished week has one.
+const readWeeks = (list, length, total) =>
+  Array.isArray(list) &&
+  list.length === length &&
+  [...list, total].every((v, i) => integer(v) && v >= (list[i - 1] ?? 0))
+    ? list
+    : undefined;
 function readLast(x) {
   const map = readMap(x);
   return map &&
@@ -33,10 +40,22 @@ function readLast(x) {
     x.week > 0 &&
     x.week <= 30 &&
     integer(x.week)
-    ? { ...map, week: x.week, total: x.total }
+    ? {
+        ...map,
+        week: x.week,
+        total: x.total,
+        weeks:
+          readWeeks(x.weeks, x.week - 1, x.total) ??
+          readWeeks(x.weeks, x.week, x.total),
+      }
     : undefined;
 }
-const lastOf = (s) => ({ ...mapOf(s), week: s.stage + 1, total: s.total });
+const lastOf = (s) => ({
+  ...mapOf(s),
+  week: s.stage + 1,
+  total: s.total,
+  weeks: s.weeks,
+});
 function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
@@ -193,7 +212,12 @@ function decodeState(level, saved) {
     board.edges.push(edge);
   }
   check(cost <= s.spent);
-  return { ...s, level, speed: 0, undo: null };
+  const weeks = readWeeks(
+    s.weeks,
+    s.stage + Number(s.choosing || (s.completed && !s.lost)),
+    s.total,
+  );
+  return { ...s, weeks, level, speed: 0, undo: null };
 }
 function decodeBest(best) {
   if (!best) return null;
