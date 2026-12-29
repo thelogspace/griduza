@@ -423,6 +423,8 @@ export function createUI(s, view, send, signal, save) {
     // The city, and the factory if the player wants both lines, that a hub which
     // is not built yet is measured to, with their first price.
     weighing = null,
+    // The two buildings of the last one, to go on from after a step back.
+    dropped = null,
     // The hub that is looking for another cell.
     moving = null,
     // The player follows the optional goal of a finished level on the board.
@@ -685,6 +687,7 @@ export function createUI(s, view, send, signal, save) {
       view.away(null);
     }
     if (!isHub(command)) {
+      if (weighing?.factory && !weighing.asks) dropped = weighing;
       weighing = null;
       // The hub that was only shown goes with its hint.
       if (isHub(selection.command)) view.rebuild();
@@ -3547,7 +3550,16 @@ export function createUI(s, view, send, signal, save) {
   // First the city, then on request the factory, then both anew.
   function askEnd() {
     const { x, y } = selection.command;
+    const lines = (key, id) => s.edges.filter((e) => e[key] === id).length,
+      { city, factory, goal, sides } = dropped ?? {};
     if (weighing?.city && !weighing.factory) weighing.asks = "factory";
+    else if (
+      !weighing &&
+      city &&
+      !lines("to", city) &&
+      lines("from", factory) < 2
+    )
+      weighing = { city, factory, goal, sides };
     else weighing = { asks: "city" };
     showHub([x, y]);
   }

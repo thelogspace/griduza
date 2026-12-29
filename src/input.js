@@ -422,8 +422,13 @@ export function bindInput(canvas, s, view, ui, signal) {
       offer.note = "Bu şehre köprüsüz yol yok.";
     if (short && !bridgeCells(s, first).length)
       offer.note = "Köprü hakkın yetmiyor. Bu yol köprüsüz.";
-    preview(target, first);
+    // After a step back the way that was chosen last is still the shown one.
+    const same = offer.paths.find(
+      (path) => String(path) === picked.get(source.id + target.id),
+    );
+    preview(target, same ?? first);
   }
+  const picked = new Map();
   // Show the other offered line. Only the preview changes.
   function swap() {
     if (offer?.paths[1])
@@ -431,6 +436,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   function choose(path) {
     comparing = true;
+    picked.set(source.id + offer.target.id, String(path));
     if (path !== proposal.path) preview(offer.target, path);
   }
   function startLine(n, target, way) {

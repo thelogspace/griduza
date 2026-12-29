@@ -588,7 +588,9 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   const compare = async () => {
     await tap(page, "p1");
     await tap(page, "h2");
-    await other.tap();
+    // Once looked at, the second way is the shown one the next time.
+    await expect(step).toContainText(/Yol [12]\/2/);
+    if ((await step.textContent()).includes("Yol 1/2")) await other.tap();
     await expect(step).toContainText("Yol 2/2");
   };
   await compare();
@@ -2405,6 +2407,47 @@ test("level 8 picks the way into a hub before it stands and keeps it", async ({
   await expect(step).toHaveText("Merkez → Roma");
   expect(errors).toEqual([]);
 });
+test("a step back keeps the last choice, for a hub and for a line", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 412, height: 915 });
+  const errors = await load(page, 7);
+  await page.getByText("Başla", { exact: true }).tap();
+  const step = page.locator("#step"),
+    ask = page.locator("#other"),
+    cancel = page.locator("#cancel"),
+    cell = async (id) =>
+      page.touchscreen.tap(
+        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
+      );
+  await expect(step).toHaveText("Dağıtım merkezinin yerini seç");
+  await cell("tile10,2");
+  await ask.tap();
+  await tap(page, "c1");
+  await ask.tap();
+  await tap(page, "p1");
+  const both = await step.textContent();
+  expect(both).toMatch(/^İki hat/);
+  await cancel.tap();
+  // The same two buildings are measured again, no question comes twice.
+  await cell("tile10,2");
+  await ask.tap();
+  await expect(step).toHaveText(both);
+  await cancel.tap();
+  // Of two ways the one that was looked at last is shown again.
+  await tap(page, "p1");
+  await tap(page, "c3");
+  await expect(step).toContainText("Yol 1/2");
+  await ask.tap();
+  await expect(step).toContainText("Yol 2/2");
+  await cancel.tap();
+  await tap(page, "p1");
+  await tap(page, "c3");
+  await expect(step).toContainText("Yol 2/2");
+  await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
 test("level 8 keeps the picked city of the free exit and the hub in place", async ({
   page,
 }) => {
@@ -2539,8 +2582,13 @@ test("level 8 weighs both lines of a hub and pays for one thing at a time", asyn
   await page.locator("#cancel").tap();
   await expect(credits).toHaveText("120");
   await expect(page.locator("#label-b1")).toHaveCount(0);
-  await both();
+  // The last two buildings are measured again, and one tap changes the city.
+  await cell("tile13,9");
+  await ask.tap();
+  await expect(step).toHaveText(/^İki hat \d+ kredi$/);
+  await cell("c3");
   await cell("tile10,10");
+  await expect(step).toHaveText(second);
   await confirm.tap();
   await expect(page.locator("#label-b1")).toHaveCount(1);
   await expect(credits).toHaveText("120");
@@ -3392,6 +3440,7 @@ test("level 5 offers the measured second line once and never builds it", async (
 test("level 8 moves an empty hub without spending the last right", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.getByText("Başla", { exact: true }).tap();

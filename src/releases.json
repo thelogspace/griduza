@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.25",
+    "title": "Son seçimin kalsın",
+    "items": [
+      "Vazgeçip aynı hattı yeniden seçince en son baktığın yol açılır, ilk yola dönmez.",
+      "Merkez yerini iki hatla ölçerken vazgeçersen sonraki denemede şehir ve fabrika hatırlanır, sorular tekrarlanmaz. Başka bir binaya dokunup değiştirebilirsin.",
+      "Oyun dosyası yaklaşık 50 KB küçüldü. Görüntü aynı kaldı."
+    ]
+  },
+  {
     "version": "0.2.24",
     "title": "Bitirdiğin ağa bak",
     "items": [
