@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.2.29",
+    "title": "Her bölgenin kendi kararı",
+    "items": [
+      "Bıraktığın boşluk sonradan gerçekten kullanılınca haritada bir kez parlar. Artık kendi çizdiğin yol, boş bıraktığın kare ve değiştirdiğin hazır hat da sayılır.",
+      "Dengeli Dağıtım’da Rize’nin kaynağını haritadan değiştir: Merkez 2’ye veya Fabrika 2’ye dokun. İki planın bugünkü ve Ordu büyüdükten sonraki toplamı yan yana kalır.",
+      "Grid Ustası baştan söyler: merkezleri bu kez sen kuruyorsun."
+    ]
+  },
+  {
     "version": "0.2.28",
     "title": "Hazır ağı kendi yolunla değiştir",
     "items": [

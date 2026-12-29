@@ -1797,9 +1797,17 @@ test("level 6 plans both new lines and pays them one by one", async ({
   const exits = () => page.evaluate(() => window.__stats().exits);
   await expect(offer).toContainText("yükseltme ve hat 40 kredi");
   expect(await exits()).toBe("p1 2 0, p2 2 0");
+  await expect(offer).toContainText("sonunda 96");
+  // The source of Rize can be changed on the board, there and back.
+  await tap(page, "h2");
+  await expect(offer).toContainText("Toplam 66 kredi");
+  await page.screenshot({ path: "test-results/source-hub.png" });
+  await tap(page, "p2");
+  await expect(offer).toContainText("Toplam 56 kredi");
+  await page.screenshot({ path: "test-results/source-factory.png" });
   await dialog.getByText("Rize için merkez planını gör").tap();
   await expect(offer).toContainText("Toplam 66 kredi");
-  await expect(offer).toContainText("Fabrika 2 hattı 30 kredi");
+  await expect(offer).toContainText("Fabrika 2 hattı 30 kredi, sonunda 96.");
   expect(await exits()).toBe("h2 2 0, p2 1 1");
   await expect(offer).toContainText("Kredin 92 → 26");
   await expect(credits).toHaveText("92");

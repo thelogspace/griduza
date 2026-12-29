@@ -323,6 +323,13 @@ export function bindInput(canvas, s, view, ui, signal) {
         other?.cost != null &&
         mine.stage === other.stage &&
         mine.second === other.second;
+    // What this way leaves is remembered like the difference of two offered ones.
+    if (both && mine.cost !== other.cost)
+      seen = {
+        paths: [path, auto],
+        to: mine.id,
+        later: [mine.path.length, other.path.length],
+      };
     pass = {
       cell: q,
       free,
@@ -363,8 +370,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       // Only with the length that was shown. Any other choice since then would
       // make the old saving a claim.
       const used =
-        c.path.length === left.length &&
-        s.edges.some((e) => String(e.path) === left.line)
+        c.path.length === left.length && stands(left)
           ? c.path.filter((p) => left.cells.includes(String(p)))
           : [];
       left = null;
@@ -372,16 +378,29 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     const mine = seen?.paths.find(same);
     if (mine)
-      left = {
-        to: seen.to,
-        line: String(mine),
-        length: seen.later[seen.paths.indexOf(mine)],
-        cells: seen.paths
-          .find((path) => path !== mine)
-          .map(String)
-          .filter((p) => !mine.map(String).includes(p)),
-      };
+      leave(
+        seen.to,
+        mine,
+        seen.later[seen.paths.indexOf(mine)],
+        seen.paths.find((path) => path !== mine),
+      );
     return [];
+  }
+  const stands = ({ lines }) =>
+    lines.every((line) => s.edges.some((e) => String(e.path) === line));
+  // The cells of `old` that `path` keeps off, for the later line to that city. What
+  // an earlier line left for the same city still counts while that line stands.
+  function leave(to, path, length, old) {
+    const held = left?.to === to && stands(left) ? left : null,
+      taken = path.map(String);
+    left = {
+      to,
+      length,
+      lines: [...(held?.lines ?? []), String(path)],
+      cells: [...(held?.cells ?? []), ...old.map(String)].filter(
+        (p) => !taken.includes(p),
+      ),
+    };
   }
   function suggest(target, short) {
     pass = null;
@@ -864,6 +883,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     cellAt,
     nodeAt,
     corridor,
+    leave,
     startLine,
     ready,
     hold,

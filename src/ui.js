@@ -1996,6 +1996,7 @@ export function createUI(s, view, send, signal, save) {
     const plan = via ?? pairPlan(s, first),
       { lines, total, left, bare, why } = plan,
       [now, then] = lines;
+    let alt;
     if (!then) {
       inspect(s.nodes.find((n) => n.id === first));
       return;
@@ -2046,18 +2047,21 @@ export function createUI(s, view, send, signal, save) {
         box.append(note);
         // What today's saving leads to, never as part of today's sum.
         const steps = whenGrown(s, plan, grows.id),
+          more = steps?.reduce((sum, c) => sum + c.cost, 0),
           then =
             steps &&
             name(grows.id) +
-              " büyüyünce " +
+              " için sonra " +
               (steps.length > 1
                 ? "yükseltme ve hat "
                 : name(steps[0].from) + " hattı ") +
-              steps.reduce((sum, c) => sum + c.cost, 0) +
-              " kredi.";
+              more +
+              " kredi, sonunda " +
+              (total + more) +
+              ".";
         if (then)
           note.textContent = (via || free ? "" : "Çıkış kalmaz. ") + then;
-        const alt = !via && !free && pairViaHub(s, plan);
+        if (!via && !free) alt = pairViaHub(s, plan);
         if (alt) {
           rows.querySelector("small").remove();
           if (!then)
@@ -2123,7 +2127,9 @@ export function createUI(s, view, send, signal, save) {
     mark(
       drawnLines.map((l) => ({ ...l, rank: lines.indexOf(l) + 1 })),
       s.nodes.filter(
-        (n) => n.id === via?.from || lines.some((l) => l.from === n.id),
+        (n) =>
+          [via?.from, alt?.command.id].includes(n.id) ||
+          lines.some((l) => l.from === n.id),
       ),
       now.path && {
         path: now.path,
@@ -2135,6 +2141,13 @@ export function createUI(s, view, send, signal, save) {
       },
     );
     pin();
+    // The other source of that city answers on the board like the button does.
+    const swap = node(via ? via.from : alt?.command.id);
+    if (swap)
+      feeds = {
+        makers: [swap],
+        branch: () => follow(() => showPair(first, via ? null : alt)),
+      };
   }
   // Level 4 is about which factory feeds whom: one row for each side of the map,
   // what came and what was asked for, and the building that is at its limit.
@@ -2670,6 +2683,8 @@ export function createUI(s, view, send, signal, save) {
             if (at) {
               send(first);
               if (String(s.edges.at(-1)?.path) !== String(first.path)) return;
+              if (mine?.cost < theirs?.cost)
+                ui.leave(mine.id, first.path, mine.path.length, e.path);
             }
             // The waiting city gets its own answer and its own price.
             next();
