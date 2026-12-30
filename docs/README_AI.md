@@ -39,7 +39,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ### 30 Aralık 2026 · Claude · 1.1.10 canlı, 1.2 adayları yerelde
 
 - **Canlı 1.1.10** `7d32327`. Tek ana ekran (Oyna veya Devam et, Bölümler, Diğer modlar). Bölüm ve mod değişirken sayfa yenilenmiyor, tamamlanmış karta dokununca liste yerinde kalıyor. Çatıdan ve addan çizimde dönüş korunuyor, 280–320 px düzeltildi. [Develop](https://github.com/thelogspace/griduza/actions/runs/52707803062).
-- **Kanıt:** Birim 218. Tam tarayıcı turu yerelde ilk commit’te 134/134. GitHub’da o commit kırmızıydı: ikinci dokunuş koruması aynı yere üçüncü dokunuşu da yutuyordu. Düzeltilen commit’in GitHub kontrolü yeşil. Canlıda Oyna → Bölümler → geri → Diğer modlar → Üç Mevsim hatasız.
+- **Kanıt:** Birim 218. Tam tarayıcı turu yerelde ilk commit’te 134/134. GitHub’da o commit kırmızıydı: ikinci dokunuş koruması aynı yere üçüncü dokunuşu da yutuyordu. Düzeltilen commit develop’ta yeşil, main’de kırmızı döndü: uzun menü testi yavaş makinede 30 saniyeyi aştı. Test sınırı düzeltildi, oyun kodu değişmedi. 60 bölüm değişiminde süre, bellek ve dinleyici sayısı artmıyor. Canlıda Oyna → Bölümler → geri → Diğer modlar → Üç Mevsim hatasız.
 - **Sonradan, sürümsüz:** `vite.config.js` çağrılmayan LTC ve sheen gölgelendirici işlevlerini de ayıklıyor (2.585 bayt). Derlenmiş ekran öncekiyle aynı, 01 iki ölçüde bakıldı. Canlıya sonraki sürümle girer.
 - **Açık, 02:** Merkezin adı fabrikayla aynı yatay sıraya gelince dönüşlü sürükleme düz sürüklemeden ayırt edilemiyor, 24 yerine 28 kredilik yol çıkabiliyor. Önizlemede bedel görünüyor.
 - **Depo:** Dalga 90 / 98 / 108 / 116 aynen çıktı. Üç sahnede depo farklı sorun çözüyor, İkiz Şehirler’de 12 kredilik kapı kazanıyor. Ayrıntı `tmp/yatirim-12/olcum.md`.

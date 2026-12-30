@@ -39,6 +39,7 @@ const progress = (page) =>
 test("one screen leads everywhere and the levels change without a new page", async ({
   page,
 }) => {
+  test.setTimeout(120000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (e) => e.type() === "error" && errors.push(e.text()));
@@ -98,7 +99,6 @@ test("one screen leads everywhere and the levels change without a new page", asy
   expect(await place()).toBe(before);
   expect(await stored()).toBe(save);
   await expect(rows.nth(3)).toBeDisabled();
-  await page.screenshot({ path: "test-results/menu-levels.png" });
   // A look at the finished network and the step back into the list.
   await rows.nth(0).tap();
   await act("Ağı incele").tap();
@@ -144,7 +144,6 @@ test("one screen leads everywhere and the levels change without a new page", asy
   await page.keyboard.press("Escape");
   await act("Ana menü").tap();
   await expect(main).toContainText("3. Çift Talep · Aşama 1/3");
-  await page.screenshot({ path: "test-results/menu-home.png" });
   // Time stands still behind a menu.
   const turn = await page.locator("#progress").textContent();
   await page.waitForTimeout(600);
