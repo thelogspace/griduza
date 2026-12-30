@@ -1083,7 +1083,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     selection.moving = moving;
     selection.aim = aiming;
     selection.movable = !!source && !target && movable(source.id);
-    selection.tip = tip === "shown" && !endless;
+    selection.tip = tip === "shown" && !endless && !ui.drawn?.();
     showSigns(target && result?.bridges ? command.path : []);
     update();
   }

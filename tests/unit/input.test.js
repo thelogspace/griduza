@@ -74,7 +74,17 @@ function draw(byName, corner, to) {
         way[i].map((z, j) => way[i - 1][j] + ((z - way[i - 1][j]) * k) / 20),
       );
   send("pointerup", way.at(-1));
-  return built.map(String);
+  if (built) return built.map(String);
+  // Nothing was paid: the ways that are offered instead, each as it would be built.
+  const shown = () => {
+    ui.hold();
+    const { path } = ui.pending();
+    ui.restore();
+    return path.map(String);
+  };
+  const first = shown();
+  ui.swap();
+  return { ways: [first, shown()] };
 }
 it("a bend costs the same from the name of a factory and from its roof", () => {
   for (const [corner, to] of [
@@ -92,4 +102,14 @@ it("a bend costs the same from the name of a factory and from its roof", () => {
   // Without a bend both mean the plain line.
   for (const to of ["h1", "h2", "c1"])
     expect(draw(true, null, to)).toEqual(draw(false, null, to));
+});
+it("a stroke that fits two ways pays for neither and shows both", () => {
+  const roof = draw(false, [2, 2], "c1"),
+    { ways } = draw(true, [2, 2], "c1"),
+    plain = draw(true, null, "c1");
+  expect(ways[0]).toEqual(plain);
+  expect(ways[1]).toContain("2,2");
+  expect(ways[1][1]).toBe(roof[1]);
+  expect(ways.map((way) => 2 * (way.length - 1))).toEqual([24, 28]);
+  expect(ways[1].length).toBe(roof.length);
 });

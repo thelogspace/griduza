@@ -508,12 +508,15 @@ export function bindInput(canvas, s, view, ui, signal) {
           ).ok,
       );
   }
-  function suggest(target, short, kept) {
+  // `drawn` are two ways one stroke can mean.
+  function suggest(target, short, kept, drawn = kept?.drawn) {
     pass = null;
-    const first = route(s, source.id, target.id, ui.bridging),
-      other = twice && rival(target),
-      second = !other && alternative(s, source.id, target.id, first);
+    const first = drawn?.[0] ?? route(s, source.id, target.id, ui.bridging),
+      other = !drawn && twice && rival(target),
+      second =
+        drawn?.[1] ?? (!other && alternative(s, source.id, target.id, first));
     offer = {
+      drawn,
       rival: !!other,
       target,
       paths: second ? [first, second] : [first],
@@ -524,7 +527,14 @@ export function bindInput(canvas, s, view, ui, signal) {
       gate: [],
     };
     // Once for the offer, not on every frame.
-    if (second && s.level.endless) {
+    if (drawn?.[1])
+      offer.after = offer.traced = drawn.map(
+        (_, i) =>
+          "Çizimin iki yola da uyuyor. Diğeri " +
+          rules.step * (drawn[1 - i].length - 1) +
+          " kredi.",
+      );
+    else if (second && s.level.endless) {
       const used = bridgeCells(s, first).length,
         more = rules.step * (second.length - first.length),
         left = bridgesLeft(s),
@@ -628,11 +638,12 @@ export function bindInput(canvas, s, view, ui, signal) {
   function swap() {
     if (offer?.slots) {
       const { slots, target } = offer,
-        at = 1 - offer.at;
+        at = 1 - offer.at,
+        { drawn } = offer;
       source = s.nodes.find((n) => n.id === slots[at].from);
       comparing = true;
       picked.set(source.id + target.id, String(slots[at].path));
-      suggest(target, false, { slots, at });
+      suggest(target, false, { slots, at, drawn });
     } else if (offer?.paths[1])
       choose(offer.paths.find((path) => path !== proposal.path));
   }
@@ -753,7 +764,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     ) {
       start.fresh = true;
       start.high = distance(p, view.project(n.x, n.y, 0.65)) > 22;
-      start.ways = [p];
+      if (start.high) start.ways = [p];
       startLine(n);
     }
   }
@@ -849,7 +860,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
       return;
     }
-    if (start.high) start.ways.push(p);
+    start.ways?.push(p);
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
     // Within one cell nothing changes, so nothing is measured again either.
@@ -866,18 +877,19 @@ export function bindInput(canvas, s, view, ui, signal) {
     // The name of a building floats over other cells. A swipe that began there is
     // drawn from the ground of the building, and so is its first bend: the place
     // that led the finger farthest round.
-    const straight = start.travel <= distance(start.p, p) * 1.05 + 2,
-      round = (q) => distance(start.p, q) + distance(q, p);
+    const straight = start.travel <= distance(start.p, p) * 1.05 + 2;
+    start.twin =
+      straight && start.ways && target && target !== source
+        ? twin(p, target)
+        : null;
     if (start.high) {
-      const bend = start.ways.reduce((a, b) => (round(b) > round(a) ? b : a));
       const from = view.project(source.x, source.y),
         to = target ? view.project(target.x, target.y) : p;
       trail = [cell(source)];
-      if (straight) lead(from, to);
-      else {
-        lead(from, bend);
-        draw(view.pick(...bend));
-        lead(bend, to);
+      if (straight) {
+        lead(from, to);
+      } else {
+        bent(p, to);
         start.high = false;
       }
     }
@@ -900,6 +912,39 @@ export function bindInput(canvas, s, view, ui, signal) {
       }
     }
     preview(target, target ? tidy(target) : trail);
+  }
+  // The stroke from the ground of the building round its farthest place.
+  function bent(p, to) {
+    const round = (q) => distance(start.p, q) + distance(q, p),
+      bend = start.ways.reduce((a, b) => (round(b) > round(a) ? b : a));
+    lead(view.project(source.x, source.y), bend);
+    draw(view.pick(...bend));
+    lead(bend, to);
+    return bend;
+  }
+  // A stroke from a name can look straight and still have a corner on the ground. If
+  // it leads round one clean corner, that way is kept beside the plain one.
+  function twin(p, target) {
+    const kept = trail;
+    trail = [cell(source)];
+    const [u, v] = [p[0] - start.p[0], p[1] - start.p[1]],
+      bend = bent(p, view.project(target.x, target.y)),
+      off =
+        Math.abs(u * (bend[1] - start.p[1]) - v * (bend[0] - start.p[0])) /
+        Math.hypot(u, v);
+    draw(cell(target));
+    const path = tidy(target),
+      runs = [0];
+    for (const [i, [x, y]] of path.entries())
+      if (i)
+        if (i > 1 && path[i - 2][0] !== x && path[i - 2][1] !== y) runs.push(1);
+        else runs[runs.length - 1]++;
+    // Its two long legs, not the steps of a crooked hand.
+    const [one, two = 0] = runs.sort((a, b) => b - a);
+    trail = kept;
+    return off > view.scale() * 0.4 && one + two > 0.6 * (path.length - 1)
+      ? path
+      : null;
   }
   // The drawn line without the small hooks at its two buildings, where that fits.
   function tidy(target) {
@@ -1043,6 +1088,15 @@ export function bindInput(canvas, s, view, ui, signal) {
           suggest(n, true);
           return;
         }
+        // The stroke fits two ways. Both are shown, and nothing is paid yet.
+        const { twin } = start,
+          fits = (path) => validateCommand(s, { ...c, path }).ok;
+        if (twin && String(twin) !== String(c.path) && fits(twin)) {
+          start = null;
+          drag = false;
+          suggest(n, false, null, [c.path, twin].filter(fits));
+          return;
+        }
         clear();
         ui.command(c);
       } else if (ui.placing()) rest();
@@ -1154,6 +1208,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     passing,
     // Whether the line on the board has another choice beside it, and which is shown.
     turning: () => (offer?.slots ? offer.at + 1 : 0),
+    // Two ways of one stroke cost what they cost, unlike the pair the game offers.
+    drawn: () => !!offer?.drawn?.[1],
     togglePass,
     wayAt,
     cellAt,
