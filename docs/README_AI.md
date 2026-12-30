@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.2.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.2.0) · Oyun ve etiket `02c50e8`. Kod temizliği develop dalında. Kullanıcı 1.2 içeriğinin oyuncu denemesi beklenmeden yayımlanmasını istedi, sorunlar sonra düzeltilecek. [Biten görevler](CLAUDE_TASKS.md).
+**1.2.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.2.0) · Oyun ve etiket `02c50e8`. Sıra Claude’da. `develop` üzerinde `842aae2` ve `cf79d31` bakım değişiklikleri var. [1.3.0 görevleri](CLAUDE_TASKS.md) A–E sırasıyla uygulanacak. 11–16 hedef, henüz canlı değil.
 
 ## Çalışma düzeni
 
@@ -21,7 +21,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Açık işler
 
 - Karar bekleyen yerel aday: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta). Eski deneyler duruyor. 07’de köprü yok, 11–32 üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- JS 710.783 / 720.000 bayt, gzip 227.033 / 250.000. Ham sınır 1.2.0’da 700’den 720 KB’a çıktı, gzip sınırı aynı. Yeni işlerde önce ölç.
+- JS 709.964 / 720.000 bayt, gzip 227.840 / 250.000. Ham sınır 1.2.0’da 700’den 720 KB’a çıktı, gzip sınırı aynı. Yeni işlerde önce ölç.
 - 05’in yeni haritasında Bitlis tek hatla yetiyor. Muş hattı çizilirken çıkan “3. aşamada Bitlis 40 / 28” karşılaştırması bu yüzden artık görünmüyor. 06’daki ikinci kaynak seçimi kartı da öyle. Kod ve testleri duruyor. Ya haritaya geri kazandır ya da kodu çıkar.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -37,7 +37,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
 
-Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. Sonraki oyun değişikliğinde ilgili ekranı kendi modülünde tut.
+Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. 1.3.0 devri hazır. İkinci bölgeyi tamamlama işi öne alındı. Araştırma etkisi karşılaştırılacak, 17. hafta deneyi yerel kalacak.
 
 ### 30 Aralık 2026 · Claude · 1.2.0 canlı: ikinci bölge, yeni 05 ve 06
 
