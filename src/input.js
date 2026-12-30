@@ -7,6 +7,7 @@
   cell,
   route,
   through,
+  unhook,
   validateCommand,
 } from "./game.js";
 import { rules } from "./config.js";
@@ -868,7 +869,13 @@ export function bindInput(canvas, s, view, ui, signal) {
         return;
       }
     }
-    preview(target, trail);
+    preview(target, target ? tidy(target) : trail);
+  }
+  // The drawn line without the small hooks at its two buildings, where that fits.
+  function tidy(target) {
+    const path = unhook(unhook(trail).toReversed()).toReversed(),
+      line = { type: "BUILD_EDGE", from: source.id, to: target.id, path };
+    return validateCommand({ ...s, credits: Infinity }, line).ok ? path : trail;
   }
 
   // Pick the nearest visible segment with a finger-sized tolerance.

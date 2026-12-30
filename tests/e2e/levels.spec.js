@@ -810,6 +810,26 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   expect(own[2]).toContain("4,10");
   expect(errors).toEqual([]);
 });
+test("a line drawn to the roof of a city goes straight in", async ({
+  page,
+}) => {
+  const errors = await load(page, 4);
+  await page.getByText("Başla", { exact: true }).tap();
+  await tap(page, "p2");
+  await page.keyboard.press("Escape");
+  const points = await page.evaluate(() =>
+    ["p2", "tile1,11", "c3"].map((id) => window.__stats().spots[id]),
+  );
+  await page.mouse.move(...points[0]);
+  await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(...p, { steps: 30 });
+  await page.mouse.up();
+  const [line] = await savedLines(page, "far-point");
+  expect(line[0]).toBe("p2c3");
+  // One cell down and twelve along the shore, without a hook at either end.
+  expect(line[1]).toBe(26);
+  expect(errors).toEqual([]);
+});
 test("lines one cell apart are marked and need no second lesson", async ({
   page,
 }) => {

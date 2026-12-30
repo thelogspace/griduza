@@ -408,6 +408,22 @@ export function around(s, from, to, cell) {
   return route({ ...s, level }, from, to);
 }
 // Cells where this line would pass over one that stands already.
+// A finger aims at the roof of a building, and that covers the ground behind it. A
+// drawn line then goes round the last cells. The straight way takes their place.
+export function unhook(path) {
+  const [x, y] = path.at(-1),
+    k = path.findIndex(([u, v], i) => {
+      const far = Math.abs(u - x) + Math.abs(v - y);
+      return far <= 3 && (u === x || v === y) && path.length - 1 - i > far;
+    });
+  if (k < 0) return path;
+  const out = path.slice(0, k + 1);
+  while (String(out.at(-1)) !== String([x, y])) {
+    const [u, v] = out.at(-1);
+    out.push([u + Math.sign(x - u), v + Math.sign(y - v)]);
+  }
+  return out;
+}
 export function bridgeCells(s, path) {
   const used = new Set(s.edges.flatMap(inner));
   return path.slice(1, -1).filter((p) => used.has(String(p)));

@@ -5,6 +5,7 @@ import {
   tick,
   route,
   advance,
+  unhook,
 } from "../../src/game.js";
 import level from "../../src/levels/intro.json";
 function build(s, from, to, path = route(s, from, to)) {
@@ -201,4 +202,13 @@ it("warns after three constrained ticks and clears after two healthy ticks", () 
   expect(s.bottleneck).toBe(true);
   tick(s);
   expect(s.bottleneck).toBe(false);
+});
+it("takes the hook out of a drawn line at its last building only", () => {
+  const way = (text) => text.split(" ").map((q) => q.split(",").map(Number));
+  expect(unhook(way("7,5 8,5 9,5 9,4 10,4 11,4 11,5"))).toEqual(
+    way("7,5 8,5 9,5 10,5 11,5"),
+  );
+  // A bend of the player and a wider way round stay as they are drawn.
+  for (const kept of ["9,5 9,4 10,4 11,4 11,3", "5,5 5,4 6,4 7,4 8,4 9,4 9,5"])
+    expect(unhook(way(kept))).toEqual(way(kept));
 });
