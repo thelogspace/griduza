@@ -2,6 +2,28 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.4.10: neden kaybettim, ne kazandırır, neye döneyim
+
+- **Kayıp:** Sonuç kartında hedef ve karşılanan yüzde, en büyük eksiğin şehri ve dönemi, tek cümle neden. Diğer eksikler ayrıntıda. “Haritada gör” suçlanan binayı ve hattı işaretler, “Geri” aynı karta döner, kayda bir şey yazılmaz. Neden `src/loss.js` içinde: biten ağın her halkası (şehre gelen hatlar, merkez çıkışı, fabrika üretimi, vapur) o dönemin talebine oranlanır, en darı söylenir. Biten ağ ilk turdan kurulu oynatılınca geçiyorsa “daha erken kur” der. Emin olmadığı yerde (26 yalnız kapı) neden yazmaz. Eski “vapur” cümlesi kalktı.
+- **18–32’nin kayıtlı bütün kayıp ağlarında denendi:** 17 vapur, 28 geniş hat → Cenova Limanı’nın çıkışı, 28 yalnız kapı → Milano hattı, 30 geç depolar → depo, 32 yalın → İstanbul hattı.
+- **Yatırım:** Zamanlı bölümde genişletme kartı “Bölüm sonunda talep %85 → %95” yazar. Kazanç sıfırsa nedenini ve, denenince işe yarıyorsa, merkezin kapısını gösterir. Genişletme yine alınabilir. Raf ve kapı ödemeden önce merkezin üstünde soluk durur, kapıda çıkan hatlar parlar. Kart 320 × 568’de etkisi, fiyatı ve merkezle birlikte görünür. Silme kartındaki net kayıp ve iade zaten ayrıydı, değişmedi. Büyüyen şehirler arasındaki 80/110 ms fark da yerinde.
+- **Tekrar:** Bölümler, kayıttan en yakın eksik yıldızı söyler, dokununca kartı seçer. 32’nin sonucundan üç dokunuşta tekrar. 96/96’da öneri yok.
+- **Dört ustalık** (`review.js` içinde ortak yardımcı): 25 Kawasaki’yi iki şehre bağla, 28 Parma’dan Milano’ya doğrudan hat, 29 Haydarabad hattını genişlet, 31 iki şehri de Kimberley’den besle. Her birinin başaran ve bitirip başaramayan örneği testte. Hat paket taşımış olmalı ya da şehri dolu olmalı.
+- **29 ve 31 yerel karşılaştırma:** 29’da kuzey hattını uzatmak her yolu 12 kredi pahalılaştırdı, sıralama aynı kaldı (taşı 87, iki hat 92, geniş 96, depo 108). Süresi kısaltılmış 48 denemede de depo genişletmeden ucuz olmadı. Reddedildi. 31’de Pretoria (9,7)’ye gelince tek geniş hat 68, merkez yolu 72 oluyor (bugün 64 ve 92). Aday bu, canlıda değişmedi.
+- **Sakin hafta:** Yalnız yerel, iki başlangıç. 256 haritanın 103’ünde boşa çıkan bir hat var. Basit otomatik oyuncu bu hattı taşıyınca 25’inde belirgin daha az, 25’inde belirgin daha çok paket eksik kaldı. Sakin olmayan haftada aynı hamle çoğunlukla fark etmedi (4 iyi, 9 kötü). Yani karar doğuyor ama her haritada değil. Üç hafta, sırayla kredi / eksik / karşılanan:
+
+| Tohum          | Seçim | 10. hafta       | 11. hafta       | 12. hafta                              |
+| -------------- | ----- | --------------- | --------------- | -------------------------------------- |
+| 8919 Dubai 3→2 | Koru  | 354 / 1 / %99   | 393 / 144 / %94 | 390 / 301 / %90, en çok bekleyen Miami |
+| 8919           | Taşı  | 396 / 1 / %99   | 417 / 0 / %100  | 426 / 1 / %99                          |
+| 1000 Tokyo 5→4 | Koru  | 317 / 1 / %99   | 396 / 0 / %100  | 437 / 134 / %95                        |
+| 1000           | Taşı  | 329 / 158 / %92 | 394 / 149 / %94 | Tokyo kaybedildi                       |
+
+- **Kanıt:** Birim 314. Tarayıcıda 162 testin hepsi GitHub’da geçti, yerelde yalnız değişen kartların testleri iki çekirdek sınırıyla koştu. [develop](https://github.com/thelogspace/griduza/actions/runs/52812479989), [main](https://github.com/thelogspace/griduza/actions/runs/52814603361) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52814603392) yeşil. 1.4.0 kayıtları 05–08 ve Sonsuz Ağ’da yerelde ve canlıda hatasız açıldı. 96/96 ve eksik yıldızlı dört bölgelik kayıt yayın derlemesinde açıldı. Çevrimdışı HTML’de ilk hat dokunarak kuruldu.
+- **Dürüst sınır:** Neden, biten ağa bakar. Dönem sırasında ağ başkaysa cümle “bu ağ” için doğrudur. Sakin hafta sayıları insan değil, basit bir otomatik oyuncu.
+- **Denenmedi:** Gerçek telefon (bağlı cihaz yok) ve bağımsız oyuncu. 25, 28 ve 32 gözlemi bekliyor.
+- **Oyuncuya tek soru:** Kaybettiğinde hangi hattı veya binayı değiştirmeye karar verdin, ekranda bunu sana ne gösterdi?
+
 ### 30 Aralık 2026 · Claude · 1.4.0: dördüncü bölge ve kampanya finali
 
 - **Yeni:** 25–32, dört ikili grup. Yeni kural, bina veya düğme yok. Bölümler 11–24’te öğrenilen dört yatırımı (hat taşıma, genişletme, depo, merkez parçası) farklı baskılar altında sınıyor. Tablo gerçek komutlarla ölçüldü (`region3.test.js`, veriler `region4.json`).
