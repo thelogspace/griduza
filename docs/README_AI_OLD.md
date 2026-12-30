@@ -2,6 +2,32 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.3.10: üçüncü bölge tamam
+
+- **Yeni kural:** Vapur. Suyu geçen hat 5 turda bir sefer yapar, en çok 8 paket taşır. Yük kalkış binasının stoğunda bekler, yeni kuyruk yok. Sayaç oyun turudur, duraklatma, kayıt, geri alma ve tahmin aynı kuralı kullanır. Köprü tek hücrelik geçit, oradan tek hat geçer. Yeni menü ya da düğme yok, yön mevcut hat çizimiyle seçilir.
+- **Kampanyada genişletme:** 21, 22 ve 24’te kurulu hatta dokununca açılır, bedeli hat uzunluğunun iki katı kredi. Kazancı ödemeden önce sayıyla yazar. Hazır gelen hattın genişletmesi bedava çıkıyordu, geniş hatta kurulan depo hattı daraltıyordu. İkisi düzeltildi ve testte.
+- **Bölümler** (gerçek kurallarla ölçüldü, 18–24 `region3.test.js`, 17 `ferry.test.js`):
+
+| Bölüm              | Ayırt eden karar                          | Üç yıldızlık ağ                                                | İkinci çözüm                              | Yetmeyen ağ                             |
+| ------------------ | ----------------------------------------- | -------------------------------------------------------------- | ----------------------------------------- | --------------------------------------- |
+| 17 `first-ferry`   | Tek köprü hangi kıyıya?                   | Karamürsel’e köprü 66, %97. 45. turda dönmek 69, %95           | Gölcük’e köprü ve depo 88, %94 (★2)       | Gölcük’e köprü 58, %90. İki vapur %80   |
+| 18 `last-ferry`    | Stok mu, uzun kıyı yolu mu?               | Vapur ve erken depo 92, %94                                    | Van’a kıyı yolu 98, %97 (★2)              | 17’nin ağı 62, %90. Geç depo %90        |
+| 19 `mountain-road` | Dağ geçidini kime bırakırsın?             | Çevre yolu önce 66. Sök ve değiştir 74                         | Geçidi erken kullan 94 (★2)               | Zamanı yok, kaybettirmez                |
+| 20 `right-of-way`  | Geçidi büyüyen vadiye çevir ya da koru    | Sök ve değiştir 63, %97                                        | Doğuda stok 80, %96 (★2)                  | Olduğu gibi bırak 50, %90. Geç stok %90 |
+| 21 `main-artery`   | Hattı genişlet ya da ikinci kol çek       | Geniş hat 94. İki kol ve merkez yükseltmesi 96                 | Merkezden geniş son yol 100 (★3)          | İki dar hat 64, son aşama bitmez        |
+| 22 `rush-hour`     | Yoğun saate genişlik mi, yakın stok mu?   | Uzak kaynak ve geniş hat 84, %97                               | Uzak kaynak ve depo 92, %96 (★2)          | İki hat 64, %85. Geç depo %91           |
+| 23 `harbour`       | Kıyıda stok mu, iç yoldan ikinci hat mı?  | İç hat 84, %96. Liman ve raf 80, %92 (gereken 91, hassas)      | Kıyı deposu 98, %95 (★2)                  | Yalnız liman 68, %86. Geç raf %86       |
+| 24 `bosphorus`     | Köprü, ikinci kaynak ve hazırlık birlikte | Doğuya vapur, iki kaynak 106, %99. İki kaynak ve depo 106, %97 | Geniş köprü ve batıya vapur 166, %99 (★2) | Yalın ağ 48, %87. Geç depo %93          |
+
+- **17’de geciken karar:** Vapura bırakılan kıyı ilk seferi 5. turda alır. Asıl fark o şehir büyüyünce çıkar: turda 2 isterken 5 turda en çok 8 gelir. İki vapurla başlayan oyuncu 45. turda köprüye dönerse 69 krediyle yetişir, hiç dönmezse %80’de kalır.
+- **Görünüş:** Karlı ve daha yüksek dağ sıraları, köprü, iskele, şamandıra, yük taşıyan vapur, limanda vinç. Su üstündeki levha sefere kalan turu ve bekleyen yükü söyler. Kaybeden oyuncu hangi şehre kaç paket eksik geldiğini ve vapur tarifesini görür.
+- **Metinler:** Hat kartında “Hattı sil” (14’te silmeyi bulamayan oyuncu için), silmeden önce net kayıp, dolu hattın sınırı. Dar ekranda düğmeler genişletmenin kazancını örtüyordu, düzeltildi.
+- **Kayıtlar:** 16’yı bitirmiş kayıt 17’yi açar (test). Canlı adreste 1.3.0 kayıtları 05–08 ve Sonsuz Ağ’da hatasız açıldı. 02–16’nın yıldız sınırları ve Sonsuz Ağ kuralları değişmedi. Codex’in sekme düzeltmesi duruyor.
+- **Kanıt:** Birim 295. Tarayıcı turunda 148 test geçti, biri kaldı: hat silme testi “Geri al”a 190 ms’de basıyordu, oyunun çift dokunma koruması (320 ms) bunu yutuyordu. Eski arayüzde de aynı sonucu verdi, teste kısa ara eklendi ve üç tekrarda geçti. İlk aday `8a9a74e` GitHub’da kırmızıydı (yeni sekme testi yalnız dikey kaymaya takılıyordu), yayımlanmadı. `b8219e5` için [develop](https://github.com/thelogspace/griduza/actions/runs/52774535905), [main](https://github.com/thelogspace/griduza/actions/runs/52777407218) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52777407092) yeşil. 320 × 568 benzetimde sekiz haritanın hepsi görüldü. 17 ve 24 yayın derlemesinde dokunarak son döneme kadar oynandı. 24, geç kurulan hatlarla %90’da kaybetti ve nedeni doğru yazdı. 17’nin sonuç ekranı bu denemede görülmedi. Dokunarak kazanma denenmedi, kazanan ağlar birim testte.
+- **Dürüst sınır:** 17’nin anlaşılırlığı oyuncuyla doğrulanmadı. 23’ün ucuz ağında pay 1 puan. 24’te 104 krediyle tam sınırda (%95) biten bir ağ da var. Tablo denenmiş ağlardır, en ucuzun bu olduğu kanıtlanmadı. 14 için kesin bir çıkmaz bulunmadı.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
+- **Oyuncuya tek soru:** İlk sürekli bağlantıyı hangi şehre ayırdın, bir sonraki seferde ne oldu?
+
 ### 30 Aralık 2026 · Claude · 1.3.0: ikinci bölge tamam
 
 - **Yeni:** 11–16, üç yeni grup ve 16 sonunda “İkinci bölge tamamlandı”. Sonraki eylem Sonsuz Ağ, boşa giden ileri düğmesi yok. Bölge listesi ikili sıralarda, kaldığın harita görünür açılıyor.
