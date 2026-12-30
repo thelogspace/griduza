@@ -75,6 +75,27 @@ it("continues without storage access", () => {
   expect(save.status).toBe("unavailable");
   expect(save.write(sample())).toBe(false);
 });
+it("tries again after a write that failed, but never over a save it could not read", () => {
+  const storage = memory(),
+    { getItem, setItem } = storage,
+    fail = () => {
+      throw Error("full");
+    };
+  const save = openSave(level, storage),
+    s = sample();
+  storage.setItem = fail;
+  expect(save.write(s)).toBe(false);
+  expect(save.status).toBe("unavailable");
+  storage.setItem = setItem;
+  expect(save.write(s)).toBe(true);
+  expect(save.status).toBe("saved");
+  const raw = getItem("griduza.intro");
+  storage.getItem = fail;
+  const blind = openSave(level, storage);
+  storage.getItem = getItem;
+  expect(blind.write(createState(level))).toBe(false);
+  expect(getItem("griduza.intro")).toBe(raw);
+});
 it("restores the intro at reward, upgrade and completion without duplicate grants", async () => {
   const { advance } = await import("../../src/game.js");
   const storage = memory(),

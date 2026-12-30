@@ -317,6 +317,9 @@ export function openSave(_first, storage) {
   } catch {
     status = "unavailable";
   }
+  // Without a look at what is stored nothing may be written over it. A single write
+  // that failed later is tried again with the next one.
+  const unread = status === "unavailable";
   const records = current?.records ?? {};
   let active = current?.active ?? first.id;
   const record = (id) => (records[id] ??= { state: null, best: null });
@@ -393,8 +396,7 @@ export function openSave(_first, storage) {
     },
     write(s) {
       if (closed) return true;
-      if (["broken", "future", "unavailable"].includes(save.status))
-        return false;
+      if (unread || ["broken", "future"].includes(save.status)) return false;
       try {
         if (s) record(s.levelId).state = real ?? s;
         const raw = encode(save.settings, active, records);
