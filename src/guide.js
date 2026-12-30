@@ -139,7 +139,7 @@ function placement(s, mode, selection, left) {
     };
   if (command?.type === "MOVE_HUB")
     return {
-      title: name(moving) + " taşınıyor",
+      title: nodeName(s, moving) + " taşınıyor",
       text: "Eski yeri boşalır. Hakkın ve kredin değişmez.",
       confirm: command,
       cost: 0,
@@ -148,7 +148,7 @@ function placement(s, mode, selection, left) {
     };
   if (mode === "hub" && moving)
     return {
-      title: name(moving) + " nereye taşınsın?",
+      title: nodeName(s, moving) + " nereye taşınsın?",
       text: "Boş bir kareye dokun.",
       placing: true,
       hub: true,
@@ -158,7 +158,7 @@ function placement(s, mode, selection, left) {
   if (mode === "hub" && aim && !command && !nth)
     return {
       title: "Merkez nerede dursun?",
-      text: name(aim) + " için boş bir kareye dokun.",
+      text: nodeName(s, aim) + " için boş bir kareye dokun.",
       next: aim,
       placing: true,
       hub: true,

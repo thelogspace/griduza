@@ -366,6 +366,10 @@ it("leads a paid line of level 2 through a picked cell in one step", () => {
   expect(s.credits).toBe(credits);
   expect(s.edges).toEqual(before);
 });
+it("keeps the selected city in the placement hint", () => {
+  const s = createState(levels.master);
+  expect(guidance(s, "hub", { aim: "c1" }, true).text).toContain("Paris");
+});
 it("covers every level file", () => {
   expect(Object.keys(levels).sort()).toEqual(Object.keys(solutions).sort());
   expect(order.map((l) => l.id)).toEqual(Object.keys(solutions));
