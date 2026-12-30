@@ -1,16 +1,15 @@
 {
   "id": "far-point",
-  "version": 4,
+  "version": 5,
   "name": "Uzak Nokta",
   "place": "Doğu Anadolu",
-  "decision": "Muş’a giden yollardan hangisi Bitlis için geçidi açık bırakır?",
-  "tip": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
+  "decision": "Van sonunda 3 paket isteyecek, Fabrika 2 hızlanacak. Dar kıyıyı hangi hatta bırakırsın?",
   "landmarks": {
     "c1": "avenue",
     "c2": "shore",
     "c3": "vineyard"
   },
-  "brief": "Muş’a yol çizerken geçitte Bitlis’in ikinci hattı için yer bırak.",
+  "brief": "Van büyüyor, Fabrika 2 hızlanıyor. Dar kıyıdan yalnız iki hat geçer.",
   "size": 16,
   "goldBudget": 125,
   "starBudget": 116,
@@ -58,7 +57,7 @@
     {
       "id": "c1",
       "type": "C",
-      "x": 13,
+      "x": 12,
       "y": 3,
       "name": "Van"
     },
@@ -73,7 +72,7 @@
       "id": "c3",
       "type": "C",
       "x": 13,
-      "y": 11,
+      "y": 10,
       "name": "Muş"
     }
   ],
@@ -109,12 +108,12 @@
     {
       "name": "Genişlet",
       "rate": {
-        "p1": 4,
-        "p2": 3
+        "p1": 3,
+        "p2": 5
       },
       "demand": {
-        "c1": 2,
-        "c2": 3,
+        "c1": 3,
+        "c2": 1,
         "c3": 2
       },
       "target": 220,

@@ -2718,7 +2718,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (ways.key !== key)
       ways = {
         key,
-        plans: s.levelId === "balanced" ? sourcesFor(s, city) : rescue(s, city),
+        plans: [narrowCity(s), doubleCity(s)].includes(city)
+          ? sourcesFor(s, city)
+          : rescue(s, city),
       };
     return ways.plans;
   }

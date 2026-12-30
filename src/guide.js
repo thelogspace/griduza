@@ -2865,18 +2865,6 @@ export function compareLines(s, commands, span = 2) {
 // Optional replay goals depend only on the network at the finish. Before that,
 // `now` says how it stands, with the buildings and the cells it is about.
 export function mastery(s) {
-  if (s.levelId === "balanced") {
-    const hubs = s.nodes.filter((n) => n.type === "H"),
-      up = hubs.find((n) => n.upgraded);
-    return {
-      goal: "Hiçbir merkezi yükseltmeden bitir.",
-      success: "Merkezleri yükseltmeden bitirdin.",
-      met: !up,
-      now: up ? nodeName(s, up.id) + " yükseltildi" : "Yükseltilen merkez yok",
-      nodes: hubs.filter((n) => !n.upgraded).map((n) => n.id),
-      cells: [],
-    };
-  }
   if (s.levelId === "far-point") {
     const shore = narrows(s).map(String),
       used = s.edges.filter((e) =>
@@ -2905,6 +2893,7 @@ export function mastery(s) {
       "short-path": ["c1", "İzmir’e"],
       "double-demand": ["c1", "Adana’ya"],
       "tight-network": ["c2", "Konya’ya"],
+      balanced: ["c1", "Samsun’a"],
       master: ["c1", "Paris’e"],
     }[s.levelId] ?? [];
   if (city) {

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import budget from "../../.logspace/budgets.json" with { type: "json" };
+import { old } from "../fixtures/oldmaps.js";
 test.use({
   viewport: { width: 390, height: 844 },
   hasTouch: true,
@@ -13,6 +14,16 @@ async function load(page, count) {
   page.on("console", (e) => {
     if (e.type() === "error") errors.push(e.text());
   });
+  // The tests of levels 5 and 6 know the cells of the maps from before 1.2.1. The
+  // maps of today are played in variety.spec.js.
+  if ([4, 5].includes(count))
+    for (const map of old)
+      await page.route("**/levels/" + map.id + ".json*", (route) =>
+        route.fulfill({
+          contentType: "text/javascript",
+          body: "export default " + JSON.stringify(map),
+        }),
+      );
   await page.goto("/");
   await ready(page);
   await page.evaluate(async (count) => {
@@ -5323,7 +5334,7 @@ test("a finished network tries one decision and keeps its real result", async ({
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
-test("the end of the last level shows the eight stops and two ways on", async ({
+test("the end of the first region leads on to the second one", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -5351,7 +5362,7 @@ test("the end of the last level shows the eight stops and two ways on", async ({
   const dialog = page.locator("dialog"),
     stops = dialog.locator(".tour button");
   await page.locator("#actions .primary").tap();
-  await expect(page.locator("#title")).toHaveText("Tüm bölümleri tamamladın!", {
+  await expect(page.locator("#title")).toHaveText("Grid Ustası tamamlandı", {
     timeout: 45000,
   });
   await expect(stops).toHaveCount(8);
@@ -5359,7 +5370,9 @@ test("the end of the last level shows the eight stops and two ways on", async ({
   await expect(stops.nth(0)).toHaveText("★★☆");
   await expect(stops.nth(7)).toHaveText("★★★");
   await expect(stops.nth(7)).toBeInViewport({ ratio: 1 });
-  await expect(page.locator("#actions .primary")).toHaveText("Sonsuz Ağ");
+  await expect(page.locator("#actions .primary")).toHaveText(
+    "Sonraki: Hasat Ambarı",
+  );
   await page.screenshot({ path: "test-results/finale.png" });
   await stops.nth(2).tap();
   await expect(dialog.locator(".chosen")).toContainText("3. Çift Talep");

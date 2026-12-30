@@ -1,14 +1,14 @@
 {
   "id": "balanced",
-  "version": 3,
+  "version": 4,
   "name": "Dengeli Dağıtım",
   "place": "Karadeniz",
-  "decision": "Ordu ve Rize birlikte açılacak. Kredini iki fabrika arasında nasıl bölersin?",
+  "decision": "Fabrika 1 sonda yavaşlayacak. Yeni hatların parasını hangi fabrikaya ayırırsın?",
   "landmarks": {
     "c2": "terrace",
     "c4": "courtyard"
   },
-  "brief": "Ordu ve Rize aynı anda açılacak. İki yeni hat için ne kadar kredi ayırmalısın?",
+  "brief": "Ordu ve Rize birlikte açılıyor, Fabrika 1 ise sonda yavaşlıyor.",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [
@@ -39,13 +39,13 @@
     {
       "id": "h2",
       "type": "H",
-      "x": 6,
+      "x": 5,
       "y": 11
     },
     {
       "id": "c1",
       "type": "C",
-      "x": 13,
+      "x": 14,
       "y": 3,
       "name": "Samsun"
     },
@@ -59,14 +59,14 @@
     {
       "id": "c3",
       "type": "C",
-      "x": 13,
+      "x": 14,
       "y": 11,
       "name": "Trabzon"
     },
     {
       "id": "c4",
       "type": "C",
-      "x": 13,
+      "x": 14,
       "y": 14,
       "name": "Rize"
     }
@@ -90,13 +90,13 @@
     {
       "name": "Darboğaz",
       "rate": {
-        "p1": 3,
+        "p1": 4,
         "p2": 3
       },
       "demand": {
         "c1": 2,
-        "c2": 1,
-        "c3": 2,
+        "c2": 2,
+        "c3": 1,
         "c4": 1
       },
       "target": 180,
@@ -105,12 +105,12 @@
     {
       "name": "Genişlet",
       "rate": {
-        "p1": 4,
-        "p2": 4
+        "p1": 2,
+        "p2": 6
       },
       "demand": {
         "c1": 2,
-        "c2": 3,
+        "c2": 2,
         "c3": 2,
         "c4": 1
       },

@@ -19,6 +19,8 @@ import {
 } from "../../src/guide.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
+import { useOldMaps } from "../fixtures/oldmaps.js";
+useOldMaps(levels);
 const key = "griduza.intro";
 function memory() {
   const data = new Map();

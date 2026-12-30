@@ -1,0 +1,121 @@
+{
+  "id": "balanced",
+  "version": 3,
+  "name": "Dengeli Dağıtım",
+  "place": "Karadeniz",
+  "decision": "Ordu ve Rize birlikte açılacak. Kredini iki fabrika arasında nasıl bölersin?",
+  "landmarks": {
+    "c2": "terrace",
+    "c4": "courtyard"
+  },
+  "brief": "Ordu ve Rize aynı anda açılacak. İki yeni hat için ne kadar kredi ayırmalısın?",
+  "size": 16,
+  "goldBudget": 154,
+  "obstacles": [
+    [7, 7],
+    [8, 7],
+    [9, 7],
+    [10, 7]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 3
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 1,
+      "y": 11
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "id": "h2",
+      "type": "H",
+      "x": 6,
+      "y": 11
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 13,
+      "y": 3,
+      "name": "Samsun"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 11,
+      "y": 6,
+      "name": "Ordu"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 13,
+      "y": 11,
+      "name": "Trabzon"
+    },
+    {
+      "id": "c4",
+      "type": "C",
+      "x": 13,
+      "y": 14,
+      "name": "Rize"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0,
+        "c3": 1,
+        "c4": 0
+      },
+      "target": 80,
+      "min": 90
+    },
+    {
+      "name": "Darboğaz",
+      "rate": {
+        "p1": 3,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 2,
+        "c4": 1
+      },
+      "target": 180,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": {
+        "p1": 4,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 3,
+        "c3": 2,
+        "c4": 1
+      },
+      "target": 240,
+      "min": 95
+    }
+  ]
+}

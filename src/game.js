@@ -722,6 +722,7 @@ export function applyCommand(s, c) {
       u = { edges, nodes, nextId, edited, cost };
     s.undo = u;
     s.edited = true;
+    reasons.delete(s);
     s.speed = 0;
     s.credits -= cost;
     s.spent += cost;
@@ -892,8 +893,9 @@ export function shortageOf(s, city) {
 }
 // The shortage to show now. After an edit the last tick describes an old network,
 // so there is nothing to show until the flow runs again. Undo brings it back.
+const reasons = new WeakMap();
 export const diagnosis = (s) =>
-  s.bottleneck && !s.edited ? shortage(s) : undefined;
+  s.bottleneck && !s.edited ? (shortage(s) ?? reasons.get(s)) : undefined;
 // Every city must cover its own demand over the window. Surplus elsewhere
 // cannot replace stock drawn from this city's depot.
 export function recovered(s) {
@@ -966,12 +968,16 @@ export function tick(s) {
       c.gap = n.unmet ? c.gap + 1 : 0;
       c.worst = Math.max(c.worst, c.gap);
     }
-  if (delivered < demand && shortage(s)) {
+  // Cubes can come full one turn and short the next. One good turn between two bad
+  // ones neither starts the count again nor takes the reason off the screen.
+  const short = delivered < demand && shortage(s);
+  if (short) {
+    reasons.set(s, short);
     s.clearTicks = 0;
     if (++s.pressure >= 3) s.bottleneck = true;
-  } else {
+  } else if (++s.clearTicks >= 2) {
     s.pressure = 0;
-    if (++s.clearTicks >= 2) s.bottleneck = false;
+    s.bottleneck = false;
   }
   s.total += delivered;
   s.stageDelivered += delivered;

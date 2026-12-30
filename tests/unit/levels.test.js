@@ -76,6 +76,8 @@ import {
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { rules } from "../../src/config.js";
 import { openSave } from "../../src/save.js";
+import { useOldMaps } from "../fixtures/oldmaps.js";
+useOldMaps(order);
 
 const files = import.meta.glob("../../src/levels/*.json", {
   eager: true,
@@ -394,7 +396,8 @@ describe.each(Object.keys(solutions))("%s", (id) => {
       "short-path": "bypass",
       "double-demand": "factory",
       "tight-network": "shared",
-      balanced: "lean",
+      // Every one of these leads to Samsun through a hub.
+      balanced: "none",
       "far-point": "around",
       master: "west",
     };
