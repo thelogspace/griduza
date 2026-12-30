@@ -1,67 +1,36 @@
-# Griduza · 0.8.10 → 0.9.0 · Şehri oku, darboğazı bul, ağını geliştir
+# Griduza · 1.1.0 → 1.2.0 · Yatırım ve bölge seçimi
 
-Sıra Claude’da. Kök develop dalında 504b82c dahil devam et. Önce güncel devir ve git durumu. Aşağıdaki üç teslimi sırayla tamamla. Arada yeni onay bekleme. Oyuncu görüşü gelmemişse yalnız ona bağlı kararı açık bırak. Önceki liste Git geçmişinde f7a27e4 ile kapandı.
+Önce güncel devir ve git durumu. 1.1.0 canlı, yerel c1ec927 ilk teslime dahil. Gece paketi 0c66a54 itibarıyla kapandı. Aşağıdaki üç grubu sırayla tamamla. Oyuncu gözlemi bekleyen içeriği yerel HTML’de tut, bağımsız işleri sürdür.
 
-| Teslim | Oyuncunun gördüğü sonuç                                                       |
-| ------ | ----------------------------------------------------------------------------- |
-| 0.8.10 | Şehrin büyüklüğü, bölgesi ve hangi hatta paket beklediği haritadan okunuyor.  |
-| 0.8.20 | Teslimatı duyuyor, kazancı görüyor ve darboğazı haritada takip ediyorum.      |
-| 0.9.0  | Bir yatırım kararının sonucunu görüyor, aynı ağı başka türlü deneyebiliyorum. |
+## 1.1.10 · Harita benim çizdiğimi izlesin
 
-## İlk iş · Yerel deneyde teslimatı koru
+- [ ] 02’de fabrikanın adından ve çatısından aynı dönüşlü hattı merkeze çiz. İlk dönüşün kaybolduğu örneği tekrar et. Düz sürüklemeyi ve başka şehir adının üzerinden geçişi bozmadan düzelt. İki başlangıç için yol hücrelerini ve bedeli aynı testte karşılaştır.
+- [ ] 280 px’te yardım ve ortalama düğmeleri, 320 px’te Duraklat yazısı örtülmesin. Plan düğmesi ve aşama sayacı farklı anlam taşıyorsa kısa ve tutarlı ad ver. İlk bölümde yardım metniyle eşleştir.
+- [ ] Üç Mevsim’de ilk hattın iki önizlemesinde bedel, kalacak kredi ve geçidin durumu birlikte okunsun. Yeni pencere ekleme. İlkbaharda hangi yazın seçileceğini varsayma. Bir kararın maliyeti sonraki mevsimde değişiyorsa geriye dönük yanlış tasarruf sözü verme.
+- [ ] Sekiz bölümün her birinde oyuncunun ilk zor kararını ve kolayca tekrarlanabilen çözümü belirle. En çok birbirine benzeyen iki bölüm için farklı çözüm gerektiren yerel birer varyant üret. Ana haritaları ve yıldız sınırlarını koru.
+- [ ] Üretim boyutunu ölç. Mevcut 696.697 baytın üstüne yalnız 3.303 bayt kalmıştı. Önce yinelenen veya kullanılmayan kodu kaldır. Shader kesintilerini körlemesine artırma. Sınırı büyütme.
 
-- [ ] `tmp/yapi-deneyi/olc.mjs` ile Dalga Geliyor’da hat üstündeki depoyu incele. Stok desteği hazırlıkta 0/60, yoğunlukta 99/120 veriyor. Normal depo yoğunlukta 108/120. Eski deneyi karşılaştırma için yerelde koru.
-- [ ] Önce bugünkü talebi karşıla, yalnız fazlayı ayır. Yoldaki paketleri iki kez sayma. Depoyu ve hedefi birlikte ölç. Gerçek bir fayda çıkmazsa bu projeyi seçeneklerden çıkar. Ücretsiz paket, fiyat indirimi veya senaryoya özel kural ekleme.
-- [ ] Deney kaynağını, üretim betiğini ve `tmp/yapi-deneyi.html` dosyasını tutarlı bırak. Hazırlık ve yoğunluk sonuçlarını ayrı göster. Bu yerel düzeltme canlı teslimleri bekletmesin.
+## 1.1.20 · Bir depo gerçekten nerede işe yarıyor?
 
-## 0.8.10 · Haritadan karar ver
+- [ ] Yerelde `tmp/yapi-deneyi.html` ve `tmp/aday-09-gece.html` özgün dosyalarını koru. Deneyi ayrı klasörde güncel kaynakla çalıştır. Eski deneyden oyun motorunun tamamını geri taşıma.
+- [ ] Dalga’da normal depo, depo ve raf, yalnız raf ve yatırım yapmama seçeneklerini aynı başlangıçla karşılaştır. Beklenen yoğun dönem teslimatları sırasıyla 108, 116, 98 ve 90 / 120. Yeni sonuç farklıysa nedenini bul.
+- [ ] Gece Vardiyası’nda önce yük biriktirme, sonra yoğunluk, dinlenme ve son seçim oynansın. Depo ile ikinci çıkış birbirinden farklı sorun çözsün. Çözümü ekranda verme.
+- [ ] Üçüncü depo kullanımında iki şehrin farklı zamanda büyümesini kullan. Oyuncu hangi hatta stok tutacağına karar versin. Depo zorunlu olmasın. İkiz Şehirler’de ek kapının üstün olduğu karşı örneği koru.
+- [ ] İnşaatta uygun kare, etki, bedel, kalan kredi ve çarpı/onay aynı akışta olsun. Depo gerçek yüke göre dolsun. İptal, geri alma ve yeniden yükleme kredi veya paket çoğaltmasın.
+- [ ] Araştırma merkezinde mevcut Yük paylaşımı kararını üç ayrı darboğazda sına. En uzun bekleme, toplam teslimat ve harcamayı göster. Başka bir yükseltmeyle aynı sonucu veriyorsa bağımsız binayı zorla yayına sokma. Kaldırılmış stok desteğini geri getirme.
+- [ ] Tek çevrimdışı dosya bırak. `tmp/Griduza-1.2-yatirim.html` içinde doğrudan sahne seçilebilsin. Ana kayıt anahtarını kullanma. Oyuncu değerlendirmesi eksikse bulguları otomatik ölçüm olarak etiketle.
 
-- [ ] 01, 04 ve 08’i yan yana aç. Mevcut bölge çizimlerini kullanarak en çok birbirine benzeyen iki silueti önce değiştir. Aynı binaları yalnız farklı renge boyamakla yetinme.
-- [ ] Turda 1 isteyen yerleşim alçak ve seyrek, 2 isteyen daha yoğun, üst talep sınıfı uzaktan ayırt edilen bir kent merkezi olsun. Gerçek talep büyüdüğünde yapı büyüsün. Sayı ve kart aynı değeri kullansın.
-- [ ] Sekiz haritayı mevcut coğrafyalarına göre ayır. Kıyıda iskele ve su çizgisi, iç kesimde avlu ve çatı, geçitte kaya katmanları gibi en az üç siluet ailesini mevcut parçalarla üret. Boş kareleri yapı gibi gösterme.
-- [ ] Geçilemeyen kıyı, dağ ve dar boğazı çizime başlamadan anlaşılır yap. Geçilebilir hücre kenarlarını koru. Gerçek sınırla görsel çelişirse geometriyi düzelt. 07’ye köprü ekleme.
-- [ ] Fabrikanın çıkışı, merkezin doluluğu ve yükseltmenin türü modelde ayrı görünsün. Gerçek paket adediyle dekoru karıştırma. Seçilen binadaki ilk gönderim yönünü koru.
-- [ ] Kurulmamış yapı sabit siluet olsun. Sonsuz Ağ’da türü açıklanmamış yere şehir adı, baca, ışık veya üretim hareketi verme. Açıldığında başlık, model ve dokunma alanı birlikte değişsin.
-- [ ] 504b82c içindeki açılışları 110 ms, büyümeleri 80 ms aralıkla ve toplamda en fazla 360 ms gecikmeyle koru. İnşaatta kısa iskele ve son parçanın oturması yeterli. Aynı olay için ikinci zamanlayıcı kurma.
-- [ ] 320 px genişlikte uzun şehir adını, üst hedefi ve seçili kartı birlikte kontrol et. Yazı yumuşakça kaybolsun veya tam görünsün. Etiket üzerinden geçen sürükleme başka şehre yapışmasın.
-- [ ] Şehir kartında önce eksik paket ve ilgili hattı göster. Merkez kartında önce dolan kapasite, ardından etkisi ve bedeliyle kullanılabilir yükseltme gelsin. Yakın konumda alan yoksa kartı ekran içine al.
+## 1.2.0 · İlk bölgeyi tamamla, ikinciyi oynat
 
-**Kabul** · 03’te büyüme, 08’de taşınan merkez ve Sonsuz Ağ’da toplu açılış doğru yerde okunur. Hareket azaltıldığında sonuç hemen görünür. Yeni malzeme veya ışık gerekmiyorsa ekleme.
+- [ ] Yerel GDD §16 geçerli. Dört bölge × sekiz bölüm hedefi var. Mevcut kimlikleri ve kayıtları koru. 09’dan önce 32 boş veya kilitli kart gösterme. Tek bölge varsa mevcut listeyi koru.
+- [ ] Yerel adayda 09–10 için ilk bölgeden ikinciye geçişi oynat. Liste son oynanan bölgeyi açsın. Devam et doğrudan oyuna götürsün. 08 bitişi, 09 kilidi, geri dönüş ve eski sekiz bölümlük kayıtla erişimi kontrol et.
+- [ ] 09’da hazırlık kararını öğret. 10’da daha geniş alan ve iki farklı talep dalgasıyla bağımsız uygulat. 11–12’de aynı soruyu tekrar etmemek için hangi yatırımın farklı sonuç verdiğini ölç. Yeterli oyuncu kanıtı yoksa adayları kampanyaya katma.
+- [ ] İlerideki Sonsuz Ağ için mevcut iki haritanın açık hücre sayısını, görünür alanını ve yoğun hafta performansını ölç. Ayrı örnekte bir kenarı açıp geri dönüş, yakınlaştırma, dokunma ve kayıt davranışını incele. 3–4 kat alan hedefi 1.3–1.4 çalışması. Canlı v1/v2 kurallarına dokunma.
+- [ ] 01–10 için kısa kalite tablosu bırak. Her satırda ana karar, ölçülen geçerli çözüm ve maliyet, farklı yaklaşım, yıldız, küçük ekran ve denenmemiş kısım yer alsın. Her bölümün eğlenceli olduğu sonucunu otomatik testten çıkarma.
+- [ ] Kalıcı iyileştirmeleri ve kullanıcı kararı bekleyen içerikleri ayır. Deneysel bölgeyi `tmp/Griduza-1.2-bolge.html` olarak bırak. Canlıya uygun yeterli içerik yoksa sürüm doldurma. Yerel adayları açıp doğrula.
 
-## 0.8.20 · Akışı takip et, yaptığını duy
+## Teslim
 
-- [ ] Bekleyen şehirden mevcut hat vurgusuna tek dokunuşla ulaş. Şehirden geriye doğru gerçek hattı, bağlantılı merkezi ve kaynağı göster. Bağlantı yoksa doğrudan hat çizmeye yönlendir.
-- [ ] Hareket eden gerçek paketleri seçili güzergâhta belirginleştir. Başka kolları hafifçe geri çek. Yük yokken sahte paket akıtma. Duran oyunda yön okları yeterli.
-- [ ] Önce kanıtlanabilir nedeni göster. Örneğin “Merkez dolu” veya “Fabrikadan paket gelmiyor”. Birden çok olasılık varsa kesin teşhis uydurma. İlgili merkeze dokununca mevcut yatırım seçeneklerine geç.
-- [ ] İzlemeyi boş kareyle kapat. Yeni hat çizerken, geri alırken, haftayı değiştirirken ve kayıttan dönerken eski vurguyu temizle. İzleme simülasyona komut yazmasın.
-- [ ] Mevcut AudioContext ve effect işlevini genişlet. Hat tamamlama, geçersiz işlem, yükseltme, teslimat ve bölüm bitişi için kısa, özgün ve birbirinden ayırt edilen efektler yap. Yeni ses motoru veya müzik ekleme.
-- [ ] Oyuncunun dokunuşuna anında karşılık ver. Aynı anda yükselen binaların seslerini görsel başlangıca uydur veya grubu tek seste birleştir. Yüksek hızda paket başına ses üretme.
-- [ ] Gerçek kredi artışlarını kaynağında kısa +tutar ile göster. Mevcut ödül efektini kullan. Yakın kazançları birleştirirken toplam bakiye değişimiyle eşleştir. Tahmin, geri alma veya kayıt yükleme ödül üretmesin.
-- [ ] Kıyı ve iç bölgeye çok kısa, düşük düzeyli farklı çevre sesleri ekle. Ses kapalıyken ve sekme gizliyken susmalı. Geri dönüşte birikmiş efektler çalmasın. Ses ve hareket ayarlarını mevcut menüde tut.
-- [ ] Son teslimat, yıldız ve sonraki bölüm düğmesini tek akışta sun. Kayıpta kararma sırasında son sorun görünür kalsın. Tek dokunuşla geçilebilsin. Ses kapalı ve hareket azaltılmışken de bilgi eksilmesin.
+Her grupta ilgili kısa kontrolleri kullan. Tam kontrol yalnız gerçek yayın adayında bir kez. Başarısız senaryoyu tek başına yinele. Eski kayıtlar, çevrimdışı WebGL, küçük ekran, bedel ve iptal öncelikli. Yayında güncel devirdeki GitHub akışını uygula. En fazla son beş sürüm notu. APK yok.
 
-**Kabul** · 04’te eksik teslimatın bağlı olduğu hat bulunur. 08’de yatırım yapılır, etkisi izlenir ve oyun hızında kesinti olmaz. Sessiz kullanımda aynı kararlar alınabilir.
-
-## 0.9.0 · Yatırımın sonucunu oynat
-
-- [ ] 03 ve 08’de seçili merkezin gerçek yükseltme seçeneklerini mevcut taslak hesabıyla karşılaştır. Mevcut maliyet, değişen kapasite ve bundan etkilenen şehri göster. Yeni bir simülasyon veya genel plan editörü kurma.
-- [ ] Onay öncesi mevcut ağ ve öneri aynı başlangıçtan, aynı kısa süre için hesaplansın. Yalnız açıklanmış talebi kullan. Tahmini açıkça işaretle. Hesabı her karede çalıştırma.
-- [ ] Fayda yoksa “Bu hat daha fazla paket taşımayacak” gibi kapsamı belli bir açıklama ver. Yeterli veri yoksa yalnız kesin kapasite değişimini göster. Öneriyi otomatik satın alma.
-- [ ] Onaydan sonra aynı şehrin gerçek teslimatını aynı süre boyunca göster. Hat veya talep değişirse kıyası sonlandır. Geri al, yeniden dene ve kayıt yükle işlemleri eski sonucu taşımamalı.
-- [ ] Bölüm sonunda “Yeniden dene” ile mevcut en iyi ağdan tekrar oynama seçeneğini belirgin ayır. Eski sonuç, harcama farkı ve sıradaki yıldız için tek ipucu yeterli. Açılışta da ana karar, hedef ve isteğe bağlı ayrıntı sırasını koru.
-- [ ] Sekiz bölümde oyuncunun ilk önemli kararını çıkar. En benzer iki bölümün mevcut özel koşulunu veya hedefini haritada görünür yap. Yeni kural dayatma. 02 yol seçimi, 04 kaynak seçimi, 06 bütçe, 07 geçit, 08 yatırım farkı oynarken hissedilsin.
-- [ ] Yerel 09–11 adaylarından en farklı kararı sunan birini baştan sona cilala. İlk bağlantı, baskı, kısa rahatlama ve son seçim oynanır olsun. Aynı hattı uzatarak üç harita üretme. Önceki adayları koru ve oynanabilir dosya yolunu devret.
-- [ ] Yerel İkiz Şehirler’de 12 kredilik ek kapının her şehri 60/120’den 120/120’ye çıkardığını modelde ikinci çıkış ve gerçek yük akışıyla göster. Dalga’da aynı yatırımın niçin yetmediği anlaşılabilsin.
-- [ ] Tek Geçit’te 24 kredilik vardiya ve kapı ile 32 kredilik ikinci kaynak ve kapı kararını koru. Araştırma binası geçidi kapatıyorsa bunu onaydan önce göster. Üç deney oyuncu tarafından oynanmadan yeni yapı veya aday harita yayımlama.
-- [ ] Mini Metro ve Mini Motorways ile ilk hamleyi, Package Inc. ile yatırımın okunmasını, Railbound ile hat düzeltmeyi, Builderment ile darboğazı bulmayı kıyasla. Önce mevcut araştırmayı kullan. Doğrudan deneyim ile mağaza bilgisini ayır. En büyük iki somut farkı bu teslimde düzelt.
-- [ ] Bağımsız oyuncu varsa ipucu vermeden ilk bağlantıyı, ilk yanlış yatırımı ve kayıptan sonraki kararı gözle. Yoksa denenmedi yaz. Otomatik sonucu oyuncu görüşü sayma. Denge değişikliğini kanıta bağla.
-
-**Kabul** · Oyuncu bir sorunu görür, iki yatırımın etkisini kıyaslar, seçer ve gerçek sonucu takip eder. Yeni bina ve harita kararı için yerel örnekler hazırdır. 0.9.0 sonrası öncelik kalan en büyük oynanış farkıdır.
-
-## Teslim disiplini
-
-- Üç yayın noktası var. 0.8.10, 0.8.20 ve 0.9.0. Ara maddelerde tam test, ayrı sürüm, bekleme ve uzun rapor yok. Her teslimde bir kez `pnpm check`, en fazla iki yerel tarayıcı çalışanı. Hata olursa ilgili kontrolü düzeltip yinele.
-- 08 üç yıldız 150 kredi. Diğer eşikler, eski kayıtlar, Sonsuz Ağ v1/v2 büyümesi ve tekrarları korunur. Oyuncu onayı bekleyen kararları güncel devirden al.
-- Üretim JS 700.000 bayt, gzip 250.000 bayt sınırında kal. Three.js ışık veya malzeme türü değişirse vite.config.js ayıklamasını gözden geçir. Çevrimdışı HTML’de gerçek WebGL görüntüsünü kontrol et. APK yok.
-- Her teslimde son beş sürüm notu, develop kontrolü, aynı commit ile main ve etiket, Pages sürümü ve eski kayıt kontrolü. Özel belgeler ve tmp yerelde kalsın. AGENTS.md ve CLAUDE.md değişikliklerini dahil etme.
-- 0.9.0’da durma. Durumu kısaca kaydet ve [1.1.0 gece planına](GECE_110.md) geç. Yukarıdaki üç yayın noktası yalnız bu dosyadaki ilk paket için geçerli.
+Sonraki hedefler 1.3 büyük harita ve ulaşım, 1.3.10 ilk sekiz bölümün kalite kararı, 1.3.20 ikinci bölge, 1.3.29 üçüncü bölge, 1.4.0 dördüncü bölge ve genişleyen Sonsuz Ağ. 1.2 sonunda ölçümleri, açılacak dosyaları ve oyuncuya sorulacak en önemli tek soruyu devret.

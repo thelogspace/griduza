@@ -2,6 +2,43 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 0.8.10 → 0.9.0 canlı, 1.0 ve 1.1 adayları yerelde
+
+- **0.8.10** `15e3004` · canlıda. Her haritanın kendi arazisi, talebe göre büyüyen şehirler, Sonsuz Ağ’da üç bölge. Şehir kartı önce eksiği söylüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52620162955), [yayın](https://github.com/thelogspace/griduza/actions/runs/52622790481).
+- **0.8.20** `2902cc8` · canlıda. Şehre dokununca onu besleyen gerçek hatlar parlıyor. Kanıtlanan neden önce yazıyor. Hat, yükseltme, teslimat, kredi ve bitiş için ayrı kısa sesler. Kayıpta son sorun görünür kalıyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52623118485), [yayın](https://github.com/thelogspace/griduza/actions/runs/52625781560).
+- **0.9.0** `0e66761` · canlıda. 01’de ilk hattı gösteren parmak, geçilemeyen karede kırmızı çerçeve, fiyat sorulurken rozette kalan kredi, işe yaramayacak yükseltmeyi ödemeden önce söyleyen cümle, farklı üreten fabrikaların etiketinde üretim, açılır başlıklı kısa yardım. [Develop](https://github.com/thelogspace/griduza/actions/runs/52626484439), [yayın](https://github.com/thelogspace/griduza/actions/runs/52629798446).
+- **1.0 adayı** `tmp/Griduza-1.0-aday.html` · kaynak `f93aa9e`, üretim `tmp/aday-1.0/kur.sh`. 0.9.0’dan farkı: gece denemelerinde bulunan beş hatanın düzeltmesi, sabit duran üst çubuk ve ilk paketi alan şehrin adı. Ayrı yayınlanmadı, içeriği 1.1.0’da.
+- **1.1 adayı** `tmp/Griduza-1.1-aday.html` · üretim `tmp/mevsim/kur.sh`. İlk ekranda “Üç Mevsim” düğmesi. Isparta fabrikası, Antalya, Manavgat, tek hatlık dar geçit ve batı yolu. Yazdan önce kıyı veya iç kesim seçiliyor. “Diğer yolu dene” seçim anına aynı ağ ve krediyle dönüyor. Yalnız `griduza.mevsim*` anahtarlarına yazıyor, ana kaydın değişmediği ölçüldü.
+
+| Üç mevsim çözümü                     | Harcama | Karşılanan talep | En uzun eksik   |
+| ------------------------------------ | ------- | ---------------- | --------------- |
+| Kıyı, batı yolu ve büyütülmüş merkez | 92      | %99,4            | 1 tur           |
+| Kıyı, geçidi sonradan boşaltma       | 98      | %99,4            | 1 tur           |
+| İç kesim, en ucuz ağ                 | 52      | %90,5            | 37 tur, Isparta |
+| İç kesim, herkese tam hizmet         | 100     | %99,7            | 1 tur           |
+
+- **Gece Vardiyası** `tmp/aday-09-gece.html` · 09–11 içinden cilalanan aday, kaynağı `tmp/aday-0911/cila/`. Dört aşama: ilk hat, baskı, sakin saat, son seçim. Bulunan en ucuz üç farklı çözüm 77, 88 ve 90 kredi. Eski `tmp/aday-09-11.html` duruyor.
+- **Yapı deneyi** `tmp/yapi-deneyi.html` · Ek kapı her gerçek çıkışta ayrı kapı olarak çiziliyor. Dalga’da niçin boş kalacağı kartta yazıyor. Geçidi kapatan araştırma onaydan önce uyarıyor.
+- **Rakip farkı:** Mevcut araştırmaya göre en büyük iki fark kapatıldı: Builderment’a karşı darboğazı haritada izleme, Mini Metro’ya karşı ilk hamleyi yazısız gösterme. Rakipler bu gece yeniden oynanmadı.
+- **Kanıt:** Birim 215/215. Tam yerel tur 0.8.10’da 126/126, 0.8.20’de 126/127, 0.9.0’da 126/127. Kalan ikisi zamanlama: biri kısa bildirimi kaçırdı, öteki yavaş makinede aşama ödülüne yetişti. İkincisi 0.9.0’da tek başına da bir kez kaldı, boş makinede üst üste üç kez geçti ve testi sağlamlaştırıldı. Her canlı sürümde önceki sürümün kayıtları aynı ağla açıldı. Adayların tam turu: 1.0 130/130 (`f93aa9e`), 1.1 içindeki ana oyun 130/130. Üç mevsimin iki yolu, kıyası, seçime dönüşü ve yenilemesi ayrıca oynatıldı. İki dosya da çevrimdışı açıldı.
+- **Ölçülmedi:** GDD §15’teki yardımsız ilk teslimat oranı (hedef %90). Bağımsız oyuncu ve fiziksel telefon denenmedi.
+
+### 30 Aralık 2026 · Claude · Gece karışık denemeleri: hatalar ve çelişkiler
+
+- **0.9.0’da bulunan beş hata, 1.1.0’da düzeltildi:**
+  - Haritanın yanındaki boş alanda sağa kaydırınca tarayıcı önceki sayfaya dönüyor, oyuncu oyundan çıkıyor. Düzeltme `f91793f`.
+  - Oyun iki sekmede açıksa eski sekmeye dokunmak yeni sekmedeki yıldızları siliyor. Düzeltme `ffde25c`: eski sekme yazmayı bırakıyor, dokununca güncel kayıtla açılıyor.
+  - Kayıt bir kez başarısız olursa (dolu depolama gibi) oyun o oturumda bir daha kaydetmiyor ve sonraki bölüme geçirmiyor. Tek işaret menüdeki “Kayıt kapalı”. Düzeltme `4168047`: her yazmada yeniden deniyor, okuyamadığı kaydın üstüne hâlâ yazmıyor.
+  - Bina çatısına doğru çizilen hat uçta kanca yapıyor ve +4 kredi tutuyor. 02’de `2,6 → 1,6 → 1,5 → 2,5`, 04’te Konya’ya, 05’te Muş’a gelirken. Bu fark yıldız kaybettirebilir. Düzeltme `27deeee` ve `f93aa9e`, `unhook()`: yalnız binanın arkasındaki son üç karede kancayı düzeltiyor, oyuncunun önden çizdiği dönüş duruyor.
+  - 05 ve 08’de eksiği olan şehre dokununca açılan öneri zarara sokabiliyor. 05’te Van ve Muş Fabrika 1’e bağlıyken her turda “hattı Fabrika 2’ye taşı, +5 paket” öneriliyordu. Bu kazanç eski stoktan geliyor, stok bitince şehir 20 paketin 15’i yerine 10’unu alıyor. Düzeltme `1d16eff`, `moves()`: yalnız stok bittikten sonra da işe yarayan yol öneriliyor. Aynı kayıtta “✓ Talep karşılandı” yazısı, fabrikası kesilmiş merkezin son stokuyla artık çıkmıyor.
+  - İlk dördü bilgisayardaki Chrome’da dokunmatik olayla tekrarlandı, sonuncusu kurallar üzerinde ölçüldü. Hepsi teste bağlandı. 1.1.0 ile yayınlandı.
+- **Üç Mevsim’de bulunup düzeltilen çelişkiler:** “Diğer yol” batı yolu yerine aynı geçitten geçen eş hattı gösteriyordu. Yaz seçilmeden haritaya bakınca kıyı seçilmiş gibi yazıyordu. Güzde kıyı fabrikası varken “Dar geçit dolu” çıkıyordu. Parasız kalan oyuncuya çıkışın menüde olduğu söylenmiyordu.
+- **Küçük, düzeltilmedi:** 02’de dönüşlü yol fabrikanın çatısı yerine isminden başlatılırsa ilk dönüş kayboluyor ve hat ortadan geçiyor. 01’de “Aşama 1/3”, öteki bölümlerde aynı yerde “Plan 1/3” yazıyor. 280 px genişlikte “?” ve ortalama düğmesinin altı panelin arkasında kalıyor. 320 px’te “Duraklat” yazısı düğmeye sıfır oturuyor.
+- **Sorunsuz çıkanlar:** Çift ve üçlü ödeme dokunuşu, yarım kalmış kayıt, kapalı yerel depolama, gizlenen sekme, altı kat yavaş işlemci, büyük yazı, yatay ekran, tablet ve masaüstü boyu. Grafik bağlantısı kopunca harita aynı ağla geri geliyor. 200 saniyelik rastgele oturumda bellek 5 MB dolayında kaldı.
+- **Boştan sona sefer:** Boş kayıtla, yalnız dokunarak 01–08 çevrimdışı dosyada 24/24 yıldızla bitti (360×740). 320×568’de 01–07 başka çözümlerle bitti.
+- **Verilen sözler:** Rastgele ağlarda oyunun tahminleri sonuna kadar oynatıldı. “Sonraki on tur” yaklaşık 81.000 kez, Sonsuz Ağ’da kalan tur 6.171 kez, “dolu merkezi büyüt” 2.398 kez doğru çıktı. Bölümlerde önerilen yolların düzeltmeden önce yaklaşık %6’sı kalıcı kazanç getirmiyordu, sonra 4.966 öneride sıfır.
+- **Kapsam:** Tarayıcıda 300 dolayında rastgele oyun, yaklaşık 22.000 adım. Çökme, kilitlenme veya bozuk metin yok. Kurallar üzerinde 67.319 rastgele komutta para, geri alma ve kayıt tutarlı kaldı. Rastgele dokunuş gerçek oyuncunun yerini tutmaz.
+
 ### 30 Aralık 2026 · Codex · 0.8.0 incelemesi ve 0.9.0’a devir
 
 - Canlı 0.8.0 ve yerel çevrimdışı HTML Chrome’da açıldı. Yerel develop `504b82c` henüz yayımlanmadı. Birlikte açılan binalar 110 ms, büyüyenler 80 ms arayla başlıyor. Gecikme en çok 360 ms. Hareket azaltıldığında bekleme yok. Taşınan merkezin efekti yeni konumu izliyor.
