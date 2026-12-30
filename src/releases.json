@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.1.0",
+    "title": "Aynı şehir, üç mevsim",
+    "items": [
+      "Yeni bölge: Aynı Şehir, Üç Mevsim. Isparta, Antalya ve Manavgat tek ağda. İlk ekrandan veya menüden gir.",
+      "Toroslar’ın dar geçidi yalnız bir hat alır. Kısa geçidi bugün mü kullanacaksın, yaza mı bırakacaksın?",
+      "Yazdan önce kıyıyı veya iç kesimi seç. Bitince “Diğer yolu dene” ile aynı ana dön, iki ağını haritada karşılaştır.",
+      "Parmakla çizdiğin hat binaya düz giriyor. Uçtaki gereksiz dolanma ve fazladan 4 kredi kalktı.",
+      "Önerilen hamleler yalnız kalıcı kazanç getiriyorsa çıkıyor. İlerlemen iki sekmede ve dolu depolamada da korunuyor."
+    ]
+  },
+  {
     "version": "0.9.0",
     "title": "Yatırımın sonucunu gör",
     "items": [

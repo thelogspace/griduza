@@ -70,6 +70,7 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 const get = (id) => document.getElementById(id);
+import { purposes } from "./region.js";
 import {
   budget,
   changeFeed,
@@ -152,6 +153,9 @@ import {
   cutOff,
 } from "./guide.js";
 import { levels, levelNumber, nextLevel } from "./levels.js";
+import { fund, region } from "./region.js";
+import { begin as beginSeason } from "./game.js";
+import { createSeasons, enter as seasonsIn } from "./seasons.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
@@ -181,6 +185,7 @@ export function createUI(s, view, send, signal, save, swap) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
   const node = (id) => s.nodes.find((n) => n.id === id);
+  let seasons = null;
   const intro = s.levelId === "intro",
     endless = !!s.level.endless;
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
@@ -1399,6 +1404,24 @@ export function createUI(s, view, send, signal, save, swap) {
         bridge: true,
       };
     const calm = recovery();
+    // Long without credits or a way on: the way back is in the menu.
+    if (
+      s.level.hold &&
+      seasons?.since() > 90 &&
+      s.credits < 20 &&
+      !s.notice &&
+      !s.completed &&
+      ui.mode === "build" &&
+      !selection.source &&
+      !selection.command
+    )
+      suggestion = {
+        ...suggestion,
+        title: "Takıldın mı?",
+        text: s.stage
+          ? "Menüden bu mevsimi baştan alabilirsin. Kredin ve ağın o ana döner."
+          : "Menüden bölgeyi baştan başlatabilirsin.",
+      };
     if (s.tick < topped && suggestion.steady) {
       suggestion.title = "★ Rekorunu geçtin";
       suggestion.text = "Yeni rekor oyunun sonunda yazılır.";
@@ -1559,7 +1582,9 @@ export function createUI(s, view, send, signal, save, swap) {
     const teaching =
       settings.guide && !s.stage && !s.total && ui.mode === "build";
     let purpose = teaching
-      ? "Az kredi harca, daha çok yıldız kazan."
+      ? seasons
+        ? purposes[s.way ?? "spring"][Math.max(0, s.stage - 1)]
+        : "Az kredi harca, daha çok yıldız kazan."
       : needsRatio
         ? "Paketler tamam! Yüzde, son 10 turda karşılanan talebi gösterir."
         : budget(s);
@@ -1906,7 +1931,10 @@ export function createUI(s, view, send, signal, save, swap) {
         // The city a later line may lead to, while two lines are compared.
         ahead = !n.active && selection.later?.id === n.id,
         laterCost = selection.later?.id === n.id && selection.later.cost,
-        news = coming && (opensNext(s, n) || growsTo(s, n) > 0),
+        news =
+          coming &&
+          !(s.level.hold && !s.stage) &&
+          (opensNext(s, n) || growsTo(s, n) > 0),
         actual = !news && counting?.id === n.id && received(n),
         room = news && n.active ? narrowNext(s, n) : 0,
         change = changes.get(n.id),
@@ -1974,7 +2002,11 @@ export function createUI(s, view, send, signal, save, swap) {
                 ? " · " + opensAt(s, n) + ". hf."
                 : intro
                   ? " · yakında"
-                  : " · " + opensAt(s, n) + (ahead ? ". aşama" : "."));
+                  : seasons
+                    ? s.way
+                      ? " · güz"
+                      : " · sonra"
+                    : " · " + opensAt(s, n) + (ahead ? ". aşama" : "."));
       if (el.textContent !== text) el.textContent = text;
 
       el.classList.toggle(
@@ -5227,11 +5259,20 @@ export function createUI(s, view, send, signal, save, swap) {
         ? lines.join("\n")
         : endless
           ? future(n)
-          : "Bu şehir " +
-            opensAt(s, n) +
-            ". aşamada açılacak ve tur başına " +
-            s.level.stages[opensAt(s, n) - 1].demand[n.id] +
-            " paket isteyecek.",
+          : seasons
+            ? s.way
+              ? "Sonbaharda açılacak. Tur başına " +
+                (s.level.stages[2].demand[n.id] ||
+                  s.level.stages[2].rate[n.id]) +
+                " paket."
+              : n.type === "P"
+                ? "Yazın iç kesimi seçersen sonbaharda açılır."
+                : "Yazın veya sonbaharda açılır. Sırasını sen seçeceksin."
+            : "Bu şehir " +
+              opensAt(s, n) +
+              ". aşamada açılacak ve tur başına " +
+              s.level.stages[opensAt(s, n) - 1].demand[n.id] +
+              " paket isteyecek.",
     );
     modal(name(n.id), body, actions, "inspect pinned" + (pair ? " pair" : ""));
     if (offer) {
@@ -6517,6 +6558,7 @@ export function createUI(s, view, send, signal, save, swap) {
   const earned = (level, best) =>
     Math.max(best.stars, starsFor(level, best.spent));
   function finish() {
+    if (seasons) return seasons.finish();
     if (endless) {
       finishEndless();
       return;
@@ -6772,6 +6814,7 @@ export function createUI(s, view, send, signal, save, swap) {
   }
   // One route instead of a list. A finished stop asks what to do with it.
   function chooseLevel(picked) {
+    if (seasons) return seasons.menu();
     const best = save.bestOf("endless"),
       run = running(),
       ready = save.unlocked("endless"),
@@ -6868,6 +6911,12 @@ export function createUI(s, view, send, signal, save, swap) {
     resume();
   }
   function showPlan() {
+    if (seasons && !s.way)
+      return modal(
+        "Mevsimler",
+        "İlkbahar: Antalya 1 paket/tur.\nYaz: Kıyıyı seçersen Antalya 2, Manavgat 2. İç kesimi seçersen Antalya 1, Isparta 2.\nSonbahar: Üç şehir de açık.",
+        [["Kapat", resume]],
+      );
     const table = document.createElement("table");
     table.className = "plan";
     const row = (label, values) => {
@@ -7217,6 +7266,8 @@ export function createUI(s, view, send, signal, save, swap) {
       );
       return;
     }
+    if (seasons && s.notice) return seasons.pause();
+    if (seasons && !started(s)) return seasons.start();
     if (save.status === "backup" || started(s))
       modal(
         save.status === "backup"
@@ -7240,11 +7291,13 @@ export function createUI(s, view, send, signal, save, swap) {
             },
           ],
           ["Baştan oyna", confirmReset],
+          ...(seasons ? [] : [["Üç Mevsim · yeni", () => seasonsIn(settings)]]),
         ],
       );
     else if (intro && !save.best)
       modal("Griduza’ya hoş geldin", welcomeContent(), [
         ["Başla", () => guide()],
+        ["Üç Mevsim · yeni", () => seasonsIn(settings)],
       ]);
     else if (s.level.brief)
       modal(
@@ -7262,11 +7315,13 @@ export function createUI(s, view, send, signal, save, swap) {
         [
           ["Başla", () => guide()],
           ["Bölümler", () => chooseLevel()],
+          ["Üç Mevsim · yeni", () => seasonsIn(settings)],
         ],
         endless ? "" : "briefing",
       );
   }
   function confirmReset() {
+    if (seasons) return seasons.sure();
     modal("Baştan başla?", "Mevcut ağın silinir. En iyi sonucun korunur.", [
       ["Vazgeç", resume],
       ["Baştan başla", reset],
@@ -7402,7 +7457,8 @@ export function createUI(s, view, send, signal, save, swap) {
       rows.append(label);
       if (input.disabled) rows.append("Cihazın hareket azaltma ayarı açık.");
     }
-    rows.append(eraseButton());
+    // Inside the region its own menu starts it over.
+    if (!seasons) rows.append(eraseButton());
     modal("Ayarlar", rows, [["Menüye dön", handlers.menu]], "settings");
   }
   const handlers = {
@@ -7422,6 +7478,7 @@ export function createUI(s, view, send, signal, save, swap) {
     },
     undo: () => send({ type: "UNDO" }),
     menu: () => {
+      if (seasons) return seasons.menu();
       const body = document.createElement("div");
       if (s.trial) {
         modal(
@@ -7447,6 +7504,7 @@ export function createUI(s, view, send, signal, save, swap) {
         [
           ["Devam et", resume],
           ["Bölümler", () => chooseLevel()],
+          ["Üç Mevsim · yeni", () => seasonsIn(settings)],
           ["Ayarlar", preferences],
           ["Hakkında", about],
           ["Yeniden başlat", confirmReset],
@@ -7657,5 +7715,46 @@ export function createUI(s, view, send, signal, save, swap) {
     );
   if (!s.completed && (s.choosing || !started(s))) markWeek();
   guide();
+  seasons =
+    s.level.hold &&
+    createSeasons({
+      s,
+      view,
+      modal,
+      swap: (state) => {
+        clear();
+        swap(state);
+      },
+      save,
+      name,
+      resume,
+      guide,
+      mark,
+      update,
+      follow,
+      preferences,
+      pin: () => pin(),
+      grew: (stage) => ui.grew(stage),
+      next(way) {
+        ui.cancel();
+        if (way) {
+          s.way = way;
+          s.level = region(way);
+          s.credits += fund;
+          s.earned += fund;
+        }
+        Object.assign(s, {
+          notice: 0,
+          stage: s.stage + 1,
+          undo: null,
+          speed: 0,
+          edited: false,
+        });
+        beginSeason(s);
+        view.rebuild();
+        update();
+      },
+    });
+  if (seasons) ui.pause = seasons.pause;
   return ui;
 }

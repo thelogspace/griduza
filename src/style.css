@@ -2596,3 +2596,40 @@ dialog.briefing {
   font-size: 12px;
   line-height: 1;
 }
+
+.season:has(.way) #actions button {
+  color: #18304f;
+  background: #fff;
+}
+.ways {
+  display: grid;
+  gap: 8px;
+}
+.season p,
+.runs p {
+  margin: 6px 0;
+}
+.way {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  text-align: left;
+  color: #18304f;
+  background: #dff5ff;
+  border: 2px solid #4bb6de;
+}
+.way.inland {
+  background: #fbeccb;
+  border-color: #d99f43;
+}
+.way b {
+  font-size: 17px;
+}
+.way small {
+  font-size: 13px;
+}
+.runs table,
+table.runs {
+  width: 100%;
+}

@@ -74,7 +74,7 @@ function blocked(s) {
     ].map(String),
   );
 }
-export function createState(level, grant = r.grant) {
+export function createState(level, grant = level.grant ?? r.grant) {
   const nodes = level.nodes.map((n) => ({
     ...n,
     stock: 0,
@@ -116,6 +116,7 @@ export function createState(level, grant = r.grant) {
     // the cities had by then. Neither this nor the count below is ever stored.
     trial: undefined,
     got: undefined,
+    log: level.hold ? {} : undefined,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -134,7 +135,10 @@ export function createState(level, grant = r.grant) {
           ...nodes.filter((n) => n.type === "P").map((n) => rateOf(a, n)),
           a.target,
           a.min,
-        ].every((v) => Number.isInteger(v) && v >= (level.endless ? 0 : 1)) &&
+        ].every(
+          (v) =>
+            Number.isInteger(v) && v >= (level.endless || level.hold ? 0 : 1),
+        ) &&
         a.min <= 100 &&
         nodes.every(
           (n) =>
@@ -183,7 +187,7 @@ export const started = (s) =>
     builtHubs(s).length ||
     s.edges.length !== (s.level.edges?.length ?? 0)
   );
-function begin(s) {
+export function begin(s) {
   s.history = [];
   s.pressure = 0;
   s.clearTicks = 0;
@@ -353,6 +357,17 @@ export function route(s, from, to, eager) {
 // bridges instead: there the other line is the one that needs none.
 export function alternative(s, from, to, first) {
   if (s.levelId === "intro") return;
+  // The two ways over the mountains: the short pass and the road in the west.
+  const gap = s.levelId === "seasons" && first.find((p) => p[1] === 6)?.[0];
+  if (gap === 0 || gap === 6) {
+    const { level } = s,
+      shut = { ...level, obstacles: [...level.obstacles, [gap, 6]] },
+      round = search({ ...s, level: shut }, from, to, new Map());
+    return round.length &&
+      validateCommand(s, { type: "BUILD_EDGE", from, to, path: round }).ok
+      ? round
+      : undefined;
+  }
   if (s.level.endless) {
     if (!bridgeCells(s, first).length) return;
     const plain = search(s, from, to, new Map());
@@ -873,6 +888,16 @@ export function tick(s) {
     n.unmet = n.demand - used;
   }
 
+  // What every city asked for and got since spring, and its longest gap.
+  if (s.log)
+    for (const n of s.nodes) {
+      if (!n.demand) continue;
+      const c = (s.log[n.id] ??= { need: 0, got: 0, gap: 0, worst: 0 });
+      c.need += n.demand;
+      c.got += n.demand - n.unmet;
+      c.gap = n.unmet ? c.gap + 1 : 0;
+      c.worst = Math.max(c.worst, c.gap);
+    }
   if (delivered < demand && shortage(s)) {
     s.clearTicks = 0;
     if (++s.pressure >= 3) s.bottleneck = true;
@@ -950,7 +975,9 @@ export function advance(s, ms) {
   if (!s.speed) return;
   let dt = Math.max(0, Math.min(ms, 100));
   s.elapsed += dt;
-  if (s.notice) {
+  // A season waits until the player is ready.
+  if (s.notice && s.level.hold) s.speed = 0;
+  else if (s.notice) {
     const wait = Math.min(dt, s.notice);
     s.notice -= wait;
     dt -= wait;

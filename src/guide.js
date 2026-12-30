@@ -260,7 +260,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       text: blockedCity
         ? name(blockedCity.id) + " için boş çıkış kalmayacak."
         : after
-          ? (tip ? "Maliyet aynı. " : "") + after
+          ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
           : tip
             ? "Maliyet aynı, bıraktığı geçit farklı."
             : choice || exits
@@ -421,6 +421,21 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       ),
       pair: one.id,
     };
+  // The pass is taken by the line of another city, which has a road of its own.
+  const taken =
+    s.levelId === "seasons" &&
+    missing?.id === "c2" &&
+    !s.nodes.some((n) => n.id === "p2" && n.active) &&
+    s.edges.find(
+      (e) => e.to === "c1" && e.path.some(([x, y]) => x === 6 && y === 6),
+    );
+  if (taken)
+    return step(
+      "Dar geçit dolu",
+      "Antalya hattını sil, batı yolundan yeniden çiz. Silince " +
+        Math.floor(taken.cost * rules.refund) +
+        " kredi geri gelir.",
+    );
   // A full network is told apart from one that only waits for the next line.
   const block =
     missing && s.levelId === "double-demand" && blockade(s, missing);
@@ -561,6 +576,10 @@ export function budget(s, cost = 0) {
   const spent = s.spent + cost,
     stars = starsFor(s.level, spent),
     text = (cost ? "Kurarsan toplam " : "Harcanan ") + spent + " kredi · ";
+  if (s.level.hold)
+    return (
+      text.replace(" · ", "") + ". Kalan " + (s.credits - cost) + " kredi."
+    );
   const limit = starLimit(s.level, Math.min(3, stars + 1));
   if (stars < 3)
     return (
@@ -1111,6 +1130,8 @@ function outlook(s) {
 }
 // What the cities will ask for in the next stage. Empty in the last one.
 function growth(s) {
+  if (s.level.hold && !s.stage)
+    return "Yazın hangi bölgenin büyüyeceğini sen seçeceksin.";
   const next = s.level.stages[s.stage + 1]?.demand;
   if (!next) return "";
   return (

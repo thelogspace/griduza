@@ -8,11 +8,11 @@ const recentNotes = {
       ? JSON.stringify(JSON.parse(code).slice(0, 5))
       : undefined,
 };
-// The board uses plain standard and basic materials: no textures, shadows, fog,
+// The board uses plain standard and basic materials: no textures, shadows, fog, tones,
 // bones or clipping. The shader text of those is only ever switched off, so it
 // stays out of the bundle. A new material feature has to be taken off this list.
 const unused =
-  "transmission_(?:pars_)?fragment|shadow(?:map|mask)_\\w+|cube_uv_\\w+|iridescence_\\w+|envmap_\\w+|uv_(?:pars_)?(?:vertex|fragment)|clipping_planes_fragment|lights_(?:phong|lambert|toon)\\w+|gradientmap_\\w+|alphahash_pars_fragment|batching_pars_vertex|bumpmap_\\w+|normalmap_\\w+|normal_fragment_maps|morph\\w+|skin\\w+|aomap_fragment|clearcoat_\\w+|emissivemap_fragment|fog_(?:pars_)?fragment|map_particle_\\w+|dithering_pars_fragment";
+  "transmission_(?:pars_)?fragment|shadow(?:map|mask)_\\w+|cube_uv_\\w+|iridescence_\\w+|envmap_\\w+|uv_(?:pars_)?(?:vertex|fragment)|clipping_planes_fragment|lights_(?:phong|lambert|toon)\\w+|gradientmap_\\w+|alphahash_pars_fragment|batching_pars_vertex|bumpmap_\\w+|normalmap_\\w+|normal_fragment_maps|morph\\w+|skin\\w+|aomap_fragment|clearcoat_\\w+|emissivemap_fragment|fog_(?:pars_)?fragment|map_particle_\\w+|dithering_pars_fragment|tonemapping_pars_fragment|packing";
 // Only directional and hemisphere lights, and no physical material extensions.
 // Match whole top-level blocks before indentation is removed. Keep alternatives.
 function trimLights(source) {

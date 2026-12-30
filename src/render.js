@@ -111,6 +111,32 @@ export function createView(canvas, s) {
     { wall: amber, roof: 0xffc321, cube: 0xffde35 },
     { wall: 0x7a45e0, roof: 0xa678ff, cube: 0xc9a8ff },
   ];
+  // Tints of the seasons: inland, coast, one lighter patch, trees and sky.
+  const seasons = s.level.hold && [
+      {
+        inland: [0xaade7c, 0x9cd26d],
+        coast: [0x92dd90, 0x83d183],
+        patch: 0xf8cfe0,
+        trees: [0xbb4672, 0xff8ab2, 0xffb6ce, 0xffdfec],
+        sky: "#8fdcf0",
+      },
+      {
+        inland: [0xecd57c, 0xdfc76e],
+        coast: [0xbfe07a, 0xb0d36c],
+        patch: 0xfff0a8,
+        trees: [0x19793b, 0x369f32, 0x77c832, 0xabdf32],
+        sky: "#62c8f5",
+      },
+      {
+        inland: [0xe0a35f, 0xd39452],
+        coast: [0xd2c272, 0xc5b465],
+        patch: 0xf7c777,
+        trees: [0xb2361c, 0xe86419, 0xff9129, 0xffd03e],
+        sky: "#f3b58c",
+      },
+    ],
+    tiles = [],
+    leaves = [];
   // The seed of an endless map also decides what kind of country it is.
   const region = s.level.endless
     ? ["coast", "mesa", "range"][s.level.seed % 3]
@@ -188,6 +214,11 @@ export function createView(canvas, s) {
       ],
       // A beach, then the sea of Marmara in two depths.
       rewire: [[sea, all]],
+      // The gulf of Antalya in front, the Taurus foothills everywhere else.
+      seasons: [
+        [[0x8fc463, 0x6ba452, 0x4d8d52], [0, 1, 2], 1.1, 0.16],
+        [[0xfbe3b0, 0x7fe3e0, 0x35b3d6], [3], 2.6],
+      ],
       // A frozen fjord.
       master: [[[0xf4fbff, 0x9fd6ec, 0x4f9fc6], all, 1.6]],
     }[s.level.id] ??
@@ -267,6 +298,34 @@ export function createView(canvas, s) {
       add(detail, x, y - w * 0.86, z, w * 0.22, w * 0.2, w * 0.22, 0x8a5a33);
       fx.end();
     }
+  if (seasons) range(1, 1, far, 2.7, [0x7f8f9e, 0x93a2ad], 0xffffff);
+  if (seasons) {
+    // A gate over the pass, so the one free cell between the mountains is seen.
+    fx.group("gate", "rock", 6, 6, 1.5);
+    for (const x of [5.52, 6.48])
+      add(detail, x, 0.6, 6.5, 0.09, 1.2, 0.09, 0x8a5a33);
+    add(detail, 6, 1.22, 6.5, 1.2, 0.3, 0.1, 0x2f7d58);
+    add(detail, 6, 1.22, 6.56, 1.06, 0.08, 0.04, white);
+    fx.end();
+  }
+  if (seasons)
+    for (const [i, u] of [0.22, 0.52, 0.78].entries()) {
+      const [bx, bz] = [size * u, size + 1.7 + 0.5 * (i % 2)];
+      fx.group("sail" + i, "tree", bx, bz, 1.2);
+      add(
+        detail,
+        bx,
+        -0.42,
+        bz,
+        1,
+        0.22,
+        0.4,
+        [0xe44332, 0x2f7fe0, 0xffc321][i],
+      );
+      add(detail, bx, -0.3, bz, 1.1, 0.07, 0.48, white);
+      add(pine, bx, 0.24, bz, 0.72, 1, 0.12, white);
+      fx.end();
+    }
   if (id === "short-path" || region === "coast") {
     // Two small islands and a sail in the bay.
     const [ix, iz] = [-2.7, size * 0.4];
@@ -290,6 +349,9 @@ export function createView(canvas, s) {
   );
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const sand = new Set(narrows(s).map(String));
+  // The one narrow pass and the road along the western edge.
+  if (seasons)
+    for (const x of [0, 6]) for (const z of [5, 6, 7, 8]) sand.add(x + "," + z);
   // Level 6: a stony pass at both ends of the ridge.
   if (s.levelId === "balanced")
     for (const z of [6, 7, 8]) for (const x of [6, 11]) sand.add(x + "," + z);
@@ -315,6 +377,18 @@ export function createView(canvas, s) {
                 ? light
                 : dark;
       fx.group("tile" + x + "," + z, "tile", x, z);
+      if (seasons)
+        tiles.push([
+          land.count,
+          sand.has(x + "," + z)
+            ? "pass"
+            : tint === accent
+              ? "patch"
+              : z < 7
+                ? "inland"
+                : "coast",
+          (x + z) % 2,
+        ]);
       add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
       if (random() < 0.32) {
         for (let j = 0; j < 3; j++)
@@ -465,8 +539,11 @@ export function createView(canvas, s) {
   }
   for (const [i, [x, z, h]] of groves.entries()) {
     const fir =
-      snow ||
-      (random() < firs && landmark !== "blossom" && s.level.id !== "rewire");
+      (!seasons && snow) ||
+      (random() < firs &&
+        !seasons &&
+        landmark !== "blossom" &&
+        s.level.id !== "rewire");
     add(round, x, -0.13, z, 1.04, 0.34, 1.04, snow ? dark : 0x68aa3c);
     add(round, x, 0.044, z, 0.92, 0.035, 0.85, snow ? light : 0x488b3b);
     for (let j = 0; j < 4; j++) {
@@ -524,6 +601,7 @@ export function createView(canvas, s) {
               : i % 2
                 ? [0x19793b, 0x369f32, 0x77c832, 0xabdf32]
                 : [0x08765d, 0x10a367, 0x56c950, 0x9be446];
+      const leaf = crown.count;
       add(crown, x, 0.83 * h, z, 1.11 * h, 0.99 * h, 1.02 * h, palette[0], i);
       for (let j = 0; j < 5; j++) {
         const a = j * 1.257 + i;
@@ -550,6 +628,16 @@ export function createView(canvas, s) {
         palette[3],
         i,
       );
+      if (seasons)
+        for (let j = leaf; j < crown.count; j++)
+          leaves.push([
+            j,
+            j === leaf
+              ? 0
+              : j === crown.count - 1
+                ? 3
+                : 1 + ((j - leaf - 1) % 2),
+          ]);
     }
     fx.end();
   }
@@ -560,6 +648,16 @@ export function createView(canvas, s) {
     fx.end();
   }
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
+    if (seasons) {
+      // The Taurus between the coast and the inland, low enough to see past.
+      const h = (z === 6 ? 1.25 : 0.8) + 0.14 * ((i * 5) % 4);
+      fx.group("block" + i, "rock", x, z, h);
+      add(crown, x, 0.12, z, 1.08, 0.5, 1.04, 0x5b8f5a, i);
+      add(pine, x, h / 2, z, 1.12, h, 1.1, i % 2 ? 0x8b8f93 : 0x9aa0a3, i);
+      if (z === 6) add(pine, x, h * 0.86, z, 0.5, h * 0.4, 0.48, 0xffffff, i);
+      fx.end();
+      continue;
+    }
     if (s.levelId === "short-path") {
       // One green ridge that parts the plain: two terraces with garden beds and a
       // small mill at its far end. It fills its own cells and stays low, so the
@@ -2676,7 +2774,42 @@ export function createView(canvas, s) {
     renderer.render(scene, camera);
   }
   rebuild();
+  // The board takes the colours of a season, step by step or at once.
+  const mix = color.clone();
+  let turning = 0;
+  function season(stage, now) {
+    const to = seasons[stage],
+      from = seasons[Math.max(0, stage - 1)],
+      paint = (t) => {
+        const between = (a, b) => color.set(a).lerp(mix.set(b), t);
+        for (const [i, kind, odd] of tiles)
+          land.setColorAt(
+            i,
+            kind === "pass"
+              ? color.set(odd ? 0xf6dca4 : 0xeccf8f)
+              : kind === "patch"
+                ? between(from.patch, to.patch)
+                : between(from[kind][odd], to[kind][odd]),
+          );
+        for (const [i, k] of leaves)
+          crown.setColorAt(i, between(from.trees[k], to.trees[k]));
+        land.instanceColor.needsUpdate = crown.instanceColor.needsUpdate = true;
+        needsFrame = true;
+      };
+    clearInterval(turning);
+    document.body.style.setProperty("--sky", to.sky);
+    if (now || document.body.classList.contains("reduced")) return paint(1);
+    let t = 0;
+    turning = setInterval(() => {
+      paint((t = Math.min(1, t + 0.07)));
+      if (t === 1) clearInterval(turning);
+    }, 60);
+    for (let i = 0; i < 3; i++)
+      fx.play("sail" + i, undefined, undefined, 180 * i);
+  }
+  if (seasons) season(s.stage + Number(!!s.notice), true);
   return {
+    season,
     pick,
     project,
     grew,

@@ -6,8 +6,9 @@ import farPoint from "./levels/far-point.json";
 import balanced from "./levels/balanced.json";
 import rewire from "./levels/rewire.json";
 import master from "./levels/master.json";
+import { here, region } from "./region.js";
 // Play order. Finishing a level opens the next one.
-export const levels = [
+const campaign = [
   intro,
   shortPath,
   doubleDemand,
@@ -17,5 +18,7 @@ export const levels = [
   rewire,
   master,
 ];
+// The region has its own address, its own save and only one map.
+export const levels = here() ? [region()] : campaign;
 export const levelNumber = (id) => levels.findIndex((l) => l.id === id) + 1;
 export const nextLevel = (id) => levels[levelNumber(id)];

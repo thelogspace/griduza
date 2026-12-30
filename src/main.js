@@ -66,6 +66,8 @@ function showGrowth(stage) {
   }
 }
 function send(c) {
+  if (c.type === "SET_SPEED" && c.speed && s.notice && s.level.hold)
+    return ui.pause();
   const edge = s.edges.find((e) => e.id === c.id),
     node = s.nodes.find((n) => n.id === c.id),
     { credits, speed } = s,
@@ -313,6 +315,7 @@ function swap(state) {
 }
 const ui = createUI(s, view, send, signal, save, swap);
 Object.assign(ui, bindInput(canvas, s, view, ui, signal));
+ui.grew = showGrowth;
 ui.welcome();
 // The last delivery, or the city that could wait no longer, stays in sight for a
 // moment before the result. One tap goes on at once.
@@ -506,6 +509,14 @@ function frame(now) {
         null,
         "good",
       );
+      if (s.level.hold) {
+        s.speed = 0;
+        setTimeout(
+          () =>
+            s.notice && !document.querySelector("dialog[open]") && ui.pause(),
+          still() ? 300 : 1500,
+        );
+      }
     }
     const paid = !choosing && s.choosing;
     if (paid) {
@@ -590,6 +601,8 @@ window.addEventListener(
   },
   { signal },
 );
+// The seasons have an address of their own, also for the back button.
+window.addEventListener("hashchange", () => location.reload(), { signal });
 view.loop(frame);
 if (import.meta.env.DEV) window.__stats = view.stats;
 if (import.meta.hot)

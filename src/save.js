@@ -9,11 +9,26 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
+import { fund, here, luggage, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
 const [first] = levels;
-const key = "griduza.intro",
+const key = here() ? saveKey : "griduza.intro",
   backup = key + ".backup";
 const defaults = { guide: true, sound: true, reduced: false };
+// The settings the player had in the other game a moment ago.
+function brought() {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(luggage));
+    sessionStorage.removeItem(luggage);
+    return Object.fromEntries(
+      Object.keys(defaults).flatMap((k) =>
+        typeof all[k] === "boolean" ? [[k, all[k]]] : [],
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
 // An endless map is its seed and the rules it grows by, nothing else.
 export const mapOf = (s) => ({ seed: s.seed, version: s.levelVersion });
@@ -99,7 +114,7 @@ function decodeState(level, saved) {
     stage &&
       s.total >= s.stageDelivered &&
       s.nextId >= 1 &&
-      s.grant === rules.grant,
+      s.grant === (level.grant ?? rules.grant),
   );
   check(
     typeof s.edited === "boolean" &&
@@ -121,7 +136,10 @@ function decodeState(level, saved) {
           !s.lost &&
           !s.gifts.hub &&
           !s.gifts.bridge &&
-          s.earned === (s.stage + Number(!!s.notice)) * rules.reward,
+          s.earned ===
+            (s.stage + Number(!!s.notice)) * rules.reward +
+              (level.hold && s.stage ? fund : 0) &&
+          (!level.hold || !s.stage === !s.way),
   );
   check(s.credits + s.spent === s.grant + s.earned);
   check(
@@ -227,10 +245,12 @@ function decodeBest(best) {
   return best;
 }
 // Endless maps are not stored. Their seed builds the same map again.
-const find = (id, seed, version) =>
-  id === "endless"
-    ? makeEndless(seed ?? randomSeed(), version === 1 ? 1 : undefined)
-    : levels.find((l) => l.id === id);
+const find = (id, seed, version, way) =>
+  id === "seasons" && here()
+    ? region(way)
+    : id === "endless"
+      ? makeEndless(seed ?? randomSeed(), version === 1 ? 1 : undefined)
+      : levels.find((l) => l.id === id);
 // The first level stays at the root because older saves and the Android store expect it there.
 // Every other level lives in "levels", keyed by id.
 function decode(raw) {
@@ -249,7 +269,7 @@ function decode(raw) {
   for (const id of [...Object.keys(stored), active]) {
     const { state, best } = stored[id] ?? {};
     if (id === "endless" && state) check(goodSeed(state.seed));
-    const level = find(id, state?.seed, state?.levelVersion);
+    const level = find(id, state?.seed, state?.levelVersion, state?.way);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
     const usable = state && !(state.levelVersion < level.version);
@@ -326,7 +346,7 @@ export function openSave(_first, storage) {
   const save = {
     status,
     state: record(active).state ?? createState(find(active)),
-    settings: { ...defaults, ...current?.settings },
+    settings: { ...defaults, ...current?.settings, ...brought() },
     get best() {
       return record(active).best;
     },
@@ -424,6 +444,8 @@ export function openSave(_first, storage) {
         storage.setItem(backup, raw);
         storage.setItem(key, raw);
         check(storage.getItem(key) === raw);
+        for (const k of [saveKey, saveKey + ".backup", runsKey])
+          storage.removeItem?.(k);
         closed = true;
         return true;
       } catch {

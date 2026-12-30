@@ -548,6 +548,18 @@ export function bindInput(canvas, s, view, ui, signal) {
           " kredi ucuz.",
       ];
       offer.traced = offer.after;
+    } else if (
+      second &&
+      s.levelId === "seasons" &&
+      String(first.find((p) => p[1] === 6)) !==
+        String(second.find((p) => p[1] === 6))
+    ) {
+      const more = rules.step * Math.abs(second.length - first.length);
+      offer.after = offer.traced = offer.paths.map((p) =>
+        p.some(([x, y]) => x === 6 && y === 6)
+          ? more + " kredi ucuz, dar geçidi doldurur."
+          : more + " kredi fazla, dar geçit boş kalır.",
+      );
     } else if (second) {
       const ways = offer.paths.map((path) => ({
         type: "BUILD_EDGE",
