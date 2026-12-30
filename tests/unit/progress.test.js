@@ -45,6 +45,27 @@ it("opens levels one by one", () => {
   expect(save.unlocked("short-path")).toBe(true);
   expect(save.unlocked("double-demand")).toBe(false);
 });
+it("opens every level for a try and locks them again without a star", () => {
+  const storage = memory();
+  storage.removeItem = (k) => storage.setItem(k, null);
+  const save = openSave(null, storage);
+  expect(save.openAll()).toBe(true);
+  expect(levels.every((l) => save.unlocked(l.id))).toBe(true);
+  expect(save.select("grand-network", save.state)).toBe(true);
+  const last = openSave(null, storage);
+  expect([last.state.levelId, last.unlocked("ford")]).toEqual([
+    "grand-network",
+    true,
+  ]);
+  expect(levels.some((l) => last.bestOf(l.id))).toBe(false);
+  expect(last.openAll()).toBe(false);
+  // The game that is open stays, the way to the others is closed again.
+  const locked = openSave(null, storage);
+  expect([locked.state.levelId, locked.unlocked("ford")]).toEqual([
+    "grand-network",
+    false,
+  ]);
+});
 it("keeps every level's network and record apart", () => {
   const storage = memory();
   const intro = finishIntro(storage);

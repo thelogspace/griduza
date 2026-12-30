@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.4.21",
+    "title": "Bütün bölümler açılabiliyor",
+    "items": [
+      "Logoya art arda beş kez dokununca bütün bölümler açılır, istediğini deneyebilirsin. Beş dokunuş daha kapatır. Yıldızların ve kayıtlı ağların aynı kalır."
+    ]
+  },
+  {
     "version": "1.4.20",
     "title": "Kaybettiğin yerden bir daha",
     "items": [

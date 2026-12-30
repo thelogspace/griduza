@@ -18,6 +18,8 @@ import { levels } from "./levels.js";
 import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
 // Which of the two games is saved, set again each time a save is opened.
+// Opens every level for trying them. Not part of the save, so no star comes from it.
+const openKey = "griduza.open";
 let first, key, backup;
 const defaults = { guide: true, sound: true, reduced: false };
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
@@ -377,11 +379,13 @@ export function openSave(_first, storage, brought) {
   let current,
     status = "new",
     closed = false,
+    all = false,
     real = null,
     // What this tab read or wrote last.
     mine;
   try {
     storage ??= window.localStorage;
+    all = !!storage.getItem(openKey);
     current = read(key);
     mine = current.raw;
     if (current.broken || !current.raw) current = read(backup);
@@ -443,7 +447,18 @@ export function openSave(_first, storage, brought) {
       const s = records[id]?.state;
       return !!s && !s.completed && started(s);
     },
+    openAll() {
+      all = !all;
+      try {
+        if (all) storage.setItem(openKey, 1);
+        else storage.removeItem(openKey);
+      } catch {
+        // Then it lasts as long as this page.
+      }
+      return all;
+    },
     unlocked(id) {
+      if (all) return true;
       if (id === "endless") return !!save.bestOf("double-demand");
       const i = levels.findIndex((l) => l.id === id);
       return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
@@ -502,7 +517,13 @@ export function openSave(_first, storage, brought) {
         storage.setItem(backup, raw);
         storage.setItem(key, raw);
         check(storage.getItem(key) === raw);
-        for (const k of [saveKey, saveKey + ".backup", runsKey, lastKey])
+        for (const k of [
+          saveKey,
+          saveKey + ".backup",
+          runsKey,
+          lastKey,
+          openKey,
+        ])
           storage.removeItem?.(k);
         closed = true;
         return true;

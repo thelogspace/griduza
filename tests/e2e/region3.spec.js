@@ -463,3 +463,28 @@ for (const id of Object.keys(networks))
     }
     expect(errors).toEqual([]);
   });
+test("five taps on the name open every level, five more lock them", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await ready(page);
+  const five = async (logo) => {
+      for (let i = 0; i < 5; i++) await logo.tap();
+    },
+    last = page.locator('[data-id="grand-network"]');
+  await five(page.locator("dialog img"));
+  await expect(page.locator(".chosen")).toContainText("Bütün bölümler açık");
+  await act(page, "Geri").tap();
+  await page.reload();
+  await ready(page);
+  await page.waitForTimeout(400);
+  await act(page, "Bölümler").tap();
+  await page.locator("dialog button").getByText("4. bölge").tap();
+  await expect(last).toContainText("Yeni");
+  await last.tap();
+  await expect(page.locator("#stage")).toHaveText("Dönem 1/4");
+  // The same inside the game, where the open level stays open.
+  await five(page.locator(".brand"));
+  await expect(page.locator(".chosen")).toContainText("yine sırayla");
+  await expect(page.locator('[data-id="last-prep"]')).toBeDisabled();
+});

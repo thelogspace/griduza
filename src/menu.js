@@ -369,6 +369,21 @@ export function createMenu(
           : " · Yeni bölüm")
     );
   }
+  // Five quick taps on the name open every level, five more lock them again.
+  function knock(el, from) {
+    let taps = [];
+    el.addEventListener("click", (e) => {
+      taps = [...taps, e.timeStamp].slice(-5);
+      if (taps.length < 5 || e.timeStamp - taps[0] > 2500) return;
+      taps = [];
+      const all = save.openAll();
+      chooseLevel(from);
+      document.querySelector(".chosen").textContent = all
+        ? "Bütün bölümler açık. Logoya beş kez daha dokununca kapanır."
+        : "Bölümler yine sırayla açılıyor.";
+    });
+  }
+  if (!s.level.hold) knock(document.querySelector(".brand"), back);
   // The one screen everything starts from, over the board that waits behind it.
   function home() {
     const away = peek(),
@@ -380,6 +395,7 @@ export function createMenu(
       note = element("small"),
       body = element("div");
     logo.decoding = "sync";
+    knock(logo, home);
     note.textContent =
       save.status === "backup" ? "Yedekten kurtarıldı" : versionLabel;
     body.append(logo, note);
