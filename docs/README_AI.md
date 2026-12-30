@@ -36,6 +36,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
 
+- İlk teslime dff439b de dahil. Duraklat yazısı 280–390 px aralığında beş dikey Chrome ekran ölçüsüne sığdı. Gerçek cihaz denenmedi. GDD §16 mevcut 12–20 hücrelik ilk bölgeyi koruyor. Yeni bölge sonları için 22/30/40 yalnız deneme hedefleri. 09 rahatlama ve stok öğrenme, 10 bağımsız yatırım seçimi.
+
 - Kullanıcının ilk önceliği sade giriş ve kesintisiz bölüm seçimi. Kod incelemesinde tamamlanmış kartta pencerenin yeniden kurulduğu, başka bölüme geçişte sayfanın yenilendiği görüldü. İki düzeltme de 1.1.10 listesinde. Bu ek yalnız plan, menü kodu henüz değişmedi.
 
 - Canlı 1.1.0, main ve etiket doğrulandı. İlk açılışta kampanya yıldız hedefi ve seçilmemiş yazın aşama bilgisi görünüyordu. Yerel c1ec927 önce mevsim arayüzünü hazırlıyor. İlk hat açıklaması 8 kredi farkını Manavgat bağlantısıyla anlatıyor.

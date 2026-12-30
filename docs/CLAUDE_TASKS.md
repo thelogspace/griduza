@@ -31,10 +31,11 @@ Kullanıcı açılış, bölüm seçimi ve Üç Mevsim’in birbirine karıştı
 - [ ] 02’de fabrikanın adından ve çatısından aynı dönüşlü hattı merkeze çiz. İlk dönüşün kaybolduğu örneği tekrar et. Düz sürüklemeyi ve başka şehir adının üzerinden geçişi bozmadan düzelt. İki başlangıç için yol hücrelerini ve bedeli aynı testte karşılaştır.
 - [ ] 280 px’te yardım ve ortalama düğmeleri, 320 px’te Duraklat yazısı örtülmesin. Plan düğmesi ve aşama sayacı farklı anlam taşıyorsa kısa ve tutarlı ad ver. İlk bölümde yardım metniyle eşleştir.
 - [ ] Üç Mevsim’de ilk hattın iki önizlemesinde bedel, kalacak kredi ve geçidin durumu birlikte okunsun. Yeni pencere ekleme. İlkbaharda hangi yazın seçileceğini varsayma. Bir kararın maliyeti sonraki mevsimde değişiyorsa geriye dönük yanlış tasarruf sözü verme.
-- [ ] Sekiz bölümün her birinde oyuncunun ilk zor kararını ve kolayca tekrarlanabilen çözümü belirle. En çok birbirine benzeyen iki bölüm için farklı çözüm gerektiren yerel birer varyant üret. Ana haritaları ve yıldız sınırlarını koru.
 - [ ] Üretim boyutunu ölç. Mevcut 696.697 baytın üstüne yalnız 3.303 bayt kalmıştı. Önce yinelenen veya kullanılmayan kodu kaldır. Shader kesintilerini körlemesine artırma. Sınırı büyütme.
 
 ## 1.1.20 · Bir depo gerçekten nerede işe yarıyor?
+
+- [ ] Sekiz bölümün her birinde oyuncunun ilk zor kararını ve kolayca tekrarlanabilen çözümü belirle. En çok birbirine benzeyen iki bölüm için farklı çözüm gerektiren yerel birer varyant üret. Ana haritaları ve yıldız sınırlarını koru. Bu denemeler 1.1.10 menü yayınını bekletmesin.
 
 - [ ] Yerelde `tmp/yapi-deneyi.html` ve `tmp/aday-09-gece.html` özgün dosyalarını koru. Deneyi ayrı klasörde güncel kaynakla çalıştır. Eski deneyden oyun motorunun tamamını geri taşıma.
 - [ ] Dalga’da normal depo, depo ve raf, yalnız raf ve yatırım yapmama seçeneklerini aynı başlangıçla karşılaştır. Beklenen yoğun dönem teslimatları sırasıyla 108, 116, 98 ve 90 / 120. Yeni sonuç farklıysa nedenini bul.
@@ -45,6 +46,8 @@ Kullanıcı açılış, bölüm seçimi ve Üç Mevsim’in birbirine karıştı
 - [ ] Tek çevrimdışı dosya bırak. `tmp/Griduza-1.2-yatirim.html` içinde doğrudan sahne seçilebilsin. Ana kayıt anahtarını kullanma. Oyuncu değerlendirmesi eksikse bulguları otomatik ölçüm olarak etiketle.
 
 ## 1.2.0 · İlk bölgeyi tamamla, ikinciyi oynat
+
+- [ ] 08 → 09 geçişinde gerilimi düşür. Yeni yapıyı yalnız oynanabiliyorsa kısa ve geçilebilir bir açılışla göster. 09’da oyuncu stok birikimini ve sonrasında dağıtımı binada görsün. 10’da bir hattın stok, diğerinin çıkış kapasitesi istediği iki durum oluştur. Her durumda aynı yükseltme kazanıyorsa senaryoyu değiştir. Yatırım öncesi teklif ile gerçek teslimat farkını aynı şehir ve süre için karşılaştır.
 
 - [ ] Yerel GDD §16 geçerli. Dört bölge × sekiz bölüm hedefi var. Mevcut kimlikleri ve kayıtları koru. 09’dan önce 32 boş veya kilitli kart gösterme. Tek bölge varsa 1.1.10’daki sade listeyi koru. İkinci bölge açılınca aynı ekran üzerinde bölge değiştir, yeni pencere zinciri kurma.
 - [ ] Yerel adayda 09–10 için ilk bölgeden ikinciye geçişi oynat. Liste son oynanan bölgeyi açsın. Devam et doğrudan oyuna götürsün. 08 bitişi, 09 kilidi, geri dönüş ve eski sekiz bölümlük kayıtla erişimi kontrol et.
