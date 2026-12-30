@@ -1233,6 +1233,8 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
   await expect(credits).toHaveText(String(start + refund));
   await expect(speed).toHaveText("Başlat");
   expect(await lines()).toEqual(before.filter(([id]) => id !== "p2c3"));
+  // Undo stands where the answer stood. Sooner, it would count as a double tap.
+  await page.waitForTimeout(350);
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(start));
   expect(await lines()).toEqual(before);

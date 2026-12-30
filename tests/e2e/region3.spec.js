@@ -115,8 +115,17 @@ test("the last level closes the third region and leads nowhere further", async (
     tabs = page.locator(".parts button");
   await expect(rows).toHaveCount(8);
   await expect(tabs).toHaveCount(3);
-  for (const tab of await tabs.all())
-    await expect(tab).toBeInViewport({ ratio: 0.9 });
+  // Three tabs in one row, none of them over the edge.
+  const spots = await tabs.evaluateAll((all) =>
+    all
+      .map((el) => el.getBoundingClientRect())
+      .map((r) => [r.top, r.left, r.right]),
+  );
+  for (const [top, left, right] of spots) {
+    expect(top).toBe(spots[0][0]);
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(320);
+  }
   await expect(rows.last()).toBeInViewport({ ratio: 1 });
   await tabs.first().tap();
   await tabs.last().tap();

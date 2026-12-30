@@ -2372,9 +2372,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       (e.cost
         ? "\nMaliyeti " +
           e.cost +
-          " kredi, silersen " +
+          ", iadesi " +
           refund +
-          " kredi döner. Kaybın " +
+          ", kaybın " +
           (e.cost - refund) +
           " kredi."
         : "\nBu hat hazır geldi, iadesi yok.") +
