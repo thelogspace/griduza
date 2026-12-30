@@ -67,6 +67,14 @@ const networks = [
     2,
   ],
   [
+    "plain",
+    "an early rack, then a line of its own",
+    { 0: [fit("rack")], 3: [line("p1", "c2")] },
+    94,
+    30,
+    3,
+  ],
+  [
     "first-wave",
     "a depot for the far city",
     { 0: [line("p1", "c2"), on("p1", "c2")] },
