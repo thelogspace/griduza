@@ -1472,7 +1472,18 @@ button.result::after {
   --bar: #ea692d;
 }
 /* The last board has ten labels. Keep them apart on the narrowest phones. */
+@media (max-width: 420px) and (min-height: 481px) {
+  nav button:first-child {
+    flex: 1.15;
+  }
+  #play {
+    flex: 1.35;
+  }
+}
 @media (max-width: 340px) {
+  nav {
+    gap: 4px;
+  }
   nav button {
     font-size: 11px;
     padding-inline: 2px;
