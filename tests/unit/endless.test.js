@@ -343,7 +343,7 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("Gelen hatlar");
   expect(lossReason(s)).not.toContain("Tokyo");
   s.lost = "c1";
-  expect(lossReason(s)).toContain("Gelen hatlar turda en çok");
+  expect(lossReason(s)).toContain("Gelen hatlar her tur en çok");
   expect(lossReason(s).match(/Bir dahaki sefere/g)).toHaveLength(1);
   // With a line deleted, its cubes are unknown, so no sum is claimed.
   s.speed = 0;

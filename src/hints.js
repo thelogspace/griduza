@@ -194,7 +194,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
         (command.path.length - 1) * rules.step +
           " kredi · " +
           (sails(s.level, command.path) ? "Vapurla geçer. " : "") +
-          "Hedefte bırak.",
+          "Gideceği yerde bırak.",
     );
   if (source) {
     if (
@@ -225,7 +225,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     if (s.edges.filter((e) => e.from === source.id).length >= 2)
       return step(
         name(source.id) + " · iki çıkış da dolu",
-        "Hattını görmek için bir çıkışa, ayrıntı için binaya tekrar dokun.",
+        "Buradan başka hat çıkmaz. Ayrıntı için aynı binaya tekrar dokun.",
       );
     return step(
       name(source.id) + " seçildi",
@@ -388,7 +388,9 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
   if (missing)
     return step(
       name(missing.id) + " paket bekliyor",
-      "Merkezden veya fabrikadan hat çiz." +
+      (s.nodes.some((n) => n.type === "H")
+        ? "Merkezden veya fabrikadan hat çiz."
+        : "Fabrikadan hat çiz.") +
         (left > 0 ? " Boş kareye merkez de kurabilirsin." : ""),
       from?.id,
     );
@@ -463,12 +465,17 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       ),
       steady: true,
     };
-  const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio),
+  const actual =
+      s.ratio === null
+        ? "Şehre varınca sayılırlar."
+        : "Şehirler istediği paketin %" +
+          Math.floor(100 * s.ratio) +
+          " kadarını alıyor.",
     soon = 2 * s.stageDelivered >= s.level.stages[s.stage].target && outlook(s);
   return {
     ...step(
       s.stageDelivered ? "Teslimat sürüyor" : "Paketler yolda",
-      soon || "Son 10 turda teslimat " + actual,
+      soon || actual,
     ),
     steady: true,
     // The names on the board count up to the next stage as well.

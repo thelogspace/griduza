@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  advance,
   applyCommand,
   createState,
   passed,
@@ -196,7 +197,7 @@ it("says that the clock stands still when a city has grown", () => {
   s.speed = 1;
   while (!s.stage) tick(s);
   expect(timedTip(s)).toMatchObject({ title: "Yeni aşama · Oyun durdu" });
-  expect(timedTip(s).text).toMatch(/^Artık turda .+ paket istiyor\./);
+  expect(timedTip(s).text).toMatch(/^Malatya artık her tur 2 paket istiyor\./);
   s.speed = 1;
   tick(s);
   expect(timedTip(s).title).not.toBe("Yeni aşama · Oyun durdu");
@@ -204,22 +205,21 @@ it("says that the clock stands still when a city has grown", () => {
 it("tells the turn and the size of the next change from the rules", () => {
   const s = createState(level("first-wave")),
     at = (id) => s.nodes.find((n) => n.id === id);
-  expect(coming(s, at("c1"))).toBe("40 tur sonra turda 2 paket isteyecek.");
-  expect(coming(s, at("c2"))).toBe("100 tur sonra turda 2 paket isteyecek.");
+  expect(coming(s, at("c1")).slice(0, 2)).toEqual([
+    [0, 1],
+    [40, 2],
+  ]);
   s.speed = 1;
   for (let i = 0; i < 25; i++) tick(s);
-  expect(coming(s, at("c1"))).toContain("15 tur sonra");
+  expect(coming(s, at("c1"))[1]).toEqual([15, 2]);
   const dry = createState(level("turning-season"));
-  expect(coming(dry, dry.nodes[0])).toBe(
-    "40 tur sonra turda 1 paket üretecek.",
-  );
-  const final = createState(level("two-gates"));
-  expect(
-    coming(
-      final,
-      final.nodes.find((n) => n.id === "c3"),
-    ),
-  ).toBe("70 tur sonra açılacak, turda 1 paket isteyecek.");
+  expect(coming(dry, dry.nodes[0])[1]).toEqual([40, 1]);
+  const final = createState(level("two-gates")),
+    c3 = final.nodes.find((n) => n.id === "c3");
+  expect(coming(final, c3).slice(0, 2)).toEqual([
+    [0, 0],
+    [70, 1],
+  ]);
 });
 const key = "griduza.intro";
 // A finished campaign of eight levels, and `id` halfway as the open one.
@@ -317,14 +317,17 @@ it("takes a depot back with its way, its load and its price", () => {
   applyCommand(s, depot(9, 5)());
   expect(applyCommand(s, depot(8, 5)()).reasonKey).toBe("line");
 });
-it("waits when a building opens", () => {
-  const s = createState(level("plain"));
-  s.speed = 1;
-  while (s.speed) tick(s);
-  expect([s.stage, s.stageTicks]).toEqual([1, 0]);
-  s.speed = 1;
-  while (s.speed) tick(s);
-  expect([s.stage, s.stageTicks]).toEqual([3, 0]);
+it("waits at the start of every new stage", () => {
+  const s = createState(level("plain")),
+    seen = [];
+  while (!s.completed) {
+    s.speed = 1;
+    while (s.speed) advance(s, 100);
+    seen.push([s.stage, s.stageTicks]);
+  }
+  expect(seen.slice(0, -1)).toEqual(
+    s.level.stages.slice(1).map((_, i) => [i + 1, 0]),
+  );
 });
 it("promises for a depot what it really brings", () => {
   const s = createState(level("harvest")),

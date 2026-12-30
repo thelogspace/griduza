@@ -80,7 +80,9 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
     credits = page.locator("#credits"),
     spent = await credits.textContent();
   await look(page, "c2");
-  await expect(page.locator("dialog .timed")).toContainText("4. aşama 2");
+  await expect(page.locator("dialog .timed")).toContainText(
+    "Her tur 2 paket istiyor",
+  );
   await act(page, "Kapat").tap();
   await play(page);
   await expect(act(page, "Sonraki: Gece Vardiyası")).toBeVisible({
@@ -91,8 +93,8 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   await expect(page.locator("dialog")).toBeHidden();
   await expect(credits).toHaveText("90");
   await look(page, "c1");
-  await expect(page.locator("dialog .aim")).toHaveText(
-    "40 tur sonra turda 2 paket isteyecek.",
+  await expect(page.locator("dialog .stages")).toContainText(
+    "Şimdi 140 tur sonra 2",
   );
   expect(errors).toEqual([]);
 });

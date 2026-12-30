@@ -90,6 +90,10 @@ test("a save of eight levels opens level 9, keeps its depot half way and leads t
   await expect(credits(page)).toHaveText("30");
   await expect(page.locator("#stage")).toContainText("2/3");
   await play(page);
+  // The clock waits at every new stage.
+  await expect(page.locator("#stage")).toContainText("3/3", { timeout: 60000 });
+  await expect(page.locator("#play")).toHaveText("Başlat");
+  await play(page);
   await expect(act(page, "Sonraki")).toBeVisible({ timeout: 60000 });
   await act(page, "Sonraki").tap();
   await expect(page.locator("dialog")).toBeHidden();

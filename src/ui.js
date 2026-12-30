@@ -354,12 +354,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         what =
           name(m.id) + (m.type === "UPGRADE_HUB" ? " yükseltmesi" : " hattı"),
         turns =
-          (target.type === "C" ? "" : "ağda ") +
+          (target.type === "C" ? "" : "şehirlere ") +
           m.turns +
           " turda " +
           sum("got") +
           " paket",
-        than = more ? "eski plana göre " + sign(more) : "eski planla aynı";
+        than = more ? "bu hamleyle " + sign(more) : "fark etmedi";
       panel.last = {
         id: m.id,
         what,
@@ -885,20 +885,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     for (const { el, cell } of floats)
       if (cell) {
         // Beside the building, which moves at the same time.
-        const delivery = ["delivery", "grown"].some((c) =>
-          el.classList.contains(c),
-        );
-        if (el.classList.contains("measured")) {
+        if (/measured|grown|delivery/.test(el.className)) {
           besideBuilding(el, cell, taken, width);
           continue;
         }
         let [x, y] = view.project(...cell, 1.2);
         const half = el.offsetWidth / 2,
-          aside = delivery
-            ? (half + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
-            : 0,
           // Never cut off at the side of the screen.
-          offset = clamp(x + aside, half + 5, width - half - 5) - x;
+          offset = clamp(x, half + 5, width - half - 5) - x;
         // Two cities that grow at once are both read, one under the other.
         if (
           above &&
@@ -1037,6 +1031,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // Chosen once, so it follows the board without jumping about.
     const best = spots.map(clash),
       spot = spots[(el.dataset.spot ??= best.indexOf(Math.min(...best)))];
+    // The next one keeps clear of this one.
+    taken.push([...spot, w]);
     el.style.transform =
       "translate(" +
       Math.round(spot[0]) +
@@ -1298,7 +1294,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion.text =
         s.credits -
         selection.result.cost +
-        " kredin kalır. ▲ 10 turda gelecek ek paket.";
+        " kredin kalır. ▲ 10 turda fazladan paket.";
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
@@ -1395,6 +1391,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       get("fill").style.width =
         (100 * s.stageTicks) / s.level.stages[s.stage].ticks + "%";
     }
+    // Short of the goal, once the first packages had the time to arrive.
+    get("fill").classList.toggle(
+      "behind",
+      !!s.level.timed && s.tick >= 30 && met(s) < s.level.pass,
+    );
     get("undo").disabled = !s.undo || !!s.speed;
     for (const m of ["build", "remove"]) {
       const button = get(m),
@@ -1970,6 +1971,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const makers = s.nodes.filter((n) => n.type === "P" && n.active),
       unequal =
         !endless && !s.tick && makers.some((n) => n.rate !== makers[0].rate);
+    // With many closed cities on the map only the number fits beside a name.
+    const few = s.nodes.filter((n) => !n.active).length < 4;
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -2008,7 +2011,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               (room ? " · hat " + room : "")
             : (n.type === "C" && s.choosing && looking
                 ? " 0→" + s.level.stages[s.stage + 1].demand[n.id]
-                : "") + " · yeni"
+                : "") + " · yakında"
           : makes.has(n.id)
             ? " · " + n.rate + "→" + makes.get(n.id)
             : unequal && n.type === "P" && n.active
@@ -2054,7 +2057,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                     ? s.way
                       ? " · güz"
                       : " · sonra"
-                    : " · " + opensAt(s, n) + (ahead ? ". aşama" : "."));
+                    : " · " + opensAt(s, n) + (ahead || few ? ". aşama" : "."));
       if (el.textContent !== text) el.textContent = text;
 
       el.classList.toggle(
@@ -4042,7 +4045,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (s.level.timed)
       return modal("Aşamalar", body, [["Kapat", resume]], "planning");
     body.append(
-      "Bir hat turda 2 paket taşır. Merkez turda 2 paket gönderir, yükseltilince 4.",
+      "Bir hat her tur 2 paket taşır. Merkez her tur 2 paket gönderir, yükseltilince 4.",
     );
     const stage = s.stage + Number(!!s.notice),
       line = !!ui.pending();
@@ -4154,7 +4157,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (later.length)
       body.append("\nSonraki hatlar yaklaşık: " + lineList(later) + ".\n");
     body.append(
-      "Depodaki paketlerle 10 turluk tahmin. " +
+      "Bu, sonraki 10 turun tahmini. " +
         (cut
           ? "Depo boşalınca sonuç değişebilir. Boşalan yol burada hesaba katılmadı."
           : !command && cities.some((c) => c.delivered < c.need)
@@ -4264,7 +4267,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         (text || "Teslimat değişmez.") +
         " " +
         (at + 1) +
-        ".\u00a0aşama için 10 turluk tahmin.",
+        ".\u00a0aşamanın ilk 10 turu için tahmin.",
     );
     modal(
       name(line.from) + " → " + name(line.to),

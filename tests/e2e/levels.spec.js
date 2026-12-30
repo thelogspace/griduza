@@ -43,6 +43,17 @@ async function load(page, count) {
 }
 const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
+// Where a spot is once the camera stands still: the same for some pictures in a row.
+const still = (page, id) =>
+  page.evaluate(async (id) => {
+    const at = () => window.__stats().spots[id];
+    for (let same = 0, was; same < 4; ) {
+      await new Promise(requestAnimationFrame);
+      same = String(at()) === was ? same + 1 : 0;
+      was = String(at());
+    }
+    return at();
+  }, id);
 async function tap(page, id) {
   // Names go along with the board. A tap waits until this one stands still.
   let b, was;
@@ -149,7 +160,7 @@ test("the player chooses where a hub stands", async ({ page }) => {
   const errors = await load(page, 7);
   await page.locator("#actions .primary").tap();
   const touch = async (id) => {
-    const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
+    const [x, y] = await still(page, id);
     await page.touchscreen.tap(x, y);
   };
   await expect(page.locator("#build")).toHaveText("İnşa et");
@@ -179,7 +190,7 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
   await expect(dialog).toBeHidden();
   await expect(page.locator("#progress")).toHaveText("30 sn kaldı · 0 paket");
   const touch = async (id) => {
-    const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
+    const [x, y] = await still(page, id);
     await page.touchscreen.tap(x, y);
   };
   await expect(page.locator("#build")).toHaveText("İnşa et");
@@ -463,7 +474,7 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   for (let i = 0; i < 2; i++) {
     await tap(page, "h1");
     await expect(page.locator("#instruction")).toHaveText(
-      "Bu hat zaten var. Başka bir hedef seç.",
+      "Bu hat zaten var. Başka bir yere çiz.",
     );
     await expect(page.locator("#label-p1")).toHaveClass(/active/);
   }
@@ -487,7 +498,7 @@ test("ten real turns after a paid step stand next to the old plan", async ({
   // The real count comes first and only the second line compares. Said once.
   if ((await play.textContent()) === "Başlat") await play.tap();
   await expect(result).toHaveText(
-    /^.+ yükseltmesi\nağda 10 turda \d+ paket\neski plana göre \+\d+$/,
+    /^.+ yükseltmesi\nşehirlere 10 turda \d+ paket\nbu hamleyle \+\d+$/,
   );
   await play.tap();
   await expect(result).toHaveCount(0);
@@ -497,7 +508,7 @@ test("ten real turns after a paid step stand next to the old plan", async ({
   await tap(page, "h1");
   await tap(page, "h1");
   await expect(page.locator("dialog")).toContainText(
-    /Son hamle · .+ yükseltmesi: ağda \d+ turda \d+ paket, eski plana göre \+\d+\./,
+    /Son hamle · .+ yükseltmesi: şehirlere \d+ turda \d+ paket, bu hamleyle \+\d+\./,
   );
   await close(page);
   // Another step takes the old result away, and a taken back one brings none.
@@ -531,9 +542,7 @@ test("credits that changed nothing lead to the city that goes short", async ({
   if (!(await page.locator("dialog").isVisible())) await tap(page, "h1");
   await page.getByRole("button", { name: "Yükselt" }).tap();
   if ((await play.textContent()) === "Başlat") await play.tap();
-  await expect(page.locator(".float.measured")).toContainText(
-    "eski planla aynı",
-  );
+  await expect(page.locator(".float.measured")).toContainText("fark etmedi");
   await play.tap();
   await expect(step).toHaveText("Mersin hâlâ eksik paket alıyor");
   await expect(page.locator("#instruction")).toContainText(
@@ -571,7 +580,7 @@ test("the end of a level keeps the result of the last paid step", async ({
   await expect(details).not.toHaveAttribute("open");
   await details.locator("summary").tap();
   await expect(details).toContainText(
-    /Son hamle · .+ yükseltmesi: ağda \d+ turda \d+ paket, eski plana göre \+\d+\./,
+    /Son hamle · .+ yükseltmesi: şehirlere \d+ turda \d+ paket, bu hamleyle \+\d+\./,
   );
   expect(errors).toEqual([]);
 });
@@ -638,7 +647,7 @@ for (const [name, swap, total, stars, spent] of [
       "Kurarsan toplam " + spent + " kredi",
     );
     await expect(page.locator("#purpose")).toContainText(
-      swap ? "★★★ sınırına 4 kredi var" : "★★ sınırını 2 kredi aştın",
+      swap ? "★★★ için en çok 66" : "★★ için en çok 72 olmalı",
     );
     await confirm.tap();
     await page.locator("#play").tap();
@@ -738,7 +747,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   await tap(page, "p1");
   await page.getByText("Kapat", { exact: true }).tap();
   // Every way out drops the offer.
-  const spot = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+  const spot = (id) => still(page, id);
   const free = await spot("tile3,12");
   const home = () => page.locator("#label-p1").boundingBox();
   const place = await home();
@@ -1267,7 +1276,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   const errors = await load(page, 7);
   await page.locator("#actions .primary").tap();
   const stage = page.locator("#stage"),
-    at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+    at = (id) => still(page, id);
   // A hub is not a line.
   await page.touchscreen.tap(...(await at("tile10,2")));
   await expect(page.locator("#confirm")).toHaveText("Kur · 1 hak");
@@ -1309,7 +1318,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   const [before] = (await price.textContent()).split(" ");
   await page.mouse.move(3, 300, { steps: 6 });
   await page.mouse.move(...free);
-  await expect(price).toHaveText(before + " kredi · Hedefte bırak.");
+  await expect(price).toHaveText(before + " kredi · Gideceği yerde bırak.");
   // The free cells behind a roof belong to the line, not to the building.
   for (const id of ["tile10,2", "tile11,1", "tile10,1"]) {
     await page.mouse.move(...(await at(id)));
@@ -1444,10 +1453,7 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   const choose = async () => {
     await page.locator("#build").tap();
     await page.locator("#kit-hub").tap();
@@ -1499,7 +1505,7 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.locator("#actions .primary").tap();
-  const spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
+  const spot = (id) => still(page, id),
     cell = async (id) => page.touchscreen.tap(...(await spot(id))),
     confirm = page.locator("#confirm"),
     card = page.locator("#card");
@@ -1579,10 +1585,7 @@ test("a city in need leads to a hub the player places, weighs and pays in steps"
   await page.reload();
   await ready(page);
   await page.locator("#actions button").first().tap();
-  const cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      ),
+  const cell = async (id) => page.touchscreen.tap(...(await still(page, id))),
     step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     credits = page.locator("#credits"),
@@ -2046,10 +2049,7 @@ test("an empty exit starts a line, a used one leads to its line", async ({
     credits = page.locator("#credits"),
     step = page.locator("#step"),
     before = await credits.textContent();
-  const door = async (id) =>
-    page.touchscreen.tap(
-      ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-    );
+  const door = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await tap(page, "p1");
   await door("tile1,7");
   await expect(step).toHaveText("Fabrika seçildi");
@@ -2216,7 +2216,7 @@ test("drag across a city name without spending or bending the line", async ({
 }) => {
   const errors = await load(page, 7);
   await page.locator("#actions .primary").tap();
-  const at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+  const at = (id) => still(page, id);
   const start = await at("p1"),
     end = await at("c1");
   const tag = await page.locator("#label-c1").boundingBox();
@@ -2372,7 +2372,7 @@ test("level 7 compares two plans from the long line and pays step by step", asyn
     pay = page.locator("#actions .primary"),
     before = Number(await credits.textContent()),
     lines = await savedLines(page, "rewire"),
-    spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
+    spot = (id) => still(page, id),
     touch = async (id) => {
       let was, now;
       do {
@@ -2467,7 +2467,7 @@ test("level 7 keeps the way picked in a plan until it is paid", async ({
       do {
         was = now;
         await page.waitForTimeout(100);
-        now = await page.evaluate((id) => window.__stats().spots[id], id);
+        now = await still(page, id);
       } while (String(was) !== String(now));
       await page.touchscreen.tap(...now);
     };
@@ -2514,10 +2514,7 @@ test("level 8 shows the last city two places at one price would reach", async ({
     purpose = page.locator("#purpose"),
     ask = page.locator("#other"),
     ahead = page.locator(".label.ahead"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await cell("tile10,2");
   await ask.tap();
   await tap(page, "c1");
@@ -2583,10 +2580,7 @@ test("level 8 drafts two hubs at once and builds only the chosen one", async ({
           .state.nodes.filter((n) => n.built)
           .map((n) => [n.x, n.y].join());
       }),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      ),
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id))),
     two = async () => {
       await cell("tile10,2");
       await expect(via).toHaveText("İkinci merkezi dene");
@@ -2648,10 +2642,7 @@ test("level 8 measures the lines of two drafted hubs together", async ({
     via = page.locator("#via"),
     signs = page.locator(".sign"),
     credits = page.locator("#credits"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await cell("tile10,2");
   await via.tap();
   await cell("tile9,9");
@@ -2699,10 +2690,7 @@ test("level 8 gives two cities to the other hub and pays nothing for the look", 
   await page.locator("#actions .primary").tap();
   const purpose = page.locator("#purpose"),
     swap = page.locator("#swap"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await page.locator("#other").tap();
   await cell("tile10,2");
   await cell("tile9,9");
@@ -2773,10 +2761,7 @@ test("two hubs are planned in the endless network with the price of the second",
     step = page.locator("#step"),
     via = page.locator("#via"),
     credits = await page.locator("#credits").textContent(),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await page.locator("#build").tap();
   await page.locator("#kit-hub").tap();
   await cell("tile14,4");
@@ -2810,10 +2795,7 @@ test("level 8 counts a waiting draft again when the first hub moves", async ({
   await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await page.locator("#other").tap();
   await cell("tile10,2");
   await cell("tile9,9");
@@ -2847,10 +2829,7 @@ test("level 8 keeps one plan while another is made from it", async ({
     via = page.locator("#via"),
     confirm = page.locator("#confirm"),
     signs = page.locator(".sign"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await other.tap();
   await cell("tile10,2");
   await cell("tile9,9");
@@ -2901,10 +2880,7 @@ test("level 8 builds a drafted pair step by step and may stop anywhere", async (
     words = page.locator("#instruction"),
     confirm = page.locator("#confirm"),
     credits = page.locator("#credits"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      ),
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id))),
     lines = async () => (await savedLines(page, "master")).map((l) => l[0]);
   // Both starts stand side by side, and two drafts need no other button.
   await expect(confirm).toHaveText("Bir merkez kur");
@@ -2964,10 +2940,7 @@ test("level 8 picks the way into a hub before it stands and keeps it", async ({
     purpose = page.locator("#purpose"),
     confirm = page.locator("#confirm"),
     credits = page.locator("#credits"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await expect(step).toHaveText("Merkezin yerini seç");
   await cell("tile4,9");
   await page.locator("#other").tap();
@@ -3014,10 +2987,7 @@ test("a step back keeps the last choice, for a hub and for a line", async ({
   const step = page.locator("#step"),
     ask = page.locator("#other"),
     cancel = page.locator("#cancel"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await expect(step).toHaveText("Merkezin yerini seç");
   await cell("tile10,2");
   await ask.tap();
@@ -3055,10 +3025,7 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   const step = page.locator("#step"),
     ask = page.locator("#other"),
     ahead = page.locator(".label.ahead"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await cell("tile10,2");
   await ask.tap();
   await tap(page, "c1");
@@ -3091,10 +3058,7 @@ test("level 8 compares the line to one city from two cells", async ({
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     ask = page.locator("#other"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await cell("tile13,9");
   await ask.tap();
   await expect(step).toHaveText("Hangi şehre?");
@@ -3131,10 +3095,7 @@ test("level 8 weighs both lines of a hub and pays for one thing at a time", asyn
     confirm = page.locator("#confirm"),
     ask = page.locator("#other"),
     credits = page.locator("#credits"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   const both = async () => {
     await cell("tile13,9");
     await ask.tap();
@@ -3277,7 +3238,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await page.locator("#confirm").tap();
   await expect(dialog.locator(".figures dd").nth(1)).toHaveText("20 / 30");
   await first.tap();
-  await expect(dialog).toContainText("Turda taşıdığı 2 → 4");
+  await expect(dialog).toContainText("Her tur taşıdığı 2 → 4");
   await expect(dialog).toContainText("Tokyo 10 paket fazla");
   await expect(first).toHaveText("Hattı genişlet · 22 kredi");
   await first.tap();
@@ -3289,7 +3250,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(dialog).toContainText("5. hafta bitti", { timeout: 60000 });
   const credits = await page.locator("#credits").textContent();
   await dialog.getByText("Önce haritaya bak").tap();
-  await expect(page.locator("#label-p3")).toContainText("yeni");
+  await expect(page.locator("#label-p3")).toContainText("yakında");
   await expect(page.locator("#play")).toBeDisabled();
   await page.locator("#cancel").tap();
   await expect(dialog).toContainText("5. hafta bitti");
@@ -3794,7 +3755,7 @@ test("level 3 shows once that Adana wants more", async ({ page }) => {
       ["h1", "c1"],
     ];
   await openStage(page, lines, [], 0, true);
-  await expect(grown).toHaveText("1 → 2 paket/tur", { timeout: 15000 });
+  await expect(grown).toHaveText("Artık 2 paket", { timeout: 15000 });
   await expect(page.locator("#stage")).toHaveText("Aşama 2/3");
   await expect(grown).toHaveCount(0);
   // Loading the same stage builds nothing again.
@@ -3885,9 +3846,7 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     before = Number(await credits.textContent()),
     lines = await savedLines(page, "far-point"),
     look = async (id) => {
-      await page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+      await page.touchscreen.tap(...(await still(page, id)));
       await dialog.getByText("Yolu değiştir").tap();
     };
   await look("tile6,10");
@@ -3910,7 +3869,7 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     do {
       was = now;
       await page.waitForTimeout(100);
-      now = await page.evaluate((id) => window.__stats().spots[id], id);
+      now = await still(page, id);
     } while (String(was) !== String(now));
     await page.touchscreen.tap(...now);
   };
@@ -3969,18 +3928,8 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
     step = page.locator("#step"),
     bitlis = page.locator("#label-c2"),
     before = Number(await credits.textContent()),
-    spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
-    // The board glides up when a card opens. Aim once it stands still.
-    still = async (id) => {
-      let was, now;
-      do {
-        was = now;
-        await page.waitForTimeout(100);
-        now = await spot(id);
-      } while (String(was) !== String(now));
-      return now;
-    },
-    touch = async (id) => page.touchscreen.tap(...(await still(id)));
+    spot = (id) => still(page, id),
+    touch = async (id) => page.touchscreen.tap(...(await spot(id)));
   await tap(page, "p2");
   await tap(page, "c3");
   await expect(step).toContainText("Yol 1/2");
@@ -4028,7 +3977,7 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
   await touch("tile6,10");
   await expect(dialog).toContainText("Fabrika 2 → Muş");
   // The next card does not drop the board behind itself, not even for a moment.
-  const [, high] = await still("tile8,10");
+  const [, high] = await spot("tile8,10");
   await page.evaluate(() => {
     window.__low = 0;
     const watch = () => {
@@ -4042,7 +3991,7 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
   });
   await touch("tile8,11");
   await expect(dialog).toContainText("Bugünkü fark");
-  await still("tile8,10");
+  await spot("tile8,10");
   expect(await page.evaluate(() => window.__low)).toBeLessThan(high + 12);
   await expect(dialog).toContainText("40 → 28");
   await touch("tile8,10");
@@ -4130,10 +4079,7 @@ test("level 8 moves an empty hub without spending the last right", async ({
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     dialog = page.locator("dialog"),
-    cell = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      ),
+    cell = async (id) => page.touchscreen.tap(...(await still(page, id))),
     hubs = () =>
       page.evaluate(() => {
         dispatchEvent(new Event("pagehide"));
@@ -4232,16 +4178,16 @@ test("the pen stops at the lake of level 5 and names the way on", async ({
     ),
     words = page.locator("#instruction"),
     before = await page.locator("#credits").textContent(),
-    at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
+    at = (id) => still(page, id);
   await page.mouse.move(...(await at("p2")));
   await page.mouse.down();
   await page.mouse.move(...(await at("tile5,10")), { steps: 6 });
   await page.mouse.move(...(await at("tile5,8")), { steps: 4 });
-  await expect(words).toHaveText("12 kredi · Hedefte bırak.");
+  await expect(words).toHaveText("12 kredi · Gideceği yerde bırak.");
   await page.mouse.move(...(await at("tile8,8")), { steps: 6 });
   await expect(words).toHaveText("Bu kare kapalı. İşaretli karelerden sürdür.");
   await page.mouse.move(...(await at("tile6,9")), { steps: 4 });
-  await expect(words).toContainText("Hedefte bırak.");
+  await expect(words).toContainText("Gideceği yerde bırak.");
   await page.mouse.up();
   await expect(page.locator("#credits")).toHaveText(before);
   expect(errors).toEqual([]);
@@ -4267,10 +4213,7 @@ test("level 5 draws the line through the cell the player picks", async ({
     via = page.locator("#via"),
     before = Number(await credits.textContent()),
     lines = await savedLines(page, "far-point"),
-    touch = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    touch = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await expect(via).toBeHidden();
   await tap(page, "p2");
   await tap(page, "c3");
@@ -4360,10 +4303,7 @@ test("level 7 leads a new line through a picked cell and keeps the given one", a
     confirm = page.locator("#confirm"),
     before = Number(await credits.textContent()),
     lines = await savedLines(page, "rewire"),
-    touch = async (id) =>
-      page.touchscreen.tap(
-        ...(await page.evaluate((id) => window.__stats().spots[id], id)),
-      );
+    touch = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await tap(page, "h2");
   await tap(page, "c3");
   await expect(confirm).toHaveText("Hat kur · 36 kredi");
@@ -4662,7 +4602,7 @@ test("a full hub leads along its lines to another source for one city", async ({
   await expect(dialog).toContainText("2 / 2 paket dağıtıyor, çıkışı dolu.");
   await expect(page.locator("#label-b1")).toBeInViewport({ ratio: 1 });
   await answer("Fabrikaya doğru").tap();
-  await expect(dialog).toContainText("Fabrika 1 turda 4 paket üretiyor");
+  await expect(dialog).toContainText("Fabrika 1 her tur 4 paket üretiyor");
   await answer("Şehre dön").tap();
   await expect(dialog).toContainText("3 istiyor · 1 geliyor");
   await answer("İncele").tap();
@@ -4676,7 +4616,7 @@ test("a full hub leads along its lines to another source for one city", async ({
   expect((await savedLines(page, "endless")).slice(0, -1)).toEqual(lines);
   await page.locator("#play").tap();
   await expect(page.locator(".float.measured")).toHaveText(
-    "Tokyo hattı\n10 turda 30 paket\neski plana göre +20",
+    "Tokyo hattı\n10 turda 30 paket\nbu hamleyle +20",
   );
   await page.locator("#play").tap();
   await tap(page, "c1");
@@ -4822,8 +4762,7 @@ const saved = (page, id) =>
       ),
     id,
   );
-const spotOf = (page, id) =>
-  page.evaluate((id) => window.__stats().spots[id], id);
+const spotOf = (page, id) => still(page, id);
 // The board glides when a card opens or closes. Aim once it stands still.
 async function touchCell(page, id) {
   let was, now;
@@ -4895,7 +4834,7 @@ test("level 5 leads the later line to Bitlis with the finger", async ({
   await expect(credits).toHaveText(before);
   expect(await saved(page, "far-point")).toBe(lines);
   await page.locator("#cancel").tap();
-  await expect(page.locator("#label-c2")).toHaveText("Bitlis · 2.");
+  await expect(page.locator("#label-c2")).toHaveText("Bitlis · 2. aşama");
   expect(errors).toEqual([]);
 });
 test("level 6 changes the first source on the map and counts the second again", async ({

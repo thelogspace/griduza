@@ -873,6 +873,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (start.here === here) return;
     start.here = here;
     offer = pass = null;
+    // The finger only passed over the last building. The line does not go into it.
+    if (start.past) trail = start.past;
     start.wall = !target && inside(dest) && closed(dest) && dest;
     // Off the board the line waits at its last cell and leads nowhere.
     if (!inside(dest)) {
@@ -898,6 +900,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         start.high = false;
       }
     }
+    start.past = target && target !== source && [...trail];
     draw(dest);
     // Back at the start nothing is drawn, so there is nothing to refuse either.
     if (target === source) {

@@ -9,7 +9,7 @@
   "peaks": true,
   "wide": true,
   "decision": "İki fabrikan var. Hattı genişlet, depo kur ya da iki fabrikayı Kimberley’de birleştir.",
-  "tip": "Üç yolla da bitirebilirsin. Merkez turda 2 paket gönderir, genişletilen hat iki kat taşır.",
+  "tip": "Üç yolla da bitirebilirsin. Merkez her tur 2 paket gönderir, genişletilen hat iki kat taşır.",
   "size": 20,
   "grant": 160,
   "pass": 92,

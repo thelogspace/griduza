@@ -17,7 +17,7 @@ import { nodeName } from "./guide.js";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
-  door: "turda +" + rules.part.door + " paket",
+  door: "her tur +" + rules.part.door + " paket",
 };
 const outOf = (s, id) => s.edges.filter((e) => e.from === id);
 const sum = (list, k) => list.reduce((v, e) => v + e[k], 0);
@@ -36,9 +36,17 @@ export function effect(s, command) {
     will: share(then),
     text: changed.length
       ? told(s, a, b, changed)
-      : "Bölüm sonuna kadar hiçbir şehre fazladan paket gitmez.",
+      : idle[command.type]
+        ? idle[command.type] + " fazladan paket getirmez."
+        : "Bölüm sonuna kadar hiçbir şehre fazladan paket gitmez.",
   };
 }
+// What is in vain, where a step would bring nothing.
+const idle = {
+  WIDEN_LINE: "Genişletmek şu an",
+  FIT_HUB: "Şu an",
+  PLACE_HUB: "Burada depo şu an",
+};
 export const brings = (s, command) => effect(s, command)?.text ?? "";
 // The store behind a line that sends all it can, when a second door is what helps.
 export function heldBy(s, e) {
@@ -60,29 +68,19 @@ function told(s, a, b, changed) {
     " paket."
   );
 }
-// When and how this building changes next, in turns from now.
+// What this building asks for or makes, now and after every change, each with its
+// turns from now.
 export function coming(s, n) {
   const { stages } = s.level,
-    amount = (a) => (n.type === "P" ? rateOf(a, n) : a.demand[n.id]),
-    now = amount(stages[s.stage]);
-  let turns = stages[s.stage].ticks - s.stageTicks;
-  for (const a of stages.slice(s.stage + 1)) {
-    const next = amount(a);
-    if (next !== now)
-      return (
-        turns +
-        " tur sonra " +
-        (!next
-          ? "duracak."
-          : (now ? "" : n.type === "P" ? "çalışacak, " : "açılacak, ") +
-            "turda " +
-            next +
-            " paket " +
-            (n.type === "P" ? "üretecek." : "isteyecek."))
-      );
-    turns += a.ticks;
-  }
-  return "";
+    list = [];
+  let turns = -s.stageTicks;
+  stages.forEach((a, i) => {
+    const each = n.type === "P" ? rateOf(a, n) : a.demand[n.id];
+    if (i >= s.stage && list.at(-1)?.[1] !== each)
+      list.push([i > s.stage ? turns : 0, each]);
+    if (i >= s.stage) turns += a.ticks;
+  });
+  return list;
 }
 // What holds this hub back until the end: its room, its way out or neither. Each
 // part is tried on a copy, so the answer never promises more than it brings.
@@ -106,7 +104,9 @@ function idleDoor(s, n) {
   const exits = outOf(s, n.id),
     room = sum(exits, "cap");
   return exits.length && room <= output(n)
-    ? "Çıkan hat turda yalnız " + room + " paket taşıyor. Ek kapı işe yaramaz."
+    ? "Çıkan hat her tur yalnız " +
+        room +
+        " paket taşıyor. Ek kapı işe yaramaz."
     : "";
 }
 // What the next stage changes, in words. The numbers stand on the map, at the
@@ -121,7 +121,8 @@ export function ahead(s) {
       s.nodes
         .filter((n) => n.type === type && test(amount(now, n), amount(next, n)))
         .map((n) => nodeName(s, n.id))
-        .join(" ve "),
+        .join(", ")
+        .replace(/, ([^,]*)$/, " ve $1"),
     more = who("C", (a, b) => a && b > a),
     less = who("C", (a, b) => b < a);
   return (
@@ -205,7 +206,7 @@ export function timedTip(s) {
     return {
       title: name(n.id) + " açıldı",
       text:
-        "Turda " +
+        "Her tur " +
         (n.rate || n.demand) +
         " paket " +
         (n.type === "P" ? "üretiyor" : "istiyor") +
@@ -231,13 +232,24 @@ export function timedTip(s) {
         text: "Bir fabrikaya ya da bu şehre dokun.",
         next: bare.id,
       };
+    // The first level with a clock says what is new about it.
+    if (s.levelId === "harvest" && !s.spent)
+      return {
+        title: "Bu bölüm süreli",
+        text:
+          "Süre bitince istenen paketlerin en az %" +
+          s.level.pass +
+          " kadarı ulaşmış olmalı.",
+        next: (hub ?? city).id,
+      };
     return {
       title: "Hazırsan Başlat’a dokun",
       text:
         spare > 0 && room
           ? "Her tur " +
             spare +
-            " paket fazla üretiliyor. Merkezde " +
+            " paket fazla üretiliyor. " +
+            (hub ? "Merkezde " : "Depoda ") +
             room +
             " paketlik yer var."
           : "Bir şehre dokunursan ne zaman daha çok paket isteyeceğini görürsün.",
@@ -265,17 +277,24 @@ export function timedTip(s) {
           : "Vapur bekleniyor. " + boatNow(s, boat) + "."
         : full
           ? name(full.id) +
-            " turda en çok " +
+            " her tur en çok " +
             output(full) +
-            " paket gönderiyor."
+            " paket gönderiyor." +
+            (full.store || full.part ? "" : " Ek kapı kurabilirsin.")
           : from.length
             ? s.level.wide && sum(into, "flow") >= sum(into, "cap")
-              ? "Hattı turda en çok " +
+              ? "Hattı her tur en çok " +
                 sum(into, "cap") +
                 " paket taşır. " +
                 (into.some((e) => !e.wide) ? "Genişlet ya da i" : "İ") +
                 "kinci hat çiz."
-              : "Fabrikasından yeterli paket gelmiyor."
+              : "Fabrikasından az paket geliyor." +
+                (s.nodes.some(
+                  (n) =>
+                    n.rate && !from.includes(n) && outOf(s, n.id).length < 2,
+                )
+                  ? " Başka fabrikadan hat çiz."
+                  : "")
             : "Bu şehre hat çiz.",
       next: wait.id,
     };
@@ -283,17 +302,32 @@ export function timedTip(s) {
   // The clock stands still at the start of a period, so the words must not say that
   // it runs.
   if (!s.stageTicks && s.stage > 0) {
-    const more = s.nodes.filter(
-      (n) => n.type === "C" && n.demand > stages[s.stage - 1].demand[n.id],
-    );
+    const was = stages[s.stage - 1],
+      more = s.nodes.filter(
+        (n) => n.type === "C" && n.demand > was.demand[n.id],
+      ),
+      slow = s.nodes.filter(
+        (n) => n.type === "P" && n.active && n.rate < rateOf(was, n),
+      ),
+      [one] = more;
     return {
       title: "Yeni aşama · Oyun durdu",
-      text:
-        (more.length
-          ? "Artık turda " +
+      text: [
+        more.length > 1
+          ? "Artık her tur " +
             more.map((n) => name(n.id) + " " + n.demand).join(", ") +
-            " paket istiyor"
-          : "Şehirler daha az paket istiyor") + ". Hazırsan Başlat’a dokun.",
+            " paket istiyor."
+          : one
+            ? name(one.id) + " artık her tur " + one.demand + " paket istiyor."
+            : slow.length
+              ? ""
+              : "Şehirler daha az paket istiyor.",
+        slow.length
+          ? slow.map((n) => name(n.id)).join(" ve ") + " yavaşladı."
+          : "Hazırsan Başlat’a dokun.",
+      ]
+        .join(" ")
+        .trim(),
       next: more[0]?.id,
     };
   }
@@ -310,13 +344,32 @@ export function timedTip(s) {
     };
   return {
     title: "Şehirler paketlerini alıyor",
-    text:
-      s.nodes
-        .filter((n) => n.type === "H")
-        .map((n) => name(n.id) + " deposu " + n.stock + "/" + n.cap)
-        .join(" · ") || ahead(s),
+    text: hub
+      ? "Saklanan paket: " +
+        s.nodes
+          .filter((n) => n.type === "H")
+          .map((n) => name(n.id) + " " + n.stock + "/" + n.cap)
+          .join(" · ")
+      : !s.speed
+        ? "Hazırsan Başlat’a dokun."
+        : stages[s.stage + 1]
+          ? "Sıradaki aşamaya hazırlanmak için Duraklat’a dokunabilirsin."
+          : share(s) >= s.level.pass
+            ? "Böyle giderse hedefe ulaşacaksın."
+            : "Teslimat henüz hedefin altında.",
   };
 }
+// What these lines carry in a turn, over the last turns since each was built. One
+// turn alone says little where several lines share.
+const usual = (s, lines) =>
+  (
+    Math.round(
+      lines.reduce((v, { id }) => {
+        const seen = s.history.flatMap(({ flows }) => flows?.[id] ?? []);
+        return v + (10 * seen.reduce((a, n) => a + n, 0)) / (seen.length || 1);
+      }, 0),
+    ) / 10
+  ).toLocaleString("tr");
 // The card of one building: its facts and, for a hub, the two things it has room for.
 // `act` pays for the choice and goes back to the board.
 export function timedCard(s, n, act, part = "rack") {
@@ -341,32 +394,45 @@ export function timedCard(s, n, act, part = "rack") {
     b.onclick = () => act(null, part, e);
     ways.append(b);
   }
-  const next = n.type !== "H" && !s.completed && coming(s, n);
-  if (next) say(next, "aim");
-  const plan =
-    n.type !== "H" &&
-    (n.type === "C" ? "Turda istediği: " : "Turda ürettiği: ") +
-      s.level.stages
-        .map((a, i) => [
-          i + 1 + ". aşama",
-          n.type === "C" ? a.demand[n.id] : rateOf(a, n),
-        ])
-        .map((words) => words.join(" "))
-        .join(" · ");
+  // What it does now comes first, then what changes and when.
+  const city = n.type === "C",
+    lines = city ? into : out;
+  if (n.type !== "H" && n.active && !s.completed)
+    say(
+      "Her tur " +
+        (city ? n.demand + " paket istiyor" : n.rate + " paket üretiyor") +
+        (!lines.length
+          ? ", hattı yok."
+          : !s.tick || lines.some((e) => sails(s.level, e.path))
+            ? "."
+            : ", " + usual(s, lines) + (city ? " geliyor." : " gönderiyor.")),
+    );
+  // Then what changes and when. A building that never changes needs no table.
+  const plan = n.type === "H" || s.completed ? [] : coming(s, n);
+  if (plan.length > 1) {
+    const table = element("div", "", "stages");
+    for (const [turns, each] of plan) {
+      const column = element("span", turns ? turns + " tur sonra " : "Şimdi ");
+      column.append(element("b", each || "yok"));
+      table.append(column);
+    }
+    box.append(table);
+  }
   const fits = n.type === "H" && !n.store && !n.part && !s.completed;
   if (n.type === "H" && !fits)
-    say("Turda en çok " + output(n) + " paket gönderir.");
+    say("Her tur en çok " + output(n) + " paket gönderir.");
   // The choice needs the room. The lines stand on the board above it.
   say(
-    (fits ? "Turda " + output(n) + " paket gönderir · depoda " : "Depoda ") +
+    (fits
+      ? "Her tur " + output(n) + " paket gönderir. Deposunda "
+      : "Deposunda ") +
       n.stock +
       "/" +
       n.cap +
-      (fits ? ". " + tight(s, n) : " paket"),
+      " paket var." +
+      (fits ? " " + tight(s, n) : ""),
   );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
-  // The whole plan comes last. The next change above is what the player needs.
-  if (plan) say(plan);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
   const pick = element("div", "", "pick"),

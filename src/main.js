@@ -118,7 +118,7 @@ function play(arrival = {}) {
       view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
       delay = Math.min(360, delay + (was ? 80 : 110));
       if (was && n.type === "C" && !s.level.endless)
-        ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
+        ui.float("Artık " + n.demand + " paket", [n.x, n.y], "grown");
       // One sound for the whole group, with the first building.
       if (!heard) effect("growth");
       heard = true;

@@ -255,7 +255,7 @@ it("blames the link that was really too narrow", () => {
     "30/90",
     "exit",
     "h1",
-    "Cenova Limanı turda en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
+    "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   ]);
   // With the door the line is next, and the boat still has nothing to do with it.
   expect(found("one-port", "kapı").slice(2, 4)).toEqual(["line", "c1"]);

@@ -135,7 +135,7 @@ export function reason(s, gap, tight) {
           " olurdu.",
     exit: () =>
       who +
-      " turda en çok " +
+      " her tur en çok " +
       can +
       " paket gönderiyor. " +
       need +
@@ -145,7 +145,7 @@ export function reason(s, gap, tight) {
         : "Ek kapı kurmayı dene."),
     made: () =>
       who +
-      " turda " +
+      " her tur " +
       can +
       " paket üretti, " +
       need +
@@ -156,7 +156,7 @@ export function reason(s, gap, tight) {
         : who + (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına")) +
       " giden " +
       (s.edges.filter((e) => e.to === nodes[0]).length > 1 ? "hatlar" : "hat") +
-      " turda en çok " +
+      " her tur en çok " +
       can +
       " paket taşıyor. " +
       need +

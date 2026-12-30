@@ -1070,7 +1070,7 @@ export function tick(s) {
   }
   return { state: s, events, produced, delivered };
 }
-// A period runs by the clock. Nothing stops the next one and nothing is paid for it.
+// A period ends by the clock. The next one waits for the player, and nothing is paid.
 function endPeriod(s, events) {
   const now = s.tally[s.stage];
   for (const n of s.nodes) {
@@ -1086,8 +1086,6 @@ function endPeriod(s, events) {
     s.speed = 0;
     events.push("complete");
   } else {
-    // A building that opens asks for a decision, so the clock waits for it.
-    if (s.nodes.some((n) => opensNext(s, n))) s.speed = 0;
     s.stage++;
     begin(s);
   }
@@ -1167,6 +1165,10 @@ export function advance(s, ms) {
   s.carry += dt * s.speed;
   for (let i = 0; i < 5 && s.carry >= r.tickMs && s.speed && !s.notice; i++) {
     s.carry -= r.tickMs;
+    const { stage } = s;
     tick(s);
+    // What changes asks for a decision, so the clock waits for it. Copies of the
+    // game that look ahead tick by themselves and run on.
+    if (s.level.timed && s.stage !== stage) s.speed = 0;
   }
 }

@@ -916,13 +916,13 @@ it("finds no second line in a closed or single passage", () => {
 it("shows the stars a line would leave, without calling it final", () => {
   const s = createState(levels["short-path"]);
   s.spent = 48;
-  expect(budget(s)).toBe("48 kredi harcadın · ★★★ sınırına 18 kredi var");
-  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ sınırına geldin");
+  expect(budget(s)).toBe("48 kredi harcadın · ★★★ için en çok 66");
+  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ için en çok 66");
   expect(budget(s, 20)).toBe(
-    "Kurarsan toplam 68 kredi · ★★ · ★★★ sınırını 2 kredi aştın",
+    "Kurarsan toplam 68 kredi · ★★★ için en çok 66 olmalı",
   );
   expect(budget(s, 26)).toBe(
-    "Kurarsan toplam 74 kredi · ★ · ★★ sınırını 2 kredi aştın",
+    "Kurarsan toplam 74 kredi · ★★ için en çok 72 olmalı",
   );
   // A refund brings the third star back within reach.
   Object.assign(s, createState(levels["short-path"]));
@@ -1348,7 +1348,7 @@ it("announces the next stage from the level data", () => {
   s.speed = 1;
   expect(guidance(s, "build", {}, true)).toMatchObject({
     title: "Aşama tamam · Ödül +20 kredi",
-    text: "Sonraki aşamada turda Adana 2, Mersin 1 paket isteyecek. 5 sn",
+    text: "Sonraki aşamada Adana her tur 2, Mersin 1 paket isteyecek. 5 sn",
   });
 });
 const link = (s, line) => {

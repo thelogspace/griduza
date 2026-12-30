@@ -144,21 +144,14 @@ export function budget(s, cost = 0) {
       (s.credits - cost) +
       (cost ? " kredin kalır." : " kredin kaldı.")
     );
-  const limit = starLimit(s.level, Math.min(3, stars + 1));
-  if (stars < 3)
-    return (
-      text +
-      "★".repeat(stars) +
-      " · " +
-      "★".repeat(stars + 1) +
-      " sınırını " +
-      (spent - limit) +
-      " kredi aştın"
-    );
+  // The next star that is lost, or the third one while it can still be had.
+  const aim = Math.min(3, stars + 1);
   return (
     text +
-    "★★★ sınırına " +
-    (limit === spent ? "geldin" : limit - spent + " kredi var")
+    "★".repeat(aim) +
+    " için en çok " +
+    starLimit(s.level, aim) +
+    (stars < 3 ? " olmalı" : "")
   );
 }
 export const kindNames = ["Sarı", "Mor"];
@@ -318,7 +311,7 @@ export function upcoming(s, id) {
         ? " açılıyor, " + asks + " paket isteyecek"
         : growsTo(s, city)
           ? " " + city.demand + " yerine " + asks + " paket isteyecek"
-          : " turda " + asks + " paket istiyor"),
+          : " her tur " + asks + " paket istiyor"),
     limit: over(city)
       ? "Gelen hat en çok " + roomOf(s, city.id) + " taşır."
       : "",
@@ -683,7 +676,7 @@ export function outlook(s) {
       nodeName(s, city.id) +
       " sonraki aşamada " +
       s.level.stages[s.stage + 1].demand[city.id] +
-      " paket isteyecek, hattı ise turda en çok " +
+      " paket isteyecek, hattı ise her tur en çok " +
       narrowNext(s, city) +
       " taşır."
     );
@@ -705,10 +698,10 @@ function growth(s) {
   const next = s.level.stages[s.stage + 1]?.demand;
   if (!next) return "";
   return (
-    "Sonraki aşamada turda " +
+    "Sonraki aşamada " +
     s.nodes
       .filter((n) => n.type === "C" && next[n.id] > n.demand)
-      .map((n) => nodeName(s, n.id) + " " + next[n.id])
+      .map((n, i) => nodeName(s, n.id) + (i ? " " : " her tur ") + next[n.id])
       .join(", ") +
     " paket isteyecek."
   );
@@ -731,7 +724,7 @@ const errors = {
   bridges: "Köprü hakkın yetmiyor. Başka bir uç seç.",
   line: "Depo kurulu bir hattın üstüne kurulur. Hattın bir karesine dokun.",
   linked: "Önce bu merkeze bağlı hatları sil.",
-  duplicate: "Bu hat zaten var. Başka bir hedef seç.",
+  duplicate: "Bu hat zaten var. Başka bir yere çiz.",
   funds: "Kredin yetmiyor. Bir hattı silersen kredisinin çoğu geri gelir.",
   ports: "Bir binaya en çok 2 hat girer, 2 hat çıkar. Önce birini sil.",
   blocked: "Yol bir engelden, binadan veya hattan geçiyor. Çevresinden dolaş.",
@@ -2290,7 +2283,7 @@ export function lossReason(s) {
     (!short
       ? ""
       : short.cause.id === city.id
-        ? "\nGelen hatlar turda en çok " + short.gives + " paket taşıyordu."
+        ? "\nGelen hatlar her tur en çok " + short.gives + " paket taşıyordu."
         : "\n" + explain(s, short).title) +
     "\nBir dahaki sefere " +
     advice(s, city, short)

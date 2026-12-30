@@ -106,7 +106,7 @@ export function createSeasons(o) {
         "span",
         "Yaz: " +
           grows.map((id) => name(id) + " " + summer.demand[id]).join(", ") +
-          " paket/tur",
+          " paket ister",
       ),
       part(
         "small",
@@ -159,7 +159,7 @@ export function createSeasons(o) {
       part(
         "p",
         s.way === "coast"
-          ? "Isparta da aynı fabrikadan paket alıyor. Merkezin turda 2 paket gönderiyor."
+          ? "Isparta da aynı fabrikadan paket alıyor. Merkezin her tur 2 paket gönderiyor."
           : "Kıyıda yeni bir fabrika açılıyor. Isparta’nın tek hattı 2 paket taşır.",
       ),
     );

@@ -6,7 +6,7 @@
   "timed": true,
   "architecture": "courtyard",
   "land": ["#8fb0d3", "#81a3c8", "#b7d0ea", "#466a94", "#cdbdf2", "lamps"],
-  "decision": "Şanlıurfa ve Gaziantep daha çok paket isteyecek. Merkez turda yalnız 2 paket gönderiyor, yetmeyecek.",
+  "decision": "Şanlıurfa ve Gaziantep daha çok paket isteyecek. Merkez her tur yalnız 2 paket gönderiyor, yetmeyecek.",
   "tip": "Merkeze Ek kapı kur ya da bir şehre fabrikadan ayrı bir hat çek.",
   "size": 18,
   "grant": 90,

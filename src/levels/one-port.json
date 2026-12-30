@@ -9,7 +9,7 @@
   "peaks": true,
   "wide": true,
   "decision": "Paketler tek limandan geçiyor. Hattı genişlet, limana Ek kapı kur ya da Parma’dan yeni hat çek.",
-  "tip": "Vapur hattı genişletilemez. Limana dokun, turda kaç paket gönderdiğini gör.",
+  "tip": "Vapur hattı genişletilemez. Limana dokun, her tur kaç paket gönderdiğini gör.",
   "size": 21,
   "grant": 170,
   "pass": 94,

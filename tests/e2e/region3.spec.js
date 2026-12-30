@@ -77,11 +77,16 @@ async function at(page, id, steps = [], turn = 0) {
   await ready(page);
   await page.locator("#actions button").first().tap();
 }
-// Lets the last turns pass. On a slow computer they may be over before the tap.
+// Plays to the end. The clock waits at every new stage, and on a slow computer
+// the last turns may be over before the tap.
 async function finish(page) {
-  const play = page.locator("#play");
-  if ((await play.textContent()) !== "Duraklat")
-    await play.tap({ timeout: 2000 }).catch(() => {});
+  const play = page.locator("#play"),
+    end = page.locator("dialog");
+  while (!(await end.isVisible())) {
+    if ((await play.textContent()) !== "Duraklat")
+      await play.tap({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(200);
+  }
 }
 test("a boat says on the board when it sails and what waits for it", async ({
   page,
@@ -109,6 +114,25 @@ test("a line can be widened on a small screen with its gain in sight", async ({
   await pay.tap();
   await expect(page.locator("dialog")).toBeHidden();
   await expect(credits).toHaveText(String(before - 28));
+});
+test("a finger that passes over a city on its way does not draw into it", async ({
+  page,
+}) => {
+  const net = networks["shared-factory"]["vapur ve kara"].steps;
+  await at(page, "shared-factory", net.slice(0, 3));
+  const credits = page.locator("#credits");
+  await expect(credits).toHaveText("82");
+  await page.waitForTimeout(500);
+  // Along the row in front of Jondal, over its roof, to the city behind it.
+  const way = await page.evaluate(
+    (ids) => ids.map((id) => window.__stats().spots[id]),
+    ["p2", "tile16,16", "tile13,16", "c3", "tile9,16", "tile5,16", "c2"],
+  );
+  await page.mouse.move(...way[0]);
+  await page.mouse.down();
+  for (const p of way.slice(1)) await page.mouse.move(...p, { steps: 6 });
+  await page.mouse.up();
+  await expect(credits).toHaveText("56");
 });
 test("the third region closes and leads on to the first level of the fourth", async ({
   page,
@@ -218,7 +242,7 @@ test("a loss leads to its reason on the map and back to the same result", async 
   // One city, one period and one reason. The other cities wait behind them.
   await expect(dialog.locator(".result:visible")).toHaveText(["Milano30 / 90"]);
   await expect(dialog.locator(".aim")).toHaveText(
-    "Cenova Limanı turda en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
+    "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   );
   await expect(dialog).not.toContainText("Vapur");
   for (const text of ["Haritada gör", "Yeniden dene"])
