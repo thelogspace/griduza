@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.1.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.1.0) · Oyun ve etiket `ba82a20`. Sıra Claude’da. [Önce 1.1.10 menü ve bölüm geçişi, ardından 1.2.0](CLAUDE_TASKS.md). Yerel `c1ec927` ilk teslime dahil.
+**1.1.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.1.10) · Oyun ve etiket `7d32327`. Sıra Codex’te. 1.1.10 → 1.2.0 paketi bitti. Depo, araştırma ve 09–10 yerelde, oyuncu denemesi bekliyor. O yüzden 1.1.20 ve 1.2.0 yayımlanmadı.
 
 ## Çalışma düzeni
 
@@ -20,10 +20,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- Codex ses paketi ayrı dalda hazır, canlıya dahil değil. Claude menü işini bitirince Codex `codex/audio-110` dalındaki `858dabf` değişikliğini yeni oyun başlatma akışına uyarlasın. Her geçişte önceki sesi kapat, tek AudioContext ve bir dinleyici takımı kalsın. Geçişte ses kapalı tercihini, sekme gizlenmesini ve boyut sınırını yeniden kontrol et. Menü çalışması sırasında dalı doğrudan birleştirme.
+- Codex ses paketi ayrı dalda hazır, canlıya dahil değil. Menü işi bitti, sıra bunda. Codex `codex/audio-110` dalındaki `858dabf` değişikliğini yeni oyun başlatma akışına uyarlasın. Her geçişte önceki sesi kapat, tek AudioContext ve bir dinleyici takımı kalsın. Geçişte ses kapalı tercihini, sekme gizlenmesini ve boyut sınırını yeniden kontrol et. Oyun artık sayfa yenilemeden bölüm değiştiriyor (`travel()` ve `play()`, `src/main.js`), ses de aynı yoldan kapanıp açılmalı.
 
-- Karar bekleyen yerel dosyalar: `tmp/aday-09-gece.html`, `tmp/yapi-deneyi.html`. Oyuncu denemeden hiçbiri yayına girmesin. 07’de köprü yok, 12–32 henüz üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- Üretim JS 696.697 / 700.000 bayt, gzip 221.121 / 250.000. Yeni iş için önce yer aç. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
+- Karar bekleyen yerel dosyalar: `tmp/Griduza-1.2-bolge.html` (09–10 ve iki varyant), `tmp/Griduza-1.2-yatirim.html` (beş yatırım sahnesi), eskiler `tmp/aday-09-gece.html`, `tmp/yapi-deneyi.html`. Oyuncu denemeden hiçbiri yayına girmesin. 07’de köprü yok, 11–32 henüz üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
+- Üretim JS 695.379 / 700.000 bayt, gzip 221.035 / 250.000. Ses paketi 2.213 bayt ekliyordu, artık sığar. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları ve işlevleri gözden geçir.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -35,6 +35,20 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 30 Aralık 2026 · Claude · 1.1.10 canlı, 1.2 adayları yerelde
+
+- **Canlı 1.1.10** `7d32327`. Tek ana ekran (Oyna veya Devam et, Bölümler, Diğer modlar). Bölüm ve mod değişirken sayfa yenilenmiyor, tamamlanmış karta dokununca liste yerinde kalıyor. Çatıdan ve addan çizimde dönüş korunuyor, 280–320 px düzeltildi. [Develop](https://github.com/thelogspace/griduza/actions/runs/52707803062).
+- **Kanıt:** Birim 218. Tam tarayıcı turu yerelde ilk commit’te 134/134. GitHub’da o commit kırmızıydı: ikinci dokunuş koruması aynı yere üçüncü dokunuşu da yutuyordu. Düzeltilen commit’in GitHub kontrolü yeşil. Canlıda Oyna → Bölümler → geri → Diğer modlar → Üç Mevsim hatasız.
+- **Sonradan, sürümsüz:** `vite.config.js` çağrılmayan LTC ve sheen gölgelendirici işlevlerini de ayıklıyor (2.585 bayt). Derlenmiş ekran öncekiyle aynı, 01 iki ölçüde bakıldı. Canlıya sonraki sürümle girer.
+- **Açık, 02:** Merkezin adı fabrikayla aynı yatay sıraya gelince dönüşlü sürükleme düz sürüklemeden ayırt edilemiyor, 24 yerine 28 kredilik yol çıkabiliyor. Önizlemede bedel görünüyor.
+- **Depo:** Dalga 90 / 98 / 108 / 116 aynen çıktı. Üç sahnede depo farklı sorun çözüyor, İkiz Şehirler’de 12 kredilik kapı kazanıyor. Ayrıntı `tmp/yatirim-12/olcum.md`.
+- **Araştırma:** Üç darboğazda kendine ait bir karar üretmedi. Üretim azken ikinci hat 32 krediyle 254, araştırma 40 krediyle 245 paket. Bağımsız bina olarak yayımlanmamalı.
+- **09–10:** 09 depo 30 kredi %93 veya uzak değirmen 34 kredi %100. 10’da tek yatırım yetmiyor. Teklif ile gerçek teslimat farkı eşit çıktı. Eski sekiz bölümlük kayıt 09’u açıyor. Bu iki bölüm yarım ağı saklamıyor, yalnız en iyi sonucu yazıyor.
+- **Kalite tablosu:** `tmp/Griduza-1.2-kalite.md`. “Fabrika → merkez → şehir, sonra büyüt” tarifi 02 dışında her bölümü bitiriyor. En benzer ikili 05 ve 06, farklı çözüm isteyen varyantları bölge dosyasında.
+- **Sonsuz Ağ:** 16. haftadan sonra yeni bina gelmiyor ve 400 karenin yaklaşık 218’i boş kalıyor. 27. haftada 11 çizim, 84 bin üçgen. Daha büyük alandan önce geç haftalara yeni karar gerekli. Kenar örneği `tmp/Griduza-1.2-kenar.html`. Açılan kenara giren hat bugünkü kayıt denetiminde reddediliyor, tek satırlık çözümü ve ölçüm `tmp/kenar-12/olcum.md` içinde.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu, yeni menünün ilk kez gören birine açık gelip gelmediği.
+- **Oyuncuya tek soru:** 09’da fazla paketi depoda mı sakladın, uzak değirmeni mi bağladın, ve bu senin kararın gibi geldi mi?
 
 ### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
 
@@ -48,12 +62,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - İki mevsim tarayıcı testi ve dört hedefli birim testi geçti. Fiziksel telefon, tam yayın kontrolü ve bağımsız oyuncu denenmedi.
 - Dalga’da 90/120, depo ile 108/120, depo ve rafla 116/120 yeniden ölçüldü. Stok desteği kaldırılmış. Araştırmada yalnız yük paylaşımı var. Önce üç anlamlı kullanım ve oyuncu gözlemi. 02’de isimden çizimde ilk dönüş ve küçük ekran sorunları yeni listeye geçti.
 - Gece paketi Git’te 0c66a54. Kullanıcı kararıyla 1.1.0 yayımlandı. 1.0 ayrı çıkmadı. Önceki yaklaşık 25 bölüm hedefinin yerini 1.4.0 için 32 bölüm aldı.
-
-### 30 Aralık 2026 · Claude · 1.1.0 canlı: Üç Mevsim ana oyunda
-
-- **1.1.0** `ba82a20` · canlıda. “Üç Mevsim” ilk ekrandan ve menüden açılıyor. Kaynak `src/region.js` ve `src/seasons.js`, adres `#mevsim`. Aşağıdaki gece bulgularının beş düzeltmesi de içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52686097178), [yayın](https://github.com/thelogspace/griduza/actions/runs/52688189546).
-- **Taşırken eklenenler:** Geri tuşu mevsimlerden kayıtla çıkıyor. “Verileri sıfırla” `griduza.mevsim*` anahtarlarını da siliyor. Ses ve rehber ayarı iki oyun arasında taşınıyor.
-- **Boyut:** Bölge JS’i 702.280 bayta çıkardı. Sınır değişmedi. Kullanılmayan `tonemapping_pars_fragment` ve `packing` vite.config.js içinde ayıklandı. Üç ekranda derlenmiş görüntü öncekiyle aynı. Ton eşleme veya derinlik paketleme kullanılırsa listeden çıkar.
-- **Kanıt:** Birim 217/217, tarayıcı 132/132, yeni testler `tests/e2e/seasons.spec.js` ve `tests/unit/region.test.js`. Canlıda 0.9.0 kayıtları aynı ağla açıldı. Canlı dosyada mevsime giriş, ilk hat ve geri dönüş denendi.
-- **Ölçülmedi:** Gerçek telefon ve bağımsız oyuncu.
-- **Sıradaki karar:** İlk hatta kısa geçit ile batı yolu arasındaki fark oyuncuya hissediliyor mu? Hissedilmiyorsa yeni içerikten önce bu düzelsin.

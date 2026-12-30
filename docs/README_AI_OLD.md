@@ -2,6 +2,15 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.1.0 canlı: Üç Mevsim ana oyunda
+
+- **1.1.0** `ba82a20` · canlıda. “Üç Mevsim” ilk ekrandan ve menüden açılıyor. Kaynak `src/region.js` ve `src/seasons.js`, adres `#mevsim`. Aşağıdaki gece bulgularının beş düzeltmesi de içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52686097178), [yayın](https://github.com/thelogspace/griduza/actions/runs/52688189546).
+- **Taşırken eklenenler:** Geri tuşu mevsimlerden kayıtla çıkıyor. “Verileri sıfırla” `griduza.mevsim*` anahtarlarını da siliyor. Ses ve rehber ayarı iki oyun arasında taşınıyor.
+- **Boyut:** Bölge JS’i 702.280 bayta çıkardı. Sınır değişmedi. Kullanılmayan `tonemapping_pars_fragment` ve `packing` vite.config.js içinde ayıklandı. Üç ekranda derlenmiş görüntü öncekiyle aynı. Ton eşleme veya derinlik paketleme kullanılırsa listeden çıkar.
+- **Kanıt:** Birim 217/217, tarayıcı 132/132, yeni testler `tests/e2e/seasons.spec.js` ve `tests/unit/region.test.js`. Canlıda 0.9.0 kayıtları aynı ağla açıldı. Canlı dosyada mevsime giriş, ilk hat ve geri dönüş denendi.
+- **Ölçülmedi:** Gerçek telefon ve bağımsız oyuncu.
+- **Sıradaki karar:** İlk hatta kısa geçit ile batı yolu arasındaki fark oyuncuya hissediliyor mu? Hissedilmiyorsa yeni içerikten önce bu düzelsin.
+
 ### 30 Aralık 2026 · Claude · 0.8.10 → 0.9.0 canlı, 1.0 ve 1.1 adayları yerelde
 
 - **0.8.10** `15e3004` · canlıda. Her haritanın kendi arazisi, talebe göre büyüyen şehirler, Sonsuz Ağ’da üç bölge. Şehir kartı önce eksiği söylüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52620162955), [yayın](https://github.com/thelogspace/griduza/actions/runs/52622790481).
