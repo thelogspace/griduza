@@ -7714,7 +7714,6 @@ export function createUI(s, view, send, signal, save, swap) {
       { signal },
     );
   if (!s.completed && (s.choosing || !started(s))) markWeek();
-  guide();
   seasons =
     s.level.hold &&
     createSeasons({
@@ -7756,5 +7755,6 @@ export function createUI(s, view, send, signal, save, swap) {
       },
     });
   if (seasons) ui.pause = seasons.pause;
+  guide();
   return ui;
 }

@@ -182,7 +182,7 @@ export function createSeasons(o) {
       ),
       part(
         "p",
-        "Geçitten giden yol 8 kredi ucuz ama geçidi doldurur. Batı yolu geçidi yaza boş bırakır.",
+        "Dar geçitten gidersen 8 kredi daha az harcarsın. Batı yolunu seçersen yazın Manavgat’a kısa bir hat çekebilirsin.",
       ),
     );
     modal(

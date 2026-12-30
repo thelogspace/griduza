@@ -24,6 +24,8 @@ async function go(page) {
   await act(page, enter).tap();
   await expect(page.locator("dialog h2")).toHaveText("Aynı Şehir, Üç Mevsim");
   await ready(page);
+  await expect(page.locator("#purpose")).toContainText("Dar geçidi");
+  await expect(page.locator("#label-c2")).not.toContainText("2.");
 }
 // Names go along with the board. A tap waits until this one stands still.
 async function tap(page, id) {
