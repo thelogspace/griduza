@@ -2,6 +2,15 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.2.0 canlı: ikinci bölge, yeni 05 ve 06
+
+- **Yayında:** 09 Hasat Ambarı, 10 İki Dalga, depo, ek raf ve kapı, bölge düğmeleri, yarım ağın kaydı, 05 ve 06’nın yeni haritaları. Aşağıdaki kayıttaki yerel aday budur, `claude/devam-12` dalı artık gerekmez.
+- **Yayından önce bulunup düzeltilenler:** 1) Teslimat bir tur tam bir tur eksik gelince oyun “Teslimat sürüyor” diyor, neden göstermiyordu. Rastgele oynanan ağlarda 04, 05, 07 ve 08’de çıktı, 04, 07 ve 08’dekiler canlıda da vardı. Düzeltmeden sonra aynı taramada sekiz bölümde sıfır. 2) 06’nın “merkez yükseltmeden bitir” hedefi yeni haritada imkânsızdı, “Samsun’a yalnızca fabrikadan hat çiz” oldu (137 kredi, ★3).
+- **Kayıtlar:** 05 ve 06’da yıldızlar durur, yarım ağ baştan başlar. Diğer bölümler etkilenmez.
+- **Kanıt:** Birim 249. Yeni tarayıcı testleri `timed.spec.js` ve `variety.spec.js`. Eski 05–06 haritasını ezbere bilen testler `tests/fixtures` içindeki eski haritayla koşar, yenileri `variety.test.js` içinde. İlk 1.2.0 gönderimi GitHub’da kırmızıydı: bir test 08’i hâlâ son bölüm sanıyordu.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
+- **Oyuncuya tek soru:** 09’da depoyu mu kurdun, uzak değirmeni mi bağladın, neden?
+
 ### 30 Aralık 2026 · Claude · 1.1.20 canlı, 1.2.0 adayı yerelde
 
 - **Canlı 1.1.20** `0081b03`. 02’de dönüşü belli olmayan çizimde iki yol da bedeliyle sunuluyor, seçim oyuncunun. 06 önce soruyor, çözümü istenirse açıyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52728618017) yeşil, birim 221, çizimle ilgili 14 tarayıcı testi yerelde geçti. Main kontrolü ve Pages yeşil. Canlıda menü, mod geçişi ve 1.1.11 kayıtları (05–08, Sonsuz Ağ) hatasız açıldı.
