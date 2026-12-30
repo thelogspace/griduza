@@ -130,15 +130,19 @@ export function bindInput(canvas, s, view, ui, signal) {
     // The name of a building that is not open yet must not cover one that is.
     if (label && (label.active || !closest[0].active || closest[1] > 12))
       return label;
-    // Next to a building the wide finger tolerance would swallow a free hub cell.
-    const reach =
-      !source &&
-      !weighing &&
-      (ui.mode === "hub" || ui.canPlace(view.pick(...p)))
-        ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
-        : 22;
     const tile = String(view.pick(...p)),
-      onTile = s.nodes.find((n) => String(cell(n)) === tile);
+      onTile = s.nodes.find((n) => String(cell(n)) === tile),
+      onLine = s.edges.some((e) => e.path.some((q) => String(q) === tile));
+    // Next to a building the wide finger tolerance would swallow a free hub cell, or
+    // a line that is touched exactly and not right at its end.
+    const reach =
+      source || weighing
+        ? 22
+        : ui.mode === "hub" || ui.canPlace(view.pick(...p))
+          ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
+          : onLine
+            ? Math.max(12, 1.3 * view.scale())
+            : 22;
     // The upper floors of a tall city belong to it, not to the free cell behind
     // or to the finger room of a neighbour. A line there, or a hub that is being
     // placed, still gets the tap.
@@ -146,7 +150,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       !onTile &&
       closest[1] > 0.6 * view.scale() &&
       !["hub", "remove"].includes(ui.mode) &&
-      !s.edges.some((e) => e.path.some((q) => String(q) === tile)) &&
+      !onLine &&
       s.nodes.find((n) => {
         if (n.type !== "C" || !n.active) return false;
         const [x, foot] = view.project(n.x, n.y, 0.65),

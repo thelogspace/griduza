@@ -176,7 +176,7 @@ it.each([
 it("has a next step on a map without a hub, at every turn", () => {
   const { nodes } = level("first-wave");
   expect(nodes.some((n) => n.type === "H")).toBe(false);
-  expect(timedTip(createState(level("first-wave"))).next).toBe("c1");
+  expect(timedTip(createState(level("first-wave"))).next).toBe("c2");
   play("first-wave", { 0: [line("p1", "c2")] }, (s) => {
     expect(timedTip(s).text).toBeTruthy();
   });

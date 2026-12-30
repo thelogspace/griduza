@@ -394,6 +394,35 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   await expect(credits).toHaveText(String(before - 12));
   expect(await page.evaluate(() => window.__stats().traced)).toBe(0);
 });
+test("the card of a city leads to its line, and a sale tells what it costs", async ({
+  page,
+}) => {
+  // One free cell lies between the depot and the city, too little for a finger.
+  const { steps } = networks["double-peak"]["depo kuzey + yedek"];
+  await at(page, "double-peak", [...steps.slice(0, 3), steps.at(-1)], 3);
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits");
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await page.waitForTimeout(400);
+  const { x, y, width, height } = await page.locator("#label-c1").boundingBox();
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await page.waitForTimeout(400);
+  await act(page, "← Depo").tap();
+  await expect(page.locator("#title")).toHaveText("Depo → Toronto");
+  await expect(act(page, "Hattı genişlet · 4 kredi")).toBeInViewport({
+    ratio: 1,
+  });
+  const before = await credits.textContent();
+  await page.waitForTimeout(400);
+  await act(page, "Hattı sil").tap();
+  await expect(dialog).toContainText(
+    /Yerine hat çizmezsen sonuna kadar Toronto −\d+ paket\./,
+  );
+  await expect(act(page, "Silmeden dene")).toHaveCount(0);
+  await act(page, "Vazgeç").tap();
+  await expect(credits).toHaveText(before);
+});
 test("the nearest missing star is two taps from the level list", async ({
   page,
 }) => {

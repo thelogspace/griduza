@@ -1338,11 +1338,13 @@ dialog.pinned:has(.pick) {
 dialog.pinned:has(.held) {
   max-height: 47dvh;
 }
-.pick {
+.pick,
+.links {
   display: flex;
   gap: 8px;
 }
-.pick button {
+.pick button,
+.links button {
   flex: 1;
   flex-direction: column;
   justify-content: center;

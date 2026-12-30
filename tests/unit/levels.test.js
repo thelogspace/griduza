@@ -1442,7 +1442,7 @@ it("says which building has no room and how many credits are missing", () => {
     2 * (path.length - 1) + " kredi gerekiyor",
   );
 });
-it("gives levels 2, 3, 4, 5 and 8 more room for the third star only", () => {
+it("gives levels 2, 3, 4, 5, 8 and 10 more room for the third star only", () => {
   const limits = Object.fromEntries(
     order.slice(0, 10).map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
   );
@@ -1456,7 +1456,7 @@ it("gives levels 2, 3, 4, 5 and 8 more room for the third star only", () => {
     rewire: [138, 148],
     master: [150, 154],
     harvest: [30, 42],
-    plain: [52, 62],
+    plain: [56, 62],
   });
   expect(starsFor(levels["short-path"], 66)).toBe(3);
   expect(starsFor(levels["short-path"], 74)).toBe(1);

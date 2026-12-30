@@ -2072,7 +2072,7 @@ export function createInspection(
         ...(two ? [["İki planı gör", () => showPlans(e, two)]] : []),
         ...(cuts
           ? [["Keserek dene", () => showCut(e, 1, cuts)]]
-          : intro || endless || room
+          : intro || endless || room || s.level.timed
             ? []
             : [
                 [
@@ -2461,8 +2461,10 @@ export function createInspection(
     const { box, action } = timedCard(
       s,
       n,
-      (command, other) =>
-        command ? (send(command), guide()) : follow(() => showTimed(n, other)),
+      (command, other, line) =>
+        command
+          ? (send(command), guide())
+          : follow(() => (line ? inspectLine(line) : showTimed(n, other))),
       part,
     );
     modal(

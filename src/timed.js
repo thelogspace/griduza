@@ -198,20 +198,37 @@ export function timedTip(s) {
       next: n.id,
     };
   }
-  if (!s.tick)
+  if (!s.tick) {
+    const city = s.nodes.find((n) => n.type === "C"),
+      bare = s.nodes.find(
+        (n) => n.demand && !s.edges.some((e) => e.to === n.id),
+      );
+    // An empty map asks for its first line, a map with lines for a look at them.
+    if (!s.edges.length)
+      return {
+        title: "İlk hattını çiz",
+        text: "Sarı etiketler yakında değişecek. Bir fabrikaya dokunup başla.",
+        next: s.nodes.find((n) => n.rate).id,
+      };
+    if (bare)
+      return {
+        title: name(bare.id) + " hat bekliyor",
+        text: "Bir fabrikaya ya da bu şehre dokun.",
+        next: bare.id,
+      };
     return {
       title: "Önce ağına bak",
-      text: !room
-        ? "Bir şehre dokun, ne zaman büyüyeceğini gör."
-        : spare > 0
+      text:
+        spare > 0 && room
           ? "Şimdi her tur " +
             spare +
             " paket artıyor. Yolda " +
             room +
             " paketlik yer var."
-          : "İnşa et’e ya da bir binaya dokun.",
-      next: (hub ?? s.nodes.find((n) => n.type === "C")).id,
+          : "Bir şehre dokun, ne zaman büyüyeceğini gör.",
+      next: (hub ?? city).id,
     };
+  }
   if (wait) {
     const into = s.edges.filter((e) => e.to === wait.id),
       from = into.map((e) => node(s, e.from)),
@@ -278,10 +295,16 @@ export function timedCard(s, n, act, part = "rack") {
         : " " + e.flow + "/" + e.cap),
     into = s.edges.filter((e) => e.to === n.id),
     out = outOf(s, n.id),
-    ways = [
-      ...into.map((e) => line(e, e.from, "←")),
-      ...out.map((e) => line(e, e.to, "→")),
-    ].join("\n");
+    // Each line leads to its own card. Beside a building it is hard to touch.
+    ways = element("div", "", "links");
+  for (const e of into.concat(out)) {
+    const b = element(
+      "button",
+      into.includes(e) ? line(e, e.from, "←") : line(e, e.to, "→"),
+    );
+    b.onclick = () => act(null, part, e);
+    ways.append(b);
+  }
   const next = n.type !== "H" && !s.completed && coming(s, n);
   if (next) say(next, "aim");
   const plan =
@@ -302,8 +325,9 @@ export function timedCard(s, n, act, part = "rack") {
       n.stock +
       "/" +
       n.cap +
-      (fits ? ". " + tight(s, n) : " paket" + (ways && "\n" + ways)),
+      (fits ? ". " + tight(s, n) : " paket"),
   );
+  if (!fits && !s.completed && ways.firstChild) box.append(ways);
   // The whole plan comes last. The next change above is what the player needs.
   if (plan) say(plan);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");

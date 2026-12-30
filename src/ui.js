@@ -82,7 +82,11 @@ import {
 import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
 import { guidance } from "./hints.js";
 import { levelNumber, mapsOf, nextLevel, partOf, parts } from "./levels.js";
-import { ahead as nextPeriod, standing as periodText } from "./timed.js";
+import {
+  ahead as nextPeriod,
+  brings,
+  standing as periodText,
+} from "./timed.js";
 import { boatSigns } from "./ferry.js";
 import { cause, gaps, lossCard, reason } from "./loss.js";
 import { createSeasons } from "./seasons.js";
@@ -769,6 +773,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         top,
         (get("via").hidden ? hint : get("via").getBoundingClientRect()).top,
       );
+    // The two round buttons over the board never hide a name.
+    for (const id of ["help", "fit"]) {
+      const r = get(id).getBoundingClientRect();
+      for (const y of [r.top + 8, r.bottom - 8])
+        taken.push([r.left + r.width / 2, y, r.width / 2]);
+    }
     // Numbered cities have fewer positions than their sources near a corner.
     if (!get("swap").hidden) {
       const r = get("swap").getBoundingClientRect(),
@@ -812,10 +822,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         spot =
           (price ||
             endless ||
-            s.level.ferry ||
             abovePanel ||
             shown.length > 0 ||
-            s.levelId === "master") &&
+            levelNumber(s.levelId) > 7) &&
           rows.length &&
           freest(
             n,
@@ -1442,8 +1451,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
     // The first words of a trial, until the player does something.
-    if (real?.start?.tick === s.tick && !s.undo && !selection.source)
+    if (!endless && real?.start.tick === s.tick && !s.undo && !selection.source)
       suggestion = {
+        next: suggestion.next,
         title: "Deneme · Kaydın değişmez",
         text: "Bir kararını değiştir, sonra başlat.",
       };
@@ -2403,7 +2413,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function remove(e, other) {
     const c = { type: "DELETE_EDGE", id: e.id },
       refund = -validateCommand(s, c).cost,
-      cities = cutOff(s, e).map((n) => name(n.id));
+      cities = cutOff(s, e).map((n) => name(n.id)),
+      // Against the clock only what is left of the level counts.
+      loss = s.level.timed ? brings(s, c) : "";
     const text =
       name(e.from) +
       " → " +
@@ -2417,14 +2429,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           (e.cost - refund) +
           " kredi."
         : "\nBu hat hazır geldi, iadesi yok.") +
-      (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "");
+      (loss
+        ? loss.startsWith("S")
+          ? "\nYerine hat çizmezsen s" + loss.slice(1)
+          : "\nYerine hat çizmesen de sonuç aynı kalır."
+        : cities.length
+          ? "\nHiç paket alamayacak: " + cities.join(", ")
+          : "");
     modal(
       "Hat silinsin mi?",
       text,
       [
         ...takeBack(e),
         // First, so the opening focus is never on the sale.
-        ...(intro || endless
+        ...(intro || endless || loss
           ? []
           : [
               [
