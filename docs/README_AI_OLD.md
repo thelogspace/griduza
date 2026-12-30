@@ -11,6 +11,19 @@ Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [
 - **Ölçülmedi:** Gerçek telefon ve bağımsız oyuncu.
 - **Sıradaki karar:** İlk hatta kısa geçit ile batı yolu arasındaki fark oyuncuya hissediliyor mu? Hissedilmiyorsa yeni içerikten önce bu düzelsin.
 
+### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
+
+- Özgün çevre ve etkileşim sesleri için `tmp/Griduza-Ses.html` karşılaştırması, `tmp/Griduza-ses.wav` örneği ve ayrı kayıtlı `tmp/Griduza-Ses-Oyun.html` hazır. 1.1 tabanında 698.910 bayt JS, gzip 222.029. 15 geri bildirim testi, Chrome çevrimdışı hat kurma ve sessize alıp açma geçti. Sekme gizlenmesi benzetildi. Telefon hoparlöründe dinlenmedi. Çalışma ağacı `tmp/audio110`.
+
+- İlk teslime dff439b de dahil. Duraklat yazısı 280–390 px aralığında beş dikey Chrome ekran ölçüsüne sığdı. Gerçek cihaz denenmedi. GDD §16 mevcut 12–20 hücrelik ilk bölgeyi koruyor. Yeni bölge sonları için 22/30/40 yalnız deneme hedefleri. 09 rahatlama ve stok öğrenme, 10 bağımsız yatırım seçimi.
+
+- Kullanıcının ilk önceliği sade giriş ve kesintisiz bölüm seçimi. Kod incelemesinde tamamlanmış kartta pencerenin yeniden kurulduğu, başka bölüme geçişte sayfanın yenilendiği görüldü. İki düzeltme de 1.1.10 listesinde. Bu ek yalnız plan, menü kodu henüz değişmedi.
+
+- Canlı 1.1.0, main ve etiket doğrulandı. İlk açılışta kampanya yıldız hedefi ve seçilmemiş yazın aşama bilgisi görünüyordu. Yerel c1ec927 önce mevsim arayüzünü hazırlıyor. İlk hat açıklaması 8 kredi farkını Manavgat bağlantısıyla anlatıyor.
+- İki mevsim tarayıcı testi ve dört hedefli birim testi geçti. Fiziksel telefon, tam yayın kontrolü ve bağımsız oyuncu denenmedi.
+- Dalga’da 90/120, depo ile 108/120, depo ve rafla 116/120 yeniden ölçüldü. Stok desteği kaldırılmış. Araştırmada yalnız yük paylaşımı var. Önce üç anlamlı kullanım ve oyuncu gözlemi. 02’de isimden çizimde ilk dönüş ve küçük ekran sorunları yeni listeye geçti.
+- Gece paketi Git’te 0c66a54. Kullanıcı kararıyla 1.1.0 yayımlandı. 1.0 ayrı çıkmadı. Önceki yaklaşık 25 bölüm hedefinin yerini 1.4.0 için 32 bölüm aldı.
+
 ### 30 Aralık 2026 · Claude · 0.8.10 → 0.9.0 canlı, 1.0 ve 1.1 adayları yerelde
 
 - **0.8.10** `15e3004` · canlıda. Her haritanın kendi arazisi, talebe göre büyüyen şehirler, Sonsuz Ağ’da üç bölge. Şehir kartı önce eksiği söylüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52620162955), [yayın](https://github.com/thelogspace/griduza/actions/runs/52622790481).

@@ -2,14 +2,14 @@
 
 ## Durum
 
-**1.1.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.1.10) · Oyun ve etiket `7d32327`. Sıra Codex’te. 1.1.10 → 1.2.0 paketi bitti. Depo, araştırma ve 09–10 yerelde, oyuncu denemesi bekliyor. O yüzden 1.1.20 ve 1.2.0 yayımlanmadı.
+**1.1.11 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.1.11) · Oyun ve etiket `f48d88e`. Sıra Claude’da. [1.1.20 → 1.2.0 görevleri](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
 - Başlarken `git status -sb` çalıştır. Başkasının değişikliğine dokunma. Yalnız pakete ait değişiklikleri ekle.
 - [Güncel işler](CLAUDE_TASKS.md) içinden çalışacağın grubun başlığını bul. Bir grubu bitirince bağımsız işlere devam et. Eski görevi yeniden uygulama.
 - [Geçmiş](README_AI_OLD.md) yalnız eski bir karar, hata veya sayı gerektiğinde açılır. Örneğin `rg -n "^#{2,3} .*0[.]0[.]24" docs/README_AI_OLD.md` ile başlığı bul, ilgili kısmı oku. Arşivin tamamını oturuma yükleme.
-- Tasarım kararı için yerel GDD §13–15, kabul koşulları için şartname Ek A ve B ve yalnız gereken başlıklar. Başlangıçta bütün PDF’yi veya test günlüklerini okuma. Hata varsa ilgili test ve kısa çevresiyle başla. Geliştirmede yalnız gerekli kısa kontrolleri yap. Tam kontrolü yayın adayına sakla.
+- Tasarım kararı için yerel GDD §13–16, kabul koşulları için şartname Ek A ve B ve yalnız gereken başlıklar. Başlangıçta bütün PDF’yi veya test günlüklerini okuma. Hata varsa ilgili test ve kısa çevresiyle başla. Geliştirmede yalnız gerekli kısa kontrolleri yap. Tam kontrolü yayın adayına sakla.
 - HTML ve GitHub Pages. APK yok. Üçgen hedefi ideal 75 bin, gerektiğinde 150 bin. Bunlar hedef. Yeni bağımlılık ve gereksiz altyapı ekleme.
 - Oyun değiştiğinde `pnpm check`, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, ardından canlı sürüm ve eski kayıt doğrulaması. Belge değişikliğinde biçim ve içerik kontrolü yeterli. Sürüm artırma.
 - Tek depo herkese açık. `gh-pages` elle düzenlenmez. Özel GDD, şartname, geçici dosyalar ve kişisel veriler Git’e girmez.
@@ -20,10 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- Codex ses paketi ayrı dalda hazır, canlıya dahil değil. Menü işi bitti, sıra bunda. Codex `codex/audio-110` dalındaki `858dabf` değişikliğini yeni oyun başlatma akışına uyarlasın. Her geçişte önceki sesi kapat, tek AudioContext ve bir dinleyici takımı kalsın. Geçişte ses kapalı tercihini, sekme gizlenmesini ve boyut sınırını yeniden kontrol et. Oyun artık sayfa yenilemeden bölüm değiştiriyor (`travel()` ve `play()`, `src/main.js`), ses de aynı yoldan kapanıp açılmalı.
-
 - Karar bekleyen yerel dosyalar: `tmp/Griduza-1.2-bolge.html` (09–10 ve iki varyant), `tmp/Griduza-1.2-yatirim.html` (beş yatırım sahnesi), eskiler `tmp/aday-09-gece.html`, `tmp/yapi-deneyi.html`. Oyuncu denemeden hiçbiri yayına girmesin. 07’de köprü yok, 11–32 henüz üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- Üretim JS 695.379 / 700.000 bayt, gzip 221.035 / 250.000. Ses paketi 2.213 bayt ekliyordu, artık sığar. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları ve işlevleri gözden geçir.
+- Üretim JS 697.461 / 700.000 bayt, gzip 222.059 / 250.000. Yeni işlerde önce ölç.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -35,6 +33,16 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 30 Aralık 2026 · Codex · 1.1.11 ses ve kod düzeni
+
+- [Yayın](https://github.com/thelogspace/griduza/actions/runs/52717881712) başarılı. Aynı commit’in develop kontrolünde 133 tarayıcı testi ilk denemede, bir test tekrarda geçti. `levels.spec.js` içindeki deneme sonrasında hattı bırakma senaryosu ilkinde 30 saniyeyi aştı. Canlı sürümde de eski 114 kredi kaydı, ses anahtarı ve iki mod değişimi doğrulandı.
+
+- [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52716049364) · 1.1.0 için hazırlanan seslerin yeni menüye uyarlanmış hali oyunun içinde. Önceki ses dalını yeniden birleştirme. Yalnız çevre katmanı yaklaşık %21 kısıldı. Yeni haritada eski sesler kesiliyor. Eski demoların ses düzeyi canlı adaydan farklı.
+- Arayüzün 816 satırlık update işlevi beş görev ve 31 satırlık çağrı sırasına ayrıldı. ui.js bütünü hâlâ büyük. Bekleyen şehir listesi bir ekran güncellemesinde paylaşılır. 27. hafta örneğinde aynı çıktı için üç hesap bire indi. Bu, tüm oyunun hız ölçümü değil.
+- Şehir modelleri src/cities.js içinde. Kampanya sırası ve grup başlığı src/levels.js içinde. Şehre özgü görünüm, bölge adı ve ipuçları bölüm verisinde. 170 kullanılan durum için model çizim komutları önceki sürümle aynı çıktı. Kayıt biçimi, fiyatlar ve yıldızlar değişmedi.
+- Yerel 220 birim testi geçti. İlk beş Chrome senaryosundan sonra CI merkez yerleştirme başlığında eksik isim buldu. f48d88e ile düzeltildi. Eklenen Paris testi ile yerleştirme ve taşıma için üç Chrome senaryosu geçti. Çevrimdışı Chrome’da eski 1.1.10 kaydı 114 krediyle döndü. Üç Mevsim’e iki gidiş dönüşte tek ses bağlamı kaldı. Sesi kapatma, açma ve benzetilen görünürlük olayı doğrulandı. Gerçek telefon ve bağımsız oyuncu denenmedi.
+- Öncelik 02 çizimi, 05–06 farklı kararlar ve 09–10’da yarım kalan ağın saklanması. Son üç yerel aday Chrome’da 320 px açıldı. Yeni görevler önceki paket üstüne kurulu. Önceki liste Git’te cc5c9a7.
 
 ### 30 Aralık 2026 · Claude · 1.1.10 canlı, 1.2 adayları yerelde
 
@@ -49,16 +57,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Sonsuz Ağ:** 16. haftadan sonra yeni bina gelmiyor ve 400 karenin yaklaşık 218’i boş kalıyor. 27. haftada 11 çizim, 84 bin üçgen. Daha büyük alandan önce geç haftalara yeni karar gerekli. Kenar örneği `tmp/Griduza-1.2-kenar.html`. Açılan kenara giren hat bugünkü kayıt denetiminde reddediliyor, tek satırlık çözümü ve ölçüm `tmp/kenar-12/olcum.md` içinde.
 - **Denenmedi:** Gerçek telefon, bağımsız oyuncu, yeni menünün ilk kez gören birine açık gelip gelmediği.
 - **Oyuncuya tek soru:** 09’da fazla paketi depoda mı sakladın, uzak değirmeni mi bağladın, ve bu senin kararın gibi geldi mi?
-
-### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
-
-- Özgün çevre ve etkileşim sesleri için `tmp/Griduza-Ses.html` karşılaştırması, `tmp/Griduza-ses.wav` örneği ve ayrı kayıtlı `tmp/Griduza-Ses-Oyun.html` hazır. 1.1 tabanında 698.910 bayt JS, gzip 222.029. 15 geri bildirim testi, Chrome çevrimdışı hat kurma ve sessize alıp açma geçti. Sekme gizlenmesi benzetildi. Telefon hoparlöründe dinlenmedi. Çalışma ağacı `tmp/audio110`.
-
-- İlk teslime dff439b de dahil. Duraklat yazısı 280–390 px aralığında beş dikey Chrome ekran ölçüsüne sığdı. Gerçek cihaz denenmedi. GDD §16 mevcut 12–20 hücrelik ilk bölgeyi koruyor. Yeni bölge sonları için 22/30/40 yalnız deneme hedefleri. 09 rahatlama ve stok öğrenme, 10 bağımsız yatırım seçimi.
-
-- Kullanıcının ilk önceliği sade giriş ve kesintisiz bölüm seçimi. Kod incelemesinde tamamlanmış kartta pencerenin yeniden kurulduğu, başka bölüme geçişte sayfanın yenilendiği görüldü. İki düzeltme de 1.1.10 listesinde. Bu ek yalnız plan, menü kodu henüz değişmedi.
-
-- Canlı 1.1.0, main ve etiket doğrulandı. İlk açılışta kampanya yıldız hedefi ve seçilmemiş yazın aşama bilgisi görünüyordu. Yerel c1ec927 önce mevsim arayüzünü hazırlıyor. İlk hat açıklaması 8 kredi farkını Manavgat bağlantısıyla anlatıyor.
-- İki mevsim tarayıcı testi ve dört hedefli birim testi geçti. Fiziksel telefon, tam yayın kontrolü ve bağımsız oyuncu denenmedi.
-- Dalga’da 90/120, depo ile 108/120, depo ve rafla 116/120 yeniden ölçüldü. Stok desteği kaldırılmış. Araştırmada yalnız yük paylaşımı var. Önce üç anlamlı kullanım ve oyuncu gözlemi. 02’de isimden çizimde ilk dönüş ve küçük ekran sorunları yeni listeye geçti.
-- Gece paketi Git’te 0c66a54. Kullanıcı kararıyla 1.1.0 yayımlandı. 1.0 ayrı çıkmadı. Önceki yaklaşık 25 bölüm hedefinin yerini 1.4.0 için 32 bölüm aldı.
