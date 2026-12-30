@@ -30,7 +30,7 @@ Canlı 1.4.10. Önce [güncel devir](README_AI.md), `git status -sb` ve çalış
 - [ ] Sorun hat genişliği ise ilgili hat, liman çıkışı ise çıkış yönü, vapur ise iskele ve sefer göstergesi öne çıksın. Şehir, merkez ve diğer hatları aynı anda parlatma. Yeni çizim katmanı yerine mevcut işaretleri kullan. Hareket azaltmada sabit simge ve yazı yeterli.
 - [ ] Kayıp nedeni kesin değilse yalnız gözlenen açığı göster. Bir önceki ağın tarihi bilinmiyorsa son ağın tahminini gerçek olay olarak yazma. 26 yalnız kapı belirsiz örneği, 28 iki farklı neden ve 30 geç depo korunmalı.
 - [ ] 25 ile 29 arasındaki tekrar hissini farklı bir kararla azalt. 25’te ortak hattı taşımayı, 29’da iki bağlantıyı elde tutmayı veya güneyi genişletmeyi karşılaştırmaya elverişli başlangıç seç. Mevcut isteğe bağlı hedefleri göster, doğru çözümü baştan verme. 29’un kuzey hattını uzatma deneyi reddedildi.
-- [ ] 31 için Pretoria (9,7) yalnız aday. Merkezli ağ 72, tek genişletme 68 kredi. Bağımsız gözlem olmadan canlı geometriyi, eski kayıtları, yıldız veya geçiş sınırlarını değiştirme. 02–08 kullanıcı onaylı eşikler ve 06 Samsun hedefi korunur.
+- [ ] 31 için Pretoria (9,7) yalnız aday. Merkezli ağ 72, tek genişletme 68 kredi. Kampanya için [gece planındaki](GECE_1420.md) düzeltme yetkisi geçerli. Sorunu tekrarla, güvenli iyileştirmeyi uygula ve üç yıldız çözümünü doğrula. 06 Samsun ve 08 için 150 kredi korunur.
 
 ## D · Boyut ve kod disiplini
 

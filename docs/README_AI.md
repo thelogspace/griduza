@@ -4,7 +4,7 @@
 
 **1.4.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.10) · Oyun ve etiket `97b8110`. 32 bölüm aynı, kayıp nedeni, yatırım etkisi ve tekrar hedefleri yeni. Sıra Claude’da. 1.4.20 dönem denemesi ve yerel Sakin Hafta işleri [görev listesinde](CLAUDE_TASKS.md).
 
-**Gece görevi:** [GECE_1420.md](GECE_1420.md) mevcut 1.4.20 paketini genişletir. Yayından önce 32 bölüm, oyuncu sürtünmesi ve sekiz rakip incelemesi. Sabah özeti `tmp/gece-1420/SABAH.md` içinde hazırlanacak.
+**Gece görevi:** [GECE_1420.md](GECE_1420.md) mevcut 1.4.20 paketini genişletir. Öncelik oynanabilir düzeltmeler. Her sekiz bölümde oynanışı, arayüzü ve dengeyi iyileştir. 32 bölümde gerçek üç yıldız çözümünü kanıtla. Sekiz rakip incelemesini düzeltmelere bağla. Sabah özeti `tmp/gece-1420/SABAH.md` içinde hazırlanacak.
 
 ## Çalışma düzeni
 
@@ -29,7 +29,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
 - Sonsuz Ağ’da kişisel teslimat rekoru ortak kalacak. Kırmızı eşik mevcut bir hafta (150 tur). Oyuncu gözlemi olmadan değiştirme.
-- Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. Kullanıcı onayı olmadan değiştirme. 11–16’nınkiler 66, 40, 90, 108, 64, 64, 17–24’ünkiler 70, 94, 76, 66, 100, 86, 86, 108, 25–32’ninkiler 74, 94, 86, 116, 80, 90, 72, 90. 11–32 oyuncu gözlemiyle ayarlanabilir.
+- Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. 08 için 150 kredi korunur. 11–16’nınkiler 66, 40, 90, 108, 64, 64, 17–24’ünkiler 70, 94, 76, 66, 100, 86, 86, 108, 25–32’ninkiler 74, 94, 86, 116, 80, 90, 72, 90. Bunlar başlangıç değerleri. Kullanıcı gerekli kampanya düzeltmelerine izin verdi. Değişiklikte önce/sonra kanıtı ve eski kayıt uyumu gerekli.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - AGENTS.md ve CLAUDE.md içindeki kısa çalışma kuralları Codex’e ait. Koru, oyun paketinden ayrı tut.
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
