@@ -191,4 +191,19 @@ test("a second fast tap stays out of the game behind a window", async ({
   await expect(page.locator("#hint")).toContainText("Fabrikaya veya Edirne");
   await expect(page.locator("#play")).toHaveText("Başlat");
   await expect(page.locator("#kit")).toBeHidden();
+  // A tap elsewhere shows that the player goes on, so the same place answers again.
+  await page.locator("#menu").tap();
+  const go = page.locator("#actions .primary"),
+    c = await go.boundingBox(),
+    spot = [c.x + c.width / 2, c.y + c.height / 2];
+  await page.evaluate(() => {
+    window.seen = 0;
+    document.addEventListener("pointerdown", (e) => {
+      window.seen += Number(!e.target.closest("dialog"));
+    });
+  });
+  await page.touchscreen.tap(...spot);
+  await page.touchscreen.tap(20, 200);
+  await page.touchscreen.tap(...spot);
+  expect(await page.evaluate(() => window.seen)).toBe(2);
 });

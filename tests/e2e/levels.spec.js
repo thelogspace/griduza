@@ -2001,7 +2001,9 @@ test("level 3 leads out of a full network one paid step at a time", async ({
   await expect(credits).toHaveText("96");
   await dialog.getByText("Sil · İade +18 kredi").tap();
   await expect(credits).toHaveText("114");
-  // Each step asks again, and taking one back leads to the first question.
+  // Each step asks again, and taking one back leads to the first question. The button
+  // stands where the window was, so a tap right after it would count as its second.
+  await page.waitForTimeout(350);
   await page.locator("#undo").tap();
   await expect(page.locator("#step")).toHaveText("Hatay için boş çıkış yok");
   await confirm.tap();

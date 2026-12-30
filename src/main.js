@@ -71,7 +71,7 @@ for (const type of ["pointerdown", "click"])
       ) {
         e.preventDefault();
         e.stopPropagation();
-      }
+      } else answer.at = -Infinity; // The player goes on with the game.
     },
     true,
   );
