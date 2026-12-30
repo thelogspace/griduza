@@ -26,6 +26,8 @@ flowchart LR
 Ana ekran (`src/ui.js` içinde `home`) → Oyna veya Devam et → Bağla → Darboğaz → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Ana ekrandan Bölümler, Diğer modlar ve Ayarlar açılır. Hakkında ve sürüm notları Ayarlar içindedir. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
 
 - `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
+- `src/sound.js` çevre ve etkileşim seslerini Web Audio ile üretir. Bölüm geçişinde ses bağlamı korunur, eski bölümün sesleri ayrılır. Sekme gizlenince veya ses kapatılınca bağlam kapanır.
+- `src/cities.js` şehir modellerini çizer. `src/levels/*.json` içindeki `architecture` varsayılan modeli, `landmarks` şehre özgü modeli, `place` bölge adını, `decision` ilk yönlendirmeyi ve `tip` isteğe bağlı ipucunu belirler. Bölüm sırası ve liste başlıkları `src/levels.js` içinde birlikte tanımlıdır. Yeni bölümü ilgili gruba ekle ve çözümünü bölüm testlerinde doğrula.
 - `src/about.js` şirket verisini `.logspace/brand.json` üzerinden, sürümü `package.json` üzerinden alır. `src/releases.json` sürüm notlarını içerir. `scripts/version.js` sürüm geçişini hesaplar.
 
 - `public/` ana ekran simgelerini ve `manifest.webmanifest` dosyasını içerir. Logonun altındaki yazı `package.json` sürümüdür.

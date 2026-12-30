@@ -118,7 +118,10 @@ export function createFeedback(batch, add, project) {
     const g = n
       ? groups.get(n.id)
       : (sceneryAt(p, unit) ?? groups.get("tile" + loc));
-    if (g) play(g.id, edge && !n && g.kind === "tile" ? "edge" : g.kind);
+    if (!g) return;
+    const kind = edge && !n && g.kind === "tile" ? "edge" : g.kind;
+    play(g.id, kind);
+    return kind;
   }
   function particles(g, t, count, tint, leaf = false) {
     for (let i = 0; i < count && sparks.count < 128; i++) {

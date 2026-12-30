@@ -1,4 +1,4 @@
-import { journey, places as parts, silhouette, tour } from "./journey.js";
+import { journey, silhouette, tour } from "./journey.js";
 import { clues, codeOf, known, outline, race } from "./maps.js";
 import { mapOf, sameMap } from "./save.js";
 import { randomSeed } from "./endless.js";
@@ -156,28 +156,6 @@ import { begin as beginSeason } from "./game.js";
 import { createSeasons, peek } from "./seasons.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
-};
-// The nearest step towards the decision of each level, until its first
-// delivery. The decision itself is told when the level opens.
-const decisions = {
-  intro: "Fabrika sarı paket üretir. 40 tanesini Edirne’ye ulaştır.",
-  "short-path":
-    "“Diğer yol” ile iki güzergâhı karşılaştır. Aydın’a giden yola dikkat et.",
-  "double-demand":
-    "Mersin ve Hatay için fabrikanın hangi çıkışını kullanacaksın?",
-  "tight-network":
-    "Konya büyüdüğünde hangi fabrikayı kullanacaksın? Paketlerin kaynağını görmek için şehre dokun.",
-  "far-point": "Muş’a giden yollardan hangisi Bitlis için geçidi açık bırakır?",
-  balanced: "Merkezi yükseltmeden önce yeni hatların maliyetine bak.",
-  master:
-    "Boş bir kareye dokun. “Maliyeti hesapla” ile iki yeri karşılaştırabilirsin.",
-};
-// The detailed help of a level, only for a player who asks with the ? button.
-const tips = {
-  "double-demand": "İkinci çıkışı boş bırak. Mersin için gerekebilir.",
-  "tight-network":
-    "Paketlerin nereden geldiğini görmek için şehre dokun. Fabrika 1’in üretimi sabit.",
-  "far-point": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
 };
 export function createUI(s, view, send, signal, save, swap, travel) {
   const settings = save.settings;
@@ -1279,7 +1257,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     return !!s.speed && s.tick < praise;
   }
   function update() {
-    const a = s.level.stages[s.stage];
     // Said once, and never on top of another message.
     if (last && !last.told && !floats.length && !dialog.open && !s.notice) {
       const { x, y, type } = s.nodes.find((n) => n.id === last.id);
@@ -1288,6 +1265,30 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       if (last.more > 0 && type === "C") view.play(last.id, "city");
     }
     document.body.classList.toggle("reduced", settings.reduced);
+    const needsRatio = updateProgress();
+    const queue = waiting(s);
+    updateAdvice(queue);
+    const changes = effects.size ? effects : shares();
+    const soon = leaves();
+    const teaching =
+      settings.guide && !s.stage && !s.total && ui.mode === "build";
+
+    // Short, so the hint keeps its two lines on a phone.
+    if (
+      changes.size &&
+      !effects.size &&
+      !feedback &&
+      !selection.after &&
+      !suggestion.blockedCity
+    )
+      suggestion.text =
+        s.credits - selection.result.cost + " kredin kalır. ▲▼ 10 turluk fark.";
+    const goal = updatePurpose(teaching, needsRatio);
+    const ghost = updateActions(teaching);
+    updateLabels(queue, changes, soon, goal, ghost);
+  }
+  function updateProgress() {
+    const a = s.level.stages[s.stage];
     // The plan button says when it can try the offered line.
     const tryLine = !intro && !endless && !!ui.ready?.(),
       plan = get("plan");
@@ -1386,7 +1387,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       firstDelivery = !!s.total;
       get("progress").classList.toggle("pop", firstDelivery);
     }
-    suggestion = guidance(s, ui.mode, selection, settings.guide, idle);
+    return needsRatio;
+  }
+  function updateAdvice(queue) {
+    suggestion = guidance(s, ui.mode, selection, settings.guide, idle, queue);
     if (
       ui.bridging &&
       ui.mode === "build" &&
@@ -1562,20 +1566,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           look: short.id,
         };
     }
-    const changes = effects.size ? effects : shares(),
-      soon = leaves();
-    // Short, so the hint keeps its two lines on a phone.
-    if (
-      changes.size &&
-      !effects.size &&
-      !feedback &&
-      !selection.after &&
-      !suggestion.blockedCity
-    )
-      suggestion.text =
-        s.credits - selection.result.cost + " kredin kalır. ▲▼ 10 turluk fark.";
-    const teaching =
-      settings.guide && !s.stage && !s.total && ui.mode === "build";
+  }
+  function updatePurpose(teaching, needsRatio) {
     let purpose = teaching
       ? seasons
         ? purposes[s.way ?? "spring"][Math.max(0, s.stage - 1)]
@@ -1585,7 +1577,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         : budget(s);
     // Where to put a hub is no longer the question once one stands.
     if (teaching && !(s.levelId === "master" && s.nodes.some((n) => n.built)))
-      purpose = decisions[s.levelId] ?? purpose;
+      purpose = s.level.decision ?? purpose;
     // The lines that stand here already deliver at once, so the reason for them
     // stays until both cities have a line.
     if (
@@ -1681,6 +1673,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         goal.now +
         ".";
     set("purpose", purpose);
+    return goal;
+  }
+  function updateActions(teaching) {
     // While a price is asked for, what stays stands right under what is there.
     const price =
       selection.target && selection.result.ok
@@ -1888,16 +1883,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     get("swap").hidden = !!feedback || dialog.open || !whole();
     get("skip").hidden = !teaching || canCancel || !get("confirm").hidden;
     get("play").classList.toggle("next", suggestion.next === "play");
-    const short = shortNow(s),
-      urgent = new Map(waiting(s).map((c) => [c.id, c])),
-      first = mostUrgent(s)?.id,
-      // The numbers of the next stage stand on the names while it is announced.
-      coming = s.choosing || (!intro && (!!s.notice || !!suggestion.preview)),
-      makes = coming ? makesNext(s) : new Map();
     // Nothing can be built between two weeks or after the end.
     for (const id of ["build", "remove", "speed", "play"])
       get(id).disabled = s.choosing || s.completed;
     if (s.completed) get("undo").disabled = true;
+    return ghost;
+  }
+  function updateLabels(queue, changes, soon, goal, ghost) {
+    const short = shortNow(s, queue),
+      urgent = new Map(queue.map((c) => [c.id, c])),
+      first = mostUrgent(s, queue)?.id,
+      // The numbers of the next stage stand on the names while it is announced.
+      coming = s.choosing || (!intro && (!!s.notice || !!suggestion.preview)),
+      makes = coming ? makesNext(s) : new Map();
     syncLabels();
     const manyHubs = s.nodes.filter((n) => n.built).length > 1,
       comparing =
@@ -7042,10 +7040,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? "Her şehir kendi renginden paket ister"
         : seasons
           ? s.level.stages[0].name
-          : parts[levelNumber(s.levelId) - 1] +
-            " · ★★★ en çok " +
-            starLimit(s.level, 3) +
-            " kredi",
+          : s.level.place + " · ★★★ en çok " + starLimit(s.level, 3) + " kredi",
     );
     box.className = "arrival";
     get("markers").append(box);
@@ -7383,7 +7378,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
   }
   function help() {
-    modal("Nasıl oynanır?", helpContent(tips[s.levelId]), [
+    modal("Nasıl oynanır?", helpContent(s.level.tip), [
       ["Anladım", resume],
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);

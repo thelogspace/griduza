@@ -2,6 +2,11 @@
   "id": "rewire",
   "version": 2,
   "name": "Yeniden Bağla",
+  "place": "Marmara",
+  "architecture": "stones",
+  "landmarks": {
+    "c4": "harbour"
+  },
   "brief": "İstanbul’a teslimatı kesmeden Yalova’ya yol aç. Hazır hatları silersen iade alamazsın.",
   "size": 18,
   "goldBudget": 148,

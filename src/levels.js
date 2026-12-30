@@ -8,16 +8,12 @@ import rewire from "./levels/rewire.json";
 import master from "./levels/master.json";
 import { here, region } from "./region.js";
 // Play order. Finishing a level opens the next one.
-const campaign = [
-  intro,
-  shortPath,
-  doubleDemand,
-  tightNetwork,
-  farPoint,
-  balanced,
-  rewire,
-  master,
+export const sections = [
+  { title: "Öğrenme", maps: [intro, shortPath, doubleDemand] },
+  { title: "Büyüme", maps: [tightNetwork, farPoint, balanced] },
+  { title: "Yeniden tasarım", maps: [rewire, master] },
 ];
+const campaign = sections.flatMap((section) => section.maps);
 // The region has its own address, its own save and only one map.
 export let levels;
 export const chart = () => (levels = here() ? [region()] : campaign);

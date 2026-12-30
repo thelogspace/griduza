@@ -1,17 +1,4 @@
-import { levels } from "./levels.js";
-// The eight levels as one route in three regions, and how each of them looks.
-const regions = ["Öğrenme", "Büyüme", "Yeniden tasarım"];
-// The part of the country each level plays in.
-export const places = [
-  "Trakya",
-  "Ege",
-  "Akdeniz",
-  "İç Anadolu",
-  "Doğu Anadolu",
-  "Karadeniz",
-  "Marmara",
-  "Avrupa",
-];
+import { levels, sections } from "./levels.js";
 const lakes = ["far-point", "rewire"];
 // A level seen from above, drawn from its own data and, where one is saved, from the
 // lines that really stand there. Nothing is made up for a level without a network.
@@ -42,17 +29,21 @@ export function silhouette(level, state) {
 // A short row of stops with their real best stars: the region a level has just moved
 // on, or the whole way once the last level is over.
 export function tour(id, stop, pick) {
-  const at = levels.findIndex((l) => l.id === id),
-    row = Math.floor(at / 3),
-    whole = at === levels.length - 1,
-    own = whole ? levels : levels.slice(3 * row, 3 * row + 3),
+  const row = sections.find(({ maps }) => maps.some((l) => l.id === id)),
+    whole = id === levels.at(-1).id,
+    own = whole ? levels : row.maps,
     box = document.createElement("div"),
     title = document.createElement("b"),
     stars = (l) => stop(l).stars ?? 0;
   box.className = "tour" + (whole ? " whole" : "");
   title.textContent = whole
-    ? "Sekiz durak · " + own.reduce((n, l) => n + stars(l), 0) + "/24 ★"
-    : regions[row] +
+    ? own.length +
+      " durak · " +
+      own.reduce((n, l) => n + stars(l), 0) +
+      "/" +
+      3 * own.length +
+      " ★"
+    : row.title +
       " · " +
       own.filter((l) => stop(l).best).length +
       "/" +
@@ -101,30 +92,33 @@ export function journey(stop, pick) {
     route.append(btn);
     return btn;
   };
-  for (const [i, level] of levels.entries()) {
-    const row = Math.floor(i / 3),
-      own = levels.slice(3 * row, 3 * row + 3),
-      { kind, notes, shut, state, best, fresh } = stop(level);
-    if (i % 3 === 0) {
-      const head = document.createElement("div");
-      head.className = "area";
-      head.textContent =
-        regions[row] +
-        " · " +
-        own.filter((l) => stop(l).best).length +
-        "/" +
-        own.length;
-      route.append(head);
+  let i = 0;
+  for (const { title, maps } of sections) {
+    const head = document.createElement("div");
+    head.className = "area";
+    head.textContent =
+      title +
+      " · " +
+      maps.filter((l) => stop(l).best).length +
+      "/" +
+      maps.length;
+    route.append(head);
+    for (const level of maps) {
+      const { kind, notes, shut, state, best, fresh } = stop(level);
+      const btn = button(
+        level.name,
+        notes,
+        kind +
+          " to" +
+          (i % 6) +
+          (best ? " past" : "") +
+          (fresh ? " fresh" : ""),
+        ++i,
+      );
+      btn.insertAdjacentHTML("afterbegin", silhouette(level, state));
+      btn.disabled = shut;
+      btn.onclick = () => pick(level.id);
     }
-    const btn = button(
-      level.name,
-      notes,
-      kind + " to" + (i % 6) + (best ? " past" : "") + (fresh ? " fresh" : ""),
-      i + 1,
-    );
-    btn.insertAdjacentHTML("afterbegin", silhouette(level, state));
-    btn.disabled = shut;
-    btn.onclick = () => pick(level.id);
   }
   return route;
 }

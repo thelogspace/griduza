@@ -2,6 +2,14 @@
   "id": "double-demand",
   "version": 2,
   "name": "Çift Talep",
+  "place": "Akdeniz",
+  "architecture": "apartments",
+  "decision": "Mersin ve Hatay için fabrikanın hangi çıkışını kullanacaksın?",
+  "tip": "İkinci çıkışı boş bırak. Mersin için gerekebilir.",
+  "landmarks": {
+    "c2": "rows",
+    "c3": "market"
+  },
   "brief": "Adana büyüyor. Fabrikanın iki çıkışından Mersin ve Hatay’a da paket ulaştır.",
   "size": 14,
   "goldBudget": 90,

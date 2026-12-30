@@ -2,6 +2,12 @@
   "id": "balanced",
   "version": 3,
   "name": "Dengeli Dağıtım",
+  "place": "Karadeniz",
+  "decision": "Merkezi yükseltmeden önce yeni hatların maliyetine bak.",
+  "landmarks": {
+    "c2": "terrace",
+    "c4": "courtyard"
+  },
   "brief": "Ordu ve Rize aynı anda açılacak. İki yeni hat için ne kadar kredi ayırmalısın?",
   "size": 16,
   "goldBudget": 154,

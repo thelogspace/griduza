@@ -2,6 +2,13 @@
   "id": "short-path",
   "version": 3,
   "name": "Kısa Yol",
+  "place": "Ege",
+  "decision": "“Diğer yol” ile iki güzergâhı karşılaştır. Aydın’a giden yola dikkat et.",
+  "landmarks": {
+    "c1": "garden",
+    "c2": "hillside",
+    "c3": "plaza"
+  },
   "brief": "İki yolun maliyeti aynı. Hangisi Manisa ve Aydın için yer bırakır?",
   "size": 14,
   "goldBudget": 72,

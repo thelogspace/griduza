@@ -2,6 +2,12 @@
   "id": "master",
   "version": 2,
   "name": "Grid Ustası",
+  "place": "Avrupa",
+  "architecture": "skyline",
+  "decision": "Boş bir kareye dokun. “Maliyeti hesapla” ile iki yeri karşılaştırabilirsin.",
+  "landmarks": {
+    "c1": "spire"
+  },
   "brief": "Merkezleri bu kez sen kuruyorsun. Yedi şehir için iki hakkın var.",
   "size": 20,
   "goldBudget": 154,

@@ -21,7 +21,12 @@ const canvas = document.querySelector("canvas"),
   painter = createPainter(canvas),
   sound = createSound(),
   effect = sound.play;
-document.addEventListener("pointerdown", sound.wake);
+for (const type of ["pointerdown", "keydown", "change"])
+  document.addEventListener(type, sound.wake);
+document.addEventListener("click", (event) => {
+  if (event.target.closest?.("dialog button, #menu, #play, #speed"))
+    effect("tap");
+});
 // The page around the board as it was before any game wrote on it.
 const blank = ["header", "footer", "#markers", "#help", "#fit", "dialog"].map(
   (place) => [place, document.querySelector(place).cloneNode(true)],
@@ -81,7 +86,7 @@ function play(arrival = {}) {
   const s = save.state;
   const controller = new AbortController(),
     { signal } = controller;
-  const view = createView(painter, s);
+  const view = createView(painter, s, effect);
   let // A second line into a city that has not brought anything yet. Kept only
     // while the page is open, so loading a save never repeats the unloading.
     second = null,
@@ -98,11 +103,7 @@ function play(arrival = {}) {
   // Cities that have had their first cubes, so a loaded game does not greet them again.
   const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
   const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
-  sound.settings = save.settings;
-  // The coast and the inland maps sound different, now and then and very quietly.
-  const shore = s.level.endless
-    ? s.level.seed % 3 === 0
-    : !["intro", "tight-network"].includes(s.levelId);
+  sound.enter(save.settings);
   let onward = null;
   // One visual sequence for simultaneous openings, on both maps and weekly gifts.
   // The game has already moved on. Only the poses use the delay.
@@ -173,9 +174,11 @@ function play(arrival = {}) {
       effect(
         c.type === "UPGRADE_HUB" || c.type === "WIDEN_LINE"
           ? "upgrade"
-          : built || c.type === "REROUTE_EDGE"
-            ? "line"
-            : "tap",
+          : c.type === "PLACE_HUB" || c.type === "MOVE_HUB"
+            ? "growth"
+            : built || c.type === "REROUTE_EDGE"
+              ? "line"
+              : "tap",
       );
     }
     if (c.type === "WIDEN_LINE") view.widen(c.id);
@@ -425,8 +428,7 @@ function play(arrival = {}) {
     dirty = 0,
     checkpoint = 0;
   let lastPulse = -Infinity,
-    chimed = 0,
-    breeze = 5000;
+    chimed = 0;
   // The first cube that something new really moves. A hub that turns cubes around
   // says more than a factory that loads, so only the stronger one is shown.
   function begins() {
@@ -464,6 +466,7 @@ function play(arrival = {}) {
     const dt = Math.min(100, now - last);
     last = now;
     if (document.hidden) return;
+    sound.scene(s);
     if (
       onward &&
       now >= onward.at &&
@@ -614,13 +617,16 @@ function play(arrival = {}) {
         requestAnimationFrame(() => document.body.classList.add("celebrate"));
       }
       // At normal speed a delivery is heard now and then, never each cube.
-      if (s.total > delivered && s.speed === 1 && now - chimed > 1800) {
+      if (
+        !s.completed &&
+        !s.notice &&
+        !paid &&
+        s.total > delivered &&
+        s.speed === 1 &&
+        now - chimed > 1800
+      ) {
         effect("delivery");
         chimed = now;
-      }
-      if (now > breeze) {
-        effect(shore ? "coast" : "land");
-        breeze = now + 9000 + 5000 * Math.random();
       }
       // A reward stops or slows the updates, so the counter must be right at once.
       if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
@@ -646,7 +652,6 @@ function play(arrival = {}) {
     "visibilitychange",
     () => {
       last = performance.now();
-      breeze = last + 5000;
       if (document.hidden) sound.stop();
       ui.leaveBoard();
       if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });

@@ -108,12 +108,12 @@ const flowNumber = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 export const flowRatio = (gives, demand) =>
   flowNumber.format(gives) + "/" + demand;
 // The one to help first. After an edit a linked city waits for its next cubes.
-export const mostUrgent = (s) =>
-  waiting(s).find((c) => !(c.linked && s.edited));
+export const mostUrgent = (s, queue = waiting(s)) =>
+  queue.find((c) => !(c.linked && s.edited));
 // The shortage to explain now: on the endless map the one of that same city.
-export function shortNow(s) {
+export function shortNow(s, queue) {
   if (!s.level.endless) return diagnosis(s);
-  const city = s.bottleneck && !s.edited && mostUrgent(s);
+  const city = s.bottleneck && !s.edited && mostUrgent(s, queue);
   return city
     ? shortageOf(
         s,
@@ -125,42 +125,10 @@ const canSend = (s, n, kind) =>
   n.active &&
   s.edges.filter((e) => e.from === n.id).length < 2 &&
   kindOf(s, n) === kind;
-export function guidance(s, mode, selection, enabled, idle = false) {
-  const { source, target, result, command, focus, choice, tip, after } =
-      selection,
-    { weigh, moving, nth, both, aim } = selection;
-  const linked = (id) => s.edges.some((e) => e.to === id);
-  const intro = s.levelId === "intro";
-  const name = (id) => nodeName(s, id);
-  const { endless } = s.level,
-    urgent = endless && mostUrgent(s);
-  const missing = endless
-    ? urgent && !urgent.lines && s.nodes.find((n) => n.id === urgent.id)
-    : s.nodes.find((n) => n.active && n.type === "C" && !linked(n.id));
-  const from = missing && supplier(s, missing);
-  const step = (title, text, next, tip) => ({
-    title,
-    text: enabled && idle && tip ? tip : text,
-    next: enabled ? next : null,
-  });
-  // A city picked from the results of a trial. The player asked for this mark.
-  if (focus) {
-    const city = s.nodes.find((n) => n.id === focus.id);
-    return {
-      title: name(focus.id),
-      text:
-        focus.stage +
-        1 +
-        ". aşama denemesinde " +
-        focus.delivered +
-        "/" +
-        focus.need +
-        " paket aldı." +
-        (city.active ? "" : " " + opensAt(s, city) + ". aşamada açılacak."),
-      next: focus.id,
-    };
-  }
-  const left = hubsLeft(s);
+function placement(s, mode, selection, left) {
+  const { command, result, weigh, moving, nth, both, aim } = selection,
+    { endless } = s.level;
+
   if (command?.type === "PLACE_HUB" && weigh)
     return {
       ...weighed(s, weigh, nth, aim),
@@ -237,6 +205,45 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       placing: true,
       hub: true,
     };
+}
+export function guidance(s, mode, selection, enabled, idle = false, queue) {
+  const { source, target, result, command, focus, choice, tip, after } =
+    selection;
+
+  const linked = (id) => s.edges.some((e) => e.to === id);
+  const intro = s.levelId === "intro";
+  const name = (id) => nodeName(s, id);
+  const { endless } = s.level,
+    urgent = endless && mostUrgent(s, queue);
+  const missing = endless
+    ? urgent && !urgent.lines && s.nodes.find((n) => n.id === urgent.id)
+    : s.nodes.find((n) => n.active && n.type === "C" && !linked(n.id));
+
+  const step = (title, text, next, tip) => ({
+    title,
+    text: enabled && idle && tip ? tip : text,
+    next: enabled ? next : null,
+  });
+  // A city picked from the results of a trial. The player asked for this mark.
+  if (focus) {
+    const city = s.nodes.find((n) => n.id === focus.id);
+    return {
+      title: name(focus.id),
+      text:
+        focus.stage +
+        1 +
+        ". aşama denemesinde " +
+        focus.delivered +
+        "/" +
+        focus.need +
+        " paket aldı." +
+        (city.active ? "" : " " + opensAt(s, city) + ". aşamada açılacak."),
+      next: focus.id,
+    };
+  }
+  const left = hubsLeft(s);
+  const building = placement(s, mode, selection, left);
+  if (building) return building;
   if (command && target) {
     if (!result.ok)
       return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
@@ -385,6 +392,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       "h",
       "Önce turkuaz merkeze, sonra Edirne’ye dokun.",
     );
+  const from = missing && supplier(s, missing);
   if (missing && endless)
     return {
       ...step(
@@ -472,7 +480,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
       from?.id,
     );
   // Shown while paused too, so the player can stop and think about it.
-  const short = shortNow(s);
+  const short = shortNow(s, queue);
   // Known from the line itself, long before the store of the city is empty.
   const narrow = narrowCity(s);
   if (narrow)

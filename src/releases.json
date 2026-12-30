@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.1.11",
+    "title": "Şehrin sesleri",
+    "items": [
+      "Kıyıda dalgaları, iç kesimlerde rüzgârı ve kuşları duyabilirsin. Teslimatlar başlayınca uzaktan araç sesleri gelir.",
+      "Ağaçlar, fabrikalar, şehirler ve merkezler dokunduğunda farklı sesler çıkarır. Hat kurma, teslimat ve kredi ödüllerinin de kendi sesleri var.",
+      "Duraklattığında çevrenin sesi azalır. Tüm sesleri Ayarlar’dan kapatabilirsin."
+    ]
+  },
+  {
     "version": "1.1.10",
     "title": "Tek ekrandan oyna",
     "items": [

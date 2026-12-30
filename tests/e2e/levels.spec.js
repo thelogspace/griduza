@@ -5355,7 +5355,7 @@ test("the end of the last level shows the eight stops and two ways on", async ({
     timeout: 45000,
   });
   await expect(stops).toHaveCount(8);
-  await expect(dialog.locator(".tour b")).toHaveText("Sekiz durak · 23/24 ★");
+  await expect(dialog.locator(".tour b")).toHaveText("8 durak · 23/24 ★");
   await expect(stops.nth(0)).toHaveText("★★☆");
   await expect(stops.nth(7)).toHaveText("★★★");
   await expect(stops.nth(7)).toBeInViewport({ ratio: 1 });

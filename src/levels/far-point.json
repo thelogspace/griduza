@@ -2,6 +2,14 @@
   "id": "far-point",
   "version": 4,
   "name": "Uzak Nokta",
+  "place": "Doğu Anadolu",
+  "decision": "Muş’a giden yollardan hangisi Bitlis için geçidi açık bırakır?",
+  "tip": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
+  "landmarks": {
+    "c1": "avenue",
+    "c2": "shore",
+    "c3": "vineyard"
+  },
   "brief": "Muş’a yol çizerken geçitte Bitlis’in ikinci hattı için yer bırak.",
   "size": 16,
   "goldBudget": 125,

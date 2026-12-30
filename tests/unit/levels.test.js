@@ -371,6 +371,14 @@ it("covers every level file", () => {
   expect(order.map((l) => l.id)).toEqual(Object.keys(solutions));
   expect(order.length).toBeGreaterThanOrEqual(6);
 });
+it("keeps campaign labels and landmarks with the right map", () => {
+  for (const level of order) {
+    expect(level.place?.trim()).toBeTruthy();
+    const cities = level.nodes.filter((n) => n.type === "C").map((n) => n.id);
+    for (const id of Object.keys(level.landmarks ?? {}))
+      expect(cities).toContain(id);
+  }
+});
 describe.each(Object.keys(solutions))("%s", (id) => {
   it.each(Object.keys(solutions[id]))("can be finished: %s", (name) => {
     const s = play(levels[id], solutions[id][name]);
