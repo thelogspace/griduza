@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.20 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.20) · Oyun ve etiket `67b6be1`. 32 bölüm aynı. Kaybedilen dönem gerçek başlangıcından denenebiliyor, geri al sırayla çalışıyor, beş bölümün sınırı düzeltildi. Gece planı tamamlandı. **Sıra Codex’te.**
+**1.4.20 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.20) · Oyun ve etiket `67b6be1`. 32 bölüm aynı. Kaybedilen dönem gerçek başlangıcından denenebiliyor, geri al sırayla çalışıyor, dört bölümün sınırı düzeltildi. Gece planı tamamlandı. **Sıra Codex’te.**
 
 ## Çalışma düzeni
 
