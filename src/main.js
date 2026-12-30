@@ -324,7 +324,8 @@ function play(arrival = {}) {
         "−" + -change + " kredi",
         ["UPGRADE_HUB", "PLACE_HUB", "FIT_HUB"].includes(c.type) ? null : cell,
       );
-    else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
+    else if (change > 0)
+      ui.float("Geri gelen +" + change + " kredi", cell, "good");
   }
   // The balance changes once in the simulation. This coin only celebrates it.
   function celebrateCredit() {

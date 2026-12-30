@@ -155,11 +155,11 @@ export function createSeasons(o) {
       body = part("div", "");
     body.append(
       part("p", "Ağın, paketlerin ve " + s.credits + " kredin sende kalıyor."),
-      part("p", "Yeni talep: " + news.join(", ") + " paket/tur."),
+      part("p", "Yeni istekler: " + news.join(", ") + " paket/tur."),
       part(
         "p",
         s.way === "coast"
-          ? "Isparta da aynı fabrikadan besleniyor. Merkezin bugün tur başına 2 paket dağıtıyor."
+          ? "Isparta da aynı fabrikadan paket alıyor. Merkezin turda 2 paket gönderiyor."
           : "Kıyıda yeni bir fabrika açılıyor. Isparta’nın tek hattı 2 paket taşır.",
       ),
     );
@@ -210,7 +210,7 @@ export function createSeasons(o) {
       values.map((v) => v.spent),
     );
     row(
-      "Karşılanan talep",
+      "Teslimat",
       values.map((v) => percent(v.met)),
     );
     row(
@@ -270,7 +270,7 @@ export function createSeasons(o) {
       body.append(
         figures([
           ["Harcama", now.spent, "kredi"],
-          ["Karşılanan talep", percent(now.met), "üç mevsim"],
+          ["Teslimat", percent(now.met), "üç mevsim"],
           ["En uzun eksik", now.worst, "tur"],
         ]),
         part(
@@ -297,7 +297,7 @@ export function createSeasons(o) {
       [
         ...(runs.length > 1
           ? [["İki ağı haritada gör", () => show(1)], ...back]
-          : [...back, ["Ağına bak", review]]),
+          : [...back, ["Haritaya bak", review]]),
         ["Baştan başla", sure],
         ["Ana menü", leave],
       ],
@@ -311,7 +311,7 @@ export function createSeasons(o) {
   const sure = () =>
     modal(
       "Bölge baştan başlasın mı?",
-      "Yalnız bu bölgenin ağı silinir. Bitirdiğin ağlar kıyas için kalır.",
+      "Yalnız bu bölgenin ağı silinir. Bitirdiklerin karşılaştırma için kalır.",
       [
         ["Vazgeç", () => (s.completed ? finish() : resume())],
         ["Baştan başla", restart],
@@ -333,7 +333,7 @@ export function createSeasons(o) {
     body.append(
       figures([
         ["Harcama", spent, "kredi"],
-        ["Karşılanan talep", percent(met), "üç mevsim"],
+        ["Teslimat", percent(met), "üç mevsim"],
         ["En uzun eksik", worst, "tur"],
       ]),
       part(

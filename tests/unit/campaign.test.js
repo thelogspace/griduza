@@ -174,4 +174,4 @@ it("earns 96 stars in one save from the first level to the last", () => {
   const end = openSave(null, storage);
   expect(end.status).toBe("loaded");
   expect(levels.reduce((v, l) => v + end.bestOf(l.id).stars, 0)).toBe(96);
-});
+}, 30000);

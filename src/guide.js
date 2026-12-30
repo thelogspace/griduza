@@ -134,16 +134,15 @@ export function budget(s, cost = 0) {
   const spent = paid(s, cost),
     stars = starsFor(s.level, spent),
     text =
-      (spent > s.spent + cost
-        ? "En yüksek harcaman "
-        : cost
-          ? "Kurarsan toplam "
-          : "Harcanan ") +
-      spent +
-      " kredi · ";
+      cost && spent === s.spent + cost
+        ? "Kurarsan toplam " + spent + " kredi · "
+        : spent + " kredi harcadın · ";
   if (s.level.hold)
     return (
-      text.replace(" · ", "") + ". Kalan " + (s.credits - cost) + " kredi."
+      text.replace(" · ", "") +
+      ". " +
+      (s.credits - cost) +
+      (cost ? " kredin kalır." : " kredin kaldı.")
     );
   const limit = starLimit(s.level, Math.min(3, stars + 1));
   if (stars < 3)
@@ -152,14 +151,14 @@ export function budget(s, cost = 0) {
       "★".repeat(stars) +
       " · " +
       "★".repeat(stars + 1) +
-      " için " +
+      " sınırını " +
       (spent - limit) +
-      " kredi fazla"
+      " kredi aştın"
     );
   return (
     text +
-    "★★★ için " +
-    (limit === spent ? "tam sınırda" : limit - spent + " kredi pay var")
+    "★★★ sınırına " +
+    (limit === spent ? "geldin" : limit - spent + " kredi var")
   );
 }
 export const kindNames = ["Sarı", "Mor"];
@@ -219,7 +218,7 @@ export function explain(s, short) {
       title: lack,
       text:
         nodeName(s, shared.id) +
-        " iki hattan besleniyor ve deposu dolu. Bir hattı yeterli olabilir.",
+        " iki hattan paket alıyor ve deposu dolu. Tek hat yetebilir.",
     };
   if (cause.type === "C") {
     const lines = s.edges.filter((e) => e.to === cause.id),
@@ -234,7 +233,7 @@ export function explain(s, short) {
     return {
       title: lack,
       text:
-        "Hat sınırda. " +
+        "Hat daha fazla taşıyamıyor. " +
         (ways.length
           ? ways.join(" veya ").replace("veya Başka", "veya başka") + "."
           : "Bu şehre daha fazla hat bağlanamaz."),
@@ -249,19 +248,19 @@ export function explain(s, short) {
           : name + " üretimi") + amount,
       text: spare(s, short)
         ? "Başka bir fabrikadan hat çiz. Gerekirse eski bir hattı sil."
-        : "Boşta uygun fabrika yok." +
-          (hub ? " Merkezi yükseltmek şu anda işe yaramaz." : ""),
+        : "Boş çıkışı olan fabrika yok." +
+          (hub ? " Merkezi yükseltmek şimdi işe yaramaz." : ""),
     };
   }
   return {
-    title: name + " dağıtımı" + amount,
+    title: name + amount,
     text: spare(s, short)
       ? cause.upgraded
         ? "Bir şehre doğrudan fabrikadan hat çiz."
         : "Merkezi yükselt veya fabrikadan yeni hat çiz."
       : cause.upgraded
-        ? "Boşta uygun fabrika yok. Bir şehri başka merkeze bağlayabilirsin."
-        : "Merkezi yükselt. Boşta uygun fabrika yok.",
+        ? "Boş çıkışı olan fabrika yok. Bir şehri başka merkeze bağlayabilirsin."
+        : "Merkezi yükselt. Boş çıkışı olan fabrika yok.",
   };
 }
 // What an open city will ask for next week, when that is more than now.
@@ -319,7 +318,7 @@ export function upcoming(s, id) {
         ? " açılıyor, " + asks + " paket isteyecek"
         : growsTo(s, city)
           ? " " + city.demand + " yerine " + asks + " paket isteyecek"
-          : " tur başına " + asks + " paket istiyor"),
+          : " turda " + asks + " paket istiyor"),
     limit: over(city)
       ? "Gelen hat en çok " + roomOf(s, city.id) + " taşır."
       : "",
@@ -561,7 +560,7 @@ export function noLine(s, city) {
         !lines.some((e) => e.from === n.id),
     );
   return lines.length > 1
-    ? nodeName(s, city.id) + " zaten iki hattan besleniyor."
+    ? nodeName(s, city.id) + " zaten iki hattan paket alıyor."
     : !free.length
       ? "Boşta " + kindNames[kind].toLowerCase() + " çıkış yok."
       : lines.length && !free.some((n) => hasSpare(s, n))
@@ -682,18 +681,18 @@ export function outlook(s) {
   if (city)
     return (
       nodeName(s, city.id) +
-      " gelecek aşamada " +
+      " sonraki aşamada " +
       s.level.stages[s.stage + 1].demand[city.id] +
-      " paket isteyecek, hattı en çok " +
+      " paket isteyecek, hattı ise turda en çok " +
       narrowNext(s, city) +
       " taşır."
     );
   if (factory)
     return (
       nodeName(s, factory.id) +
-      " gelecek aşamada " +
+      " sonraki aşamada da " +
       factory.rate +
-      " pakette kalacak, şehirleri " +
+      " paket üretecek, bağlı şehirler ise " +
       factory.asked +
       " isteyecek."
     );
@@ -706,7 +705,7 @@ function growth(s) {
   const next = s.level.stages[s.stage + 1]?.demand;
   if (!next) return "";
   return (
-    "Gelecek aşamada tur başına " +
+    "Sonraki aşamada turda " +
     s.nodes
       .filter((n) => n.type === "C" && next[n.id] > n.demand)
       .map((n) => nodeName(s, n.id) + " " + next[n.id])
@@ -733,12 +732,12 @@ const errors = {
   line: "Depo kurulu bir hattın üstüne kurulur. Hattın bir karesine dokun.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var. Başka bir hedef seç.",
-  funds: "Kredin yetmiyor. Eski bir hattı silersen iade alırsın.",
+  funds: "Kredin yetmiyor. Bir hattı silersen kredisinin çoğu geri gelir.",
   ports: "Bir binaya en çok 2 hat girer, 2 hat çıkar. Önce birini sil.",
   blocked: "Yol bir engelden, binadan veya hattan geçiyor. Çevresinden dolaş.",
-  direction: "Hatlar fabrikadan merkeze veya şehre, merkezden şehre gider.",
+  direction: "Hattı fabrikadan başlat. Merkeze ya da şehre gidebilir.",
   turns: "En çok 6 dönüş yapabilirsin. Daha düz bir yol çiz.",
-  path: "Açık yol yok. Yolu kesen bir hattı silebilirsin.",
+  path: "Açık yol yok. Yolu kapatan bir hattı silebilirsin.",
 };
 const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
 // The same refusal, with the building or the missing credits named.
@@ -760,9 +759,9 @@ export function refusal(s, command, key) {
   if (key === "ports")
     return s.edges.filter((e) => e.from === source.id).length > 1
       ? nodeName(s, source.id) +
-          " iki hat çıkarıyor, yer kalmadı. Birini sil veya başka yerden başla."
+          " zaten iki hat gönderiyor. Birini sil ya da başka yerden başla."
       : nodeName(s, target.id) +
-          " iki hattan besleniyor, yer kalmadı. Önce birini sil.";
+          " zaten iki hattan paket alıyor. Önce birini sil.";
   const cost = (command.path?.length - 1) * rules.step;
   if (key === "funds" && cost > s.credits)
     return (
@@ -1376,13 +1375,13 @@ function noFeed(s, { from, to, path }, key) {
     : key === "kind"
       ? name + " başka renkte paket gönderiyor."
       : key === "duplicate"
-        ? name + " bu şehri zaten besliyor."
+        ? name + " bu şehre zaten paket gönderiyor."
         : key === "dry"
           ? name + " henüz paket almıyor."
           : key === "ports"
             ? s.edges.filter((e) => e.from === from).length > 1
               ? name + " çıkışlarının ikisi de dolu."
-              : nodeName(s, to) + " iki hattan besleniyor, yer yok."
+              : nodeName(s, to) + " zaten iki hattan paket alıyor."
             : key === "path"
               ? name + " ile " + nodeName(s, to) + " arasında açık yol yok."
               : refusal(s, { from, to, path }, key);
@@ -2091,7 +2090,7 @@ export function afterHub(s, { line, first, moved, goal }) {
     );
   if (ways.length)
     rows.push(
-      "Boş çıkış: " +
+      "Boş çıkışlar: " +
         ways.join(" veya ") +
         (ways.at(-1).endsWith(")") ? "." : " kredi."),
     );
@@ -2152,14 +2151,18 @@ export function weighed(
             " paket ister. O renkte bir fabrikaya dokun."
           : full("from", factory)
             ? nodeName(s, factory) +
-              " iki hat çıkarıyor. Başka fabrikaya dokun."
+              " zaten iki hat gönderiyor. Başka fabrikaya dokun."
             : full("to", city)
-              ? nodeName(s, city) + " iki hattan besleniyor. Başka şehre dokun."
+              ? nodeName(s, city) +
+                " zaten iki hattan paket alıyor. Başka şehre dokun."
               : "Önce giriş, sonra çıkış denendi. Başka bir boş kareye bak.",
       next: city,
       match: factory,
       versus: aim && !nth && !!line && n.active,
-      ask: aim && !nth && line && n.active ? "Direktle kıyasla" : "Yeniden seç",
+      ask:
+        aim && !nth && line && n.active
+          ? "Merkezsiz karşılaştır"
+          : "Yeniden seç",
     };
   }
   return {
@@ -2265,7 +2268,7 @@ export function lossReason(s) {
     name = nodeName(s, city.id);
   if (!supplied(s).has(city.id))
     return (
-      "Ağ durduğunda " +
+      "Oyun bittiğunda " +
       name +
       " bir fabrikaya bağlı değildi.\nBir dahaki sefere ona daha erken " +
       kindNames[city.kind].toLowerCase() +
@@ -2287,9 +2290,7 @@ export function lossReason(s) {
     (!short
       ? ""
       : short.cause.id === city.id
-        ? "\nGelen hatlar tur başına en çok " +
-          short.gives +
-          " paket taşıyordu."
+        ? "\nGelen hatlar turda en çok " + short.gives + " paket taşıyordu."
         : "\n" + explain(s, short).title) +
     "\nBir dahaki sefere " +
     advice(s, city, short)
@@ -2304,7 +2305,7 @@ export function lossCause(s) {
   if (!short) return name + " uzun süre yeterli paket alamadı.";
   const { cause, joined } = short;
   if (cause.type === "C") return name + " için gelen hatlar yetmedi.";
-  if (cause.type === "H") return nodeName(s, cause.id) + " dağıtımı yetmedi.";
+  if (cause.type === "H") return nodeName(s, cause.id) + " yetmedi.";
   // Wider lines or a bigger hub are no way out of this one.
   return (
     (joined.filter((n) => n.type === "P").length > 1

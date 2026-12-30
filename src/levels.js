@@ -40,20 +40,20 @@ export const parts = [
   ],
   [
     { title: "Hazırlık ve depo", maps: [harvest, plain] },
-    { title: "Dağıtım önceliği", maps: [firstWave, nightShift] },
-    { title: "Kapasite ve toparlanma", maps: [ford, secondChance] },
+    { title: "Önce hangi şehir?", maps: [firstWave, nightShift] },
+    { title: "Geçitler", maps: [ford, secondChance] },
     { title: "Mevsim ve final", maps: [turningSeason, twoGates] },
   ],
   [
     { title: "Vapur ve köprü", maps: [firstFerry, lastFerry] },
     { title: "Dağ ve kestirme", maps: [mountainRoad, rightOfWay] },
-    { title: "Yüksek hacim", maps: [mainArtery, rushHour] },
+    { title: "Daha çok paket", maps: [mainArtery, rushHour] },
     { title: "Liman ve final", maps: [harbour, bosphorus] },
   ],
   [
     { title: "İki metropol", maps: [twoMetros, nightHub] },
     { title: "Ortak üretim", maps: [sharedFactory, onePort] },
-    { title: "Değişen talep", maps: [monsoon, doublePeak] },
+    { title: "Değişen istekler", maps: [monsoon, doublePeak] },
     { title: "Büyük final", maps: [lastPrep, grandNetwork] },
   ],
 ];

@@ -153,7 +153,7 @@ test("the third region closes and leads on to the first level of the fourth", as
   await expect(page.locator(".levels [data-id]:enabled")).toHaveCount(1);
   await rows.first().tap();
   await expect(page.locator("dialog")).toBeHidden();
-  await expect(page.locator("#purpose")).toContainText("?");
+  await expect(page.locator("#purpose")).toContainText(/\S+ \S+/);
 });
 test("the campaign ends once with its real numbers, and a replay shows its own", async ({
   page,
@@ -212,13 +212,13 @@ test("a loss leads to its reason on the map and back to the same result", async 
     saved = () =>
       page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
   await finish(page);
-  await expect(title).toHaveText("Hedef %94, karşıladığın %60", {
+  await expect(title).toHaveText("Olmadı: %60 teslim ettin, hedef %94", {
     timeout: 30000,
   });
   // One city, one period and one reason. The other cities wait behind them.
   await expect(dialog.locator(".result:visible")).toHaveText(["Milano30 / 90"]);
   await expect(dialog.locator(".aim")).toHaveText(
-    "Cenova Limanı turda en çok 2 paket gönderiyor. O dönemde 4 gerekiyordu.",
+    "Cenova Limanı turda en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   );
   await expect(dialog).not.toContainText("Vapur");
   for (const text of ["Haritada gör", "Yeniden dene"])
@@ -237,7 +237,7 @@ test("a loss leads to its reason on the map and back to the same result", async 
   expect(await page.evaluate(() => window.__stats().traced)).toBe(2);
   await page.waitForTimeout(400);
   await act(page, "Geri").tap();
-  await expect(title).toHaveText("Hedef %94, karşıladığın %60");
+  await expect(title).toHaveText("Olmadı: %60 teslim ettin, hedef %94");
   // Looking built nothing and wrote nothing.
   expect(await saved()).toBe(before);
   await expect(page.locator("#credits")).toHaveText(credits);
@@ -315,20 +315,20 @@ test("a lost period is played again with one other decision", async ({
   const dialog = page.locator("dialog"),
     title = page.locator("#title"),
     credits = page.locator("#credits"),
-    lost = "Hedef %94, karşıladığın %60";
+    lost = "Olmadı: %60 teslim ettin, hedef %94";
   await rush(page);
   await expect(title).toHaveText(lost, { timeout: 50000 });
   await page.waitForTimeout(400);
   const before = await stored(page),
     text = await dialog.textContent();
   await act(page, "Haritada gör").tap();
-  await expect(dialog).toContainText("Fuar haftası başlarken 54 kredin vardı.");
+  await expect(dialog).toContainText("2. aşama başlarken 54 kredin vardı.");
   await expect(act(page, "Buradan dene")).toBeInViewport({ ratio: 1 });
   await page.waitForTimeout(400);
   await act(page, "Buradan dene").tap();
   await expect(dialog).toBeHidden();
   await expect(page.locator("#hint")).toContainText("Kaydın değişmez");
-  await expect(page.locator("#goal")).toHaveText("Fuar haftası");
+  await expect(page.locator("#goal")).toHaveText("Hedef: %94 teslimat");
   await expect(page.locator("#play")).toHaveText("Başlat");
   await expect(credits).toHaveText("54");
   await expect(page.locator("#undo")).toBeDisabled();
@@ -346,10 +346,10 @@ test("a lost period is played again with one other decision", async ({
   await act(page, "Kur · 12 kredi").tap();
   await expect(credits).toHaveText("42");
   await rush(page);
-  await expect(title).toHaveText("31 puan arttı", { timeout: 50000 });
+  await expect(title).toHaveText("Teslimat 31 puan arttı", { timeout: 50000 });
   await expect(dialog.locator(".figures dd")).toHaveText(["%60", "%91", "%94"]);
   await expect(dialog).toContainText("12 kredi fazla harcadın");
-  for (const name of ["Yeni bir deneme", "Sonuca dön", "Ağına bak"])
+  for (const name of ["Yeni bir deneme", "Sonuca dön", "Haritaya bak"])
     await expect(act(page, name)).toBeInViewport({ ratio: 1 });
   expect(await stored(page)).toBe(before);
   // A second try begins with the same credits. The way back shows the same words.
@@ -377,7 +377,7 @@ test("a trial that meets the last target gives no star and no finale", async ({
   const dialog = page.locator("dialog"),
     title = page.locator("#title");
   await rush(page);
-  await expect(title).toHaveText("Hedef %95, karşıladığın %94", {
+  await expect(title).toHaveText("Olmadı: %94 teslim ettin, hedef %95", {
     timeout: 40000,
   });
   await page.waitForTimeout(400);
@@ -415,7 +415,7 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   const spot = await page.evaluate(() => window.__stats().spots["tile13,12"]);
   await page.touchscreen.tap(...spot);
   await expect(dialog.locator(".offer.held")).toContainText(
-    "Bu hat şu an daha fazla paket ulaştırmıyor. Dar nokta: Cenova Limanı.",
+    "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: Cenova Limanı.",
   );
   await expect(dialog.locator(".offer.held")).toBeInViewport({ ratio: 1 });
   // It stays the player's money: the wider line can still be paid for.
@@ -463,7 +463,7 @@ test("the card of a city leads to its line, and a sale tells what it costs", asy
   await page.waitForTimeout(400);
   await act(page, "Hattı sil").tap();
   await expect(dialog).toContainText(
-    /Yerine hat çizmezsen sonuna kadar Toronto −\d+ paket\./,
+    /Yerine hat çizmezsen bölüm sonuna kadar Toronto −\d+ paket\./,
   );
   await expect(act(page, "Silmeden dene")).toHaveCount(0);
   await act(page, "Vazgeç").tap();
@@ -499,7 +499,7 @@ for (const id of Object.keys(networks))
     page.on("pageerror", (e) => errors.push(e.message));
     await at(page, id);
     const goal = page.locator("#purpose");
-    await expect(goal).toContainText("?");
+    await expect(goal).toContainText(/\S+ \S+/);
     await expect(goal).toBeInViewport({ ratio: 1 });
     await page.waitForTimeout(600);
     for (const label of await page.locator("[id^=label-]:visible").all()) {
@@ -528,7 +528,7 @@ test("five taps on the name open every level, five more lock them", async ({
   await page.locator("dialog button").getByText("4. bölge").tap();
   await expect(last).toContainText("Yeni");
   await last.tap();
-  await expect(page.locator("#stage")).toHaveText("Dönem 1/4");
+  await expect(page.locator("#stage")).toHaveText("Aşama 1/4");
   // The same inside the game, where the open level stays open.
   await five(page.locator(".brand"));
   await expect(page.locator(".chosen")).toContainText("yine sırayla");

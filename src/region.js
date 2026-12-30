@@ -89,7 +89,7 @@ export const purposes = {
   spring: ["Dar geçidi bugün kullanacak mısın, yaza mı bırakacaksın?"],
   coast: [
     "Manavgat’a giden tek kısa yol dar geçitten geçiyor.",
-    "Merkez tur başına 2 paket dağıtıyor. Isparta’yı nasıl beslersin?",
+    "Merkez turda 2 paket gönderiyor. Isparta’ya nasıl paket ulaştırırsın?",
   ],
   inland: [
     "Isparta büyüyor. Kredini şimdi mi harcarsın, sonbahara mı saklarsın?",

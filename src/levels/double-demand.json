@@ -4,8 +4,8 @@
   "name": "Çift Talep",
   "place": "Akdeniz",
   "architecture": "apartments",
-  "decision": "Mersin ve Hatay için fabrikanın hangi çıkışını kullanacaksın?",
-  "tip": "İkinci çıkışı boş bırak. Mersin için gerekebilir.",
+  "decision": "Fabrikadan en çok iki hat çıkar. Mersin sonra açılacak, ona da bir çıkış kalsın.",
+  "tip": "Fabrikadan en çok iki hat çıkar. Birini Mersin için boş bırak.",
   "landmarks": {
     "c2": "rows",
     "c3": "market"
@@ -65,7 +65,7 @@
       "min": 90
     },
     {
-      "name": "Darboğaz",
+      "name": "Sıkışma",
       "rate": 3,
       "demand": {
         "c1": 2,

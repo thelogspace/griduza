@@ -96,7 +96,7 @@ export function periodResult(s, real) {
     title: passed(s)
       ? "Bu ağ hedefi karşıladı"
       : size
-        ? size + " puan " + (now > was ? "arttı" : "azaldı")
+        ? "Teslimat " + size + " puan " + (now > was ? "arttı" : "azaldı")
         : more
           ? Math.abs(more) + " paket " + (more > 0 ? "arttı" : "azaldı")
           : "Sonuç değişmedi",

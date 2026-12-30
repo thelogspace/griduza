@@ -1,10 +1,10 @@
 {
   "id": "master",
   "version": 2,
-  "name": "Grid Ustası",
+  "name": "Ağ Ustası",
   "place": "Avrupa",
   "architecture": "skyline",
-  "decision": "Boş bir kareye dokun. “Maliyeti hesapla” ile iki yeri karşılaştırabilirsin.",
+  "decision": "Merkez kurmak için boş bir kareye dokun. Kurmadan önce maliyetini görürsün.",
   "landmarks": {
     "c1": "spire"
   },
@@ -121,7 +121,7 @@
       "min": 90
     },
     {
-      "name": "Darboğaz",
+      "name": "Sıkışma",
       "rate": {
         "p1": 3,
         "p2": 3,

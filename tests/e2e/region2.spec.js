@@ -80,7 +80,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
     credits = page.locator("#credits"),
     spent = await credits.textContent();
   await look(page, "c2");
-  await expect(page.locator("dialog .timed")).toContainText("Elazığ büyür 2");
+  await expect(page.locator("dialog .timed")).toContainText("4. aşama 2");
   await act(page, "Kapat").tap();
   await play(page);
   await expect(act(page, "Sonraki: Gece Vardiyası")).toBeVisible({
@@ -92,7 +92,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   await expect(credits).toHaveText("90");
   await look(page, "c1");
   await expect(page.locator("dialog .aim")).toHaveText(
-    "40 tur sonra tur başına 2 paket isteyecek.",
+    "40 tur sonra turda 2 paket isteyecek.",
   );
   expect(errors).toEqual([]);
 });
@@ -140,18 +140,21 @@ test("the last level closes the second region, opens the third and its menu keep
   expect(errors).toEqual([]);
 });
 for (const id of ["ford", "second-chance", "turning-season"])
-  test(id + " fits a small screen and asks one question", async ({ page }) => {
-    const errors = await at(page, id);
-    const goal = page.locator("#purpose");
-    await expect(page.locator("dialog")).toBeHidden();
-    await expect(goal).toContainText("?");
-    await expect(goal).toBeInViewport({ ratio: 1 });
-    // Every building of today can be read and touched inside the screen.
-    await page.waitForTimeout(600);
-    for (const label of await page.locator("[id^=label-]:visible").all()) {
-      const { x, width } = await label.boundingBox();
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x + width).toBeLessThanOrEqual(320);
-    }
-    expect(errors).toEqual([]);
-  });
+  test(
+    id + " fits a small screen and says what to decide",
+    async ({ page }) => {
+      const errors = await at(page, id);
+      const goal = page.locator("#purpose");
+      await expect(page.locator("dialog")).toBeHidden();
+      await expect(goal).toContainText(/\S+ \S+/);
+      await expect(goal).toBeInViewport({ ratio: 1 });
+      // Every building of today can be read and touched inside the screen.
+      await page.waitForTimeout(600);
+      for (const label of await page.locator("[id^=label-]:visible").all()) {
+        const { x, width } = await label.boundingBox();
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x + width).toBeLessThanOrEqual(320);
+      }
+      expect(errors).toEqual([]);
+    },
+  );

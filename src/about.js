@@ -7,18 +7,22 @@ export { version };
 export const versionLabel = "v" + version;
 // One aim first. The rest opens under a question of its own.
 const helpTopics = {
-  "Hat nasıl kurulur?":
-    "Fabrikadan şehre parmağınla çiz ya da iki uca sırayla dokun. Fiyatı görüp Hat kur’a bas. Vazgeçmek için boş bir yere dokun.",
+  "Ne yapmam gerekiyor?":
+    "Fabrikalar paket üretir, şehirler paket ister. Aralarına hat çiz, paketler şehirlere gitsin.",
+  "Bölüm nasıl biter?":
+    "Hedef en üstte yazar. “40 paket teslim et” diyorsa o kadar paket ulaştır. “%95 teslimat” diyorsa şehirlerin istediği her 100 paketten en az 95’i yerine ulaşmalı.",
+  "Hat nasıl çizilir?":
+    "Önce fabrikaya, sonra şehre dokun ya da parmağınla çiz. Fiyatı görürsün, Hat kur’a basınca kurulur. Vazgeçmek için boş bir yere dokun.",
   "Merkez ne işe yarar?":
-    "Paketleri toplar ve en çok iki hatla dağıtır. Yükseltince tur başına iki kat paket gönderir.",
-  "Kırmızı etiket ne demek?":
-    "Paketler orada takılıyor. Dokun, nedenini ve çözümünü gör. Bir şehre dokununca onu besleyen hatlar parlar.",
+    "Paketleri toplar, en çok iki hatla dağıtır. Yükseltince her tur iki kat paket gönderir.",
+  "Etiketlerdeki renk ve sayılar ne demek?":
+    "Kırmızı: şehir eksik paket alıyor. “2/4” dört paket istedi, ikisi geldi demek. Sarı: yakında değişecek. “1→2” şimdi 1, sonra 2 paket demek. Nedenini görmek için etikete dokun.",
   "Yıldız nasıl kazanılır?":
-    "Ne kadar az kredi harcarsan o kadar çok yıldız kazanırsın.",
+    "Ne kadar az kredi harcarsan o kadar çok yıldız alırsın.",
   "Tur nedir?":
-    "Her turda paketler üretilir, taşınır ve teslim edilir. 1× hızda saniyede 5 tur geçer.",
+    "Oyunun en kısa adımı. Her turda fabrika üretir, hatlar taşır, şehir paketini alır. Saniyede 5 tur geçer.",
   "Sonsuz Ağ’da ne farklı?":
-    "Fabrika ve şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok beklerse oyun biter.",
+    "Fabrika ile şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok uzun beklerse oyun biter.",
 };
 export function helpContent(tip) {
   const body = element("div");
@@ -26,8 +30,7 @@ export function helpContent(tip) {
   body.append(
     element(
       "p",
-      tip ??
-        "Fabrikalar paket üretir, şehirler paket bekler. Aralarına hat kur.",
+      tip ?? "Fabrikadan şehre hat çiz, paketleri ulaştır, az kredi harca.",
     ),
   );
   for (const [question, answer] of Object.entries(helpTopics)) {
@@ -60,10 +63,7 @@ export function aboutContent() {
   body.append(
     icon,
     element("h3", "Griduza · " + version),
-    element(
-      "p",
-      "Hatlarını kur, paketleri ulaştır, şehirlerini en az krediyle büyüt.",
-    ),
+    element("p", "Hat çiz, paketleri şehirlere ulaştır, az kredi harca."),
   );
   const links = element("div");
   for (const [label, url] of [

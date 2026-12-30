@@ -343,7 +343,7 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("Gelen hatlar");
   expect(lossReason(s)).not.toContain("Tokyo");
   s.lost = "c1";
-  expect(lossReason(s)).toContain("Gelen hatlar tur başına en çok");
+  expect(lossReason(s)).toContain("Gelen hatlar turda en çok");
   expect(lossReason(s).match(/Bir dahaki sefere/g)).toHaveLength(1);
   // With a line deleted, its cubes are unknown, so no sum is claimed.
   s.speed = 0;
@@ -576,7 +576,7 @@ it("plans one or two lines into a busy city and pays what it showed", () => {
   expect(led.total).toBe(2 * (led.steps[0].path.length - 1));
   // Every source that cannot help says why.
   const why = (id) => feedPlan(s, city, [{ from: id }]).why;
-  expect(why(wide.from)).toMatch(/zaten besliyor|ikisi de dolu/);
+  expect(why(wide.from)).toMatch(/zaten paket gönderiyor|ikisi de dolu/);
   expect(why("p1")).toMatch(/başka renkte/);
   expect(feedFrom(s, city, [{ from: "p1" }])).toBeUndefined();
   expect(s).toEqual(before);

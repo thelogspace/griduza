@@ -712,7 +712,7 @@ it("still suggests upgrading a hub that receives more than it can send", () => {
   expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
   expect(shortage(s).cause.id).toBe("h1");
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "Merkez dağıtımı yetmiyor · 2/3",
+    title: "Merkez yetmiyor · 2/3",
     next: "h1",
     upgrade: "h1",
   });
@@ -916,13 +916,13 @@ it("finds no second line in a closed or single passage", () => {
 it("shows the stars a line would leave, without calling it final", () => {
   const s = createState(levels["short-path"]);
   s.spent = 48;
-  expect(budget(s)).toBe("Harcanan 48 kredi · ★★★ için 18 kredi pay var");
-  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ için tam sınırda");
+  expect(budget(s)).toBe("48 kredi harcadın · ★★★ sınırına 18 kredi var");
+  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ sınırına geldin");
   expect(budget(s, 20)).toBe(
-    "Kurarsan toplam 68 kredi · ★★ · ★★★ için 2 kredi fazla",
+    "Kurarsan toplam 68 kredi · ★★ · ★★★ sınırını 2 kredi aştın",
   );
   expect(budget(s, 26)).toBe(
-    "Kurarsan toplam 74 kredi · ★ · ★★ için 2 kredi fazla",
+    "Kurarsan toplam 74 kredi · ★ · ★★ sınırını 2 kredi aştın",
   );
   // A refund brings the third star back within reach.
   Object.assign(s, createState(levels["short-path"]));
@@ -957,7 +957,7 @@ it("compares an upgrade even while a doubled line is blamed", () => {
     [upgrade[1][0], "p1 c2 1,12 10,12"],
   );
   expect(diagnosis(s).shared.id).toBe("c2");
-  expect(explain(s, diagnosis(s)).text).toContain("olabilir");
+  expect(explain(s, diagnosis(s)).text).toContain("yetebilir");
   expect([trial(s, 1).percent, trialUpgrade(s, "h1", 1).percent]).toEqual([
     66, 100,
   ]);
@@ -1348,7 +1348,7 @@ it("announces the next stage from the level data", () => {
   s.speed = 1;
   expect(guidance(s, "build", {}, true)).toMatchObject({
     title: "Aşama tamam · Ödül +20 kredi",
-    text: "Gelecek aşamada tur başına Adana 2, Mersin 1 paket isteyecek. 5 sn",
+    text: "Sonraki aşamada turda Adana 2, Mersin 1 paket isteyecek. 5 sn",
   });
 });
 const link = (s, line) => {
@@ -1400,7 +1400,7 @@ it("offers a line only from a factory that has an exit and a place to go", () =>
   link(s, "p1 c3");
   expect(spare(s, short)).toBeUndefined();
   expect(explain(s, short).text).toBe(
-    "Merkezi yükselt. Boşta uygun fabrika yok.",
+    "Merkezi yükselt. Boş çıkışı olan fabrika yok.",
   );
 });
 it("names the cities a deletion would leave without a factory", () => {
@@ -1435,7 +1435,9 @@ it("says which building has no room and how many credits are missing", () => {
       },
       true,
     ).text;
-  expect(say("p1", "c1", [], "ports")).toContain("Fabrika iki hat çıkarıyor");
+  expect(say("p1", "c1", [], "ports")).toContain(
+    "Fabrika zaten iki hat gönderiyor",
+  );
   s.credits = 5;
   const path = route(s, "h1", "c1");
   expect(say("h1", "c1", path, "funds")).toContain(
@@ -1769,7 +1771,7 @@ it("prices the next city from the place of a hub", () => {
     says = (line, moved, credits = 120) =>
       afterHub({ ...before, credits }, { line, first, moved });
   expect(says(a, false)).toMatch(
-    /^İki hattan sonra 100 kredin kalır\.\nBoş çıkış: Berlin 12 veya /,
+    /^İki hattan sonra 100 kredin kalır\.\nBoş çıkışlar: Berlin 12 veya /,
   );
   // No way and no credits are two different answers.
   const shut = { ...b, ahead: [{ ...berlin(b), cost: null, path: null }] };
@@ -1780,7 +1782,9 @@ it("prices the next city from the place of a hub", () => {
       { ...before, credits: 25, notice: 1 },
       { line: { ...b, ahead: [berlin(b)] }, moved: false },
     ),
-  ).toBe("İki hattan sonra 1 kredin kalır.\nBoş çıkış: Berlin 20 (19 eksik).");
+  ).toBe(
+    "İki hattan sonra 1 kredin kalır.\nBoş çıkışlar: Berlin 20 (19 eksik).",
+  );
   expect(says(b, true, 20)).toContain("İki hat için 4 kredi eksik.");
   // Nothing opens after the last stage.
   const last = structuredClone(before);
@@ -1808,7 +1812,9 @@ it("shows what two places at one price leave for the last cities", () => {
     ["c2", 1, 8, 12],
     ["c6", 2, 16, 12],
   ]);
-  expect(text).toContain("Boş çıkış: Berlin 8 → 12 veya Viyana 16 → 12 kredi.");
+  expect(text).toContain(
+    "Boş çıkışlar: Berlin 8 → 12 veya Viyana 16 → 12 kredi.",
+  );
   expect(
     says("p2", "c3", [
       [9, 9],

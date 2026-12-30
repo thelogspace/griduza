@@ -1,12 +1,22 @@
 [
   {
+    "version": "1.4.23",
+    "title": "Her şey daha açık",
+    "items": [
+      "Oyundaki yazıların çoğu yeniden yazıldı. Her bölümün başında ne olacağını ve neler yapabileceğini kısa cümlelerle okursun.",
+      "Hedef artık en üstte: “Hedef: %95 teslimat” ya da “40 paket teslim et”. Altında kalan süre ve şu anki teslimatın yazar.",
+      "Bir şehir eksik paket alınca kutu ne yapabileceğini de söyler. Kaybedince de nedeninin yanında bir öneri görürsün.",
+      "Nasıl oynanır? baştan yazıldı: bölüm nasıl biter, etiketlerdeki renk ve sayılar ne demek, hepsi orada."
+    ]
+  },
+  {
     "version": "1.4.22",
     "title": "Haritaya yakından bak",
     "items": [
       "Büyük haritalarda da küçük haritalardaki kadar yakına gelebilirsin. Harita iki parmağının arasına doğru yaklaşır, köşelere kadar kaydırabilirsin.",
       "Yıldızlar artık oyun boyunca yaptığın en yüksek harcamaya bakar. Bölüm bitmeden hatları satmak yıldız kazandırmaz. Eski yıldızların aynı kalır.",
       "Sekiz bölümde ikinci bir çözüm de üç yıldız alabilir: 11, 16, 18, 22, 25, 26, 27 ve 32.",
-      "Yeni dönem başlayınca oyun durur. Alttaki kutu artık bunu açıkça söyler."
+      "Yeni aşama başlayınca oyun durur. Alttaki kutu artık bunu açıkça söyler."
     ]
   },
   {
@@ -20,7 +30,7 @@
     "version": "1.4.20",
     "title": "Kaybettiğin yerden bir daha",
     "items": [
-      "Kaybedince Haritada gör’e dokun. Uygunsa Buradan dene, seni o dönemin gerçek başlangıcına götürür. Bir kararını değiştir, sonucun ne kadar düzeldiğini gör. Deneme kaydını ve yıldızlarını değiştirmez.",
+      "Kaybedince Haritada gör’e dokun. Uygunsa Buradan dene, seni o aşamanın başına götürür. Bir şeyi değiştir, sonucun ne kadar düzeldiğini gör. Deneme, kaydını ve yıldızlarını değiştirmez.",
       "Geri al artık tek hamleyle sınırlı değil. Oyun dururken yaptığın hamleleri sırayla, tam bedeliyle geri alabilirsin.",
       "Bölgelerde şehir adları artık üst üste binmez. Boş haritada ilk hamlen söylenir, şehir kartındaki hatta dokununca o hattın kartı açılır. Hat silerken sonuna kadar kaybını görürsün.",
       "İki Dalga ve Yön Değişimi’nde üçüncü yıldıza yer açıldı: Yön Değişimi’nde güneyi genişletmek de yeter. İki Dalga, Aktarma Limanı ve Çifte Yoğunluk’un geçiş sınırı bir puan indi."
@@ -31,9 +41,9 @@
     "title": "Neden kaybettim, sırada ne var?",
     "items": [
       "Süre yetmeyince sonuç kartı en büyük eksiği ve nedenini tek cümleyle söyler. Haritada gör seni doğrudan o şehre, binaya ve hatta götürür. Yeniden dene hâlâ tek dokunuş.",
-      "Hattı genişletmeden önce bölüm sonunda talebin yüzde kaçtan kaça çıkacağını görürsün. Hiçbir şey getirmeyecekse nedenini söyler, işe yarayacak merkezi gösterir.",
+      "Hattı genişletmeden önce bölüm sonunda teslimatın yüzde kaçtan kaça çıkacağını görürsün. İşe yaramayacaksa nedenini söyler.",
       "Merkeze takacağın raf ve kapı, ödemeden önce haritada soluk olarak belirir.",
-      "Bölümler ekranı sana en yakın eksik yıldızı ve kaç kredi kaldığını söyler. İki Metropol, Tek Liman, Yön Değişimi ve Son Hazırlık’a isteğe bağlı birer ustalık hedefi geldi."
+      "Bölümler ekranı sana en yakın eksik yıldızı ve kaç kredi kaldığını söyler. İki Metropol, Tek Liman, Yön Değişimi ve Son Hazırlık’a isteğe bağlı birer ek hedef geldi."
     ]
   },
   {

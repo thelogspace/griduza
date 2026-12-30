@@ -245,8 +245,8 @@ export function createMenu(
           !extra
             ? ""
             : state?.completed && extra.met
-              ? "✓ Ustalık · " + extra.success
-              : "İsteğe bağlı · " + extra.goal,
+              ? "✓ Ek hedef · " + extra.success
+              : "Ek hedef · " + extra.goal,
         );
         route.querySelectorAll("[data-id]").forEach((el) => {
           el.ariaPressed = String(el.dataset.id === id);
@@ -274,7 +274,7 @@ export function createMenu(
       route,
       [
         ["Yeniden oyna", null, true],
-        ["Ağı incele", null, true],
+        ["Haritaya bak", null, true],
         ["Geri", from],
       ],
       "choose",
@@ -459,7 +459,7 @@ export function createMenu(
       !open ? "Kilitli" : run && started(run) ? "Devam et" : "Oyna",
       open && (endless || canSwitch()) && (() => enter("endless")),
       "Sonsuz Ağ",
-      "Her hafta büyüyen ağı ayakta tut.",
+      "Şehirler her hafta büyür. Hiçbirini çok bekletme.",
       !open
         ? "Açmak için 3. bölümü bitir: " + levels[2].name
         : [

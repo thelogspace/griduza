@@ -124,47 +124,53 @@ export function reason(s, gap, tight) {
     who = nodes.map((id) => nodeName(s, id)).join(" ve "),
     { ferry } = s.level;
   return {
-    none: () => who + " hiçbir hatla bağlı değil.",
+    none: () => who + " şehrine hat çizmedin.",
     late: () =>
       can < s.level.pass
-        ? "Bu ağ baştan kurulsaydı " +
+        ? "Hatları daha erken kursaydın " +
           nodeName(s, gap.id) +
-          " o dönemde tüm paketlerini alırdı."
-        : "Bu ağı ilk turda kursaydın talebi %" +
+          " bu aşamada bütün paketlerini alırdı."
+        : "Geç kaldın. Bu hatları en başta kursaydın teslimat %" +
           can +
-          " oranında karşılardın.",
+          " olurdu.",
     exit: () =>
       who +
       " turda en çok " +
       can +
-      " paket gönderiyor. O dönemde " +
+      " paket gönderiyor. " +
       need +
-      " gerekiyordu.",
+      " gerekiyordu. " +
+      (node(s, nodes[0]).part
+        ? "Bir şehre fabrikadan hat çiz."
+        : "Ek kapı kurmayı dene."),
     made: () =>
       who +
-      " o dönemde turda " +
+      " turda " +
       can +
       " paket üretti, " +
       need +
-      " gerekiyordu. Fark önceden birikmeli ya da başka yerden gelmeli.",
+      " gerekiyordu. Önceden depo kur ya da başka fabrikadan hat çiz.",
     line: () =>
-      (node(s, nodes[0]).store ? "Depoya" : who + " tarafına") +
+      (node(s, nodes[0]).store
+        ? "Depoya"
+        : who + (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına")) +
       " giden " +
       (s.edges.filter((e) => e.to === nodes[0]).length > 1 ? "hatlar" : "hat") +
       " turda en çok " +
       can +
-      " paket getiriyor. O dönemde " +
+      " paket taşıyor. " +
       need +
-      " gerekiyordu.",
+      " gerekiyordu. " +
+      (s.level.wide ? "Genişlet ya da ikinci hat çiz." : "İkinci hat çiz."),
     boat: () =>
       "Vapur " +
       ferry.every +
       " turda en çok " +
       ferry.load +
-      " paket getiriyor. O dönemde " +
+      " paket getiriyor. " +
       // What comes by land takes its part first.
       Math.round(ferry.every * (need - can) + ferry.load) +
-      " gerekiyordu.",
+      " gerekiyordu. Bir hat daha çiz.",
   }[kind]();
 }
 // One city and period: what it got, as a bar.
@@ -174,21 +180,21 @@ function row(s, { id, stage, got, need }, named) {
   meter.style.setProperty("--filled", (100 * got) / need + "%");
   line.append(nodeName(s, id), meter, got + " / " + need);
   if (!named) return [line];
-  return [element("p", s.level.stages[stage].name), line];
+  return [element("p", stage + 1 + ". aşama"), line];
 }
 // The result after a loss: the largest gap and its reason, the others on request.
 export function lossCard(s, why) {
   const box = element("div", null, "timed"),
     [worst, ...others] = gaps(s);
   box.append(
-    element("p", "En büyük eksik · " + s.level.stages[worst.stage].name),
+    element("p", "En çok eksik kalan şehir · " + (worst.stage + 1) + ". aşama"),
     ...row(s, worst),
   );
   if (why) box.append(element("p", why, "aim"));
   if (others.length) {
     const more = element("details");
     more.append(
-      element("summary", "Diğer eksikler"),
+      element("summary", "Eksik kalan diğer şehirler"),
       ...others.flatMap((gap) => row(s, gap, true)),
     );
     box.append(more);

@@ -42,7 +42,7 @@ it("sails only on its own turns, with what is ready and never more than its load
   const s = createState(level),
     e = line(s, "c1", true),
     { every, load } = level.ferry;
-  expect(boatOffer(s)).toContain("İlk sefer " + every + " tur sonra");
+  expect(boatOffer(s)).toContain("İlki " + every + " tur sonra");
   for (let t = 1; t <= 30; t++) {
     const before = s.nodes.find((n) => n.id === "p1").stock,
       soon = nextTrip(s);
@@ -181,6 +181,6 @@ it("remembers only the ferry city's own missed deliveries between trips", () => 
   run(s, 1);
   expect(timedTip(s).title).toBe("Şehirler paketlerini alıyor");
   run(s, 29);
-  expect(timedTip(s).text).toContain("Bu şehre yetmiyor");
+  expect(timedTip(s).text).toContain("Vapur bu şehre yetmiyor");
   expect(timedTip(s).next).toBe("c1");
 });

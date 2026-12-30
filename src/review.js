@@ -37,7 +37,7 @@ export const nearStar = (levels, stop) =>
 const ways = {
   "two-metros": {
     goal: "Kawasaki’yi hem Tokyo’ya hem Yokohama’ya bağla.",
-    success: "Kawasaki iki şehri birden besledi.",
+    success: "Kawasaki iki şehre birden paket gönderdi.",
     lines: [
       { from: "p3", to: "c1" },
       { from: "p3", to: "c2" },
@@ -45,17 +45,17 @@ const ways = {
   },
   "one-port": {
     goal: "Parma’dan Milano’ya doğrudan hat çek.",
-    success: "Parma, Milano’yu doğrudan besledi.",
+    success: "Parma, Milano’ya doğrudan paket gönderdi.",
     lines: [{ from: "p3", to: "c1" }],
   },
   monsoon: {
     goal: "Haydarabad’a giden bir hattı genişlet.",
-    success: "Haydarabad’ı geniş bir hatla besledin.",
+    success: "Haydarabad’a geniş bir hatla paket gönderdin.",
     lines: [{ to: "c2", wide: true }],
   },
   "last-prep": {
-    goal: "Pretoria’yı da George’u da Kimberley’den besle.",
-    success: "Kimberley iki şehri birden besledi.",
+    goal: "Pretoria’ya da George’a da Kimberley’den hat çek.",
+    success: "Kimberley iki şehre birden paket gönderdi.",
     lines: [
       { from: "h1", to: "c1" },
       { from: "h1", to: "c2" },
@@ -310,7 +310,7 @@ export function gain(s) {
   if (s.levelId === "intro")
     return direct.length
       ? names(direct) + " paketini doğrudan fabrikadan alıyor."
-      : "Tek merkez iki şehri birden besliyor.";
+      : "Tek merkez iki şehre birden paket gönderiyor.";
   if (s.levelId === "short-path") {
     const last = lines.find((e) => e.to === "c3"),
       [a, b] = last ? [ends(last.from), ends(last.to)] : [];

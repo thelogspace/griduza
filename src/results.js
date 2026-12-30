@@ -45,10 +45,10 @@ export function levelResult(s, stars, outcome) {
     rating,
     ...news(outcome),
     figures([
-      ["Paket", s.total, "teslim"],
+      ["Paket", s.total, "adet"],
       s.level.timed
-        ? ["Talep", "%" + share(s), "toplam"]
-        : ["Talep", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
+        ? ["Teslimat", "%" + share(s), "toplam"]
+        : ["Teslimat", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
       ["Harcama", paid(s), "kredi"],
     ]),
   );
@@ -81,8 +81,8 @@ export function levelResult(s, stars, outcome) {
     const note = element(
       "div",
       challenge.met
-        ? "✓ Ustalık · " + challenge.success
-        : "Ustalık hedefi · " + challenge.goal,
+        ? "✓ Ek hedef · " + challenge.success
+        : "Ek hedef · " + challenge.goal,
       challenge.met ? "mastery met" : "mastery",
     );
     (!won && (challenge.met || stars === 3) ? result : details).append(note);
@@ -197,7 +197,7 @@ export function trialResult(s, real) {
   if (got && real.got) {
     const more = (got[id] ?? 0) - (real.got[id] ?? 0);
     tell(
-      "Gerçek ağının durduğu tura kadar " +
+      "Asıl oyunun bittiği tura kadar " +
         name +
         (more
           ? " " + Math.abs(more) + " paket daha " + (more > 0 ? "fazla" : "az")
@@ -210,7 +210,7 @@ export function trialResult(s, real) {
             " dolmuştu."),
     );
   } else if (turns < 0)
-    tell("Gerçek ağının durduğu tura ulaşmadığı için paketler kıyaslanmadı.");
+    tell("Asıl oyunun bittiği tura gelmediği için paketler karşılaştırılmadı.");
   if (s.lost)
     tell(
       (s.lost === id

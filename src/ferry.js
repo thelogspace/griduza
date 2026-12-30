@@ -35,20 +35,20 @@ export function bridges({ ferry, obstacles, water }) {
   return found;
 }
 export const timetable = ({ ferry: { every, load } }) =>
-  every + " turda bir · en çok " + load + " paket";
+  every + " turda bir kalkar, en çok " + load + " paket taşır";
 export const boatOffer = (s) =>
-  "Vapur " + timetable(s.level) + ". İlk sefer " + nextTrip(s) + " tur sonra.";
+  "Vapur " + timetable(s.level) + ". İlki " + nextTrip(s) + " tur sonra.";
 // What stands ready for the next trip. It waits in the building the line comes from.
 export const ready = (s, e) =>
   Math.min(s.level.ferry.load, node(s, e.from).stock);
 export const boatNow = (s, e) =>
-  "Sonraki sefer " +
+  "Sonraki vapur " +
   nextTrip(s) +
-  " tur sonra, " +
+  " tur sonra. " +
   ready(s, e) +
   "/" +
   s.level.ferry.load +
-  " paket hazır";
+  " paket bekliyor";
 // Planks on posts from the shore to the boat, and the towers of a bridge.
 export function harbour(s, add, { detail, round }) {
   const all = [...s.level.obstacles, ...(s.level.ferry?.cells ?? [])].map(key);

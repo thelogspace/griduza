@@ -90,19 +90,19 @@ test("one screen leads everywhere and the levels change without a new page", asy
     save = await stored();
   await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "true");
   await expect(rows.nth(0)).toBeFocused();
-  await expect(act("Ağı incele")).toBeInViewport({ ratio: 1 });
+  await expect(act("Haritaya bak")).toBeInViewport({ ratio: 1 });
   await rows.nth(1).tap();
   await expect(rows.nth(0)).toHaveAttribute("aria-pressed", "false");
   await expect(rows.nth(1)).toBeFocused();
-  await expect(act("Ağı incele")).toBeHidden();
+  await expect(act("Haritaya bak")).toBeHidden();
   await expect(act("Yeniden oyna")).toBeInViewport({ ratio: 1 });
   expect(await place()).toBe(before);
   expect(await stored()).toBe(save);
   await expect(rows.nth(3)).toBeDisabled();
   // A look at the finished network and the step back into the list.
   await rows.nth(0).tap();
-  await act("Ağı incele").tap();
-  await expect(page.locator("#step")).toHaveText("Bitirdiğin ağ");
+  await act("Haritaya bak").tap();
+  await expect(page.locator("#step")).toHaveText("Bitirdiğin harita");
   await page.locator("#confirm").tap();
   await expect(rows.nth(0)).toBeVisible();
   // A new level opens with one tap. The menu is never seen in between.
@@ -161,7 +161,7 @@ test("one screen leads everywhere and the levels change without a new page", asy
     };
     window.free = () => (Storage.prototype.setItem = setItem);
   });
-  await act("Ağı incele").tap();
+  await act("Haritaya bak").tap();
   await expect(dialog).toContainText("Bölüm açılamadı");
   await page.evaluate(() => window.free());
   await act("Kapat").tap();

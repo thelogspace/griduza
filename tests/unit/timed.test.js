@@ -195,27 +195,23 @@ it("says that the clock stands still when a city has grown", () => {
     applyCommand(s, cmd(s));
   s.speed = 1;
   while (!s.stage) tick(s);
-  expect(timedTip(s)).toMatchObject({ title: "Zaman durdu" });
+  expect(timedTip(s)).toMatchObject({ title: "Yeni aşama · Oyun durdu" });
   expect(timedTip(s).text).toMatch(/^Artık turda .+ paket istiyor\./);
   s.speed = 1;
   tick(s);
-  expect(timedTip(s).title).not.toBe("Zaman durdu");
+  expect(timedTip(s).title).not.toBe("Yeni aşama · Oyun durdu");
 });
 it("tells the turn and the size of the next change from the rules", () => {
   const s = createState(level("first-wave")),
     at = (id) => s.nodes.find((n) => n.id === id);
-  expect(coming(s, at("c1"))).toBe(
-    "40 tur sonra tur başına 2 paket isteyecek.",
-  );
-  expect(coming(s, at("c2"))).toBe(
-    "100 tur sonra tur başına 2 paket isteyecek.",
-  );
+  expect(coming(s, at("c1"))).toBe("40 tur sonra turda 2 paket isteyecek.");
+  expect(coming(s, at("c2"))).toBe("100 tur sonra turda 2 paket isteyecek.");
   s.speed = 1;
   for (let i = 0; i < 25; i++) tick(s);
   expect(coming(s, at("c1"))).toContain("15 tur sonra");
   const dry = createState(level("turning-season"));
   expect(coming(dry, dry.nodes[0])).toBe(
-    "40 tur sonra tur başına 1 paket üretecek.",
+    "40 tur sonra turda 1 paket üretecek.",
   );
   const final = createState(level("two-gates"));
   expect(
@@ -223,7 +219,7 @@ it("tells the turn and the size of the next change from the rules", () => {
       final,
       final.nodes.find((n) => n.id === "c3"),
     ),
-  ).toBe("70 tur sonra açılacak, tur başına 1 paket isteyecek.");
+  ).toBe("70 tur sonra açılacak, turda 1 paket isteyecek.");
 });
 const key = "griduza.intro";
 // A finished campaign of eight levels, and `id` halfway as the open one.
@@ -335,6 +331,6 @@ it("promises for a depot what it really brings", () => {
     more =
       play("harvest", { 0: [depot(9, 5)] }).total - play("harvest", {}).total;
   expect(brings(s, depot(9, 5)())).toBe(
-    "Sonuna kadar Konya +" + more + " paket.",
+    "Bölüm sonuna kadar Konya +" + more + " paket.",
   );
 });

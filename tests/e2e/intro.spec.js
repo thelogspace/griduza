@@ -124,12 +124,9 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator(".bonus")).toHaveCount(0);
   for (const id of ["h", "c2", "c2"]) await tap(id);
   await page.locator("#play").tap();
-  await expect(page.locator("#hint")).toContainText(
-    "Merkez dağıtımı yetmiyor",
-    {
-      timeout: 45000,
-    },
-  );
+  await expect(page.locator("#hint")).toContainText("Merkez yetmiyor", {
+    timeout: 45000,
+  });
   await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
   await expect(page.locator("#label-h")).toHaveClass(/alert/);
   await page.screenshot({ path: "test-results/bottleneck.png" });
@@ -295,7 +292,7 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
     .toBeGreaterThan(0);
   await expect(page.locator("dialog")).toContainText(version);
   await page.getByRole("tab", { name: "Nasıl oynanır?" }).tap();
-  await expect(page.locator("dialog")).toContainText("Kırmızı etiket");
+  await expect(page.locator("dialog")).toContainText("Etiketlerdeki renk");
   await page.getByRole("tab", { name: "Sürüm notları" }).tap();
   await expect(page.locator(".releases article h3 span")).toHaveText(
     notes.slice(0, 5).map((n) => n.version),

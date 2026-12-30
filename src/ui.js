@@ -893,9 +893,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           continue;
         }
         let [x, y] = view.project(...cell, 1.2);
-        const offset = delivery
-          ? (el.offsetWidth / 2 + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
-          : 0;
+        const half = el.offsetWidth / 2,
+          aside = delivery
+            ? (half + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
+            : 0,
+          // Never cut off at the side of the screen.
+          offset = clamp(x + aside, half + 5, width - half - 5) - x;
         // Two cities that grow at once are both read, one under the other.
         if (
           above &&
@@ -1246,7 +1249,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       recovered(s)
     ) {
       const { id, x, y } = panel.trouble;
-      float("✓ Talep karşılandı", [x, y], "good delivery");
+      float("✓ İstediği kadar alıyor", [x, y], "good delivery");
       view.play(id, "relief");
       // The boat at the jetty answers once when İstanbul gets its cubes again.
       if (s.levelId === "rewire" && id === "c4") view.play("boat");
@@ -1293,7 +1296,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       !suggestion.blockedCity
     )
       suggestion.text =
-        s.credits - selection.result.cost + " kredin kalır. ▲▼ 10 turluk fark.";
+        s.credits -
+        selection.result.cost +
+        " kredin kalır. ▲ 10 turda gelecek ek paket.";
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
@@ -1332,8 +1337,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       Math.min(100, (100 * s.stageDelivered) / a.target) + "%";
     if (needsRatio) {
       const percent = Math.floor(100 * s.ratio);
-      set("goal", "Talebi karşıla");
-      set("progress", "Şu an %" + percent + " · hedef %" + a.min);
+      set("goal", "Teslimatı %" + a.min + " yap");
+      set("progress", "Şu an %" + percent);
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
     const trying = !!s.trial;
@@ -1379,12 +1384,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       get("fill").style.width = (100 * s.stageTicks) / rules.weekTicks + "%";
     }
     if (s.level.timed) {
-      set("goal", s.level.stages[s.stage].name);
+      set("goal", "Hedef: %" + s.level.pass + " teslimat");
       set(
         "stage",
         s.trial
           ? "Deneme"
-          : "Dönem " + (s.stage + 1) + "/" + s.level.stages.length,
+          : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
       set("progress", periodText(s));
       get("fill").style.width =
@@ -1448,7 +1453,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion.title = "★ Rekorunu geçtin";
       suggestion.text = "Yeni rekor oyunun sonunda yazılır.";
     } else if (calm && suggestion.steady) {
-      suggestion.title = "Akış düzeldi";
+      suggestion.title = "Sorun çözüldü";
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
     // The first words of a trial, until the player does something.
@@ -1468,10 +1473,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (s.completed)
       suggestion = {
         title: s.trial
-          ? "Denemedeki ağın"
+          ? "Deneme haritan"
           : endless
-            ? "Son ağın"
-            : "Bitirdiğin ağ",
+            ? "Son haritan"
+            : "Bitirdiğin harita",
         text: "Bir binaya veya hatta dokun, son durumunu gör.",
         result: true,
         // Asked once, the finished network no longer changes.
@@ -1550,9 +1555,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               : open
                 ? later.cost +
                   " kredi. " +
-                  (need
-                    ? need + ".\u00a0aşamada gerekecek."
-                    : "Güzergâhı incele.")
+                  (need ? need + ".\u00a0aşamada gerekecek." : "Yoluna bak.")
                 : later.cost +
                   " kredi. " +
                   opensAt(
@@ -1570,8 +1573,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           text: city
             ? "Merkez hazır. İstersen ilk hattın yoluna bak."
             : entry
-              ? "İlk hat hazır. Şehre giden hattı önizleyebilirsin."
-              : "Alternatif hattı kurmadan önce inceleyebilirsin.",
+              ? "İlk hat hazır. Şehre giden hatta da bakabilirsin."
+              : "İstersen kurmadan önce diğer yola da bak.",
           next: from,
           draw: s.nodes.find((n) => n.id === from),
           destination: s.nodes.find((n) => n.id === to),
@@ -1596,8 +1599,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       const short = s.nodes.find((n) => n.unmet);
       if (short)
         suggestion = {
-          title: name(short.id) + " hâlâ eksik alıyor",
-          text: panel.last.what + " teslimatı artırmadı. Nedenine bak.",
+          title: name(short.id) + " hâlâ eksik paket alıyor",
+          text: panel.last.what + " işe yaramadı. Nedenini gör.",
           look: short.id,
         };
     }
@@ -1606,9 +1609,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     let purpose = teaching
       ? seasons
         ? purposes[s.way ?? "spring"][Math.max(0, s.stage - 1)]
-        : "Az kredi harca, daha çok yıldız kazan."
+        : "Ne kadar az kredi harcarsan o kadar çok yıldız alırsın."
       : needsRatio
-        ? "Paketler tamam! Yüzde, son 10 turda karşılanan talebi gösterir."
+        ? "Paket sayısı tamam. Şimdi şehirler istedikleri paketleri düzenli almalı."
         : budget(s);
     // Where to put a hub is no longer the question once one stands.
     if (teaching && !(s.levelId === "master" && s.nodes.some((n) => n.built)))
@@ -1637,7 +1640,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       purpose = budget(s, selection.result.cost);
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
-        "Merkez paketleri depolar. Şehre ulaşan her paket hedefe sayılır.";
+        "Merkez paketleri toplar, şehirlere dağıtır. Şehre ulaşan her paket sayılır.";
     if (s.choosing && looking) {
       const [label, , , now] = giftWords()[seen.gift];
       purpose =
@@ -1697,7 +1700,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       purpose =
         s.levelId === "tight-network" && strained(s)
           ? "Konya’ya hangi fabrika paket göndersin?"
-          : "Hedefe ulaştın! Depolardaki paketler sende kalacak.";
+          : "Bu aşama tamam! Depolardaki paketler kalıyor.";
     // A level that was finished before opens with the result to beat.
     const goal = followed(),
       played = !endless && !started(s);
@@ -1709,7 +1712,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : played
             ? goal.goal
             : budget(s)) +
-        (goal.met ? "\n✓ Ustalık sürüyor · " : "\n○ Ustalık · ") +
+        (goal.met ? "\n✓ Ek hedef tamam · " : "\n○ Ek hedef · ") +
         goal.now +
         ".";
     set("purpose", purpose);
@@ -1775,7 +1778,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                       : suggestion.pair || suggestion.ways
                         ? "İki yolu gör"
                         : suggestion.draw
-                          ? "Hattı önizle"
+                          ? "Hattı gör"
                           : suggestion.move
                             ? "Taşı · Ücretsiz"
                             : suggestion.hub
@@ -2044,7 +2047,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             : n.active || news || soon.has(n.id)
               ? ""
               : endless
-                ? " · " + opensAt(s, n) + ". hf."
+                ? " · " + opensAt(s, n) + ". hafta"
                 : intro
                   ? " · yakında"
                   : seasons
@@ -2403,7 +2406,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     !s.undo.edges.some((o) => o.id === e.id)
       ? [
           [
-            "Geri al · İade +" + e.cost + " kredi",
+            "Geri al · +" + e.cost + " kredi",
             () => {
               ui.mode = "build";
               send({ type: "UNDO" });
@@ -2422,21 +2425,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       " → " +
       name(e.to) +
       (e.cost
-        ? "\nMaliyeti " +
+        ? "\n" +
           e.cost +
-          ", iadesi " +
+          " krediye kurdun, silince " +
           refund +
-          ", kaybın " +
-          (e.cost - refund) +
-          " kredi."
-        : "\nBu hat hazır geldi, iadesi yok.") +
+          " kredi geri gelir."
+        : "\nBu hat hazır geldi, silince kredi gelmez.") +
       (e.cost && s.peak && !endless
-        ? "\nYıldız en yüksek harcamana bakar, iade onu değiştirmez."
+        ? "\nGeri gelen kredi yıldızını değiştirmez."
         : "") +
       (loss
-        ? loss.startsWith("S")
-          ? "\nYerine hat çizmezsen s" + loss.slice(1)
-          : "\nYerine hat çizmesen de sonuç aynı kalır."
+        ? loss.includes("hiçbir")
+          ? "\nYerine hat çizmesen de sonuç aynı kalır."
+          : "\nYerine hat çizmezsen b" + loss.slice(1)
         : cities.length
           ? "\nHiç paket alamayacak: " + cities.join(", ")
           : "");
@@ -2455,7 +2456,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ],
             ]),
         [
-          e.cost ? "Sil · İade +" + refund + " kredi" : "Sil",
+          e.cost ? "Sil · +" + refund + " kredi" : "Sil",
           () => {
             ui.mode = "build";
             send(c);
@@ -2865,25 +2866,29 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     say(
       reason
         ? (reason === "duplicate"
-            ? "Aralarında zaten direkt hat var. "
-            : "Direkt hat çizilemiyor, açık yol yok. ") +
+            ? "Aralarında zaten doğrudan hat var. "
+            : "Doğrudan hat çizilemiyor, açık yol yok. ") +
             (more > 0
               ? "Merkez " + more + " paket ekler."
               : "Merkez bugün fazladan paket getirmez.")
         : more > 0
           ? "Merkezle " + name(city) + " " + more + " paket fazla alır."
           : more < 0
-            ? "Direkt hatla " + name(city) + " " + -more + " paket fazla alır."
+            ? "Doğrudan hatla " +
+              name(city) +
+              " " +
+              -more +
+              " paket fazla alır."
             : "Bugün ikisi de aynı paketi getirir." +
               (direct.cost < over.cost
-                ? " Direkt hat " + (over.cost - direct.cost) + " kredi ucuz."
+                ? " Doğrudan hat " + (over.cost - direct.cost) + " kredi ucuz."
                 : ""),
       "verdict",
     );
     box.append(
       table("Aynı başlangıç, aynı 10 tur", [
-        ["", "", reason ? "Bugün" : "Direkt", "Merkezle"],
-        cells("Bedel", (w) => w.cost + " kredi"),
+        ["", "", reason ? "Bugün" : "Merkezsiz", "Merkezle"],
+        cells("Fiyat", (w) => w.cost + " kredi"),
         cells("Üretebilir", (w) => w.made + ""),
         cells("Yola çıkar", (w) => w.sent + ""),
         cells(name(city) + " alır", (w) => w.got + " / " + w.need),
@@ -2911,7 +2916,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     for (const [i, w] of ways.entries())
       if (w.less.length)
         say(
-          (i ? "Merkezle " : "Direkt hatla ") +
+          (i ? "Merkezle " : "Doğrudan hatla ") +
             w.less.map(([id, n]) => name(id) + " −" + n).join(", ") +
             " paket.",
         );
@@ -2934,7 +2939,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ...(!reason
           ? [
               [
-                "Direkt hattı gör",
+                "Doğrudan hattı gör",
                 () => {
                   ui.mode = "build";
                   resume();
@@ -3293,7 +3298,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     modal(
       s.trial
         ? "Deneme · " + (s.stage + 2) + ". hafta"
-        : s.stage + 1 + ". hafta bitti",
+        : s.stage + 1 + ". hafta bitti, ödülünü seç",
       body,
       [
         ...gifts.map((gift) => [
@@ -3570,7 +3575,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     for (const e of fresh ? lines : olds)
       row(source(e), rules.step * (e.path.length - 1) + " kredi");
     row(
-      "Yol bedeli",
+      "Yol fiyatı",
       was +
         " → " +
         cost +
@@ -3604,13 +3609,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ...(list.length > 1
           ? [
               [
-                list[1 - at].kind === "way" ? "Başka yol" : "Başka kaynak",
+                list[1 - at].kind === "way" ? "Başka yol" : "Başka fabrika",
                 () => showTry(n, 1 - at, true, "", list),
               ],
             ]
           : []),
         ["Yeniden oyna", reset],
-        ["Ağıma dön", resume],
+        ["Haritaya dön", resume],
       ],
       "tried inspect pinned detour swap",
     );
@@ -3663,7 +3668,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       [
         ["Yeni bir deneme", retryWeek],
         ["Sonuca dön", leaveTrial],
-        ["Ağına bak", review],
+        ["Haritaya bak", review],
       ],
       s.lost ? "ending loss" : "ending",
     );
@@ -3686,7 +3691,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         : []),
       ["Yeni bir deneme", () => again(start)],
       ["Sonuca dön", leaveTrial],
-      ["Ağına bak", review],
+      ["Haritaya bak", review],
     ]);
     escape = leaveTrial;
   }
@@ -3716,7 +3721,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ["Yeni harita", () => open("endless", false, freshMap())],
     ];
     modal(
-      s.lost ? "Ağ durdu" : "Bütün haftaları tamamladın!",
+      s.lost ? "Oyun bitti" : "Bütün haftaları tamamladın!",
       endlessResult(s, outcome, keepButton(mapOf(s))),
       [
         // The one decision comes before a whole new game, when it can be tried.
@@ -3725,7 +3730,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : []),
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
-        ["Ağına bak", review],
+        ["Haritaya bak", review],
         ["Ana menü", home],
       ],
       s.lost ? "ending loss" : "ending",
@@ -3737,7 +3742,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function showGap(gap, link) {
     const start = startFor(starts, gap),
       body = element("div"),
-      { stages } = s.level,
       city = node(gap.id),
       place = view.place(),
       // The player's own zoom is there again behind the result.
@@ -3753,8 +3757,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       element(
         "p",
         reason(s, gap, link) ||
-          stages[gap.stage].name +
-            " · " +
+          gap.stage +
+            1 +
+            ". aşamada " +
             (gap.need - gap.got) +
             " paket eksik kaldı.",
       ),
@@ -3763,8 +3768,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       body.append(
         element(
           "small",
-          stages[start.stage].name +
-            " başlarken " +
+          start.stage +
+            1 +
+            ". aşama başlarken " +
             start.credits +
             " kredin vardı.",
         ),
@@ -3776,7 +3782,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ...(start ? [["Buradan dene", () => again(start)]] : []),
         ["Geri", back],
         ...(start ? [] : [["Yeniden dene", reset]]),
-        ["Ağına bak", review],
+        ["Haritaya bak", review],
       ],
       "gap inspect",
     );
@@ -3798,7 +3804,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       const [gap] = gaps(s),
         link = cause(s, gap);
       return modal(
-        "Hedef %" + s.level.pass + ", karşıladığın\u00a0%" + met(s),
+        "Olmadı: %" + met(s) + " teslim ettin, hedef\u00a0%" + s.level.pass,
         lossCard(s, reason(s, gap, link)),
         [
           ["Haritada gör", () => showGap(gap, link)],
@@ -3847,7 +3853,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ));
     const actions = [
       ["Baştan dene", reset],
-      ["Ağına bak", review],
+      ["Haritaya bak", review],
     ];
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
@@ -3940,7 +3946,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       endless
         ? "Her şehir kendi renginden paket ister"
         : seasons
-          ? s.level.stages[0].name
+          ? "İlkbahar"
           : s.level.place + " · ★★★ en çok " + starLimit(s.level, 3) + " kredi",
     );
     box.className = "arrival";
@@ -3988,7 +3994,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const stages = s.level.stages;
     for (const type of ["P", "C"]) {
       row(
-        type === "P" ? "Üretim" : "Talep",
+        type === "P" ? "Üretilen" : "İstenen",
         stages.map((_, i) => i + 1 + "."),
       ).className = "heading";
       for (const n of s.nodes.filter((n) => n.type === type)) {
@@ -4004,9 +4010,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     const body = element("div");
     body.append(
-      "Tur başına paket sayısı. Yeşil sütun " +
-        (s.level.timed ? "şu anki dönem" : "bu aşama") +
-        ", çizgi henüz açılmamış şehir.",
+      "Her turda kaç paket. Yeşil sütun: " +
+        "şu anki aşama" +
+        ". Çizgi: şehir henüz açılmadı.",
       table,
     );
     const challenge = save.best && mastery(s);
@@ -4015,7 +4021,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         btn = element("button");
       box.className = "mastery" + (challenge.met ? " met" : "");
       box.append(
-        "İsteğe bağlı ustalık · " +
+        "Ek hedef (istersen) · " +
           challenge.goal +
           "\n" +
           (challenge.met ? "✓ Şu an uyuyor · " : "○ Henüz uymuyor · ") +
@@ -4034,9 +4040,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       body.append(box);
     }
     if (s.level.timed)
-      return modal("Dönemler", body, [["Kapat", resume]], "planning");
+      return modal("Aşamalar", body, [["Kapat", resume]], "planning");
     body.append(
-      "Bir şehir hattı tur başına 2 paket taşır. Merkez tur başına 2, yükseltilince 4 paket dağıtır.",
+      "Bir hat turda 2 paket taşır. Merkez turda 2 paket gönderir, yükseltilince 4.",
     );
     const stage = s.stage + Number(!!s.notice),
       line = !!ui.pending();
@@ -4146,27 +4152,25 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     else if (line) body.append("Bu hat 10 turda sonucu değiştirmiyor. ");
     const later = line ? nextLines(s, line) : [];
     if (later.length)
-      body.append(
-        "\nSonraki hatların tahmini maliyeti: " + lineList(later) + ".\n",
-      );
+      body.append("\nSonraki hatlar yaklaşık: " + lineList(later) + ".\n");
     body.append(
-      "Mevcut stokla 10 turluk tahmin. " +
+      "Depodaki paketlerle 10 turluk tahmin. " +
         (cut
-          ? "Stok bitince sonuç değişebilir. Boşalan yolun değeri burada görünmez."
+          ? "Depo boşalınca sonuç değişebilir. Boşalan yol burada hesaba katılmadı."
           : !command && cities.some((c) => c.delivered < c.need)
-            ? "Eksik şehre dokun, haritada gör."
+            ? "Şehre dokun, haritada gör."
             : line
               ? "Kredi harcanmaz."
-              : "Stok bitince sonuç değişebilir."),
+              : "Depo boşalınca sonuç değişebilir."),
     );
     const other = cut && reroute(s, cut);
     const actions = [
       ...(other
-        ? [["Alternatifi gör", () => showOther(cut, other, stage)]]
+        ? [["Diğer yolu gör", () => showOther(cut, other, stage)]]
         : []),
       cut
         ? ["Soruya dön", () => remove(cut)]
-        : [ui.pending() ? "Hatta dön" : "Ağa dön", resume],
+        : [ui.pending() ? "Hatta dön" : "Haritaya dön", resume],
     ];
     if (stage + 1 < s.level.stages.length)
       actions.push(["Sonraki aşama", () => showTrial(stage + 1, change)]);
@@ -4286,7 +4290,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (look) return review(true);
     if (save.status === "broken") {
       modal(
-        "Kayıt okunamadı",
+        "Kaydın açılamadı",
         "Yedek de açılamadı. Yeni kayıt oluşturursan eski ilerleme silinecek.",
         [
           ["Kaydetmeden oyna", proceed],
@@ -4320,7 +4324,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   function confirmReset() {
     if (seasons) return seasons.sure();
-    modal("Baştan başla?", "Mevcut ağın silinir. En iyi sonucun korunur.", [
+    modal("Baştan başla?", "Kurduğun hatlar silinir. En iyi sonucun kalır.", [
       ["Vazgeç", resume],
       ["Baştan başla", reset],
     ]);

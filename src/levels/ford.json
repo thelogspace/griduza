@@ -5,7 +5,7 @@
   "place": "Çanakkale",
   "architecture": "shore",
   "land": ["#a6de8c", "#96d17e", "#cdf2a6", "#4f9a6c", "#8fdff2", "beacon"],
-  "decision": "İki kıyıyı iki dar geçit bağlıyor. Merkezi mi büyütürsün, ikinci geçidi mi açarsın?",
+  "decision": "Karşı kıyıya iki dar geçit var. Merkezi yükselt ya da ikinci geçitten yeni hat çek.",
   "size": 16,
   "grant": 110,
   "goldBudget": 105,

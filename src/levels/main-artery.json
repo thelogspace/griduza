@@ -7,7 +7,7 @@
   "land": ["#e3d08a", "#d8c47b", "#f7eab0", "#a08646", "#cfe4f2", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Sivas büyüyecek. Kurulu hattına dokunup genişletir misin, merkezden ikinci bir kol mu çekersin?",
+  "decision": "Sivas daha çok paket isteyecek. Hattına dokunup genişlet ya da merkezden ikinci hat çek.",
   "size": 19,
   "grant": 110,
   "goldBudget": 118,
@@ -132,7 +132,7 @@
       "min": 90
     },
     {
-      "name": "Yüksek hacim",
+      "name": "Yoğun günler",
       "rate": 6,
       "demand": {
         "c1": 4,

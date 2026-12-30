@@ -3,7 +3,7 @@
   "version": 3,
   "name": "Kısa Yol",
   "place": "Ege",
-  "decision": "“Diğer yol” ile iki güzergâhı karşılaştır. Aydın’a giden yola dikkat et.",
+  "decision": "İzmir’e hat çiz ama Aydın’ın yolunu kapatma. “Diğer yol” sana başka bir yol gösterir.",
   "landmarks": {
     "c1": "garden",
     "c2": "hillside",
@@ -73,7 +73,7 @@
       "min": 90
     },
     {
-      "name": "Darboğaz",
+      "name": "Sıkışma",
       "rate": 3,
       "demand": {
         "c1": 2,

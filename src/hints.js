@@ -89,7 +89,7 @@ function placement(s, mode, selection, left) {
     return {
       ask: "Maliyeti hesapla",
       title:
-        "Dağıtım merkezi" +
+        "Merkez" +
         (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
       text: "Boş kareye dokun ya da merkezi sürükle.",
       confirm: command,
@@ -105,11 +105,7 @@ function placement(s, mode, selection, left) {
     };
   if (mode === "hub")
     return {
-      title: nth
-        ? "2. taslak nereye?"
-        : both
-          ? "1. taslak nereye?"
-          : "Dağıtım merkezi",
+      title: nth ? "2. taslak nereye?" : both ? "1. taslak nereye?" : "Merkez",
       text: nth
         ? "Boş bir kareye dokun. İlki yerinde kalır."
         : "Boş bir kareye dokun.",
@@ -229,26 +225,26 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     if (s.edges.filter((e) => e.from === source.id).length >= 2)
       return step(
         name(source.id) + " · iki çıkış da dolu",
-        "Hattı için dolu bir çıkışa, ayrıntılar için binaya tekrar dokun.",
+        "Hattını görmek için bir çıkışa, ayrıntı için binaya tekrar dokun.",
       );
     return step(
       name(source.id) + " seçildi",
       selection.movable
-        ? "Hedefi seç. Taşımak için merkeze tekrar dokun."
-        : "Hedefi seç veya ayrıntılar için tekrar dokun.",
+        ? "Hattın gideceği yere dokun. Taşımak için merkeze tekrar dokun."
+        : "Şimdi hattın gideceği yere dokun.",
     );
   }
   if (mode === "remove")
     return step(
       "Hat sil",
       s.levelId === "rewire"
-        ? "Hattın ortasına dokun. Gri hazır hatların iadesi yok."
+        ? "Hattın ortasına dokun. Gri hatlar hazır geldi, silince kredi gelmez."
         : "Silmek istediğin hattın ortasına dokun.",
     );
   if (mode === "inspect")
     return step(
       "İnceleme",
-      "Bir binaya veya hatta dokun. İnşaat için “" +
+      "Bir binaya veya hatta dokun. Hat kurmak için “" +
         buildName(s) +
         "” düğmesine bas.",
     );
@@ -264,7 +260,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
   // One hub, or two that are drafted side by side first. A bare cell still does.
   if (left > 0 && !endless && !s.edges.length)
     return {
-      title: "Dağıtım merkezinin yerini seç",
+      title: "Merkezin yerini seç",
       text: "Boş bir kareye dokun. " + left + " hakkın var.",
       start: left > 1,
     };
@@ -280,7 +276,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
           "İlk hattını çiz",
           intro
             ? "Fabrikadan şehre uzanan bir yol kur."
-            : "Bir fabrikaya dokun. İleriyi görmek için üstteki Aşama’ya dokun.",
+            : "Önce fabrikaya, sonra paket bekleyen şehre dokun.",
         );
   // One tap from the hint to the city it is about, once the network has run.
   const look = s.tick ? urgent?.id : null;
@@ -298,7 +294,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       from
         ? (endless ? kindNames[kind] + " bir fabrikadan" : "Bir fabrikadan") +
             " bu merkeze hat çiz."
-        : "Boşta uygun fabrika yok. Bir fabrikanın eski hattını silebilirsin.",
+        : "Boş çıkışı olan fabrika yok. Bir fabrikanın eski hattını silebilirsin.",
       from?.id,
     );
   }
@@ -320,7 +316,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
               " paketin yolunu gör."
           : "Boşta " +
               kindNames[kindOf(s, missing)].toLowerCase() +
-              " çıkış yok. Merkez paket üretmez, önce bir hattı sil.",
+              " çıkış yok. Önce bir hattı sil.",
         from?.id,
       ),
       // The city and its source carry the same mark.
@@ -384,7 +380,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     return {
       ...step(
         name(missing.id) + " paket bekliyor",
-        "Hat çiz veya önce yolun bedelini incele.",
+        "Hat çiz ya da önce fiyatına bak.",
         from?.id,
       ),
       look: missing.id,
@@ -414,7 +410,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
             : explain(s, short).title +
               "." +
               (cause.type === "P" && !spare(s, short)
-                ? " Boşta uygun fabrika yok."
+                ? " Boş çıkışı olan fabrika yok."
                 : ""),
         cause?.type === "P" ? null : (cause?.id ?? id),
       ),
@@ -444,13 +440,13 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
   }
   if (!s.speed)
     return step(
-      s.stage === 0 && !s.stageDelivered ? "Teslimata hazır" : "Teslimat durdu",
-      "Paketleri göndermek için Başlat’a dokun.",
+      s.stage === 0 && !s.stageDelivered ? "Başlamaya hazır" : "Teslimat durdu",
+      "Başlat’a dokun, paketler yola çıksın.",
       "play",
     );
   if (endless)
     return {
-      ...step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır."),
+      ...step("Paketler gidiyor", "Açılacak şehirler için yer ve kredi bırak."),
       steady: true,
     };
   // Only for the first two turns that bring something. Then it leaves by itself.
@@ -472,7 +468,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
   return {
     ...step(
       s.stageDelivered ? "Teslimat sürüyor" : "Paketler yolda",
-      soon || "Son 10 turda karşılanan talep " + actual,
+      soon || "Son 10 turda teslimat " + actual,
     ),
     steady: true,
     // The names on the board count up to the next stage as well.

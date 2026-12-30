@@ -121,7 +121,7 @@ export function createInspection(
     note.className = "span";
     note.textContent = count
       ? text + ": son " + count + " turun ortalaması"
-      : "Akış başlayınca ölçülür.";
+      : "Oyun başlayınca ölçülür.";
     body.append(note);
   }
   // Up to three short columns in each row, so two choices or two sides of the map
@@ -159,17 +159,17 @@ export function createInspection(
     if (!involved) return "";
     let why =
       n.type === "H" && joined
-        ? "Merkeze yeterince paket gelmiyor. Dağıtım kapasitesini artırmak şu anda işe yaramaz."
+        ? "Merkeze yeterince paket gelmiyor. Yükseltmek şimdi işe yaramaz."
         : text;
     // The buttons below already offer the way out, so say what the numbers mean.
     if (n === cause && n.type !== "C" && (spare(s, short) || !n.upgraded))
       why =
-        "Tur başına " +
+        "Turda " +
         short.needs +
         " paket gerekiyor, " +
         short.gives +
         (n.type === "H" ? " dağıtabiliyor." : " üretiliyor.") +
-        (spare(s, short) ? "" : " Boşta uygun fabrika yok.");
+        (spare(s, short) ? "" : " Boş çıkışı olan fabrika yok.");
     return "! " + title + "\n" + (brief ? "" : why + "\n");
   }
   // A name stays on one line with its price on a narrow screen.
@@ -187,10 +187,10 @@ export function createInspection(
       box = element("div"),
       details = element("details"),
       row = offerRow(box);
-    const summary = element("summary", "Depo ve bütçe");
+    const summary = element("summary", "Depo ve kredi");
     details.append(summary);
     row("Depoda", n.stock + " paket", details);
-    row("Depo kapasitesi", n.cap + " → " + (n.cap + rules.upgradeCap), details);
+    row("Depo yeri", n.cap + " → " + (n.cap + rules.upgradeCap), details);
     // Without a line out, a wider exit brings nothing yet.
     let helps = s.edges.some((e) => e.from === n.id),
       ways = [],
@@ -239,7 +239,7 @@ export function createInspection(
       const change = (t) => "%" + now.percent + " → %" + t.percent;
       if (ways.length)
         box.append(
-          table("10 turda karşılanan talep", [
+          table("10 turda teslimat", [
             ["", "Yükselt", cost + " kredi", change(then)],
             ...ways.map((l) => [
               "",
@@ -306,7 +306,7 @@ export function createInspection(
       // The credits spent here are the ones these lines will need.
       if (!endless) plan = linePlan(s, { type: "UPGRADE_HUB", id: n.id });
       if (plan.lines.length) {
-        row("Sonraki hatların tahmini maliyeti", lineList(plan.lines), details);
+        row("Sonraki hatlar yaklaşık", lineList(plan.lines), details);
         if (plan.text) {
           const total = element("b");
           total.className = plan.left < 0 ? "lack" : "";
@@ -622,9 +622,11 @@ export function createInspection(
       body,
       [
         [
-          { raise: "Yükselt · ", line: "Hat çek · ", swap: "Kaynağı değiştir" }[
-            kind
-          ] + (cut ? "" : cost + "\u00a0kredi"),
+          {
+            raise: "Yükselt · ",
+            line: "Hat çek · ",
+            swap: "Fabrikasını değiştir",
+          }[kind] + (cut ? "" : cost + "\u00a0kredi"),
           () => {
             if (cut) return remove(cut, { line });
             ui.mode = "build";
@@ -637,7 +639,7 @@ export function createInspection(
                 {
                   raise: "Yükseltmeyi dene",
                   line: "Yeni hattı dene",
-                  swap: "Başka kaynağı dene",
+                  swap: "Başka fabrikayı dene",
                 }[other.kind],
                 go,
               ],
@@ -854,12 +856,13 @@ export function createInspection(
       name(net.from) + " → " + name(city.id),
       stays ? "bugünkü hat" : price + " kredi",
     );
-    if (refund) row("Eski hattın iadesi", "+" + -refund);
+    if (refund) row("Eski hattan gelen", "+" + -refund);
     for (const { id, made, sent } of makers.filter((m) =>
       behind.some((n) => n.id === m.id),
     ))
       row(name(id), "üretir " + perTurn(made) + " · yollar " + perTurn(sent));
-    const pays = ([text]) => Number(/^(Kaynağı değiştir|Hat kur)/.test(text)),
+    const pays = ([text]) =>
+        Number(/^(Fabrikasını değiştir|Hat kur)/.test(text)),
       short = cities.filter((c) => c.delivered < c.need),
       open = cities.filter((c) => run.edges.some((e) => e.to === c.id)),
       thin = short.filter((c) => open.includes(c));
@@ -882,7 +885,7 @@ export function createInspection(
           : [
               [
                 cut
-                  ? "Kaynağı değiştir"
+                  ? "Fabrikasını değiştir"
                   : "Hat kur\u00a0· " + price + "\u00a0kredi",
                 () => {
                   if (cut) return remove(cut, { line });
@@ -980,7 +983,7 @@ export function createInspection(
     const box = table(
       known
         ? "Son " + count + " turda gelen / gereken paket"
-        : "Tur başına üretim / talep",
+        : "Turda üretilen / istenen",
       nets.flatMap((net) => {
         const sum = (f) => net.reduce((v, o) => v + f(o), 0),
           [made, asked] = [sum((o) => o.rate), sum((o) => o.demand)],
@@ -1041,7 +1044,7 @@ export function createInspection(
             name(idle.to) +
             " hattı bağlı ama paket gelmiyor."
           : makers.length > 1
-            ? "Tek kaynağın hattını görmek için fabrikaya dokun."
+            ? "Bir fabrikaya dokun, yalnız onun hatlarını gör."
             : "";
       note.hidden = !note.textContent;
       const has = (o) => mine.some((e) => e.from === o.id || e.to === o.id);
@@ -1106,7 +1109,7 @@ export function createInspection(
       more = raised?.fullSample ? swing(s, raised.now, raised.then) : null;
     box.className =
       "offer" + (!fullSample || total > 0 ? "" : total ? " loss" : " flat");
-    row("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
+    row("Turda taşıdığı", e.cap + " → " + 2 * e.cap + " paket/tur");
     row(
       "Kredin",
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
@@ -1115,14 +1118,14 @@ export function createInspection(
       lacking = madeText(s.nodes.find((n) => n.id === e.to));
     note.append(
       !fullSample
-        ? "10 turluk karşılaştırma tamamlanamadı. Teslimat artışı belirsiz."
+        ? "Bu hattın ne kadar yarayacağı hesaplanamadı."
         : text
           ? (total ? "" : "Toplam teslimat aynı kalır. ") + "10 turda " + text
           : "Teslimat şimdi değişmez. " +
             (lacking ||
               (e.flow < e.cap
                 ? "Bu hatta zaten boş yer var."
-                : "Sınır bu hatta değil.")),
+                : "Sorun bu hatta değil.")),
     );
     box.append(note);
     const end = node(e.to),
@@ -1131,9 +1134,7 @@ export function createInspection(
         e.cap -
         s.edges.reduce((v, l) => v + (l.to === e.to ? l.cap : 0), 0);
     if (end.type === "C" && lacks > 0)
-      note.append(
-        " Genişletsen de tur başına " + lacks + " paket eksik kalır.",
-      );
+      note.append(" Genişletsen de turda " + lacks + " paket eksik kalır.");
     if (more?.total > 0) {
       const other = element("div");
       other.className = "wide";
@@ -1155,8 +1156,8 @@ export function createInspection(
       { more, was, will, text } = effect(s, c),
       held = more > 0 ? null : heldBy(s, e);
     // Where nothing more arrives, more room is not worth the first line.
-    if (more) row("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
-    if (will !== was) row("Bölüm sonunda talep", "%" + was + " → %" + will);
+    if (more) row("Turda taşıdığı", e.cap + " → " + 2 * e.cap + " paket/tur");
+    if (will !== was) row("Bölüm sonunda teslimat", "%" + was + " → %" + will);
     if (more <= 0) box.classList.add(more ? "loss" : "flat");
     if (held) box.classList.add("held");
     box.append(
@@ -1164,7 +1165,7 @@ export function createInspection(
         "div",
         more || !held
           ? text
-          : "Bu hat şu an daha fazla paket ulaştırmıyor. Dar nokta: " +
+          : "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
               name(held.hub.id) +
               ". Ek kapı +" +
               held.more +
@@ -1186,7 +1187,7 @@ export function createInspection(
       (!into.length
         ? "hat yok"
         : !s.tick || s.edited
-          ? "hat kapasitesi " + sum("cap")
+          ? "hat en çok " + sum("cap")
           : came + " geliyor" + (stored > 0 ? " · " + stored + " depodan" : ""))
     );
   }
@@ -1269,13 +1270,13 @@ export function createInspection(
           : lacking && "Tahmin: depolar boşalınca azalır.",
       lacking,
       room < city.demand &&
-        "Hatlar yine tur başına " + (city.demand - room) + " paket az taşır.",
+        "Hatlar yine turda " + (city.demand - room) + " paket az taşır.",
       first.bridges.length > 0 && "Köprü hakkı kullanır.",
       !miss &&
         !picks[at].cell &&
         (other
           ? "Kesikli hatta dokun, onu değiştir."
-          : "Kaynağı veya yolun karesini haritadan seç."),
+          : "Haritada fabrikayı ya da yolun karesini seç."),
     ]
       .filter(Boolean)
       .join(" ");
@@ -1436,7 +1437,7 @@ export function createInspection(
         s.edges.reduce((v, l) => v + (l.from === hub.id ? l.flow : 0), 0);
     note.textContent = hub
       ? name(hub.id) +
-        " tur başına " +
+        " turda " +
         sent +
         " / " +
         output(hub) +
@@ -1444,7 +1445,7 @@ export function createInspection(
         (sent >= output(hub) ? ", çıkışı dolu." : ".")
       : from.type === "P"
         ? name(from.id) +
-          " tur başına " +
+          " turda " +
           from.rate +
           " paket üretiyor, deposunda " +
           from.stock +
@@ -1455,7 +1456,7 @@ export function createInspection(
       name(city.id) + " · " + (at + 1) + "/" + lines.length,
       body,
       [
-        last ? ["Şehre dön", home] : ["Kaynağa doğru", go(at + 1)],
+        last ? ["Şehre dön", home] : ["Fabrikaya doğru", go(at + 1)],
         ...(at ? [["Şehre doğru", go(at - 1)]] : []),
         ...(last ? [] : [["Kapat", home]]),
       ],
@@ -1501,11 +1502,7 @@ export function createInspection(
         network(on, start).reduce((v, o) => v + o[k], 0),
       );
     return made < asked
-      ? "Fabrikalar tur başına " +
-          made +
-          " paket üretiyor, " +
-          asked +
-          " gerekiyor."
+      ? "Fabrikalar turda " + made + " paket üretiyor, " + asked + " gerekiyor."
       : "";
   }
   // The same line along another way: what it costs today, and apart from that
@@ -1535,7 +1532,7 @@ export function createInspection(
       row = offerRow(box);
     box.className = "offer";
     row("Yeni yol", "−" + cost);
-    row("Eski yolun iadesi", "+" + refund);
+    row("Eski hattan gelen", "+" + refund);
     row("Bugünkü fark", net > 0 ? "−" + net : net < 0 ? "+" + -net : "0");
     row(
       "Kredin",
@@ -1548,7 +1545,7 @@ export function createInspection(
     note.textContent =
       miss +
       (!later
-        ? "Sonraki hatların tahmini maliyeti aynı."
+        ? "Sonraki hatlar yaklaşık aynı."
         : later.cost === null
           ? name(later.id) +
             (later.second ? " için ikinci hatta" : " hattına") +
@@ -1646,8 +1643,8 @@ export function createInspection(
         : upgrade
           ? "Önce hattı kur. İki şehre de paket yetişmesi için merkezi yükselt."
           : hub
-            ? "Merkezin dağıtımı iki şehre de yeter."
-            : "Merkezin yükü artmaz, yükseltme gerekmez.",
+            ? "Merkez iki şehre de yetişir."
+            : "Merkezi yükseltmen gerekmez.",
       shut &&
         ({
           dry: "Merkeze henüz paket gelmiyor.",
@@ -1810,7 +1807,7 @@ export function createInspection(
           (again && c === first ? c.cost + refund : c.cost) + " kredi",
         );
     if (at && refund)
-      row(again ? "Eski yolun iadesi" : "İade düşüldü", "+" + refund);
+      row(again ? "Eski hattan gelen" : "Eski hattan gelen", "+" + refund);
     if (steps.length > 1) row("Toplam", total + " kredi");
     row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
     if (left < 0) row("Eksik", -left + " kredi");
@@ -1864,12 +1861,12 @@ export function createInspection(
         text = !gets && mine && theirs && swing(s, theirs, mine).text;
       if (text) note.append(" 10 turda " + text);
     }
-    note.prepend(miss, brief && !refund ? "Eski hat iadesiz. " : "");
+    note.prepend(miss, brief && !refund ? "Eski hattan kredi gelmez. " : "");
     const draw = () => ui.startLine(node(last.from), node(city), null, pick);
     const next = () => {
       if (!upgrade) return draw();
       modal(
-        name(upgrade.id) + " kapasitesi",
+        name(upgrade.id) + " yetişmiyor",
         name(city) +
           " için önce merkezi yükselt. Hat için ayrıca " +
           last.cost +
@@ -1892,7 +1889,7 @@ export function createInspection(
           ? "Yolu yeniden çiz"
           : "Yolu koru"
         : at
-          ? "Kaynağı değiştir"
+          ? "Fabrikasını değiştir"
           : "Hattı koru",
       body,
       [
@@ -1969,7 +1966,7 @@ export function createInspection(
     row(name(line.from) + " → " + name(waits.id), line.cost + " kredi");
     if (at)
       row(
-        "Hazır hattın iadesi",
+        "Hazır hattan gelen",
         cost < line.cost ? "+" + (line.cost - cost) : "yok",
       );
     row(
@@ -2017,7 +2014,7 @@ export function createInspection(
           left < 0,
         ],
         ...(at ? [] : [["Keserek dene", go]]),
-        ...(fed ? [["Alternatifi gör", () => showOther(e, fed, s.stage)]] : []),
+        ...(fed ? [["Diğer yolu gör", () => showOther(e, fed, s.stage)]] : []),
         ["Kapat", resume],
       ],
       "inspect pinned detour swap",
@@ -2113,12 +2110,12 @@ export function createInspection(
     );
     body.append(
       figures([
-        ["Ortalama", mean([e]), "paket/tur"],
-        ["Kapasite", e.cap, boat ? "paket/sefer" : "paket/tur"],
-        ["Maliyet", e.cost || "Hazır", e.cost ? "kredi" : "iadesiz"],
+        ["Taşıdığı", mean([e]), "paket/tur"],
+        ["En çok", e.cap, boat ? "paket/sefer" : "paket/tur"],
+        ["Fiyatı", e.cost || "Hazır", e.cost ? "kredi" : "bedava"],
       ]),
     );
-    span(body, "Ortalama", [e]);
+    span(body, "Taşıdığı", [e]);
     if (why) warning(body, why);
     if (boat)
       body.append(
@@ -2210,7 +2207,7 @@ export function createInspection(
       (factory ? " fabrika" : " şehir") +
       " " +
       week +
-      ". haftada açılacak.\nTur başına " +
+      ". haftada açılacak.\nTurda " +
       (factory
         ? rateOf(stage, n) + " paket üretecek."
         : stage.demand[n.id] + " paket isteyecek.")
@@ -2260,16 +2257,13 @@ export function createInspection(
           : madeText(n) ||
               (feed.length
                 ? ""
-                : "Gelen hatlar tur başına en çok " +
+                : "Gelen hatlar turda en çok " +
                   short.gives +
                   " paket taşıyor."),
       );
     else if (hub)
       text.push(
-        name(hub.id) +
-          " tur başına en çok " +
-          output(hub) +
-          " paket dağıtıyor.",
+        name(hub.id) + " turda en çok " + output(hub) + " paket dağıtıyor.",
       );
     const low = waiting(s).find((c) => c.id === n.id);
     if (low?.critical)
@@ -2316,7 +2310,7 @@ export function createInspection(
           ? "Uygun hat bulunamadı. Fabrika çıkışlarını ve boş kareleri kontrol et."
           : "Boşta " +
               kindNames[n.kind].toLowerCase() +
-              " çıkış yok. Merkez paket üretmez, önce bir hattı sil.",
+              " çıkış yok. Önce bir hattı sil.",
       );
     if (hub && !hub.upgraded)
       actions.unshift([name(hub.id) + "\u00a0· İncele", () => inspect(hub)]);
@@ -2331,7 +2325,7 @@ export function createInspection(
       text.push("İkinci hat kurulamıyor. " + noLine(s, n));
     // The lines behind it, one by one up to the factory.
     const walk = incoming.length && !dry && (() => showChain(n));
-    if (walk && !text.length && feed.length) feed.push(["Kaynağa git", walk]);
+    if (walk && !text.length && feed.length) feed.push(["Fabrikaya git", walk]);
     if (text.length)
       warning(body, text.shift(), n, !help && !narrow && short?.cause, walk);
     body.append(text.join("\n"));
@@ -2386,7 +2380,7 @@ export function createInspection(
     const count = s.history.length,
       known = countable(s);
     const row = figures([
-      ["Talep", n.demand, "paket/tur"],
+      ["İstediği", n.demand, "paket/tur"],
       [
         "Gelen",
         known ? arrived(s, n) + " / " + count * n.demand : "—",
@@ -2452,7 +2446,7 @@ export function createInspection(
       line.classList.toggle("lack", !!full(n));
       line.textContent =
         (full(n) ? "Dolu · " : "") +
-        "tur başına " +
+        "turda " +
         (flows ? out(n.id) + "\u00a0/\u00a0" : "en çok ") +
         output(n) +
         " paket";
@@ -2564,12 +2558,12 @@ export function createInspection(
       changeFeed(s, n, s.stage + Number(!!s.notice)).length > 1
     )
       actions.push([
-        feeding.length ? "Başka kaynağı dene" : "Kaynağı haritada seç",
+        feeding.length ? "Başka fabrikayı dene" : "Fabrikayı haritada seç",
         () => showSource(n, supply?.other?.line.from),
       ]);
     else if (supply?.other)
       actions.push([
-        "Başka kaynağı dene",
+        "Başka fabrikayı dene",
         () =>
           showOther(
             supply.cut,
@@ -2613,7 +2607,7 @@ export function createInspection(
     }
     const ahead = n.active && n.type !== "C" ? nextFeeds(s) : [];
     if (ahead.some((p) => p.from === n.id))
-      actions.push(["Sonraki talebi gör", () => showNext(n.id, ahead)]);
+      actions.push(["Sonra ne isteyecek?", () => showNext(n.id, ahead)]);
     if (n.active && n.type === "P" && bigger(n) > n.rate)
       actions.push(["Büyüdüğünde", () => showGrown(n)]);
     if (movable(n.id))
@@ -2666,12 +2660,12 @@ export function createInspection(
         body.append(
           figures([
             n.type === "P"
-              ? ["Üretim sınırı", n.rate, "paket/tur"]
+              ? ["Ürettiği", n.rate, "paket/tur"]
               : ["Gelen", mean(incoming), "paket/tur"],
             ["Giden", mean(outgoing), "paket/tur"],
             n.type === "P"
               ? ["Boş çıkış", exits + " / 2", "hat"]
-              : ["Kapasite", output(n), "paket/tur"],
+              : ["En çok", output(n), "paket/tur"],
           ]),
         );
         if (incoming.length || outgoing.length)
@@ -2751,7 +2745,7 @@ export function createInspection(
     if (next && n.type !== "H") {
       const then = n.type === "P" ? rateOf(next, n) : next.demand[n.id];
       if (then !== (n.demand || n.rate))
-        lines.push("Gelecek aşamada tur başına " + then + " paket.");
+        lines.push("Gelecek aşamada turda " + then + " paket.");
     }
     const issue =
       n.active &&
@@ -2795,20 +2789,20 @@ export function createInspection(
         body,
         "! " +
           (cause.type === "C"
-            ? "Hat sınırda. Tur başına " +
+            ? "Hat daha fazla taşıyamıyor. Turda " +
               gives +
               " paket taşıyor, " +
               needs +
               " gerekiyor."
             : name(cause.id) +
               (cause.type === "H"
-                ? " dolu. Tur başına " + gives + " paket dağıtıyor, "
-                : " yetişemiyor. Tur başına " + gives + " paket üretiyor, ") +
+                ? " dolu. Turda " + gives + " paket dağıtıyor, "
+                : " yetişemiyor. Turda " + gives + " paket üretiyor, ") +
               needs +
               " gerekiyor.") +
           (actions.length > 1
             ? ""
-            : " Şu an uygun kaynak yok. Bir hattı silersen çıkış ve kredi açılır."),
+            : " Şu an uygun fabrika yok. Bir hattı silersen çıkış ve kredi açılır."),
         n,
         cause.type === "C" ? null : s.nodes.find((o) => o.id === cause.id),
       );
@@ -2825,7 +2819,7 @@ export function createInspection(
           ? future(n)
           : s.level.hold
             ? s.way
-              ? "Sonbaharda açılacak. Tur başına " +
+              ? "Sonbaharda açılacak. Turda " +
                 (s.level.stages[2].demand[n.id] ||
                   s.level.stages[2].rate[n.id]) +
                 " paket."
@@ -2834,7 +2828,7 @@ export function createInspection(
                 : "Yazın veya sonbaharda açılır. Sırasını sen seçeceksin."
             : "Bu şehir " +
               opensAt(s, n) +
-              ". aşamada açılacak ve tur başına " +
+              ". aşamada açılacak ve turda " +
               s.level.stages[opensAt(s, n) - 1].demand[n.id] +
               " paket isteyecek.",
     );

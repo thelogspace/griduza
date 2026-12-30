@@ -255,14 +255,14 @@ it("blames the link that was really too narrow", () => {
     "30/90",
     "exit",
     "h1",
-    "Cenova Limanı turda en çok 2 paket gönderiyor. O dönemde 4 gerekiyordu.",
+    "Cenova Limanı turda en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   ]);
   // With the door the line is next, and the boat still has nothing to do with it.
   expect(found("one-port", "kapı").slice(2, 4)).toEqual(["line", "c1"]);
   // A depot that came too late is told from a depot that is missing.
   const [, , ...late] = found("double-peak", "iki depo geç");
   expect(late.slice(0, 2)).toEqual(["late", "b2"]);
-  expect(late[2]).toContain("ilk turda kursaydın talebi %91");
+  expect(late[2]).toContain("en başta kursaydın teslimat %91");
   expect(found("last-ferry", "17'nin ağı").slice(2, 4)).toEqual(["boat", "c1"]);
   // Several cities went short: only the largest gap leads.
   const last = play(map("grand-network"), fourth["grand-network"].yalın.steps),
