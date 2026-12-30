@@ -861,7 +861,7 @@ p {
     flex-direction: column;
     font-size: 11px;
     gap: 3px;
-    bottom: 111px;
+    bottom: 117px;
     max-width: 24%;
     padding: 7px;
   }
@@ -2001,7 +2001,7 @@ footer {
   }
   #hint {
     left: 2%;
-    bottom: 111px;
+    bottom: 117px;
   }
 }
 
@@ -2787,6 +2787,10 @@ dialog.dock.feed {
   color: #ffe27a;
   font-size: 12px;
   line-height: 1;
+}
+/* A card has its own price, the hint behind it does not count then. */
+body:has(dialog.inspect[open]) #credits::after {
+  content: none;
 }
 
 .season:has(.way) #actions button {

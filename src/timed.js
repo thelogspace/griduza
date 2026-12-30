@@ -207,7 +207,7 @@ export function timedTip(s) {
     if (!s.edges.length)
       return {
         title: "İlk hattını çiz",
-        text: "Sarı etiketler yakında değişecek. Bir fabrikaya dokunup başla.",
+        text: "Sarı etiketler değişecek. Bir fabrikaya dokun.",
         next: s.nodes.find((n) => n.rate).id,
       };
     if (bare)
