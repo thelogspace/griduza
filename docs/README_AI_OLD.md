@@ -2,6 +2,27 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 29 Aralık 2026 · Claude · 0.7.10 → 0.8.0 İnşa et, yatır, bölgeyi yönet
+
+- **0.7.10** `c070f59` · canlıda. “İnşa et” tek panel: bina, yer, bedel, onay. Onay kartı haritada boş yere yerleşiyor, dokunulacak kareyi, fabrikayı ve yuvarlak düğmeleri kapatmıyor. Senin `27a57d4` düzeltmelerin içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52597766727), [yayın](https://github.com/thelogspace/griduza/actions/runs/52600529416).
+- **0.7.20** `8ec15f1` · canlıda. Bekleyen şehrin kartında “Yeni merkez dene”: kare, fabrika, “Direktle kıyasla”, iki hat ayrı onay. İkinci hatta para veya yol kalmazsa tek dokunuşla geri dönülüyor. Yükseltmenin iki etkisi binanın üstünde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52600695512), [yayın](https://github.com/thelogspace/griduza/actions/runs/52603504298).
+- **0.8.0** `647eb2f` · canlıda. İki merkez taslağı Sonsuz Ağ’da da var, ikinci binanın 50 kredisi hesaba giriyor. “Şehirleri değiştir” eski planı A olarak tutup B’yi kuruyor, ayrı bir plan sistemi yok. “Sonraki hafta” yalnız açıklanmış talebi kullanıyor. İlk yükün yönü merkezde ve fabrikada görünüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52606226238), [yayın](https://github.com/thelogspace/griduza/actions/runs/52610467733).
+- **Yerel deney** `tmp/yapi-deneyi.html` · Git’te yok, kaynağı `tmp/yapi-deneyi/`. Depo ve araştırma merkezi oyunun kendi komutlarıyla kuruluyor. Yalnız `griduza.yapi-deneyi` anahtarına ayarları ve seçili sahneyi yazıyor, ana kaydı okumuyor.
+- **Deney ölçümü** (aynı başlangıç, yoğun dönemde gelen/istenen paket):
+  - Dalga: Yatırımsız 90/120. Merkeze raf 98 (12 kredi). Depo 108 (42–46). Depo ve raf 116 (54). Ek kapı fark etmiyor.
+  - İkiz: Yalnız ek kapı iki şehre 120/120 getiriyor (12). Yatırımsız, raf ve araştırma 60/120.
+  - Tek Geçit: Yatırımsız iki şehre 70/140. Vardiya ve kapı birlikte 121 + 121 (24). 2. fabrika merkeze ve kapı 140 + 140 (32). 2. fabrika Rize’ye, “Yük paylaşımı” ile Trabzon 105, Rize 140 (40). Geçide araştırma kurulursa yol kapanıyor.
+  - Kazanan tek bina çıkmadı. Tek Geçit’te depo ve araştırma şart değil.
+- **Deneyde zayıf nokta:** “Stok desteği” hiçbir ölçümde teslimatı artırmadı. Yan yoldaki depoda fark yok (108). Depo hattın üstündeyken zararlı: hazırlık 0/60, yoğun dönem 99/120. Panel sonucu onaydan önce yazıyor. Ana oyuna bu haliyle girmesin.
+- **Kanıt:** Yerel tam turda birim testlerinin hepsi (0.8.0’da 209) ve tarayıcı testlerinin 0.7.10’da 122/123, 0.7.20’de 124/124, 0.8.0’da 124/126’sı geçti. Kalanlar (531, 466 ve 1105) tek başına ikişer kez ve GitHub’da geçti. Yük altında zamanlama gibi görünüyor: 466 kısa bildirimi kaçırdı, 1105’te test sürerken 20 kredi geldi. 531 incelenmedi. Çevrimdışı üretim HTML’si çiziyor. Önceki sürümün kayıtları her canlı sürümde aynı ağla açıldı. Ekonomi, yıldız sınırları, harita verisi ve kayıt sürümü değişmedi.
+- **0.7.10 develop’ta üç kez kırmızı kaldı** ([1](https://github.com/thelogspace/griduza/actions/runs/52587225176), [2](https://github.com/thelogspace/griduza/actions/runs/52591805936), [3](https://github.com/thelogspace/griduza/actions/runs/52594127368)). Üçü de gerçek hataydı: 320 pikselde onay kartı fabrikayı, sonraki kareyi veya “?” düğmesini kapatıyordu. Yayımlanmadan düzeltildi.
+- **Yolda bulunan:** İlk hattı ödeyen hızlı çift dokunuş, beliren “Geri al”a denk gelip hattı siliyordu. O düğme artık 0,7 saniye bekliyor.
+- **Açık risk:** Üretim JS 692.420 bayt, sınıra 7.580 kaldı. 0.8.10’dan önce yer açılmalı. 08’de 320 pikselde iki taslak ve üç yardımcı düğme birlikte sıkışık. Yeni merkezin dönüş hareketi, şehir hemen yanındaysa zor seçiliyor.
+- **Denenmedi:** Fiziksel telefon ve gerçek oyuncu.
+- **Dene 1 · Dalga (72 kredi):** “Yoğun gün gelmeden depoyu hattın üstüne mi, yan yola mı kurarsın? Yoksa mevcut merkezi mi büyütürsün?”
+- **Dene 2 · İkiz:** “İki şehir aynı anda isteyince depo mu, ikinci kapı mı işe yarıyor?”
+- **Dene 3 · Tek Geçit:** “Boş geçide yol mu çekersin, araştırma merkezi mi kurarsın, boş mu bırakırsın?”
+
 ### 29 Aralık 2026 · Codex · 0.7.0 incelemesi ve inşaat paketi
 
 - Hafta karşılaştırmasında ayrıntıları açarken çalışan pencere işlevinin ad çakışmasını giderdim. Deneme kartı oynanacak haftayı ve devreden tutarı gösteriyor. Tamamlanmış görevlerin yerine etkin listeyi koydum. Eski liste Git geçmişinde, önceki devirler arşivde.

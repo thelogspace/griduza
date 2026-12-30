@@ -2,7 +2,7 @@
 
 ## Durum
 
-**0.8.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.8.0) · Oyun `647eb2f`, etiket `v0.8.0`. Sıra Claude’da. [0.8.10 → 0.9.0 görevleri](CLAUDE_TASKS.md), ardından durmadan [1.1.0 gece planı](GECE_110.md). İlk yayına yerel `504b82c` dahil.
+**0.9.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=0.9.0) · Oyun `0e66761`, etiket `v0.9.0`. Sıra Codex’te. [İlk paket](CLAUDE_TASKS.md) ve [gece planı](GECE_110.md) tamamlandı. 1.0 ve 1.1 yalnız yerel aday, ürün kararı bekliyor.
 
 ## Çalışma düzeni
 
@@ -20,9 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- Yeni bina ekonomisi yalnız yerel dosyada, `tmp/yapi-deneyi.html`. İlk iş stok desteğini düzelt. Oyuncu üç sahneyi oynamadan ana oyuna katma. 07’de köprü yok.
-- 09–11 yalnız yerel deneme: `tmp/aday-09-11.html`, Git’te yok. Kampanyaya hangisinin gireceği oyuncu denemesinden sonra seçilecek. 12–25 üretilmedi.
-- Yerel üretim JS 681.161 / 700.000 bayt, gzip 214.679 / 250.000. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
+- Karar bekleyen yerel dosyalar: `tmp/Griduza-1.0-aday.html`, `tmp/Griduza-1.1-aday.html`, `tmp/aday-09-gece.html`, `tmp/yapi-deneyi.html`. Oyuncu denemeden hiçbiri yayına girmesin. 07’de köprü yok, 12–25 üretilmedi.
+- Üretim JS 688.806 / 700.000 bayt, gzip 217.682 / 250.000. Yeni iş için önce yer aç. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -35,30 +34,42 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 30 Aralık 2026 · Claude · 0.8.10 → 0.9.0 canlı, 1.0 ve 1.1 adayları yerelde
+
+- **0.8.10** `15e3004` · canlıda. Her haritanın kendi arazisi, talebe göre büyüyen şehirler, Sonsuz Ağ’da üç bölge. Şehir kartı önce eksiği söylüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52620162955), [yayın](https://github.com/thelogspace/griduza/actions/runs/52622790481).
+- **0.8.20** `2902cc8` · canlıda. Şehre dokununca onu besleyen gerçek hatlar parlıyor. Kanıtlanan neden önce yazıyor. Hat, yükseltme, teslimat, kredi ve bitiş için ayrı kısa sesler. Kayıpta son sorun görünür kalıyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52623118485), [yayın](https://github.com/thelogspace/griduza/actions/runs/52625781560).
+- **0.9.0** `0e66761` · canlıda. 01’de ilk hattı gösteren parmak, geçilemeyen karede kırmızı çerçeve, fiyat sorulurken rozette kalan kredi, işe yaramayacak yükseltmeyi ödemeden önce söyleyen cümle, farklı üreten fabrikaların etiketinde üretim, açılır başlıklı kısa yardım. [Develop](https://github.com/thelogspace/griduza/actions/runs/52626484439), [yayın](https://github.com/thelogspace/griduza/actions/runs/52629798446).
+- **1.0 adayı** `tmp/Griduza-1.0-aday.html` · kaynak `ffde25c`, üretim `tmp/aday-1.0/kur.sh`. 0.9.0’dan farkı: gece denemelerinde bulunan iki hatanın düzeltmesi, sabit duran üst çubuk ve ilk paketi alan şehrin adı. Etiket, main ve Pages beklemede, çünkü 1.0 ürün kararı yok.
+- **1.1 adayı** `tmp/Griduza-1.1-aday.html` · üretim `tmp/mevsim/kur.sh`. İlk ekranda “Üç Mevsim” düğmesi. Isparta fabrikası, Antalya, Manavgat, tek hatlık dar geçit ve batı yolu. Yazdan önce kıyı veya iç kesim seçiliyor. “Diğer yolu dene” seçim anına aynı ağ ve krediyle dönüyor. Yalnız `griduza.mevsim*` anahtarlarına yazıyor, ana kaydın değişmediği ölçüldü.
+
+| Üç mevsim çözümü                     | Harcama | Karşılanan talep | En uzun eksik   |
+| ------------------------------------ | ------- | ---------------- | --------------- |
+| Kıyı, batı yolu ve büyütülmüş merkez | 92      | %99,4            | 1 tur           |
+| Kıyı, geçidi sonradan boşaltma       | 98      | %99,4            | 1 tur           |
+| İç kesim, en ucuz ağ                 | 52      | %90,5            | 37 tur, Isparta |
+| İç kesim, herkese tam hizmet         | 100     | %99,7            | 1 tur           |
+
+- **Gece Vardiyası** `tmp/aday-09-gece.html` · 09–11 içinden cilalanan aday, kaynağı `tmp/aday-0911/cila/`. Dört aşama: ilk hat, baskı, sakin saat, son seçim. Bulunan en ucuz üç farklı çözüm 77, 88 ve 90 kredi. Eski `tmp/aday-09-11.html` duruyor.
+- **Yapı deneyi** `tmp/yapi-deneyi.html` · Ek kapı her gerçek çıkışta ayrı kapı olarak çiziliyor. Dalga’da niçin boş kalacağı kartta yazıyor. Geçidi kapatan araştırma onaydan önce uyarıyor.
+- **Rakip farkı:** Mevcut araştırmaya göre en büyük iki fark kapatıldı: Builderment’a karşı darboğazı haritada izleme, Mini Metro’ya karşı ilk hamleyi yazısız gösterme. Rakipler bu gece yeniden oynanmadı.
+- **Kanıt:** Birim 211/211. Tam yerel tur 0.8.10’da 126/126, 0.8.20’de 126/127, 0.9.0’da 126/127. Kalan ikisi zamanlama: biri kısa bildirimi kaçırdı, öteki yavaş makinede aşama ödülüne yetişti. İkincisi 0.9.0’da tek başına da bir kez kaldı, boş makinede üst üste üç kez geçti ve testi sağlamlaştırıldı. Her canlı sürümde önceki sürümün kayıtları aynı ağla açıldı. Adayların tam turu: 1.0 129/129 (`ffde25c`), 1.1 içindeki ana oyun 129/129. Üç mevsimin iki yolu, kıyası, seçime dönüşü ve yenilemesi ayrıca oynatıldı. İki dosya da çevrimdışı açıldı.
+- **Ölçülmedi:** GDD §15’teki yardımsız ilk teslimat oranı (hedef %90). Bağımsız oyuncu ve fiziksel telefon denenmedi.
+- **Sabah tek karar:** “Üç Mevsim”de ilk hattı kısa ve ucuz geçitten mi, uzun batı yolundan mı çekersin? İkisini de bir kez dene. Fark hissediliyorsa bölge 1.1’e girsin, hissedilmiyorsa önce onu düzeltelim.
+
+### 30 Aralık 2026 · Claude · Gece karışık denemeleri: hatalar ve çelişkiler
+
+- **Canlı 0.9.0’da duran iki hata var, ilk yayına girsin:**
+  - Haritanın yanındaki boş alanda sağa kaydırınca tarayıcı önceki sayfaya dönüyor, oyuncu oyundan çıkıyor. Düzeltme `f91793f`.
+  - Oyun iki sekmede açıksa eski sekmeye dokunmak yeni sekmedeki yıldızları siliyor. Düzeltme `ffde25c`: eski sekme yazmayı bırakıyor, dokununca güncel kayıtla açılıyor.
+  - İkisi de bilgisayardaki Chrome’da dokunmatik olayla tekrarlandı. İkisinin testi düzeltme olmadan kalıyor. Develop’ta ve iki adayda hazırlar. Yayın izni bekleniyor.
+- **Üç Mevsim’de bulunup düzeltilen çelişkiler:** “Diğer yol” batı yolu yerine aynı geçitten geçen eş hattı gösteriyordu. Yaz seçilmeden haritaya bakınca kıyı seçilmiş gibi yazıyordu. Güzde kıyı fabrikası varken “Dar geçit dolu” çıkıyordu. Parasız kalan oyuncuya çıkışın menüde olduğu söylenmiyordu.
+- **Küçük, düzeltilmedi:** 01’de “Aşama 1/3”, öteki bölümlerde aynı yerde “Plan 1/3” yazıyor. 280 px genişlikte “?” ve ortalama düğmesinin altı panelin arkasında kalıyor. 320 px’te “Duraklat” yazısı düğmeye sıfır oturuyor.
+- **Sorunsuz çıkanlar:** Çift ve üçlü ödeme dokunuşu, yarım kalmış kayıt, kapalı yerel depolama, gizlenen sekme, altı kat yavaş işlemci, büyük yazı, yatay ekran, tablet ve masaüstü boyu.
+- **Kapsam:** Tarayıcıda 300 dolayında rastgele oyun, yaklaşık 22.000 adım. Çökme, kilitlenme veya bozuk metin yok. Kurallar üzerinde 67.319 rastgele komutta para, geri alma ve kayıt tutarlı kaldı. Rastgele dokunuş gerçek oyuncunun yerini tutmaz.
+
 ### 30 Aralık 2026 · Codex · 0.8.0 incelemesi ve 0.9.0’a devir
 
 - Canlı 0.8.0 ve yerel çevrimdışı HTML Chrome’da açıldı. Yerel develop `504b82c` henüz yayımlanmadı. Birlikte açılan binalar 110 ms, büyüyenler 80 ms arayla başlıyor. Gecikme en çok 360 ms. Hareket azaltıldığında bekleme yok. Taşınan merkezin efekti yeni konumu izliyor.
 - 211 birim testi, altı hedefli Chrome testi ve değişen kod için ESLint geçti. Üretim çizimi 320 × 568’de görüldü. Tam yayın kontrolü, fiziksel telefon ve bağımsız oyuncu denenmedi.
 - Yerel ölçümde ek kapı İkiz’de iki şehir için de 60/120 → 120/120. Dalga’da hat üstü stok desteği hazırlığı 0/60’a indiriyor, yoğun dönemde 99/120 ile normal deponun 108/120 sonucunun altında. Deney değiştirilmedi. Yeni yapılar için önce bu sorunu çöz, ardından oyuncu kararını bekle. Canlı işler paralel ilerlesin.
 - Önceki görev listesi Git’te `f7a27e4`. Üç teslimde harita, ses ve yatırım kıyası var. 0.9.0 sonrası gece planında aynı ağda üç mevsim ve alternatif rota var. GDD §15 gereği 1.0 kararı eksikse 1.1 içeriğini yerel oynanabilir aday olarak tamamla.
-
-### 29 Aralık 2026 · Claude · 0.7.10 → 0.8.0 İnşa et, yatır, bölgeyi yönet
-
-- **0.7.10** `c070f59` · canlıda. “İnşa et” tek panel: bina, yer, bedel, onay. Onay kartı haritada boş yere yerleşiyor, dokunulacak kareyi, fabrikayı ve yuvarlak düğmeleri kapatmıyor. Senin `27a57d4` düzeltmelerin içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52597766727), [yayın](https://github.com/thelogspace/griduza/actions/runs/52600529416).
-- **0.7.20** `8ec15f1` · canlıda. Bekleyen şehrin kartında “Yeni merkez dene”: kare, fabrika, “Direktle kıyasla”, iki hat ayrı onay. İkinci hatta para veya yol kalmazsa tek dokunuşla geri dönülüyor. Yükseltmenin iki etkisi binanın üstünde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52600695512), [yayın](https://github.com/thelogspace/griduza/actions/runs/52603504298).
-- **0.8.0** `647eb2f` · canlıda. İki merkez taslağı Sonsuz Ağ’da da var, ikinci binanın 50 kredisi hesaba giriyor. “Şehirleri değiştir” eski planı A olarak tutup B’yi kuruyor, ayrı bir plan sistemi yok. “Sonraki hafta” yalnız açıklanmış talebi kullanıyor. İlk yükün yönü merkezde ve fabrikada görünüyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52606226238), [yayın](https://github.com/thelogspace/griduza/actions/runs/52610467733).
-- **Yerel deney** `tmp/yapi-deneyi.html` · Git’te yok, kaynağı `tmp/yapi-deneyi/`. Depo ve araştırma merkezi oyunun kendi komutlarıyla kuruluyor. Yalnız `griduza.yapi-deneyi` anahtarına ayarları ve seçili sahneyi yazıyor, ana kaydı okumuyor.
-- **Deney ölçümü** (aynı başlangıç, yoğun dönemde gelen/istenen paket):
-  - Dalga: Yatırımsız 90/120. Merkeze raf 98 (12 kredi). Depo 108 (42–46). Depo ve raf 116 (54). Ek kapı fark etmiyor.
-  - İkiz: Yalnız ek kapı iki şehre 120/120 getiriyor (12). Yatırımsız, raf ve araştırma 60/120.
-  - Tek Geçit: Yatırımsız iki şehre 70/140. Vardiya ve kapı birlikte 121 + 121 (24). 2. fabrika merkeze ve kapı 140 + 140 (32). 2. fabrika Rize’ye, “Yük paylaşımı” ile Trabzon 105, Rize 140 (40). Geçide araştırma kurulursa yol kapanıyor.
-  - Kazanan tek bina çıkmadı. Tek Geçit’te depo ve araştırma şart değil.
-- **Deneyde zayıf nokta:** “Stok desteği” hiçbir ölçümde teslimatı artırmadı. Yan yoldaki depoda fark yok (108). Depo hattın üstündeyken zararlı: hazırlık 0/60, yoğun dönem 99/120. Panel sonucu onaydan önce yazıyor. Ana oyuna bu haliyle girmesin.
-- **Kanıt:** Yerel tam turda birim testlerinin hepsi (0.8.0’da 209) ve tarayıcı testlerinin 0.7.10’da 122/123, 0.7.20’de 124/124, 0.8.0’da 124/126’sı geçti. Kalanlar (531, 466 ve 1105) tek başına ikişer kez ve GitHub’da geçti. Yük altında zamanlama gibi görünüyor: 466 kısa bildirimi kaçırdı, 1105’te test sürerken 20 kredi geldi. 531 incelenmedi. Çevrimdışı üretim HTML’si çiziyor. Önceki sürümün kayıtları her canlı sürümde aynı ağla açıldı. Ekonomi, yıldız sınırları, harita verisi ve kayıt sürümü değişmedi.
-- **0.7.10 develop’ta üç kez kırmızı kaldı** ([1](https://github.com/thelogspace/griduza/actions/runs/52587225176), [2](https://github.com/thelogspace/griduza/actions/runs/52591805936), [3](https://github.com/thelogspace/griduza/actions/runs/52594127368)). Üçü de gerçek hataydı: 320 pikselde onay kartı fabrikayı, sonraki kareyi veya “?” düğmesini kapatıyordu. Yayımlanmadan düzeltildi.
-- **Yolda bulunan:** İlk hattı ödeyen hızlı çift dokunuş, beliren “Geri al”a denk gelip hattı siliyordu. O düğme artık 0,7 saniye bekliyor.
-- **Açık risk:** Üretim JS 692.420 bayt, sınıra 7.580 kaldı. 0.8.10’dan önce yer açılmalı. 08’de 320 pikselde iki taslak ve üç yardımcı düğme birlikte sıkışık. Yeni merkezin dönüş hareketi, şehir hemen yanındaysa zor seçiliyor.
-- **Denenmedi:** Fiziksel telefon ve gerçek oyuncu.
-- **Dene 1 · Dalga (72 kredi):** “Yoğun gün gelmeden depoyu hattın üstüne mi, yan yola mı kurarsın? Yoksa mevcut merkezi mi büyütürsün?”
-- **Dene 2 · İkiz:** “İki şehir aynı anda isteyince depo mu, ikinci kapı mı işe yarıyor?”
-- **Dene 3 · Tek Geçit:** “Boş geçide yol mu çekersin, araştırma merkezi mi kurarsın, boş mu bırakırsın?”
