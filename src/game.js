@@ -813,7 +813,8 @@ export function recovered(s) {
     return false;
   return s.nodes.every((n) => {
     if (!n.demand) return true;
-    const incoming = s.edges.filter((e) => e.to === n.id);
+    // A hub without any input only hands out its last cubes.
+    const incoming = s.edges.filter((e) => e.to === n.id && fed(s, e.from));
     let supplied = 0;
     for (const h of last)
       for (const e of incoming) supplied += h.flows[e.id] ?? 0;

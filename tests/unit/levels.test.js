@@ -2424,3 +2424,47 @@ it("reckons the ten turns without a step exactly as they are played", () => {
   expect(nextTurns({ ...s, notice: 900 })).toBeUndefined();
   expect(nextTurns({ ...s, completed: true })).toBeUndefined();
 });
+it("offers no move that only lives on cubes from the stores", () => {
+  // The second factory has old cubes for ten turns. After them the city that came
+  // over would get less than before.
+  const s = createState(levels["far-point"]),
+    link = (from, to) => {
+      const path = route(s, from, to);
+      expect(applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok).toBe(
+        true,
+      );
+    };
+  link("p1", "c1");
+  link("p1", "c3");
+  s.speed = 1;
+  while (!s.stage || s.notice) advance(s, 100);
+  link("p2", "c2");
+  s.speed = 1;
+  for (let i = 0; i < 12; i++) {
+    tick(s);
+    const short = s.nodes.find((n) => n.unmet);
+    expect(short).toBeDefined();
+    expect(moves(s, short)).toEqual([]);
+  }
+});
+it("does not call a city supplied by a hub that nothing feeds any more", () => {
+  const s = createState(levels.intro);
+  for (const [from, to] of [
+    ["p", "h"],
+    ["h", "c1"],
+  ])
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from,
+      to,
+      path: route(s, from, to),
+    });
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(recovered(s)).toBe(true);
+  applyCommand(s, { type: "DELETE_EDGE", id: s.edges[0].id });
+  s.speed = 1;
+  for (let i = 0; i < 5; i++) tick(s);
+  expect(s.nodes.every((n) => !n.unmet)).toBe(true);
+  expect(recovered(s)).toBe(false);
+});

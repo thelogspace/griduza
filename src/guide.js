@@ -1509,6 +1509,10 @@ export function moves(s, city) {
   const stage = s.stage + Number(!!s.notice),
     now = trial(s, stage),
     into = s.edges.filter((e) => e.to === city.id),
+    // What the city still gets once the stores are empty.
+    lasting = (run) =>
+      trial(run, stage, 40).cities.find((c) => c.id === city.id),
+    { delivered: usual, need } = lasting(s),
     found = [],
     go = (kind, node, steps, cut) => {
       const run = structuredClone(s),
@@ -1526,6 +1530,8 @@ export function moves(s, city) {
           .filter((c) => c.change),
         gain = changes.find((c) => c.id === city.id)?.change ?? 0;
       if (gain <= 0) return;
+      // Old cubes in another building are no reason to pay.
+      if (usual < need && lasting(run).delivered <= usual) return;
       found.push({
         kind,
         node,
