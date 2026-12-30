@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.0",
+    "title": "İkinci bölge tamam",
+    "items": [
+      "Altı yeni bölüm: Önce Hangisi?, Gece Vardiyası, Dar Geçit, İkinci Şans, Mevsim Geçişi ve Büyük Sevkiyat. Her birini en az iki farklı ağla bitirebilirsin.",
+      "Göller, kıyı yolları ve dağ geçitleri artık yolunu gerçekten değiştiriyor. Kum rengi geçitten yalnız bir hat geçer.",
+      "Zamanlı bölümlerde bir şehre veya fabrikaya dokun: kaç tur sonra ne kadar isteyeceğini ya da üreteceğini okursun. Merkez de dar noktasının depo yeri mi çıkış mı olduğunu söyler.",
+      "Bölümler ekranı kaldığın haritada açılır, 2. bölgede her başlık kendi haritalarının üstünde durur."
+    ]
+  },
+  {
     "version": "1.2.0",
     "title": "İkinci bölge: depo",
     "items": [

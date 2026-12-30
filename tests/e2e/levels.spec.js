@@ -2095,29 +2095,6 @@ test("level 6 plans both new lines and pays them one by one", async ({
   await expect(page.locator("#label-c2")).toHaveText("1. Ordu");
   await expect(page.locator("#label-c4")).toHaveText("2. Rize");
   await expect(pay).toHaveText(/^Ordu hattı 26\skredi$/);
-  await expect(dialog.getByText("Rize için merkez planını gör")).toBeInViewport(
-    { ratio: 1 },
-  );
-  // What Ordu asks for later is told apart from today's sum, and the free exit of
-  // the second plan stands on the board.
-  const exits = () => page.evaluate(() => window.__stats().exits);
-  await expect(offer).toContainText("yükseltme ve hat 40 kredi");
-  expect(await exits()).toBe("p1 2 0, p2 2 0");
-  await expect(offer).toContainText("sonunda 96");
-  // The source of Rize can be changed on the board, there and back.
-  await tap(page, "h2");
-  await expect(offer).toContainText("Toplam 66 kredi");
-  await page.screenshot({ path: "test-results/source-hub.png" });
-  await tap(page, "p2");
-  await expect(offer).toContainText("Toplam 56 kredi");
-  await page.screenshot({ path: "test-results/source-factory.png" });
-  await dialog.getByText("Rize için merkez planını gör").tap();
-  await expect(offer).toContainText("Toplam 66 kredi");
-  await expect(offer).toContainText("Fabrika 2 hattı 30 kredi, sonunda 96.");
-  expect(await exits()).toBe("h2 2 0, p2 1 1");
-  await expect(offer).toContainText("Kredin 92 → 26");
-  await expect(credits).toHaveText("92");
-  await dialog.getByText("Geri", { exact: true }).tap();
   // The other order is a new plan. Closing it leaves no trace.
   await dialog.getByText("Önce Rize").tap();
   await expect(page.locator("#label-c4")).toHaveText("1. Rize");
@@ -2142,15 +2119,11 @@ test("level 6 plans both new lines and pays them one by one", async ({
   expect(errors).toEqual([]);
 });
 const firstLines = [
-    ["p1", "h1"],
-    ["h1", "c1"],
-    ["p2", "h2"],
-    ["h2", "c3"],
-  ],
-  nextPair = [
-    ["p1", "c2"],
-    ["p2", "c4"],
-  ];
+  ["p1", "h1"],
+  ["h1", "c1"],
+  ["p2", "h2"],
+  ["h2", "c3"],
+];
 const pauseFlow = async (page) => {
   const play = page.locator("#play");
   if ((await play.textContent()) === "Duraklat") await play.tap();
@@ -2178,169 +2151,6 @@ test("level 6 weighs a picked cell of today's line against the later one", async
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText("66");
   expect((await savedLines(page, "balanced")).at(-1)[2]).toContain("1,6");
-  expect(errors).toEqual([]);
-});
-test("level 6 reserves the factory exit with three separate payments", async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await page.setViewportSize({ width: 320, height: 568 });
-  const errors = await load(page, 5),
-    credits = page.locator("#credits"),
-    pay = page.locator("#actions .primary"),
-    confirm = page.locator("#confirm");
-  await openStage(page, firstLines, [], 2);
-  await pauseFlow(page);
-  await confirm.tap();
-  await page.getByText("Rize için merkez planını gör").tap();
-  await pay.tap();
-  await expect(credits).toHaveText("72");
-  await expect(pay).toHaveText(/^Rize hattı 20\skredi$/);
-  // Closing here keeps the cheap pair, and one undo gives the hub back.
-  const dialog = page.locator("dialog"),
-    offer = dialog.locator(".offer");
-  await dialog.getByText("Kapat").tap();
-  await confirm.tap();
-  await expect(offer).toContainText("Toplam 46 kredi");
-  await expect(offer).toContainText("Kredin 72 → 26");
-  await dialog.getByText("Kapat").tap();
-  await page.locator("#undo").tap();
-  await expect(credits).toHaveText("92");
-  await confirm.tap();
-  await expect(offer).toContainText("Toplam 56 kredi");
-  await page.getByText("Rize için merkez planını gör").tap();
-  await page.setViewportSize({ width: 740, height: 360 });
-  await expect(dialog).toHaveClass(/beside/);
-  for (const el of await dialog.locator(".offer, #actions button").all())
-    await expect(el).toBeInViewport({ ratio: 1 });
-  await page.setViewportSize({ width: 320, height: 568 });
-  await pay.tap();
-  await expect(credits).toHaveText("72");
-  await pay.tap();
-  await expect(credits).toHaveText("52");
-  await expect(page.locator("#step")).toContainText("Fabrika 1 → Ordu");
-  await confirm.tap();
-  await expect(credits).toHaveText("26");
-  expect(errors).toEqual([]);
-});
-test("level 6 lets the player choose who feeds the grown city", async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await page.setViewportSize({ width: 320, height: 568 });
-  const errors = await load(page, 5),
-    credits = page.locator("#credits"),
-    dialog = page.locator("dialog"),
-    confirm = page.locator("#confirm"),
-    step = page.locator("#step"),
-    offer = dialog.locator(".offer"),
-    actions = page.locator("#actions button"),
-    label = (id) => page.locator("#label-" + id);
-  await openStage(page, firstLines, nextPair, 2, false, true);
-  await pauseFlow(page);
-  await expect(step).toHaveText("Ordu 3 paket istiyor");
-  const spot = () => page.evaluate(() => window.__stats().spots.c2),
-    home = await spot();
-  await confirm.tap();
-  await expect(page.locator(".sign")).toHaveText("Hat dolu 2/3");
-  await expect(offer).toContainText("Kredin 56 → 16");
-  await expect(offer).toContainText("Trabzon 5 paket az alır");
-  await expect(label("c3")).toHaveText("Trabzon ▼−5");
-  await expect(label("c4")).toBeHidden();
-  for (const [width, height] of [
-    [740, 360],
-    [320, 568],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await expect(offer).toBeInViewport({ ratio: 1 });
-    for (const id of ["h1", "h2", "c2", "c3"])
-      await expect(label(id)).toBeInViewport({ ratio: 1 });
-    for (const i of [0, 1, 2])
-      await expect(actions.nth(i)).toBeInViewport({ ratio: 1 });
-  }
-  // The source that takes from a neighbour is never the first answer.
-  await actions.nth(1).tap();
-  await expect(offer).toHaveClass(/loss/);
-  await expect(label("c1")).toHaveText("Samsun ▼−10");
-  await expect(actions.first()).toHaveText(/^Merkez\s2 ile dene$/);
-  // Closing it leaves no line, no number and the view of before.
-  await dialog.getByText("Vazgeç").tap();
-  await expect(label("c1")).toHaveText("Samsun");
-  await expect(label("c4")).toBeVisible();
-  await expect(credits).toHaveText("56");
-  await expect
-    .poll(async () => (await spot()).map(Math.round))
-    .toEqual(home.map(Math.round));
-  // One payment at a time, and a step taken back keeps the chosen source.
-  await confirm.tap();
-  await actions.first().tap();
-  await expect(credits).toHaveText("36");
-  await expect(step).toHaveText("Merkez 2 → Ordu");
-  await page.locator("#undo").tap();
-  await expect(step).toHaveText("Merkez 2 için yükseltme");
-  await confirm.tap();
-  await expect(offer).toContainText("sürekli teslimat %87 → %93");
-  await actions.first().tap();
-  await confirm.tap();
-  await expect(confirm).toHaveText("Hat kur · 20 kredi");
-  await expect(credits).toHaveText("36");
-  await confirm.tap();
-  await expect(credits).toHaveText("16");
-  await page.locator("#play").tap();
-  await expect(page.locator(".float.delivery")).toHaveText(
-    "İkinci hattan paket geldi",
-  );
-  await expect(page.locator(".float.delivery")).toHaveText(
-    "✓ Talep karşılandı",
-  );
-  expect(errors).toEqual([]);
-});
-test("level 6 shows the way back from a source that starves a neighbour", async ({
-  page,
-}) => {
-  test.setTimeout(60000);
-  await page.setViewportSize({ width: 320, height: 568 });
-  const errors = await load(page, 5),
-    credits = page.locator("#credits"),
-    dialog = page.locator("dialog"),
-    confirm = page.locator("#confirm"),
-    step = page.locator("#step"),
-    actions = page.locator("#actions button");
-  await openStage(page, firstLines, nextPair, 2, false, true);
-  await pauseFlow(page);
-  await confirm.tap();
-  await actions.nth(1).tap();
-  await dialog.getByText(/^Hat kur 32\skredi$/).tap();
-  await expect(credits).toHaveText("24");
-  await page.locator("#play").tap();
-  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 4/5", {
-    timeout: 20000,
-  });
-  await confirm.tap();
-  await expect(dialog.locator(".diagnosis")).toContainText(
-    "Fabrika 1 yetişemiyor",
-  );
-  await dialog.getByText("Ordu için kaynak seç").tap();
-  await expect(dialog.locator(".offer")).toContainText(
-    /Sil\s*Merkez 1 → Ordu\s*\+24/,
-  );
-  await expect(dialog.locator(".offer")).toContainText("Kredin 24 → 8");
-  await actions.first().tap();
-  await expect(credits).toHaveText("24");
-  await dialog.getByText("Sil · İade +24 kredi").tap();
-  await expect(credits).toHaveText("48");
-  await expect(step).toHaveText("Merkez 2 için yükseltme");
-  // The last exit of the chosen source goes to another city, so the player is
-  // asked again instead of being sent to a source that was never picked.
-  await tap(page, "h2");
-  await tap(page, "c1");
-  await confirm.tap();
-  await expect(credits).toHaveText("18");
-  await expect(step).toHaveText("Ordu için yeniden seç");
-  await confirm.tap();
-  await expect(dialog.locator(".diagnosis")).toContainText(
-    "Şu an uygun kaynak yok",
-  );
   expect(errors).toEqual([]);
 });
 test("an upgrade in level 6 names the lines its credits are needed for", async ({
@@ -5362,7 +5172,7 @@ test("the end of the first region leads on to the second one", async ({
   const dialog = page.locator("dialog"),
     stops = dialog.locator(".tour button");
   await page.locator("#actions .primary").tap();
-  await expect(page.locator("#title")).toHaveText("Grid Ustası tamamlandı", {
+  await expect(page.locator("#title")).toHaveText("İlk bölge tamamlandı", {
     timeout: 45000,
   });
   await expect(stops).toHaveCount(8);

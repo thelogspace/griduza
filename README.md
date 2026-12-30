@@ -2,7 +2,7 @@
 
 [Griduza’yı oyna](https://thelogspace.github.io/griduza/) · WebGL2 gerekir.
 
-Sekiz bölümün her biri üç aşamadan oluşur. Bir bölümü bitirince sıradaki açılır. Üçüncü bölümden sonra **Sonsuz Ağ** da açılır. Bu modda her yeni oyuna farklı bir haritada başlarsın. Şehirler büyüdükçe paket talebi artar. **Menü → Bölümler** üzerinden bölüm veya mod seçebilirsin. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
+İki bölgede on altı bölüm var. İlk bölgede aşama aşama büyürsün. İkinci bölgenin çoğunda talep dönem dönem değişir, dalgadan önce hazırlanırsın. Bir bölümü bitirince sıradaki açılır. Üçüncü bölümden sonra **Sonsuz Ağ** da açılır. Bu modda her yeni oyuna farklı bir haritada başlarsın. Şehirler büyüdükçe paket talebi artar. **Menü → Bölümler** üzerinden bölüm veya mod seçebilirsin. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
 
 ## Windows'ta oyna
 

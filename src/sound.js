@@ -222,7 +222,9 @@ export function createSound() {
     if (now < next) return;
     const coast = s.level.endless
       ? s.level.seed % 3 === 0
-      : !["intro", "tight-network", "master"].includes(s.levelId);
+      : s.level.land
+        ? s.level.land[5] === "beacon"
+        : !["intro", "tight-network", "master"].includes(s.levelId);
     const pan = random() - 0.5,
       swell = 0.78 + random() * 0.44;
     // A broad bed, then the moving edge of foam or a gust in the canopy.

@@ -8,6 +8,12 @@ import rewire from "./levels/rewire.json";
 import master from "./levels/master.json";
 import harvest from "./levels/harvest.json";
 import plain from "./levels/plain.json";
+import firstWave from "./levels/first-wave.json";
+import nightShift from "./levels/night-shift.json";
+import ford from "./levels/ford.json";
+import secondChance from "./levels/second-chance.json";
+import turningSeason from "./levels/turning-season.json";
+import twoGates from "./levels/two-gates.json";
 import { here, region } from "./region.js";
 // Play order. Finishing a level opens the next one. The list shows one part at a time.
 export const parts = [
@@ -16,7 +22,12 @@ export const parts = [
     { title: "Büyüme", maps: [tightNetwork, farPoint, balanced] },
     { title: "Yeniden tasarım", maps: [rewire, master] },
   ],
-  [{ title: "Hazırlık ve depo", maps: [harvest, plain] }],
+  [
+    { title: "Hazırlık ve depo", maps: [harvest, plain] },
+    { title: "Dağıtım önceliği", maps: [firstWave, nightShift] },
+    { title: "Kapasite ve toparlanma", maps: [ford, secondChance] },
+    { title: "Mevsim ve final", maps: [turningSeason, twoGates] },
+  ],
 ];
 export const mapsOf = (part) => part.flatMap((section) => section.maps);
 const campaign = parts.flatMap(mapsOf);

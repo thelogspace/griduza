@@ -286,7 +286,8 @@ export function createMenu(
       route.querySelector(".current") ??
       route.querySelector("[aria-pressed=true]");
     here?.setAttribute("aria-current", "step");
-    (here ?? dialog).focus();
+    here?.scrollIntoView({ block: "center" });
+    (here ?? dialog).focus({ preventScroll: true });
     if (picked) pick(picked);
   }
   // A title with a second line under it, for a button or a card.

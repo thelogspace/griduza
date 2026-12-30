@@ -8,7 +8,6 @@
   "land": ["#c6d987", "#b7cb79", "#f2e6a4", "#7d9150", "#a8dcf0", "mill"],
   "decision": "Önce üretim düşecek, sonra Karaman da paket isteyecek. Kredini iki dalgaya nasıl bölersin?",
   "tip": "Ek raf merkezin deposunu büyütür. Ek kapı merkezin her tur gönderdiği paketi artırır. Bir merkeze yalnız biri sığar.",
-  "brief": "Önce Aksaray’a gelen paket azalacak, sonra Karaman da paket isteyecek. İki dalga aynı yatırımla çözülmüyor.",
   "size": 18,
   "grant": 72,
   "pass": 95,

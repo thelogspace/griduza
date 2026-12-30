@@ -8,7 +8,6 @@
     "c2": "terrace",
     "c4": "courtyard"
   },
-  "brief": "Ordu ve Rize birlikte açılıyor, Fabrika 1 ise sonda yavaşlıyor.",
   "size": 16,
   "goldBudget": 154,
   "obstacles": [

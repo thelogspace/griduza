@@ -50,7 +50,6 @@ const base = {
   id: "seasons",
   version: 1,
   name: "Üç Mevsim",
-  brief: "Isparta’daki fabrika kıyıya iki yoldan iner. Dar geçit tek hat alır.",
   size: 14,
   goldBudget: 9999,
   hold: true,

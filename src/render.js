@@ -247,7 +247,9 @@ export function createView(
       mesa: [[[0xc9b06a, 0xb07a45, 0x8a5636], all, 0.9, 0.3]],
       range: [[[0x7fbf45, 0x5fa04b, 0x47804a], all, 1.1, 0.16]],
     }[region] ??
-    (s.level.land ? [[[0x7fbf45, 0xe6c65c, 0x4f9a4c], all]] : []);
+    (s.level.land
+      ? [coast ? [sea, all, 1.8] : [[0x7fbf45, 0xe6c65c, 0x4f9a4c], all]]
+      : []);
   for (const [tints, sides, wide = 1, drop = 0.12] of shelves)
     for (const side of sides)
       for (let i = 0; i < size; i++) {
@@ -368,7 +370,24 @@ export function createView(
     48,
   );
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const sand = new Set(narrows(s).map(String));
+  const sand = new Set(narrows(s).map(String)),
+    closed = new Set(s.level.obstacles.map(String));
+  // A gap between closed cells is where the lines of a level compete for the way.
+  if (s.level.land)
+    for (let x = 1; x < size - 1; x++)
+      for (let z = 1; z < size - 1; z++)
+        if (
+          !closed.has([x, z].join()) &&
+          [
+            [1, 0],
+            [0, 1],
+          ].some(
+            ([u, v]) =>
+              closed.has([x - u, z - v].join()) &&
+              closed.has([x + u, z + v].join()),
+          )
+        )
+          sand.add([x, z].join());
   // The one narrow pass and the road along the western edge.
   if (seasons)
     for (const x of [0, 6]) for (const z of [5, 6, 7, 8]) sand.add(x + "," + z);
@@ -662,6 +681,14 @@ export function createView(
     fx.end();
   }
   for (const [i, [x, z]] of rocks.entries()) {
+    if (landmark === "lamps") {
+      fx.group("rock" + i, "tree", x, z, 1.2);
+      add(detail, x, 0.5, z, 0.09, 1.1, 0.09, navy);
+      add(round, x, 1.12, z, 0.36, 0.3, 0.36, 0xffe950);
+      add(pine, x, 1.36, z, 0.46, 0.2, 0.46, navy);
+      fx.end();
+      continue;
+    }
     fx.group("rock" + i, "rock", x, z, 0.43);
     add(crown, x, 0.1, z, 0.67, 0.62, 0.61, 0xa6a694, 0.35);
     add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
@@ -770,6 +797,37 @@ export function createView(
             0,
             (k - 1) * 0.32,
           );
+      }
+      fx.end();
+      continue;
+    }
+    if (i < s.level.water) {
+      // Water fills its own cells and joins the next one. A pale rim shows the shore.
+      const wet = (u, v) =>
+          s.level.obstacles
+            .slice(0, s.level.water)
+            .some((p) => p[0] === x + u && p[1] === z + v),
+        [w, e, n, south] = [wet(-1, 0), wet(1, 0), wet(0, -1), wet(0, 1)].map(
+          (on) => (on ? 0.5 : 0.36),
+        );
+      add(land, x, 0.01, z, 1, 0.06, 1, 0x7fe3e0);
+      add(
+        land,
+        x + (e - w) / 2,
+        0.03,
+        z + (south - n) / 2,
+        w + e,
+        0.06,
+        n + south,
+        0x1f9fcb,
+      );
+      fx.group("block" + i, "rock", x, z, 0.18);
+      if (i % 3 === 0)
+        add(detail, x - 0.1, 0.07, z + 0.12, 0.3, 0.02, 0.05, 0xb4ffff, 0.78);
+      if (i % 14 === 7) {
+        add(detail, x, 0.15, z, 0.66, 0.16, 0.28, i % 4 ? 0xe44332 : 0xffb234);
+        add(detail, x, 0.24, z, 0.74, 0.05, 0.34, white);
+        add(pine, x, 0.56, z, 0.5, 0.58, 0.1, white);
       }
       fx.end();
       continue;
@@ -926,9 +984,10 @@ export function createView(
       fx.end();
       continue;
     }
-    if (s.levelId === "far-point") {
+    if (s.levelId === "far-point" || s.level.peaks) {
       // The high ridge stays behind the pass. Low foothills keep both exits visible.
-      const height = (z < 7 ? 1.18 : 0.5) + (i % 4) * 0.14;
+      const height =
+        (s.level.peaks ? 0.72 : z < 7 ? 1.18 : 0.5) + (i % 4) * 0.14;
       fx.group("block" + i, "rock", x, z, height);
       add(crown, x, 0.19, z, 1.14, 0.68, 1.1, 0x827a77, i);
       add(

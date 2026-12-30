@@ -43,6 +43,45 @@ export function brings(s, command) {
     "."
   );
 }
+// When and how this building changes next, in turns from now.
+export function coming(s, n) {
+  const { stages } = s.level,
+    amount = (a) => (n.type === "P" ? rateOf(a, n) : a.demand[n.id]),
+    now = amount(stages[s.stage]);
+  let turns = stages[s.stage].ticks - s.stageTicks;
+  for (const a of stages.slice(s.stage + 1)) {
+    const next = amount(a);
+    if (next !== now)
+      return (
+        turns +
+        " tur sonra " +
+        (!next
+          ? "duracak."
+          : (now ? "" : n.type === "P" ? "çalışacak, " : "açılacak, ") +
+            "tur başına " +
+            next +
+            " paket " +
+            (n.type === "P" ? "üretecek." : "isteyecek."))
+      );
+    turns += a.ticks;
+  }
+  return "";
+}
+// What holds this hub back until the end: its room, its way out or neither. Each
+// part is tried on a copy, so the answer never promises more than it brings.
+function tight(s, n) {
+  // What is missing is the reason here, not the credits of this moment.
+  const rich = { ...s, credits: Infinity },
+    got = (commands) =>
+      sum(Object.values(sums(playOut(rich, commands))), "got"),
+    now = got([]),
+    [rack, door] = ["rack", "door"].map(
+      (part) => got([{ type: "FIT_HUB", id: n.id, part }]) - now,
+    );
+  return rack <= 0 && door <= 0
+    ? "Dar nokta burası değil."
+    : "Dar nokta: " + (door > rack ? "çıkış." : "depo yeri.");
+}
 // Why a second door stays shut: the lines out carry no more than the hub sends now.
 function idleDoor(s, n) {
   const exits = outOf(s, n.id),
@@ -133,15 +172,16 @@ export function timedTip(s) {
   if (!s.tick)
     return {
       title: "Önce ağına bak",
-      text:
-        spare > 0
+      text: !room
+        ? "Bir şehre dokun, ne zaman büyüyeceğini gör."
+        : spare > 0
           ? "Şimdi her tur " +
             spare +
             " paket artıyor. Yolda " +
             room +
             " paketlik yer var."
           : "İnşa et’e ya da bir binaya dokun.",
-      next: hub.id,
+      next: (hub ?? s.nodes.find((n) => n.type === "C")).id,
     };
   if (wait) {
     const from = s.edges
@@ -164,6 +204,7 @@ export function timedTip(s) {
     };
   }
   if (
+    hub &&
     spare > 0 &&
     s.stage < stages.length - 1 &&
     s.nodes.every((n) => n.type !== "H" || n.stock >= n.cap - 1)
@@ -175,10 +216,11 @@ export function timedTip(s) {
     };
   return {
     title: "Şehirler paketlerini alıyor",
-    text: s.nodes
-      .filter((n) => n.type === "H")
-      .map((n) => name(n.id) + " " + n.stock + "/" + n.cap)
-      .join(" · "),
+    text:
+      s.nodes
+        .filter((n) => n.type === "H")
+        .map((n) => name(n.id) + " " + n.stock + "/" + n.cap)
+        .join(" · ") || ahead(s),
   };
 }
 const el = (tag, text, style) => {
@@ -200,18 +242,19 @@ export function timedCard(s, n, act, part = "rack") {
       ...into.map((e) => line(e, e.from, "←")),
       ...out.map((e) => line(e, e.to, "→")),
     ].join("\n");
-  if (n.type === "C")
-    say(
-      "İstediği: " +
-        s.level.stages.map((a) => a.name + " " + a.demand[n.id]).join(" · "),
-    );
-  else if (n.type === "P")
-    say(
-      "Üretimi: " +
-        s.level.stages.map((a) => a.name + " " + rateOf(a, n)).join(" · "),
-    );
-  else say("Turda en çok " + output(n) + " paket gönderir.");
+  const next = n.type !== "H" && !s.completed && coming(s, n);
+  if (next) say(next, "aim");
+  const plan =
+    n.type !== "H" &&
+    (n.type === "C" ? "İstediği: " : "Üretimi: ") +
+      s.level.stages
+        .map(
+          (a) =>
+            a.name + " " + (n.type === "C" ? a.demand[n.id] : rateOf(a, n)),
+        )
+        .join(" · ");
   const fits = n.type === "H" && !n.store && !n.part && !s.completed;
+  if (n.type === "H") say("Turda en çok " + output(n) + " paket gönderir.");
   // The choice needs the room. The lines stand on the board above it.
   say(
     "Depoda " +
@@ -219,8 +262,10 @@ export function timedCard(s, n, act, part = "rack") {
       "/" +
       n.cap +
       " paket" +
-      (ways && !fits ? "\n" + ways : ""),
+      (fits ? ". " + tight(s, n) : ways && "\n" + ways),
   );
+  // The whole plan comes last. The next change above is what the player needs.
+  if (plan) say(plan);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
   const pick = el("div", "", "pick"),

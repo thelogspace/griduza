@@ -1,0 +1,132 @@
+{
+  "id": "second-chance",
+  "version": 1,
+  "name": "İkinci Şans",
+  "place": "Amanos Dağları",
+  "architecture": "hillside",
+  "land": ["#cdd08c", "#c0c37c", "#e9e6ac", "#858348", "#ffdcae", "mill"],
+  "peaks": true,
+  "decision": "Kuzey geçidinden tek hat geçer. İlk hattın ileride yolu kapatırsa ne yaparsın?",
+  "size": 20,
+  "grant": 110,
+  "goldBudget": 125,
+  "starBudget": 108,
+  "obstacles": [
+    [9, 0],
+    [9, 1],
+    [9, 2],
+    [9, 3],
+    [9, 4],
+    [9, 5],
+    [9, 7],
+    [9, 8],
+    [9, 9],
+    [9, 10],
+    [9, 11],
+    [9, 12],
+    [9, 13],
+    [9, 16],
+    [9, 17],
+    [9, 18],
+    [9, 19],
+    [10, 8],
+    [10, 9],
+    [10, 10],
+    [10, 11],
+    [10, 12],
+    [4, 10],
+    [5, 10],
+    [14, 2],
+    [15, 2],
+    [13, 13],
+    [14, 13],
+    [6, 12],
+    [12, 18],
+    [17, 7]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 3,
+      "y": 8
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 3,
+      "y": 17
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 12,
+      "y": 7
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 15,
+      "y": 4,
+      "name": "Osmaniye"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 16,
+      "y": 11,
+      "name": "İslahiye"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 13,
+      "y": 16,
+      "name": "Kilis"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": {
+        "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0,
+        "c3": 0
+      },
+      "target": 40,
+      "min": 90
+    },
+    {
+      "name": "Sıkışma",
+      "rate": {
+        "p1": 4,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 0
+      },
+      "target": 120,
+      "min": 90
+    },
+    {
+      "name": "Toparlan",
+      "rate": {
+        "p1": 4,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2
+      },
+      "target": 260,
+      "min": 95
+    }
+  ]
+}

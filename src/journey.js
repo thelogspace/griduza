@@ -1,6 +1,8 @@
 import { element } from "./dom.js";
 import { mapsOf, partOf, parts } from "./levels.js";
-const lakes = ["far-point", "rewire"];
+// How many of the closed cells are water. They come first in the list.
+const water = (level) =>
+  level.water ?? (["far-point", "rewire"].includes(level.id) ? 99 : 0);
 // A level seen from above, drawn from its own data and, where one is saved, from the
 // lines that really stand there. Nothing is made up for a level without a network.
 export function silhouette(level, state) {
@@ -11,6 +13,11 @@ export function silhouette(level, state) {
       const [u, v] = at([x, y]);
       return `M${u} ${v - r / 2}l${r} ${r / 2}l${-r} ${r / 2}l${-r} ${-r / 2}z`;
     },
+    closed = (from, to) =>
+      obstacles
+        .slice(from, to)
+        .map((p) => tile(p))
+        .join(""),
     lines = (state ?? level).edges ?? [],
     nodes = (state ?? level).nodes,
     spots = (type, color, r) =>
@@ -20,7 +27,7 @@ export function silhouette(level, state) {
         .join("")}"/>`,
     // Places the player still has to choose stand beside the map, not on it.
     free = hubs && !nodes.some((p) => p.built) ? [-1, 1] : [];
-  return `<svg viewBox="${-n - 1} -1.5 ${2 * n + 2} ${n + 3}" aria-hidden="true"><path fill="#4b9a55" d="M0 .5L${n} ${n / 2 + 0.5}L0 ${n + 0.5}L${-n} ${n / 2 + 0.5}z"/><path fill="#8fd64f" d="M0-.5L${n} ${n / 2 - 0.5}L0 ${n - 0.5}L${-n} ${n / 2 - 0.5}z"/><path fill="${lakes.includes(level.id) ? "#36b5e6" : "#a98a5c"}" d="${obstacles.map((p) => tile(p)).join("")}"/><g fill="none" stroke-linejoin="round"><path stroke="#183457" stroke-width="${unit}" d="${lines.map((e) => "M" + e.path.map(at).join("L")).join("")}"/><path stroke="#fff3c4" stroke-width="${unit / 2}" d="${lines.map((e) => "M" + e.path.map(at).join("L")).join("")}"/></g>${spots("C", "#fff", 1.1)}${spots("H", "#00a996", 1.5)}${spots("P", "#ff9c00", 1.5)}${free
+  return `<svg viewBox="${-n - 1} -1.5 ${2 * n + 2} ${n + 3}" aria-hidden="true"><path fill="#4b9a55" d="M0 .5L${n} ${n / 2 + 0.5}L0 ${n + 0.5}L${-n} ${n / 2 + 0.5}z"/><path fill="#8fd64f" d="M0-.5L${n} ${n / 2 - 0.5}L0 ${n - 0.5}L${-n} ${n / 2 - 0.5}z"/><path fill="#36b5e6" d="${closed(0, water(level))}"/><path fill="#a98a5c" d="${closed(water(level))}"/><g fill="none" stroke-linejoin="round"><path stroke="#183457" stroke-width="${unit}" d="${lines.map((e) => "M" + e.path.map(at).join("L")).join("")}"/><path stroke="#fff3c4" stroke-width="${unit / 2}" d="${lines.map((e) => "M" + e.path.map(at).join("L")).join("")}"/></g>${spots("C", "#fff", 1.1)}${spots("H", "#00a996", 1.5)}${spots("P", "#ff9c00", 1.5)}${free
     .map(
       (side) =>
         `<path fill="#d9fff5" stroke="#00a996" stroke-dasharray="1.6 1" stroke-width=".7" d="M${side * n * 0.72} ${n * 0.02}l3 1.5l-3 1.5l-3-1.5z"/>`,
@@ -74,7 +81,9 @@ export function tour(id, stop, pick) {
 // it can be picked and its saved network. `go` shows another part of the way.
 export function journey(stop, pick, at, go) {
   const route = element("div");
-  route.className = "levels";
+  // Groups of two stand in rows of two, so every heading is above its own maps.
+  const pairs = parts[at].every(({ maps }) => maps.length === 2);
+  route.className = "levels" + (pairs ? " pairs" : "");
   const button = (name, notes, style, number) => {
     const btn = element("button"),
       title = element("b");
@@ -119,7 +128,7 @@ export function journey(stop, pick, at, go) {
         notes,
         kind +
           " to" +
-          (i % 6) +
+          (pairs ? (i % 2 ? "x" : 0) : i % 6) +
           (best ? " past" : "") +
           (fresh ? " fresh" : ""),
         before + ++i,

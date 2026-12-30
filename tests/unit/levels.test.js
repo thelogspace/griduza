@@ -33,8 +33,6 @@ import {
   rescue,
   openPair,
   pairPlan,
-  pairViaHub,
-  sourcesFor,
   moves,
   directOrHub,
   hubBill,
@@ -372,7 +370,7 @@ it("keeps the selected city in the placement hint", () => {
 it("covers every level file", () => {
   // The timed levels are played in timed.test.js.
   expect(Object.keys(levels).sort()).toEqual(order.map((l) => l.id).sort());
-  expect(order.filter((l) => !l.timed).map((l) => l.id)).toEqual(
+  expect(order.filter((l) => !l.land).map((l) => l.id)).toEqual(
     Object.keys(solutions),
   );
   expect(order.length).toBeGreaterThanOrEqual(6);
@@ -1254,28 +1252,6 @@ it("plans two lines in either order without using a cell or exit twice", () => {
     expect(run).toEqual(s);
     expect(plan.lines[0].id).toBe(first);
     expect([plan.total, plan.left]).toEqual([56, 36]);
-    const via = pairViaHub(run, plan);
-    expect(via).toMatchObject({
-      total: 66,
-      left: 26,
-      cost: 20,
-      from: "p2",
-      city: "c4",
-      command: { id: "h2" },
-    });
-    expect(via.lines[0].id).toBe("c4");
-    expect(pairViaHub({ ...run, credits: 65 }, plan)).toBeUndefined();
-    expect(run).toEqual(s);
-    // Once the hub is paid, the plan opened again keeps the cheap pair.
-    const wide = structuredClone(s);
-    expect(applyCommand(wide, via.command).ok).toBe(true);
-    const again = pairPlan(wide, first);
-    expect(again.lines[0].id).toBe(first);
-    expect([again.total, again.left]).toEqual([46, 26]);
-    expect(again.lines.map((l) => l.from + l.id).sort()).toEqual([
-      "h2c4",
-      "p1c2",
-    ]);
     for (const { from, id: to, path, cost } of plan.lines) {
       const built = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
       expect(built).toMatchObject({ ok: true, cost });
@@ -1319,51 +1295,6 @@ it("names the limit of the grown city while its store still hides it", () => {
     needs: 3,
   });
   expect(strain(s, city("c1"))).toBeUndefined();
-  const before = structuredClone(s),
-    [good, poor] = sourcesFor(s, city("c2"));
-  expect(s).toEqual(before);
-  // The upgraded hub leads to the end, but only with the cubes in store.
-  expect(good).toMatchObject({
-    from: "h2",
-    ends: true,
-    percent: 93,
-    credits: 16,
-    spent: 144,
-  });
-  expect(good.steps.map((c) => c.cost)).toEqual([20, 20]);
-  // The cheaper one takes from a neighbour and never gets there.
-  expect(poor).toMatchObject({ from: "h1", ends: false, percent: 87 });
-  expect(poor.changes).toMatchObject([
-    { id: "c1", change: -10 },
-    { id: "c2", change: 10 },
-  ]);
-  for (const c of good.steps) expect(applyCommand(s, c).ok).toBe(true);
-  s.speed = 1;
-  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
-  expect([s.completed, s.spent]).toEqual([true, 144]);
-});
-it("keeps up all cities when the factory still has its exit", () => {
-  const s = grownOrdu(["+h2", "p1 c2", "h2 c4"]),
-    [best] = sourcesFor(
-      s,
-      s.nodes.find((n) => n.id === "c2"),
-    );
-  expect(best).toMatchObject({
-    from: "p2",
-    ends: true,
-    percent: 100,
-    spent: 144,
-  });
-  expect(best.steps).toHaveLength(1);
-  // The other way to the end costs the same, so both keep the three stars.
-  expect(applyCommand(s, best.steps[0])).toMatchObject({ ok: true, cost: 30 });
-  s.speed = 1;
-  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
-  expect([s.completed, s.spent, starsFor(s.level, 144)]).toEqual([
-    true,
-    144,
-    3,
-  ]);
 });
 it("draws the narrow shore of level 5 only where a line can go", () => {
   const s = createState(levels["far-point"]),
@@ -1380,30 +1311,6 @@ it("draws the narrow shore of level 5 only where a line can go", () => {
   for (const level of order)
     if (level.id !== "far-point")
       expect(narrows(createState(level))).toEqual([]);
-});
-it("leads out of level 6 after the wrong source", () => {
-  const s = grownOrdu(),
-    city = (id) => s.nodes.find((n) => n.id === id);
-  link(s, "h1 c2");
-  s.speed = 1;
-  for (let i = 0; i < 40; i++) tick(s);
-  expect(strain(s, city("c1"))).toMatchObject({
-    cause: { id: "p1" },
-    gives: 4,
-    needs: 5,
-  });
-  const [way] = sourcesFor(s, city("c2"));
-  expect(way.steps.map((c) => c.type)).toEqual([
-    "DELETE_EDGE",
-    "UPGRADE_HUB",
-    "BUILD_EDGE",
-  ]);
-  expect(way).toMatchObject({ from: "h2", ends: true, credits: 8 });
-  for (const c of way.steps) expect(applyCommand(s, c).ok).toBe(true);
-  s.speed = 1;
-  for (let i = 0; i < 300 && !s.completed; i++) tick(s);
-  expect(s.completed).toBe(true);
-  expect(sourcesFor(s, city("c2"))).toEqual([]);
 });
 it("does not take deliveries from stock for a recovery", () => {
   const { upgrade } = solutions["double-demand"];
@@ -1537,7 +1444,7 @@ it("says which building has no room and how many credits are missing", () => {
 });
 it("gives levels 2, 3, 4, 5 and 8 more room for the third star only", () => {
   const limits = Object.fromEntries(
-    order.map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
+    order.slice(0, 10).map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
   );
   expect(limits).toEqual({
     intro: [55, 65],

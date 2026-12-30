@@ -17,8 +17,6 @@ import {
   lastExit,
   blockade,
   openPair,
-  narrowCity,
-  doubleCity,
   weighed,
   arrived,
 } from "./guide.js";
@@ -394,16 +392,6 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     );
   // Shown while paused too, so the player can stop and think about it.
   const short = shortNow(s, queue);
-  // Known from the line itself, long before the store of the city is empty.
-  const narrow = narrowCity(s);
-  if (narrow)
-    return {
-      ...step(
-        name(narrow.id) + " " + narrow.demand + " paket istiyor",
-        "Hattı en çok " + rules.branch + " taşır. İkinci kaynağı seç.",
-      ),
-      look: narrow.id,
-    };
   if (urgent) {
     const { id, gives } = urgent,
       { demand } = s.nodes.find((n) => n.id === id),
@@ -434,13 +422,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       return { ...step(title, text, cause.id), upgrade: cause.id };
     // The cause is marked at once. Another producer only after a long wait.
     if (cause.type === "P") {
-      const after = spare(s, short)?.id,
-        fed = doubleCity(s);
-      if (fed && network(s, cause).includes(fed))
-        return {
-          ...step(title, name(fed.id) + " için başka bir kaynak seç."),
-          look: (s.nodes.find((n) => n.unmet > 0) ?? fed).id,
-        };
+      const after = spare(s, short)?.id;
       // The city that went short of most is where the player can act.
       const lost = (n) => s.history.length * n.demand - arrived(s, n),
         [worst] = network(s, cause)

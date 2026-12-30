@@ -110,6 +110,34 @@ describe("levels 5 and 6 ask for more than a bigger hub", () => {
     expect([own.completed, mastery(own).met]).toEqual([true, true]);
   });
 });
+describe("levels 13 and 14 leave the pass to the player", () => {
+  const trunk = ["p1 h1", "h1 c1"];
+  it.each([
+    // A bigger hub and the second pass, or both passes and no upgrade at all.
+    ["ford", [trunk, ["h1 c2"], ["p2 c3", "+h1"]], 78, 3],
+    ["ford", [trunk, ["h1 c2"], ["p2 c1", "-h1 c1", "h1 c3"]], 89, 3],
+    ["ford", [["p2 c1"], ["p1 h1", "h1 c2"], ["h1 c3", "+h1"]], 114, 1],
+    // The first cheap line stays, or it goes and shares its pass through a hub.
+    ["second-chance", [["p1 c1"], ["p1 c2"], ["p2 c3"]], 102, 3],
+    [
+      "second-chance",
+      [["p1 c1"], ["-p1 c1", "p1 h1", "h1 c1", "h1 c2", "+h1"], ["p2 c3"]],
+      106,
+      3,
+    ],
+    ["second-chance", [trunk, ["h1 c2", "+h1"], ["p2 c3"]], 98, 3],
+  ])("%s %j costs %i for %i stars", (id, stages, spent, stars) => {
+    const s = play(id, stages);
+    expect([s.completed, s.spent]).toEqual([true, spent]);
+    expect(starsFor(s.level, s.spent)).toBe(stars);
+  });
+  it.each([
+    ["ford", [trunk, ["h1 c2"], ["p2 c3"]]],
+    ["second-chance", [["p1 c1"], [], []]],
+  ])("%s asks for one more decision than %j", (id, stages) => {
+    expect(play(id, stages).completed).toBe(false);
+  });
+});
 it("names a reason for a network that is short only every other turn", () => {
   const s = play("far-point", [five, ["h1 c2", "p1 c1"], []]);
   expect(s.completed).toBe(false);

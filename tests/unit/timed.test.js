@@ -10,7 +10,7 @@ import {
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
-import { brings } from "../../src/timed.js";
+import { brings, coming, timedTip } from "../../src/timed.js";
 const level = (id) => levels.find((l) => l.id === id),
   line = (from, to) => (s) => ({
     type: "BUILD_EDGE",
@@ -19,6 +19,13 @@ const level = (id) => levels.find((l) => l.id === id),
     path: route(s, from, to),
   }),
   depot = (x, y) => () => ({ type: "PLACE_HUB", store: true, x, y }),
+  // A depot in the middle of the line between two buildings.
+  on = (from, to) => (s) => {
+    const { path } = s.edges.find((e) => e.from === from && e.to === to),
+      cells = path.slice(1, -1),
+      [x, y] = cells[cells.length >> 1];
+    return depot(x, y)();
+  },
   fit = (part) => () => ({ type: "FIT_HUB", id: "h1", part }),
   storage = (raw = {}) => ({
     raw,
@@ -59,6 +66,82 @@ const networks = [
     62,
     2,
   ],
+  [
+    "first-wave",
+    "a depot for the far city",
+    { 0: [line("p1", "c2"), on("p1", "c2")] },
+    93,
+    62,
+    3,
+  ],
+  [
+    "first-wave",
+    "two lines to the far city",
+    { 0: [line("p1", "c2"), line("p2", "c2")] },
+    99,
+    72,
+    2,
+  ],
+  [
+    "night-shift",
+    "both factories at one hub",
+    { 0: [line("p2", "h1")], 1: [fit("door")] },
+    98,
+    34,
+    3,
+  ],
+  [
+    "night-shift",
+    "a line for each city",
+    { 0: [line("p1", "c1"), line("p2", "c2")] },
+    97,
+    62,
+    2,
+  ],
+  [
+    "turning-season",
+    "a depot on both sides",
+    { 0: [on("p1", "c1"), on("p2", "h1")] },
+    95,
+    60,
+    3,
+  ],
+  [
+    "turning-season",
+    "the hill factory, then a depot",
+    { 0: [line("p2", "c1")], 1: [on("p2", "h1")] },
+    97,
+    78,
+    2,
+  ],
+  [
+    "two-gates",
+    "one hub and the coast road",
+    { 1: [line("h1", "c2"), fit("door")], 2: [line("p2", "c3")] },
+    94,
+    60,
+    3,
+  ],
+  [
+    "two-gates",
+    "the coast road for the other city",
+    { 1: [line("p2", "c2")], 2: [line("h1", "c3")], 3: [fit("door")] },
+    95,
+    88,
+    2,
+  ],
+  [
+    "two-gates",
+    "a depot before the last wave",
+    {
+      0: [on("p1", "h1")],
+      1: [line("h1", "c2"), fit("door")],
+      2: [line("p2", "c3")],
+    },
+    98,
+    90,
+    2,
+  ],
 ];
 it.each(networks)(
   "%s is finished with %s",
@@ -77,8 +160,50 @@ it.each([
   ["harvest", { 0: [fit("rack")] }],
   ["plain", { 3: [line("h1", "c2"), fit("door")] }],
   ["plain", { 0: [depot(12, 3)], 3: [line("h1", "c2")] }],
+  // The near city is loud first, but the depot belongs to the far one.
+  ["first-wave", { 0: [line("p1", "c2")], 1: [on("p1", "c1")] }],
+  // What was enough one level before is not enough here.
+  ["night-shift", { 0: [line("p1", "c1"), on("p1", "c1")] }],
+  ["night-shift", { 0: [fit("door")] }],
+  ["turning-season", { 0: [on("p2", "h1")] }],
+  [
+    "two-gates",
+    { 0: [on("p1", "h1")], 1: [line("h1", "c2")], 2: [line("p2", "c3")] },
+  ],
 ])("%s needs more than %j", (id, plan) => {
   expect(passed(play(id, plan))).toBe(false);
+});
+it("has a next step on a map without a hub, at every turn", () => {
+  const { nodes } = level("first-wave");
+  expect(nodes.some((n) => n.type === "H")).toBe(false);
+  expect(timedTip(createState(level("first-wave"))).next).toBe("c1");
+  play("first-wave", { 0: [line("p1", "c2")] }, (s) => {
+    expect(timedTip(s).text).toBeTruthy();
+  });
+});
+it("tells the turn and the size of the next change from the rules", () => {
+  const s = createState(level("first-wave")),
+    at = (id) => s.nodes.find((n) => n.id === id);
+  expect(coming(s, at("c1"))).toBe(
+    "40 tur sonra tur başına 2 paket isteyecek.",
+  );
+  expect(coming(s, at("c2"))).toBe(
+    "100 tur sonra tur başına 2 paket isteyecek.",
+  );
+  s.speed = 1;
+  for (let i = 0; i < 25; i++) tick(s);
+  expect(coming(s, at("c1"))).toContain("15 tur sonra");
+  const dry = createState(level("turning-season"));
+  expect(coming(dry, dry.nodes[0])).toBe(
+    "40 tur sonra tur başına 1 paket üretecek.",
+  );
+  const final = createState(level("two-gates"));
+  expect(
+    coming(
+      final,
+      final.nodes.find((n) => n.id === "c3"),
+    ),
+  ).toBe("70 tur sonra açılacak, tur başına 1 paket isteyecek.");
 });
 const key = "griduza.intro";
 // A finished campaign of eight levels, and `id` halfway as the open one.

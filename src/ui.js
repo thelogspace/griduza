@@ -80,7 +80,7 @@ import {
 } from "./guide.js";
 import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
 import { guidance } from "./hints.js";
-import { levelNumber, nextLevel } from "./levels.js";
+import { levelNumber, mapsOf, nextLevel, partOf, parts } from "./levels.js";
 import {
   ahead as nextPeriod,
   shortfall,
@@ -483,10 +483,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // The hub that is looking for another cell.
     moving: null,
     // The city for which the player began a way of several steps, so the rest of
-    // it is offered next. It is worked out again after every change. In level 6
-    // the source that was chosen stays, or the player is asked again.
+    // it is offered next. It is worked out again after every change.
     saving: null,
-    chosen: null,
     // What an open panel would change for each city, shown on the names.
     effects: new Map(),
     // Cities that the shown move leaves short in the next stage, and the note
@@ -2271,7 +2269,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // Forget what belongs to the network that is leaving the board.
   function clear() {
-    panel.saving = panel.chosen = null;
+    panel.saving = null;
     outcome = null;
     retry = undefined;
     looking = false;
@@ -2398,7 +2396,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             if (!other) return;
             if (other.saves) {
               panel.saving = other.saves;
-              panel.chosen = other.from;
               update();
               return;
             }
@@ -3708,9 +3705,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);
     if (canSwitch()) actions.push(["Bölümler", () => chooseLevel(finish)]);
     modal(
-      next || !outcome.first
-        ? s.level.name + " tamamlandı"
-        : "Tüm bölümleri tamamladın!",
+      // The last stop of a region closes the region.
+      outcome.first && mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId
+        ? ["İlk", "İkinci"][partOf(s.levelId)] + " bölge tamamlandı"
+        : s.level.name + " tamamlandı",
       levelResult(s, stars, outcome),
       actions,
       "ending campaign",

@@ -1372,6 +1372,9 @@ dialog.choose {
   .levels button {
     min-height: 72px;
   }
+  .levels.pairs button {
+    min-height: 48px;
+  }
   .choose:has(.chosen) #actions {
     bottom: -8px;
     gap: 4px 6px;
@@ -1431,6 +1434,24 @@ dialog.choose {
 .levels .shut svg {
   filter: grayscale(1);
 }
+.pairs {
+  grid-template-columns: 1fr 1fr;
+}
+.pairs button {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  align-content: center;
+  align-items: center;
+  min-height: 56px;
+  padding: 3px 6px 5px 2px;
+  text-align: left;
+}
+.pairs svg {
+  grid-row: 1/4;
+}
+.pairs span {
+  text-align: center;
+}
 /* The way on: grey while it is closed. */
 .levels [class*="to"]::after {
   content: "";
@@ -1452,6 +1473,7 @@ dialog.choose {
 .levels .to4::after {
   left: -16px;
 }
+.levels .tox::after,
 .levels button:last-child::after {
   display: none;
 }

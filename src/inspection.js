@@ -29,7 +29,6 @@ import {
   feedRoutes,
   feeder,
   fedBy,
-  whenGrown,
   chain,
   nextFeeds,
   growsTo,
@@ -48,11 +47,7 @@ import {
   rescue,
   openPair,
   pairPlan,
-  pairViaHub,
   strain,
-  narrowCity,
-  doubleCity,
-  sourcesFor,
   kindNames,
   arrived,
   lineText,
@@ -229,9 +224,7 @@ export function createInspection(
         { now, then, total, text } = compare(stage);
       // Sold for a new city: this upgrade is one step of that way.
       const city = panel.saving && s.nodes.find((o) => o.id === panel.saving),
-        way =
-          city &&
-          rescues(city).find((p) => !panel.chosen || p.from === panel.chosen),
+        way = city && rescues(city)[0],
         steps = way?.steps ?? [],
         part = steps[0]?.type === "UPGRADE_HUB" && steps[0].id === n.id;
       helps = part || total > 0;
@@ -254,12 +247,8 @@ export function createInspection(
         );
       else if (part)
         row(
-          name(panel.saving) +
-            " hattıyla birlikte " +
-            (panel.chosen ? "sürekli teslimat" : "10 turda"),
-          panel.chosen
-            ? "%" + way.was + " → %" + way.percent
-            : change(trialLine(s, steps, stage)),
+          name(panel.saving) + " hattıyla birlikte 10 turda",
+          change(trialLine(s, steps, stage)),
         );
       else if (now.percent !== then.percent)
         row("10 turda teslimat", change(then));
@@ -372,7 +361,7 @@ export function createInspection(
       ? name(step.id) + " yükseltmesine"
       : name(step.to) + " hattına";
   }
-  // The ways into a full network, or to a second source in level 6, counted again
+  // The ways into a full network, counted again
   // only when the network changed.
   function rescues(city) {
     const key = [
@@ -385,9 +374,7 @@ export function createInspection(
     if (panel.ways.key !== key)
       panel.ways = {
         key,
-        plans: [narrowCity(s), doubleCity(s)].includes(city)
-          ? sourcesFor(s, city)
-          : rescue(s, city),
+        plans: rescue(s, city),
       };
     return panel.ways.plans;
   }
@@ -396,24 +383,14 @@ export function createInspection(
   function nextStep(selection, feedback) {
     const city = s.nodes.find((n) => n.id === panel.saving),
       lines = s.edges.filter((e) => e.to === panel.saving).length;
-    if (s.completed || lines > Number(!!panel.chosen)) {
-      // Say once on the board when the city really gets all it asks for.
-      if (panel.chosen && !s.completed) panel.trouble = city;
-      panel.saving = panel.chosen = null;
+    if (s.completed || lines) {
+      panel.saving = null;
       return;
     }
     if (ui.mode !== "build" || s.notice || feedback) return;
     if (selection.source || selection.command || selection.focus) return;
-    const plan = rescues(city).find(
-        (p) => !panel.chosen || p.from === panel.chosen,
-      ),
+    const plan = rescues(city)[0],
       step = plan?.steps[0];
-    if (panel.chosen && !step)
-      return {
-        title: name(panel.saving) + " için yeniden seç",
-        text: name(panel.chosen) + " artık uygun değil. Başka bir kaynağa bak.",
-        look: panel.saving,
-      };
     if (step?.type === "UPGRADE_HUB")
       return {
         title: name(step.id) + " için yükseltme",
@@ -512,8 +489,6 @@ export function createInspection(
       !n.active ||
       !s.edges.some((e) => e.to === n.id) ||
       ["tight-network", "rewire"].includes(s.levelId) ||
-      // The grown city of level 6 has a measure of its own.
-      [narrowCity(s), doubleCity(s)].includes(n) ||
       !reason(n)
     )
       return [];
@@ -697,132 +672,20 @@ export function createInspection(
     update();
     pin();
   }
-  // One source for the second line of the grown city in level 6, with every step,
-  // its price and what each city gets in the long run. The other source is dashed
-  // on the board. Only the first step is paid here.
-  function showSources(city, plans, at = 0, miss = "") {
-    const plan = plans[at],
-      { cut, steps, line, from, changes, percent, ends } = plan,
-      other = plans[(at + 1) % plans.length],
-      body = element("div"),
-      { box, row } = showSteps(plan),
-      { min } = s.level.stages[s.stage],
-      note = element("div"),
-      // Who pays for it. The names on the board also show who gains.
-      less = changes
-        .filter((c) => c.id !== city.id && c.change < 0)
-        .map((c) => name(c.id) + " " + -c.change)
-        .join(", ");
-    row("Sürekli teslimat", "%" + percent + " · hedef %" + min);
-    note.className = "wide";
-    note.textContent = [
-      miss,
-      less && "10 turda " + less + " paket az alır.",
-      percent < min &&
-        (ends
-          ? "Depolar bölümü bitirmeye yeter."
-          : "Bu hat tek başına bölümü bitirmez."),
-    ]
-      .filter(Boolean)
-      .join(" ");
-    if (note.textContent) box.append(note);
-    box.classList.toggle("loss", !ends);
-    const why = strain(s, city);
-    body.append(box);
-    const [first] = steps,
-      pay = [
-        first.type === "DELETE_EDGE"
-          ? "Silmeye geç"
-          : first.type === "UPGRADE_HUB"
-            ? "Yükselt " + first.cost + "\u00a0kredi"
-            : "Hat kur " + first.cost + "\u00a0kredi",
-        () => {
-          if (cut) {
-            remove(cut, { saves: city.id, from });
-            return;
-          }
-          ui.mode = "build";
-          [panel.saving, panel.chosen] = [city.id, from];
-          send(first);
-        },
-      ],
-      next =
-        plans.length > 1
-          ? [
-              [
-                name(other.from).replace(" ", "\u00a0") + " ile dene",
-                () => showSources(city, plans, (at + 1) % plans.length),
-              ],
-            ]
-          : [];
-    modal(
-      name(city.id) + " · " + name(from),
-      body,
-      // A source that cannot finish the level is never the first answer.
-      [...(ends ? [pay, ...next] : [...next, pay]), ["Vazgeç", resume]],
-      "inspect pinned",
-    );
-    mark(
-      [],
-      s.nodes.filter(
-        (n) =>
-          n === city ||
-          plans.some((p) => p.from === n.id) ||
-          changes.some((c) => c.id === n.id),
-      ),
-      {
-        ...line,
-        own: [],
-        ok: true,
-        solid: true,
-        fade: cut?.id,
-        later: other === plan ? null : other.line.path,
-      },
-      s.nodes.filter((n) => n.id === from),
-    );
-    panel.effects = new Map(changes.map((c) => [c.id, c.change]));
-    if (why) tellWhy(why);
-    // Every source answers on the board as well, also the one that cannot help.
-    panel.feeds = {
-      makers: s.nodes.filter((n) => n.type !== "C"),
-      branch: ({ id }) => {
-        if (id === from) return;
-        const i = plans.findIndex((p) => p.from === id);
-        follow(() =>
-          i < 0
-            ? showSources(
-                city,
-                plans,
-                at,
-                (s.edges.filter((e) => e.to === city.id).length < 2 &&
-                  feedRoutes(s, city, [{ from: id }]).why) ||
-                  name(id) + " bu şehre yetecek bir yol vermiyor.",
-              )
-            : showSources(city, plans, i),
-        );
-      },
-    };
-    update();
-    pin();
-  }
   // Both cities of level 6 on one board: the first line drawn through, the next
   // one dashed. Only the first one is paid here.
   // The first city can be fed from another building as well: a tap on it moves the
   // first line, and what is left for the second one is counted again.
-  function showPair(first, via = null, from = null, miss = "") {
-    const plan = via ?? pairPlan(s, first, from),
-      { lines, total, left, bare, why } = plan,
+  function showPair(first, from = null, miss = "") {
+    const { lines, total, left, bare, why } = pairPlan(s, first, from),
       [now, then] = lines;
-    let alt;
     if (!then) {
       inspect(s.nodes.find((n) => n.id === first));
       return;
     }
     const body = element("div"),
       rows = table(
-        via
-          ? name(via.command.id) + " yükseltmesi · " + via.cost + " kredi"
-          : "İki hat birlikte",
+        "İki hat birlikte",
         lines.map((l, i) => [
           "",
           i + 1 + ". " + name(l.id),
@@ -834,7 +697,6 @@ export function createInspection(
       row = totals(box, rows);
     const net =
       !bare &&
-      !via &&
       fair(
         s,
         lines.map((l) => ({
@@ -872,65 +734,6 @@ export function createInspection(
             : "");
         box.append(note);
       }
-      // What today's lines leave for the city that grows next.
-      const grows = lines.find((l) => growsTo(s, node(l.id)) > rules.branch);
-      if (grows && left >= 0) {
-        const note = element("div"),
-          used = (n) =>
-            s.edges.filter((e) => e.from === n.id).length +
-            lines.filter((l) => l.from === n.id).length,
-          free = s.nodes.some((n) => n.type === "P" && used(n) < 2);
-        note.className = "wide";
-        note.textContent = via
-          ? name(via.from) + " çıkışı " + name(grows.id) + " için boş kalır."
-          : name(grows.id) +
-            " yakında tur başına " +
-            growsTo(s, node(grows.id)) +
-            " paket ister." +
-            (free ? "" : " Fabrika çıkışları dolacak.");
-        box.append(note);
-        // What today's saving leads to, never as part of today's sum.
-        const steps = whenGrown(s, plan, grows.id),
-          more = steps?.reduce((sum, c) => sum + c.cost, 0),
-          then =
-            steps &&
-            name(grows.id) +
-              " için sonra " +
-              (steps.length > 1
-                ? "yükseltme ve hat "
-                : name(steps[0].from) + " hattı ") +
-              more +
-              " kredi, sonunda " +
-              (total + more) +
-              ".";
-        if (then)
-          note.textContent = (via || free ? "" : "Çıkış kalmaz. ") + then;
-        if (!via && !free) alt = pairViaHub(s, plan);
-        // The same sum can still ask for more or less of it at once.
-        const turned =
-          !via && !alt && pairPlan(s, lines[1].id, from && lines[1].from);
-        if (
-          turned &&
-          turned.total === total &&
-          turned.lines[0].cost !== now.cost
-        )
-          row(
-            "Önce ödenen",
-            now.cost + ", öteki sırada " + turned.lines[0].cost,
-          );
-        if (alt) {
-          rows.querySelector("small").remove();
-          if (!then)
-            note.textContent = name(grows.id) + " için fabrika çıkışı kalmaz.";
-          const tryHub = element(
-            "button",
-            name(alt.city) + " için merkez planını gör",
-            "diagnosis try-hub",
-          );
-          tryHub.onclick = () => showPair(first, alt);
-          box.append(tryHub);
-        }
-      }
     }
     box.classList.toggle("loss", !!bare || left < 0);
     body.append(box);
@@ -938,45 +741,32 @@ export function createInspection(
       name(now.id) + " ve " + name(then.id),
       body,
       [
-        ...(via
-          ? [
+        ...(now.cost === null
+          ? []
+          : [
               [
-                "Yükselt · " + via.cost + "\u00a0kredi",
+                name(now.id) + " hattı " + now.cost + "\u00a0kredi",
                 () => {
+                  const { from, id: to, path } = now;
                   ui.mode = "build";
-                  send(via.command);
-                  showPair(via.city);
+                  send({ type: "BUILD_EDGE", from, to, path });
+                  if (s.edges.at(-1)?.to !== to) return;
+                  // The other city waits for its own answer.
+                  const rest = nextLines(s, [], 1).find(
+                    (l) => l.id === then.id && l.cost !== null,
+                  );
+                  if (!rest || rest.cost > s.credits) return;
+                  ui.startLine(
+                    s.nodes.find(
+                      (n) => String([n.x, n.y]) === String(rest.path[0]),
+                    ),
+                    s.nodes.find((n) => n.id === then.id),
+                  );
                 },
+                now.cost > s.credits,
               ],
-            ]
-          : now.cost === null
-            ? []
-            : [
-                [
-                  name(now.id) + " hattı " + now.cost + "\u00a0kredi",
-                  () => {
-                    const { from, id: to, path } = now;
-                    ui.mode = "build";
-                    send({ type: "BUILD_EDGE", from, to, path });
-                    if (s.edges.at(-1)?.to !== to) return;
-                    // The other city waits for its own answer.
-                    const rest = nextLines(s, [], 1).find(
-                      (l) => l.id === then.id && l.cost !== null,
-                    );
-                    if (!rest || rest.cost > s.credits) return;
-                    ui.startLine(
-                      s.nodes.find(
-                        (n) => String([n.x, n.y]) === String(rest.path[0]),
-                      ),
-                      s.nodes.find((n) => n.id === then.id),
-                    );
-                  },
-                  now.cost > s.credits,
-                ],
-              ]),
-        via
-          ? ["Geri", () => showPair(first)]
-          : ["Önce " + name(then.id), () => showPair(then.id)],
+            ]),
+        ["Önce " + name(then.id), () => showPair(then.id)],
         ["Kapat", resume],
       ],
       "inspect pinned",
@@ -984,18 +774,14 @@ export function createInspection(
     const drawnLines = lines.filter((l) => l.path);
     mark(
       drawnLines.map((l) => ({ ...l, rank: lines.indexOf(l) + 1 })),
-      s.nodes.filter(
-        (n) =>
-          [via?.from, alt?.command.id].includes(n.id) ||
-          lines.some((l) => l.from === n.id),
-      ),
+      s.nodes.filter((n) => lines.some((l) => l.from === n.id)),
       now.path && {
         path: now.path,
         own: [],
         ok: true,
         solid: true,
         later: then.path,
-        also: [via?.from ?? then.from],
+        also: [then.from],
       },
     );
     if (net) {
@@ -1009,32 +795,24 @@ export function createInspection(
       update();
     }
     pin();
-    // The other source of that city answers on the board like the button does.
-    const swap = node(via ? via.from : alt?.command.id),
-      others = via
-        ? []
-        : s.nodes.filter(
-            (n) =>
-              n.type !== "C" && n !== swap && n.id !== now.from && n.active,
-          );
-    // Whoever answers keeps its name.
-    panel.keep.push(...others.filter((n) => !panel.keep.includes(n)));
+    // Another source of that city answers on the board. Whoever answers keeps its name.
+    const makers = s.nodes.filter(
+      (n) => n.type !== "C" && n.id !== now.from && n.active,
+    );
+    panel.keep.push(...makers.filter((n) => !panel.keep.includes(n)));
     update();
-    if (swap || others.length)
+    if (makers.length)
       panel.feeds = {
-        makers: [swap, ...others].filter(Boolean),
+        makers,
         branch: (n) =>
           follow(() =>
-            n === swap
-              ? showPair(first, via ? null : alt)
-              : pairPlan(s, now.id, n.id)
-                ? showPair(now.id, null, n.id)
-                : showPair(
-                    first,
-                    null,
-                    from,
-                    name(n.id) + " ile iki hatta birden yol çıkmıyor. ",
-                  ),
+            pairPlan(s, now.id, n.id)
+              ? showPair(now.id, n.id)
+              : showPair(
+                  first,
+                  from,
+                  name(n.id) + " ile iki hatta birden yol çıkmıyor. ",
+                ),
           ),
       };
   }
@@ -1282,21 +1060,7 @@ export function createInspection(
       const hub = s.nodes.find((o) => o.id === cause.id);
       return [[name(hub.id) + "\u00a0· İncele", () => inspect(hub)]];
     }
-    // The stores have moved on since the last look.
-    panel.ways = {};
-    const city = narrowCity(s) ?? doubleCity(s),
-      plans = city ? rescues(city) : [];
-    if (!plans.length) return [];
-    return [
-      [
-        city !== n
-          ? name(city.id) + " için kaynak seç"
-          : city === narrowCity(s)
-            ? "İkinci kaynağı seç"
-            : "Başka kaynak seç",
-        () => showSources(city, plans),
-      ],
-    ];
+    return [];
   }
   function sources(n) {
     const line = (from) => draw(from, name(from.id) + " ile hat çiz"),
@@ -2690,16 +2454,6 @@ export function createInspection(
     }
     const found = movesFor(n);
     if (found.length) return showMoves(n, found);
-    if (
-      n.active &&
-      [narrowCity(s), doubleCity(s)].includes(n) &&
-      strain(s, n)
-    ) {
-      // The stores have moved on since the last look.
-      panel.ways = {};
-      const plans = rescues(n);
-      if (plans.length) return showSources(n, plans);
-    }
     const actions = [],
       short = shortNow(s),
       // Another way out of a full hub, only while it is the measured cause.
@@ -2722,9 +2476,6 @@ export function createInspection(
       // Level 6: what the network keeps up, not what the store still covers.
       thin = n.active && n.type === "C" ? strain(s, n) : undefined;
     if (thin) actions.splice(0, actions.length, ...relieve(n, thin));
-    // It gets enough itself, but another city pays for that.
-    else if (short && n === doubleCity(s))
-      actions.splice(0, actions.length, ...relieve(n, short));
     if (plans[0]?.cut)
       actions.unshift(["Hattı göster", () => showRescue(n, plans)]);
     if (twoWays(s, n).some((w) => w.line))

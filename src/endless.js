@@ -124,8 +124,6 @@ export function makeEndless(seed, version = 2) {
     endless: true,
     seed,
     name: "Sonsuz Ağ",
-    brief:
-      "Şehirler hiç durmadan büyüyor. Her fabrika yalnız kendi rengindeki şehirleri besler. Bir şehir uzun süre paket alamazsa oyun biter.\n\nHer hafta gelir ve bir ödül kazanırsın. Kaç hafta dayanabilirsin?",
     size,
     hubs: 1,
     bridges: 1,

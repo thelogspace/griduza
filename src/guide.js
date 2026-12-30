@@ -1,6 +1,5 @@
 import { rules } from "./config.js";
 import {
-  advance,
   alternative,
   applyCommand,
   around,
@@ -907,26 +906,6 @@ export function upstream(s, id) {
       if (e.to === n.id) found.add(s.nodes.find((o) => o.id === e.from));
   return [...found];
 }
-// What the city that grows next asks for first, once this plan stands: the plan is
-// played to the next stage on a copy.
-export function whenGrown(s, { command, lines }, id) {
-  const run = structuredClone(s),
-    steps = lines.map((l) => ({
-      type: "BUILD_EDGE",
-      from: l.from,
-      to: l.id,
-      path: l.path,
-    }));
-  if (command) steps.unshift(command);
-  if (!steps.every((c) => applyCommand(run, c).ok)) return;
-  run.speed = 1;
-  for (let i = 0; i < 900 && !run.notice && !run.completed; i++) tick(run);
-  while (run.notice) advance(run, 100);
-  return sourcesFor(
-    run,
-    run.nodes.find((n) => n.id === id),
-  )[0]?.steps;
-}
 // This building and all that its lines reach.
 export function fedBy(s, id) {
   const found = new Set([s.nodes.find((n) => n.id === id)]);
@@ -1298,67 +1277,6 @@ export function pairPlan(s, first, source) {
     });
   return { lines, bare, why: blockade(run, bare)?.key };
 }
-// Can a hub take the smaller city and leave its factory a route to the growing one?
-export function pairViaHub(s, plan) {
-  if (plan.bare || plan.lines.length !== 2 || plan.left < 0) return;
-  const grows = plan.lines.find(
-    (l) =>
-      growsTo(
-        s,
-        s.nodes.find((n) => n.id === l.id),
-      ) > rules.branch,
-  );
-  if (!grows) return;
-  const other = plan.lines.find((l) => l !== grows);
-  for (const { from, to } of s.edges) {
-    if (
-      from !== other.from ||
-      !s.nodes.some((n) => n.id === to && n.type === "H")
-    )
-      continue;
-    const run = structuredClone(s),
-      command = { type: "UPGRADE_HUB", id: to },
-      { ok, cost } = applyCommand(run, command);
-    if (!ok) continue;
-    // Reserve the hub's last exit before planning the growing city's line.
-    const alt = pairPlan(run, other.id);
-    if (
-      alt.left < 0 ||
-      alt.bare ||
-      !alt.lines.some((l) => l.id === other.id && l.from === to) ||
-      !alt.lines.some((l) => l.id === grows.id && l.from === grows.from)
-    )
-      continue;
-    if (
-      !alt.lines.every(
-        (l) =>
-          applyCommand(run, {
-            type: "BUILD_EDGE",
-            from: l.from,
-            to: l.id,
-            path: l.path,
-          }).ok,
-      )
-    )
-      continue;
-    const path = route(run, from, grows.id);
-    if (
-      !validateCommand(
-        { ...run, credits: Infinity },
-        { type: "BUILD_EDGE", from, to: grows.id, path },
-      ).ok
-    )
-      continue;
-    return {
-      ...alt,
-      total: alt.total + cost,
-      command,
-      cost,
-      from,
-      city: other.id,
-    };
-  }
-}
 // What the network of level 6 keeps up once no store helps any more: sixty turns
 // on a copy, then the usual ten. Cubes in store hide a thin line for a while, and
 // a city that fills its store takes more than it uses.
@@ -1404,84 +1322,6 @@ export function strain(s, city) {
     run,
     run.nodes.find((n) => n.id === city.id),
   );
-}
-// The grown city of level 6 whose only line is too narrow for it.
-export const narrowCity = (s) =>
-  s.levelId === "balanced"
-    ? s.nodes.find((n) => {
-        const lines = s.edges.filter((e) => e.to === n.id);
-        return lines.length === 1 && n.demand > lines[0].cap;
-      })
-    : undefined;
-// The one with two lines, whose source could still be another one.
-export const doubleCity = (s) =>
-  s.levelId === "balanced"
-    ? s.nodes.find(
-        (n) =>
-          n.demand > rules.branch &&
-          s.edges.filter((e) => e.to === n.id).length === 2,
-      )
-    : undefined;
-// The ways to give the grown city of level 6 its second line, one for each source
-// with a free exit. A hub is upgraded first only where the line alone is not
-// enough. With two lines already, one of them has to go. Every way is measured on
-// a copy with the credits at hand. `ends` means that this network finishes the
-// level, `percent` is what it keeps up without the cubes in store.
-export function sourcesFor(s, city) {
-  if (city !== narrowCity(s) && city !== doubleCity(s)) return [];
-  if (s.completed || s.notice) return [];
-  const lines = s.edges.filter((e) => e.to === city.id),
-    before = steady(s),
-    found = [];
-  for (const cut of lines.length > 1 ? lines : [null])
-    for (const { id: from, type, upgraded } of s.nodes) {
-      if (type === "C" || lines.some((e) => e.from === from)) continue;
-      let way;
-      for (const up of type === "H" && !upgraded ? [false, true] : [false]) {
-        const first = [
-            ...(cut ? [{ type: "DELETE_EDGE", id: cut.id }] : []),
-            ...(up ? [{ type: "UPGRADE_HUB", id: from }] : []),
-          ],
-          run = structuredClone(s);
-        if (!first.every((c) => applyCommand(run, c).ok)) continue;
-        if (!supplied(run).has(from)) continue;
-        const path = route(run, from, city.id),
-          tried = steady(s, [
-            ...first,
-            { type: "BUILD_EDGE", from, to: city.id, path },
-          ]);
-        if (!tried) continue;
-        const { cities, percent, steps, credits, spent, ends } = tried;
-        if (way && percent <= way.percent) continue;
-        way = {
-          id: [cut?.id ?? "", from].join(),
-          from,
-          cut,
-          steps,
-          line: steps.at(-1),
-          credits,
-          spent,
-          was: before.percent,
-          percent,
-          ends,
-          // Cubes in ten turns, for every city that gets more or less.
-          changes: cities
-            .map((c, i) => ({
-              ...c,
-              change: c.delivered - before.cities[i].delivered,
-            }))
-            .filter((c) => c.change),
-        };
-      }
-      if (way) found.push(way);
-    }
-  // Selling is only worth a look where it leads to the end.
-  return found
-    .filter((w) => !w.cut || w.ends)
-    .sort(
-      (a, b) =>
-        b.ends - a.ends || b.percent - a.percent || b.credits - a.credits,
-    );
 }
 // One or two more lines into this city, each from a source the player picked and,
 // where one was picked, led through a cell or around it. They are laid on a copy in
