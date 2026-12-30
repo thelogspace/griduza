@@ -160,3 +160,21 @@ it("knows late news about its own save from a newer one of another tab", () => {
   save.write(s);
   expect(storage.getItem(key)).toBe(newValue);
 });
+
+it("protects the newer tab if storage becomes unreadable during notification", () => {
+  const storage = memory(),
+    save = openSave(level, storage),
+    key = "griduza.intro";
+  expect(save.write(sample())).toBe(true);
+  const mine = storage.getItem(key),
+    read = storage.getItem;
+  storage.getItem = () => {
+    throw new Error("Storage blocked");
+  };
+  expect(save.overtaken({ key, oldValue: null, newValue: mine })).toBe(false);
+  expect(save.overtaken({ key, oldValue: mine, newValue: null })).toBe(true);
+  storage.getItem = read;
+  storage.setItem(key, null);
+  save.write(sample());
+  expect(read(key)).toBeNull();
+});

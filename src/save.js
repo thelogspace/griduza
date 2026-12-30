@@ -515,7 +515,14 @@ export function openSave(_first, storage, brought) {
       if (event.key !== key || event.newValue === event.oldValue) return false;
       // The page before this one saved on its way out, and the word of it comes late.
       // This tab has already read that very save, so nothing newer waits.
-      if (storage.getItem(key) === mine) return false;
+      // Storage access can be revoked after the event has been queued.
+      let latest = event.newValue;
+      try {
+        latest = storage.getItem(key);
+      } catch {
+        // The notification still carries the value written by the other tab.
+      }
+      if (latest === mine) return false;
       closed = true;
       return true;
     },
