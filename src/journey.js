@@ -16,6 +16,7 @@ export function silhouette(level, state) {
     closed = (from, to) =>
       obstacles
         .slice(from, to)
+        .concat(from ? [] : (level.ferry?.cells ?? []))
         .map((p) => tile(p))
         .join(""),
     lines = (state ?? level).edges ?? [],

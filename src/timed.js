@@ -6,10 +6,12 @@ import {
   output,
   playOut,
   rateOf,
+  sails,
   share,
   sums,
   validateCommand,
 } from "./game.js";
+import { boatNow, timetable } from "./ferry.js";
 import { nodeName } from "./guide.js";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
 const uses = {
@@ -138,7 +140,15 @@ export function timedTip(s) {
         n.store &&
         !(outOf(s, n.id).length && s.edges.some((e) => e.to === n.id)),
     ),
-    wait = s.nodes.find((n) => n.unmet > 0);
+    // A boat that brings too little fills its city for a turn or two. The reason
+    // stays on the screen as long as one of the last turns was short.
+    boatTo = (n) =>
+      s.edges.find((e) => e.to === n.id && sails(s.level, e.path)),
+    rare = (n) =>
+      boatTo(n) &&
+      s.level.ferry.load < s.level.ferry.every * n.demand &&
+      s.history.slice(-s.level.ferry.every).some((h) => h.delivered < h.demand),
+    wait = s.nodes.find(rare) ?? s.nodes.find((n) => n.unmet > 0);
   if (loose)
     return {
       title: "Depo yarım kaldı",
@@ -184,22 +194,34 @@ export function timedTip(s) {
       next: (hub ?? s.nodes.find((n) => n.type === "C")).id,
     };
   if (wait) {
-    const from = s.edges
-        .filter((e) => e.to === wait.id)
-        .map((e) => node(s, e.from)),
+    const into = s.edges.filter((e) => e.to === wait.id),
+      from = into.map((e) => node(s, e.from)),
       full = from.find(
         (h) =>
           h.type === "H" &&
           h.stock > 0 &&
           sum(outOf(s, h.id), "flow") >= output(h),
-      );
+      ),
+      boat = boatTo(wait);
     return {
-      title: name(wait.id) + " " + wait.unmet + " paket eksik alıyor",
-      text: full
-        ? name(full.id) + " turda en çok " + output(full) + " paket gönderiyor."
-        : from.length
-          ? "Yolda yeterli paket yok."
-          : "Bu şehre hat çiz.",
+      title:
+        name(wait.id) +
+        (rare(wait) ? "" : " " + wait.unmet + " paket") +
+        " eksik alıyor",
+      text: boat
+        ? rare(wait)
+          ? "Vapur " + timetable(s.level) + ". Bu şehre yetmiyor."
+          : "Vapur bekleniyor. " + boatNow(s, boat) + "."
+        : full
+          ? name(full.id) +
+            " turda en çok " +
+            output(full) +
+            " paket gönderiyor."
+          : from.length
+            ? s.level.wide && sum(into, "flow") >= sum(into, "cap")
+              ? "Hattı dolu: turda en çok " + sum(into, "cap") + " paket."
+              : "Yolda yeterli paket yok."
+            : "Bu şehre hat çiz.",
       next: wait.id,
     };
   }
@@ -235,7 +257,12 @@ export function timedCard(s, n, act, part = "rack") {
   const box = el("div", "", "timed"),
     say = (text, style) => box.append(el("p", text, style)),
     line = (e, id, sign) =>
-      sign + " " + nodeName(s, id) + " " + e.flow + "/" + e.cap,
+      sign +
+      " " +
+      nodeName(s, id) +
+      (sails(s.level, e.path)
+        ? " vapuru. " + boatNow(s, e) + "."
+        : " " + e.flow + "/" + e.cap),
     into = s.edges.filter((e) => e.to === n.id),
     out = outOf(s, n.id),
     ways = [
@@ -312,5 +339,13 @@ export function shortfall(s) {
               " paket aldı",
           ),
         );
+  // A boat that came too seldom is the reason the player cannot see on the still board.
+  if (s.level.ferry && s.edges.some((e) => sails(s.level, e.path)))
+    box.append(
+      el(
+        "p",
+        "Vapur " + timetable(s.level) + ". Arada depo ya da yol gerekir.",
+      ),
+    );
   return box;
 }

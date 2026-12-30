@@ -9,6 +9,7 @@ import {
   output,
   rateOf,
   route,
+  sails,
   shortageOf,
   starsFor,
   trial,
@@ -17,6 +18,7 @@ import {
   trialPay,
   trialWiden,
   validateCommand,
+  widening,
 } from "./game.js";
 import { rules } from "./config.js";
 import {
@@ -61,7 +63,8 @@ import {
   upstream,
   swing,
 } from "./guide.js";
-import { timedCard } from "./timed.js";
+import { boatNow, timetable } from "./ferry.js";
+import { brings, timedCard } from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -1091,7 +1094,7 @@ export function createInspection(
       row = offerRow(box),
       { fullSample, now, then } = trialWiden(s, e.id),
       { total, text } = swing(s, now, then),
-      lack = e.cost - s.credits,
+      lack = widening(e) - s.credits,
       // The hub at either end, over the very same turns. It is only named where it
       // would really bring something.
       hub = [e.from, e.to].map(node).find((n) => n.type === "H" && !n.upgraded),
@@ -1140,6 +1143,15 @@ export function createInspection(
       helps: fullSample && total > 0,
       hub: more?.total > 0 ? hub : null,
     };
+  }
+  // The same offer where the clock runs: what it brings until the last turn.
+  function widenTimed(e) {
+    const box = element("div", null, "offer"),
+      c = { type: "WIDEN_LINE", id: e.id },
+      text = brings({ ...s, credits: Infinity }, c);
+    offerRow(box)("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
+    box.append(element("div", text));
+    return { box, helps: text.includes("+") };
   }
   // What the city asks for, what its lines really brought in the last turn and what
   // its store added. Before a turn has run there is only the room of the lines.
@@ -2032,14 +2044,18 @@ export function createInspection(
   }
   const without = (e) => s.edges.filter((o) => o !== e);
   function inspectLine(e) {
-    const way = detour(s, e),
+    const boat = sails(s.level, e.path),
+      // A line that can still grow. The trial then stands in the question about
+      // removing it, so what the wider line brings stays in sight above the buttons.
+      room = (endless || s.level.wide) && !e.wide && !boat && !s.completed,
+      way = detour(s, e),
       two = twoPlans(s, e),
       cuts = cutPlans(s, e),
       actions = [
         ...(two ? [["İki planı gör", () => showPlans(e, two)]] : []),
         ...(cuts
           ? [["Keserek dene", () => showCut(e, 1, cuts)]]
-          : intro || endless
+          : intro || endless || room
             ? []
             : [
                 [
@@ -2064,6 +2080,9 @@ export function createInspection(
               ],
             ]
           : []),
+        ...(endless || intro || s.completed
+          ? []
+          : [["Hattı sil", () => remove(e)]]),
         ["Kapat", resume],
       ],
       body = element("div");
@@ -2075,12 +2094,19 @@ export function createInspection(
     body.append(
       figures([
         ["Ortalama", mean([e]), "paket/tur"],
-        ["Kapasite", e.cap, "paket/tur"],
+        ["Kapasite", e.cap, boat ? "paket/sefer" : "paket/tur"],
         ["Maliyet", e.cost || "Hazır", e.cost ? "kredi" : "iadesiz"],
       ]),
     );
     span(body, "Ortalama", [e]);
     if (why) warning(body, why);
+    if (boat)
+      body.append(
+        element(
+          "p",
+          "Vapur " + timetable(s.level) + ".\n" + boatNow(s, e) + ".",
+        ),
+      );
     body.append("Hat uzunluğu · " + (e.path.length - 1) + " adım");
     // A bridge has two lines. The one tapped first leads to the other one.
     const [cross] = endless ? bridgeCells({ edges: without(e) }, e.path) : [],
@@ -2093,9 +2119,9 @@ export function createInspection(
         () => inspectLine(twin),
       ]);
     }
-    if (endless && !e.wide) {
-      const lack = e.cost - s.credits,
-        { box, helps, hub } = widenOffer(e);
+    if (room) {
+      const lack = widening(e) - s.credits,
+        { box, helps, hub } = s.level.timed ? widenTimed(e) : widenOffer(e);
       if (hub)
         actions.splice(-1, 0, [
           name(hub.id) + "\u00a0· İncele",
@@ -2103,8 +2129,10 @@ export function createInspection(
         ]);
       // What paying brings comes first, the state of the line after it.
       body.prepend(box);
+      // Never the sale first: where paying brings nothing, closing leads.
+      if (!endless && (lack > 0 || !helps)) actions.unshift(actions.pop());
       actions.splice(lack > 0 || !helps ? 1 : 0, 0, [
-        "Hattı genişlet · " + e.cost + " kredi",
+        "Hattı genişlet · " + widening(e) + " kredi",
         () => {
           ui.mode = "build";
           send({ type: "WIDEN_LINE", id: e.id });

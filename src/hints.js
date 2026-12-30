@@ -1,5 +1,6 @@
 import { rules } from "./config.js";
-import { hubsLeft, kindOf, network, opensAt } from "./game.js";
+import { boatOffer } from "./ferry.js";
+import { hubsLeft, kindOf, network, opensAt, sails } from "./game.js";
 import { brings, timedTip } from "./timed.js";
 import {
   producer,
@@ -176,13 +177,15 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       // Two actions need the room, so only the first pair is explained.
       text: blockedCity
         ? name(blockedCity.id) + " için boş çıkış kalmayacak."
-        : after
-          ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
-          : tip
-            ? "Maliyet aynı, bıraktığı geçit farklı."
-            : choice || exits
-              ? exits
-              : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
+        : sails(s.level, command.path)
+          ? boatOffer(s)
+          : after
+            ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
+            : tip
+              ? "Maliyet aynı, bıraktığı geçit farklı."
+              : choice || exits
+                ? exits
+                : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
       next: target.id,
       confirm: command,
       cost: result.cost,
@@ -192,7 +195,10 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     return step(
       "Hat çiziliyor",
       after ??
-        (command.path.length - 1) * rules.step + " kredi · Hedefte bırak.",
+        (command.path.length - 1) * rules.step +
+          " kredi · " +
+          (sails(s.level, command.path) ? "Vapurla geçer. " : "") +
+          "Hedefte bırak.",
     );
   if (source) {
     if (

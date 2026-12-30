@@ -54,6 +54,21 @@ export const opensAt = (s, n) =>
   s.level.stages.findIndex(
     (a, i) => i > s.stage && (a.demand[n.id] > 0 || rateOf(a, n) > 0),
   );
+// A line that crosses water at a pier goes by boat. The boat takes what is ready, up to
+// its load, and only on its own turns. Nothing waits in the boat between two trips.
+export const sails = ({ ferry }, path) =>
+  !!ferry?.cells.some((p) => path.some((q) => same(p, q)));
+export const capOf = (s, path, to) =>
+  sails(s.level, path)
+    ? s.level.ferry.load
+    : to.type === "H"
+      ? r.trunk
+      : r.branch;
+// Turns from now to the next trip, at least one.
+export const nextTrip = (s) => {
+  const { every } = s.level.ferry;
+  return every - (s.tick % every);
+};
 const inside = (s, p) =>
   Array.isArray(p) &&
   p.length === 2 &&
@@ -69,6 +84,7 @@ const dirs = [
 export const vacant = (s, p) => inside(s, p) && !blocked(s).has(String(p));
 // The line a depot can be put into. Its way stays, the depot stands in the middle.
 export const under = (s, { x, y }) =>
+  !sails(s.level, [[x, y]]) &&
   s.edges.find(
     (e) =>
       inner(e).includes(x + "," + y) &&
@@ -168,6 +184,14 @@ export function createState(level, grant = level.grant ?? r.grant) {
   }
   return s;
 }
+// A second lane costs what the way itself costs, also on a line that came for free.
+export const widening = (e) => (e.path.length - 1) * r.step;
+const widened = (e) => ({
+  ...e,
+  wide: true,
+  cap: e.cap * 2,
+  cost: e.cost + widening(e),
+});
 function addEdge(s, { from, to, path }, cost) {
   s.edges = [
     ...s.edges,
@@ -178,7 +202,7 @@ function addEdge(s, { from, to, path }, cost) {
       path: structuredClone(path),
       cost,
       flow: 0,
-      cap: node(s, to).type === "H" ? r.trunk : r.branch,
+      cap: capOf(s, path, node(s, to)),
     },
   ];
 }
@@ -385,6 +409,18 @@ export function alternative(s, from, to, first) {
     if (!bridgeCells(s, first).length) return;
     const plain = search(s, from, to, new Map());
     return plain.length ? plain : undefined;
+  }
+  // On a map with boats the other way is the road, or the boat instead of the road.
+  if (s.level.ferry) {
+    const { cells } = s.level.ferry;
+    if (!sails(s.level, first))
+      return cells
+        .map((p) => through(s, from, to, p))
+        .filter(Boolean)
+        .sort((a, b) => a.length - b.length)[0];
+    const level = { ...s.level, obstacles: [...s.level.obstacles, ...cells] },
+      road = search({ ...s, level }, from, to, new Map());
+    if (road.length) return road;
   }
   const path = search(s, to, from, new Map()).reverse();
   if (
@@ -610,8 +646,14 @@ export function validateCommand(s, c) {
   }
   if (c.type === "WIDEN_LINE") {
     const e = s.edges.find((e) => e.id === c.id);
-    if (!e || e.wide || !s.level.endless) return invalid("edge");
-    return e.cost <= s.credits ? valid(e.cost) : invalid("funds");
+    if (
+      !e ||
+      e.wide ||
+      !(s.level.endless || s.level.wide) ||
+      sails(s.level, e.path)
+    )
+      return invalid("edge");
+    return widening(e) <= s.credits ? valid(widening(e)) : invalid("funds");
   }
   if (c.type !== "BUILD_EDGE") return invalid("command");
   const { from, to, path } = c,
@@ -758,25 +800,25 @@ export function applyCommand(s, c) {
       addHub(s, { ...c, paid: cost > 0 && !c.store }, id);
       if (line) {
         // Each part keeps what was paid for its own cells, or stays free.
-        const { from, to, path } = line,
+        const { from, to, path, wide } = line,
+          free = line.cost === (wide ? widening(line) : 0),
           k = path.findIndex((p) => same(p, [c.x, c.y]));
         s.edges = s.edges.filter((e) => e !== line);
         for (const part of [
           { from, to: id, path: path.slice(0, k + 1) },
           { from: id, to, path: path.slice(k) },
-        ])
-          addEdge(s, part, line.cost && (part.path.length - 1) * r.step);
+        ]) {
+          addEdge(s, part, free ? 0 : widening(part));
+          if (wide)
+            s.edges = [...s.edges.slice(0, -1), widened(s.edges.at(-1))];
+        }
       }
     } else if (c.type === "FIT_HUB")
       s.nodes = s.nodes.map((n) =>
         n.id === c.id ? { ...n, part: c.part, cap: n.cap + rackOf(c) } : n,
       );
     else if (c.type === "WIDEN_LINE")
-      s.edges = s.edges.map((e) =>
-        e.id === c.id
-          ? { ...e, wide: true, cap: e.cap * 2, cost: e.cost * 2 }
-          : e,
-      );
+      s.edges = s.edges.map((e) => (e.id === c.id ? widened(e) : e));
     else if (c.type === "REMOVE_HUB")
       s.nodes = s.nodes.filter((n) => n.id !== c.id);
     else {
@@ -930,12 +972,15 @@ export function tick(s) {
     incoming[n.id] = 0;
   }
   for (const e of s.edges) e.flow = 0;
+  const { ferry } = s.level,
+    ashore =
+      ferry && s.tick % ferry.every ? (e) => sails(s.level, e.path) : null;
   // Reserve incoming space separately. Outgoing cargo cannot free space until commit.
   const space = Object.fromEntries(s.nodes.map((n) => [n.id, n.cap - n.stock]));
   for (const n of [...s.nodes].sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   )) {
-    const edges = s.edges.filter((e) => e.from === n.id);
+    const edges = s.edges.filter((e) => e.from === n.id && !ashore?.(e));
     let limit = n.type === "H" ? output(n) : n.stock;
     while (limit && n.stock) {
       const eligible = (e) => e.flow < e.cap && incoming[e.to] < space[e.to];

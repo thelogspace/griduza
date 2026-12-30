@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.3.10",
+    "title": "Üçüncü bölge: vapur, dağ ve boğaz",
+    "items": [
+      "Sekiz yeni bölüm: İlk Sefer’den Boğaz’a. 2. bölgeyi bitirdiysen hemen açık, baştan oynaman gerekmez.",
+      "Vapur: suyu geçen hat 5 turda bir sefer yapar, en çok 8 paket taşır. Köprü sürekli çalışır ama yolu uzundur. Hangi şehrin bekleyebileceğine sen karar verirsin.",
+      "Ana Damar, Yük Saati ve Boğaz’da kurulu bir hatta dokunup genişletebilirsin. Ödemeden önce ne kazandıracağını okursun.",
+      "Dağlar yükseldi, karlı sıralar geçitleri uzaktan belli ediyor. Hat kartında artık Hattı sil düğmesi var, silmeden önce kaybın yazıyor."
+    ]
+  },
+  {
     "version": "1.3.0",
     "title": "İkinci bölge tamam",
     "items": [

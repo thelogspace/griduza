@@ -29,6 +29,29 @@ function trimLights(source) {
       ),
   );
 }
+// Whole parts of the renderer for headsets, reflections and shadows. The game has none
+// of them, and the renderer still asks these for an answer. A new version of three.js
+// that names them otherwise stops the build here.
+const idle = {
+  "class WebXRManager extends EventDispatcher":
+    "{ enabled = false; isPresenting = false; setAnimationLoop() {} dispose() {} getEnvironmentBlendMode() {} }",
+  "function WebGLCubeUVMaps( renderer )":
+    "{ return { get: ( texture ) => texture, dispose() {} }; }",
+  "function WebGLCubeMaps( renderer )":
+    "{ return { get: ( texture ) => texture, dispose() {} }; }",
+  "function WebGLShadowMap( renderer, objects, capabilities )":
+    "{ this.enabled = false; this.render = () => {}; }",
+};
+function dropIdle(code, id) {
+  if (!id.endsWith("/three.module.js")) return code;
+  for (const [head, body] of Object.entries(idle)) {
+    const from = code.indexOf("\n" + head + " {\n"),
+      to = code.indexOf("\n}", from);
+    if (from < 0) throw Error("three.js has changed: " + head);
+    code = code.slice(0, from) + "\n" + head + body + code.slice(to + 2);
+  }
+  return code;
+}
 // The shaders of three.js keep their indents and empty lines as text.
 const flatShaders = {
   name: "flat-shaders",
@@ -36,7 +59,7 @@ const flatShaders = {
   transform: (code, id) =>
     id.includes("/three/build/")
       ? {
-          code: code
+          code: dropIdle(code, id)
             .replace(
               /^(var lights_(?:physical_(?:pars_)?fragment|fragment_begin|pars_begin) = )(".*");$/gm,
               (_, prefix, source) => prefix + trimLights(source) + ";",

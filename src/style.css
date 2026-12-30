@@ -232,6 +232,20 @@ canvas {
   align-items: center;
   gap: 5px;
 }
+/* The next boat, over its own water. */
+.trip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 2px 7px;
+  border-radius: 9px;
+  border: 1px solid #7fd4ea;
+  background: linear-gradient(90deg, #ffcf3f var(--t), transparent 0) 0 100% /
+    100% 3px no-repeat #e9fbff;
+  color: #0d4f70;
+  font-size: 12px;
+  white-space: nowrap;
+}
 .label:before {
   content: "";
   width: 9px;

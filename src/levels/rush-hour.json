@@ -1,0 +1,121 @@
+{
+  "id": "rush-hour",
+  "version": 1,
+  "name": "Yük Saati",
+  "place": "Gediz Ovası",
+  "timed": true,
+  "architecture": "vineyard",
+  "land": ["#c6b3e0", "#b9a4d6", "#e2d2f3", "#75609c", "#ffe1c4", "mill"],
+  "wide": true,
+  "decision": "Yük saatinde Turgutlu turda 4 paket isteyecek. Hattı mı genişletirsin, yükü önceden yanına mı taşırsın?",
+  "tip": "Kurulu bir hatta dokun. Genişletirsen iki kat taşır. Şehre yakın depo, kısa ve geniş bir son yol ister.",
+  "size": 18,
+  "grant": 130,
+  "pass": 94,
+  "goldBudget": 102,
+  "starBudget": 86,
+  "water": 17,
+  "obstacles": [
+    [0, 9],
+    [1, 9],
+    [2, 9],
+    [3, 9],
+    [4, 9],
+    [6, 9],
+    [7, 9],
+    [8, 9],
+    [8, 10],
+    [9, 10],
+    [10, 10],
+    [11, 10],
+    [12, 10],
+    [14, 10],
+    [15, 10],
+    [16, 10],
+    [17, 10],
+    [3, 5],
+    [12, 5],
+    [9, 14],
+    [15, 14]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 7,
+      "y": 3,
+      "name": "Bağ fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 16,
+      "y": 4,
+      "name": "Kula fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 4,
+      "y": 14,
+      "name": "Turgutlu"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 13,
+      "y": 15,
+      "name": "Salihli"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Sabah",
+      "ticks": 30,
+      "rate": {
+        "p1": 4,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Yük saati",
+      "ticks": 30,
+      "rate": {
+        "p1": 4,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 4,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Öğle",
+      "ticks": 30,
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Akşam yükü",
+      "ticks": 20,
+      "rate": {
+        "p1": 3,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
+    }
+  ]
+}

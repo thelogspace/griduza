@@ -96,7 +96,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   );
   expect(errors).toEqual([]);
 });
-test("the last level closes the second region and its menu keeps the pairs together", async ({
+test("the last level closes the second region, opens the third and its menu keeps the pairs together", async ({
   page,
 }) => {
   test.setTimeout(90000);
@@ -117,8 +117,9 @@ test("the last level closes the second region and its menu keeps the pairs toget
     title = page.locator("#title");
   await play(page);
   await expect(title).toHaveText("İkinci bölge tamamlandı", { timeout: 30000 });
-  await expect(page.locator("#actions button").first()).toHaveText("Sonsuz Ağ");
-  await expect(act(page, "Sonraki")).toHaveCount(0);
+  await expect(page.locator("#actions button").first()).toHaveText(
+    "Sonraki: İlk Sefer",
+  );
   await act(page, "Bölümler").tap();
   const rows = page.locator(".levels [data-id]");
   await expect(rows).toHaveCount(8);

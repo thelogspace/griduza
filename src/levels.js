@@ -14,6 +14,14 @@ import ford from "./levels/ford.json";
 import secondChance from "./levels/second-chance.json";
 import turningSeason from "./levels/turning-season.json";
 import twoGates from "./levels/two-gates.json";
+import firstFerry from "./levels/first-ferry.json";
+import lastFerry from "./levels/last-ferry.json";
+import mountainRoad from "./levels/mountain-road.json";
+import rightOfWay from "./levels/right-of-way.json";
+import mainArtery from "./levels/main-artery.json";
+import rushHour from "./levels/rush-hour.json";
+import harbour from "./levels/harbour.json";
+import bosphorus from "./levels/bosphorus.json";
 import { here, region } from "./region.js";
 // Play order. Finishing a level opens the next one. The list shows one part at a time.
 export const parts = [
@@ -27,6 +35,12 @@ export const parts = [
     { title: "Dağıtım önceliği", maps: [firstWave, nightShift] },
     { title: "Kapasite ve toparlanma", maps: [ford, secondChance] },
     { title: "Mevsim ve final", maps: [turningSeason, twoGates] },
+  ],
+  [
+    { title: "Vapur ve köprü", maps: [firstFerry, lastFerry] },
+    { title: "Dağ ve kestirme", maps: [mountainRoad, rightOfWay] },
+    { title: "Yüksek hacim", maps: [mainArtery, rushHour] },
+    { title: "Liman ve final", maps: [harbour, bosphorus] },
   ],
 ];
 export const mapsOf = (part) => part.flatMap((section) => section.maps);

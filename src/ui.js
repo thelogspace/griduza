@@ -86,6 +86,7 @@ import {
   shortfall,
   standing as periodText,
 } from "./timed.js";
+import { boatSigns } from "./ferry.js";
 import { createSeasons } from "./seasons.js";
 import { createMenu } from "./menu.js";
 import { createInspection } from "./inspection.js";
@@ -720,6 +721,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         panel.keep.length && dialog.open && !beside()
           ? dialog.getBoundingClientRect().top
           : bottom;
+    if (s.level.ferry) taken.push(...boatSigns(s, view, get("markers")));
     // The order of two cities is asked for over the board.
     if (looking && !get("via").hidden) {
       const r = get("via").getBoundingClientRect();
@@ -807,6 +809,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         spot =
           (price ||
             endless ||
+            s.level.ferry ||
             abovePanel ||
             shown.length > 0 ||
             s.levelId === "master") &&
@@ -2371,7 +2374,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           e.cost +
           " kredi, silersen " +
           refund +
-          " kredi döner."
+          " kredi döner. Kaybın " +
+          (e.cost - refund) +
+          " kredi."
         : "\nBu hat hazır geldi, iadesi yok.") +
       (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "");
     modal(

@@ -1,0 +1,156 @@
+import { expect, it } from "vitest";
+import {
+  alternative,
+  applyCommand,
+  createState,
+  nextTrip,
+  playOut,
+  route,
+  sails,
+  share,
+  starsFor,
+  tick,
+  validateCommand,
+} from "../../src/game.js";
+import { boatNow, boatOffer, bridges, lanes, ready } from "../../src/ferry.js";
+import { openSave } from "../../src/save.js";
+import { levels } from "../../src/levels.js";
+const level = levels.find((l) => l.id === "first-ferry"),
+  store = (data = {}) => ({
+    getItem: (k) => data[k] ?? null,
+    setItem: (k, v) => (data[k] = v),
+  });
+function line(s, to, boat) {
+  const first = route(s, "p1", to),
+    path =
+      sails(s.level, first) === boat ? first : alternative(s, "p1", to, first);
+  expect(sails(s.level, path)).toBe(boat);
+  expect(applyCommand(s, { type: "BUILD_EDGE", from: "p1", to, path }).ok).toBe(
+    true,
+  );
+  return s.edges.at(-1);
+}
+const run = (s, turns) => {
+  for (let i = 0; i < turns; i++) {
+    s.speed = 1;
+    tick(s);
+  }
+};
+it("sails only on its own turns, with what is ready and never more than its load", () => {
+  const s = createState(level),
+    e = line(s, "c1", true),
+    { every, load } = level.ferry;
+  expect(boatOffer(s)).toContain("İlk sefer " + every + " tur sonra");
+  for (let t = 1; t <= 30; t++) {
+    const before = s.nodes.find((n) => n.id === "p1").stock,
+      soon = nextTrip(s);
+    run(s, 1);
+    if (t % every) expect(e.flow).toBe(0);
+    else {
+      expect(soon).toBe(1);
+      expect(e.flow).toBeGreaterThan(0);
+      expect(e.flow).toBeLessThanOrEqual(Math.min(load, before + 3));
+    }
+  }
+  expect(boatNow(s, e)).toContain(ready(s, e) + "/" + load);
+});
+it("brings nothing on an empty trip", () => {
+  const s = createState(level),
+    e = line(s, "c1", true);
+  for (const n of s.nodes) n.rate = 0;
+  run(s, 10);
+  expect(e.flow + s.total).toBe(0);
+});
+// Every level before this one is finished, as in the save of a player.
+function reach(id, data) {
+  let save = openSave(level, store(data));
+  while (save.state.levelId !== id) {
+    save.best = { stars: 2, spent: 60 };
+    const next =
+      levels[levels.findIndex((l) => l.id === save.state.levelId) + 1];
+    expect(save.select(next.id, save.state)).toBe(true);
+    save = openSave(level, store(data));
+  }
+  return save;
+}
+it("keeps the timetable through pause, save and forecast", () => {
+  const data = {},
+    save = reach(level.id, data),
+    s = save.state;
+  line(s, "c1", true);
+  run(s, 7);
+  s.speed = 0;
+  tick(s);
+  expect(nextTrip(s)).toBe(3);
+  expect(save.write(s)).toBe(true);
+  const again = openSave(level, store(data)).state;
+  expect(again.tick).toBe(7);
+  expect(nextTrip(again)).toBe(3);
+  expect(share(playOut(again))).toBe(share(playOut(s)));
+  // A boat with another load than the rule allows is no save of this level.
+  s.edges[0].cap = 20;
+  expect(save.write(s)).toBe(false);
+});
+it("crosses the water at a pier or on the bridge, nowhere else", () => {
+  expect(lanes(level)).toHaveLength(2);
+  expect(bridges(level).map(([x]) => x)).toEqual([8, 8, 8]);
+  const s = createState(level),
+    straight = (x) => [
+      [7, 3],
+      ...Array.from({ length: Math.abs(x - 7) }, (_, i) => [
+        7 + Math.sign(x - 7) * (i + 1),
+        3,
+      ]),
+      ...Array.from({ length: 10 }, (_, i) => [x, 4 + i]),
+      ...Array.from({ length: Math.abs(12 - x) }, (_, i) => [
+        x + Math.sign(12 - x) * (i + 1),
+        13,
+      ]),
+    ],
+    ok = (x) =>
+      validateCommand(s, {
+        type: "BUILD_EDGE",
+        from: "p1",
+        to: "c2",
+        path: straight(x),
+      });
+  expect(ok(8).ok).toBe(true);
+  expect(ok(12).ok).toBe(true);
+  expect(ok(11).reasonKey).toBe("blocked");
+  // One line has the bridge, so the next one has to sail.
+  line(s, "c1", false);
+  expect(sails(level, route(s, "p1", "c2"))).toBe(true);
+  // A depot stands on land, not in the way of the boat.
+  line(s, "c2", true);
+  expect(
+    validateCommand(s, { type: "PLACE_HUB", store: true, x: 12, y: 8 })
+      .reasonKey,
+  ).toBe("line");
+});
+it("asks which shore gets the bridge in level 17", () => {
+  const ends = (first, more = [], late) => {
+    const s = createState(level);
+    line(s, "c1", first !== "c1");
+    line(s, "c2", first !== "c2");
+    for (const c of more) expect(applyCommand(s, c).ok).toBe(true);
+    if (late) {
+      run(s, late);
+      const { id } = s.edges.find((e) => e.to === "c1");
+      applyCommand(s, { type: "DELETE_EDGE", id });
+      line(s, "c1", false);
+    }
+    const end = playOut(s);
+    return [
+      end.spent,
+      share(end),
+      share(end) >= level.pass && starsFor(level, end.spent),
+    ];
+  };
+  const depot = { type: "PLACE_HUB", store: true, x: 3, y: 11 };
+  expect(ends("c1")).toEqual([66, 97, 3]);
+  expect(ends("c2")).toEqual([58, 90, false]);
+  expect(ends("c2", [depot])).toEqual([88, 94, 2]);
+  expect(ends("none")).toEqual([58, 80, false]);
+  // Two boats at first, and the bridge once the first city has grown.
+  expect(ends("none", [], 45)).toEqual([69, 95, 3]);
+});

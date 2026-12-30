@@ -33,9 +33,12 @@ import {
   kindOf,
   opensNext,
   rateOf,
+  sails,
   validateCommand,
 } from "./game.js";
+import { rules } from "./config.js";
 import { reachOf } from "./endless.js";
+import { afloat, boats, bridges as crossingsOf, harbour } from "./ferry.js";
 import { fedBy, growsTo, narrows, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
@@ -120,11 +123,13 @@ export function createView(
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
   }
-  const land = batch(0, 1100),
-    detail = batch(6, 1200),
+  // Room for the scenery and for everything that stands on the closed cells.
+  const closedCells = s.level.obstacles.length,
+    land = batch(0, 1100 + 2 * closedCells),
+    detail = batch(6, 1200 + closedCells),
     round = batch(2, 400),
-    pine = batch(3, 280),
-    crown = batch(4, 240);
+    pine = batch(3, 280 + 2 * closedCells),
+    crown = batch(4, 240 + 2 * closedCells);
   const mint = 0x19ceb4;
   const tones = [
     { wall: amber, roof: 0xffc321, cube: 0xffde35 },
@@ -694,6 +699,30 @@ export function createView(
     add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
     fx.end();
   }
+  // Water fills its own cells and joins the next one. A pale rim shows the shore.
+  const lake = [
+      ...s.level.obstacles.slice(0, s.level.water ?? 0),
+      ...(s.level.ferry?.cells ?? []),
+      ...crossingsOf(s.level),
+    ],
+    lakes = new Set(lake.map(([x, z]) => x + "," + z));
+  function pool(x, z) {
+    const wet = (u, v) => (lakes.has(x + u + "," + (z + v)) ? 0.5 : 0.36),
+      [w, e, n, south] = [wet(-1, 0), wet(1, 0), wet(0, -1), wet(0, 1)];
+    add(land, x, 0.01, z, 1, 0.06, 1, 0x7fe3e0);
+    add(
+      land,
+      x + (e - w) / 2,
+      0.03,
+      z + (south - n) / 2,
+      w + e,
+      0.06,
+      n + south,
+      0x1f9fcb,
+    );
+  }
+  for (const [x, z] of lake) pool(x, z);
+  if (s.level.ferry) harbour(s, add, { detail, round });
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
     if (seasons) {
       // The Taurus between the coast and the inland, low enough to see past.
@@ -802,29 +831,10 @@ export function createView(
       continue;
     }
     if (i < s.level.water) {
-      // Water fills its own cells and joins the next one. A pale rim shows the shore.
-      const wet = (u, v) =>
-          s.level.obstacles
-            .slice(0, s.level.water)
-            .some((p) => p[0] === x + u && p[1] === z + v),
-        [w, e, n, south] = [wet(-1, 0), wet(1, 0), wet(0, -1), wet(0, 1)].map(
-          (on) => (on ? 0.5 : 0.36),
-        );
-      add(land, x, 0.01, z, 1, 0.06, 1, 0x7fe3e0);
-      add(
-        land,
-        x + (e - w) / 2,
-        0.03,
-        z + (south - n) / 2,
-        w + e,
-        0.06,
-        n + south,
-        0x1f9fcb,
-      );
       fx.group("block" + i, "rock", x, z, 0.18);
       if (i % 3 === 0)
         add(detail, x - 0.1, 0.07, z + 0.12, 0.3, 0.02, 0.05, 0xb4ffff, 0.78);
-      if (i % 14 === 7) {
+      if (i % 14 === 7 && !s.level.ferry) {
         add(detail, x, 0.15, z, 0.66, 0.16, 0.28, i % 4 ? 0xe44332 : 0xffb234);
         add(detail, x, 0.24, z, 0.74, 0.05, 0.34, white);
         add(pine, x, 0.56, z, 0.5, 0.58, 0.1, white);
@@ -986,10 +996,24 @@ export function createView(
     }
     if (s.levelId === "far-point" || s.level.peaks) {
       // The high ridge stays behind the pass. Low foothills keep both exits visible.
-      const height =
-        (s.level.peaks ? 0.72 : z < 7 ? 1.18 : 0.5) + (i % 4) * 0.14;
+      // A range rises towards its back row, so its front never hides a free cell.
+      const icy = s.level.peaks === "snow",
+        near = (u, v) => closed.has(x + u + "," + (z + v)),
+        front = near(1, 0) || near(0, 1),
+        lone = !front && !near(-1, 0) && !near(0, -1),
+        height =
+          (s.level.peaks
+            ? lone
+              ? 0.5
+              : near(0, 1) || (near(1, 0) && near(1, 1))
+                ? 1.24
+                : 0.74
+            : z < 7
+              ? 1.18
+              : 0.5) +
+          ((i * 7) % 4) * 0.14;
       fx.group("block" + i, "rock", x, z, height);
-      add(crown, x, 0.19, z, 1.14, 0.68, 1.1, 0x827a77, i);
+      add(crown, x, 0.19, z, 1.14, 0.68, 1.1, icy ? 0x5d7f68 : 0x827a77, i);
       add(
         pine,
         x,
@@ -998,7 +1022,7 @@ export function createView(
         1.07,
         height,
         1.08,
-        i % 2 ? 0xa38878 : 0xb89b82,
+        icy ? (i % 2 ? 0x76879b : 0x8a9aab) : i % 2 ? 0xa38878 : 0xb89b82,
         i,
       );
       if (height > 1)
@@ -1629,6 +1653,9 @@ export function createView(
         [u, v] = path[i];
       const dx = u - x,
         dz = v - z;
+      // No road on the water, only the boat.
+      if (!preview && (sails(s.level, [[x, z]]) || sails(s.level, [[u, v]])))
+        continue;
       if (preview) {
         for (let j = 0; j < 4; j++)
           add(
@@ -2262,7 +2289,8 @@ export function createView(
       if (mine && !reduce && (!s.speed || !e.flow))
         for (let i = 1; i < e.path.length - 1; i += 2)
           arrow(cargo, e.path[i], e.path[i + 1], white, 0.75);
-      if (!e.flow || faded.includes(e.id)) continue;
+      const dry = sails(s.level, e.path) && afloat(s, e);
+      if (!(dry ? s.tick : e.flow) || faded.includes(e.id)) continue;
       const length = e.path.length - 1,
         // The second lane stays empty until more is really carried.
         lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
@@ -2278,7 +2306,7 @@ export function createView(
           const t =
             (time * 0.003 + ((j + (lane < 0 ? 0.5 : 0)) * length) / count) %
             length;
-          if (under(e, t)) continue;
+          if (under(e, t) || (dry && !dry(t))) continue;
           let [x, z] = place(t);
           // Without movement a small arrow says which way the cubes go.
           if (reduce && lane >= 0) {
@@ -2303,6 +2331,7 @@ export function createView(
           );
         }
     }
+    if (s.level.ferry) boats(s, add, cargo, s.carry / rules.tickMs, reduce);
     if (growing) {
       // The builder at the end of the finished part.
       const { path } = s.edges.find((e) => e.id === growing.id) ?? {},

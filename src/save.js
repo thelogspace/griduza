@@ -1,5 +1,6 @@
 import {
   addHub,
+  capOf,
   rackOf,
   sums,
   vacant,
@@ -7,8 +8,10 @@ import {
   isActive,
   createState,
   rateOf,
+  sails,
   started,
   validateCommand,
+  widening,
 } from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
@@ -243,24 +246,29 @@ function decodeState(level, saved) {
   for (const edge of s.edges) {
     const result = validateCommand(board, { ...edge, type: "BUILD_EDGE" });
     // A depot cuts a ready line in two, and both parts stay free.
-    const free = ready.some((e) =>
-      level.timed && !edge.cost
-        ? cells(e).includes(cells(edge))
-        : e.id === edge.id && String(e.path) === String(edge.path),
-    );
+    const lane = edge.wide ? widening(edge) : 0,
+      free = ready.some((e) =>
+        level.timed && edge.cost === lane
+          ? cells(e).includes(cells(edge))
+          : e.id === edge.id && String(e.path) === String(edge.path),
+      );
     check(
       result.ok &&
-        (!edge.wide || level.endless) &&
-        edge.cost === (free ? 0 : result.cost) * (edge.wide ? 2 : 1) &&
+        (!edge.wide ||
+          level.endless ||
+          (level.wide && !sails(level, edge.path))) &&
+        edge.cost === (free ? 0 : result.cost) + lane &&
         integer(edge.id) &&
         edge.id > id &&
         edge.id < s.nextId,
     );
     check(
       edge.cap ===
-        (board.nodes.find((n) => n.id === edge.to).type === "H"
-          ? rules.trunk
-          : rules.branch) *
+        capOf(
+          board,
+          edge.path,
+          board.nodes.find((n) => n.id === edge.to),
+        ) *
           (edge.wide ? 2 : 1) &&
         integer(edge.flow) &&
         edge.flow <= edge.cap,
