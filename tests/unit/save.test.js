@@ -149,7 +149,10 @@ it("knows late news about its own save from a newer one of another tab", () => {
   // Another tab really goes on with the game.
   const other = openSave(level, storage),
     oldValue = storage.getItem(key);
+  // A loaded game stands still, so it has to run before there is anything new.
+  other.state.speed = 1;
   tick(other.state);
+  expect(other.state.tick).toBeGreaterThan(save.state.tick);
   other.write(other.state);
   const newValue = storage.getItem(key);
   expect(save.overtaken({ key, oldValue, newValue })).toBe(true);
