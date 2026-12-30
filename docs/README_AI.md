@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.1.0 yayında.** [Üç Mevsim](https://thelogspace.github.io/griduza/?v=1.1.0#mevsim) · Oyun ve etiket `ba82a20`. Sırada [1.2.0 yatırım ve bölge paketi](CLAUDE_TASKS.md). Yerel `c1ec927` ilk teslime dahil.
+**1.1.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.1.0) · Oyun ve etiket `ba82a20`. Sıra Claude’da. [Önce 1.1.10 menü ve bölüm geçişi, ardından 1.2.0](CLAUDE_TASKS.md). Yerel `c1ec927` ilk teslime dahil.
 
 ## Çalışma düzeni
 
@@ -35,6 +35,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Kayıtlar
 
 ### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
+
+- Kullanıcının ilk önceliği sade giriş ve kesintisiz bölüm seçimi. Kod incelemesinde tamamlanmış kartta pencerenin yeniden kurulduğu, başka bölüme geçişte sayfanın yenilendiği görüldü. İki düzeltme de 1.1.10 listesinde. Bu ek yalnız plan, menü kodu henüz değişmedi.
 
 - Canlı 1.1.0, main ve etiket doğrulandı. İlk açılışta kampanya yıldız hedefi ve seçilmemiş yazın aşama bilgisi görünüyordu. Yerel c1ec927 önce mevsim arayüzünü hazırlıyor. İlk hat açıklaması 8 kredi farkını Manavgat bağlantısıyla anlatıyor.
 - İki mevsim tarayıcı testi ve dört hedefli birim testi geçti. Fiziksel telefon, tam yayın kontrolü ve bağımsız oyuncu denenmedi.
