@@ -2,6 +2,16 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Codex · 1.1.11 ses ve kod düzeni
+
+- [Yayın](https://github.com/thelogspace/griduza/actions/runs/52717881712) başarılı. Aynı commit’in develop kontrolünde 133 tarayıcı testi ilk denemede, bir test tekrarda geçti. `levels.spec.js` içindeki deneme sonrasında hattı bırakma senaryosu ilkinde 30 saniyeyi aştı. Canlı sürümde de eski 114 kredi kaydı, ses anahtarı ve iki mod değişimi doğrulandı.
+
+- [Develop kontrolü](https://github.com/thelogspace/griduza/actions/runs/52716049364) · 1.1.0 için hazırlanan seslerin yeni menüye uyarlanmış hali oyunun içinde. Önceki ses dalını yeniden birleştirme. Yalnız çevre katmanı yaklaşık %21 kısıldı. Yeni haritada eski sesler kesiliyor. Eski demoların ses düzeyi canlı adaydan farklı.
+- Arayüzün 816 satırlık update işlevi beş görev ve 31 satırlık çağrı sırasına ayrıldı. ui.js bütünü hâlâ büyük. Bekleyen şehir listesi bir ekran güncellemesinde paylaşılır. 27. hafta örneğinde aynı çıktı için üç hesap bire indi. Bu, tüm oyunun hız ölçümü değil.
+- Şehir modelleri src/cities.js içinde. Kampanya sırası ve grup başlığı src/levels.js içinde. Şehre özgü görünüm, bölge adı ve ipuçları bölüm verisinde. 170 kullanılan durum için model çizim komutları önceki sürümle aynı çıktı. Kayıt biçimi, fiyatlar ve yıldızlar değişmedi.
+- Yerel 220 birim testi geçti. İlk beş Chrome senaryosundan sonra CI merkez yerleştirme başlığında eksik isim buldu. f48d88e ile düzeltildi. Eklenen Paris testi ile yerleştirme ve taşıma için üç Chrome senaryosu geçti. Çevrimdışı Chrome’da eski 1.1.10 kaydı 114 krediyle döndü. Üç Mevsim’e iki gidiş dönüşte tek ses bağlamı kaldı. Sesi kapatma, açma ve benzetilen görünürlük olayı doğrulandı. Gerçek telefon ve bağımsız oyuncu denenmedi.
+- Öncelik 02 çizimi, 05–06 farklı kararlar ve 09–10’da yarım kalan ağın saklanması. Son üç yerel aday Chrome’da 320 px açıldı. Yeni görevler önceki paket üstüne kurulu. Önceki liste Git’te cc5c9a7.
+
 ### 30 Aralık 2026 · Claude · 1.1.10 canlı, 1.2 adayları yerelde
 
 - **Canlı 1.1.10** `7d32327`. Tek ana ekran (Oyna veya Devam et, Bölümler, Diğer modlar). Bölüm ve mod değişirken sayfa yenilenmiyor, tamamlanmış karta dokununca liste yerinde kalıyor. Çatıdan ve addan çizimde dönüş korunuyor, 280–320 px düzeltildi. [Develop](https://github.com/thelogspace/griduza/actions/runs/52707803062).
