@@ -220,7 +220,7 @@ it("blames the link that was really too narrow", () => {
   // A depot that came too late is told from a depot that is missing.
   const [, , ...late] = found("double-peak", "iki depo geç");
   expect(late.slice(0, 2)).toEqual(["late", "b2"]);
-  expect(late[2]).toContain("baştan hazır olsaydı talebin %91");
+  expect(late[2]).toContain("ilk turda kursaydın talebi %91");
   expect(found("last-ferry", "17'nin ağı").slice(2, 4)).toEqual(["boat", "c1"]);
   // Several cities went short: only the largest gap leads.
   const last = play(map("grand-network"), fourth["grand-network"].yalın.steps),

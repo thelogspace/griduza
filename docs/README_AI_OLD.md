@@ -4669,3 +4669,7 @@ Develop üzerinde açık bölgeye yeniden dokununca seçili kart korunur. Bitiş
 ### 30 Aralık 2026 · Codex · 1.3.10 sonrası kontrol
 
 Develop üzerinde vapur uyarısı düzeltildi. 17. bölüm 45. turda Gölcük eksikken Karamürsel suçlanıyordu. Geçmişte eksik alan şehirler artık ayrı izleniyor. Eski kayıtta bu alan isteğe bağlı. 297 birim ve 10 üçüncü bölge tarayıcı testi geçti, çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 25 için yerel `tmp/metro25.mjs` deneyi 40. turda ek hattı taşıyarak 76 krediyle %97, kalıcı genişletmeyle 100 krediye %100 verdi. Henüz oynanabilir bölüm değil.
+
+### 30 Aralık 2026 · Codex · 1.4.0 sonrası kontrol
+
+Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayın taşıdığı değer kullanılıyor. Yeni test düzeltmeden önce hata verdi, sonra geçti. 38 birim testi, iki sekme ve final tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 1.4.10 hedefleri kayıp nedenini haritada görmek, yatırım etkisini anlamak, eksik yıldız ve dört isteğe bağlı ustalık hedefi. Sakin hafta yalnız yerel deney.

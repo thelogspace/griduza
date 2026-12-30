@@ -63,7 +63,7 @@ export function tightest(s, { id, stage }) {
     city = node(s, id),
     links = [];
   if (!into(city).length) return { kind: "none", nodes: [id], lines: [] };
-  for (const n of [city, ...upstream(s, id)]) {
+  for (const n of upstream(s, id)) {
     const lines = into(n),
       makers = lines.map(from).filter((m) => m.type === "P");
     if (n.type === "H")
@@ -118,7 +118,7 @@ export function cause(s, gap) {
       }
     : link;
 }
-export function reason(s, gap, tight = cause(s, gap)) {
+export function reason(s, gap, tight) {
   if (!tight) return "";
   const { kind, can, need, nodes } = tight,
     who = nodes.map((id) => nodeName(s, id)).join(" ve "),
@@ -127,10 +127,12 @@ export function reason(s, gap, tight = cause(s, gap)) {
     none: () => who + " hiçbir hatla bağlı değil.",
     late: () =>
       can < s.level.pass
-        ? nodeName(s, gap.id) + " şimdiki hatlarıyla eksik kalmazdı, geç kaldı."
-        : "Bu ağ baştan hazır olsaydı talebin %" +
+        ? "Bu ağ baştan kurulsaydı " +
+          nodeName(s, gap.id) +
+          " o dönemde tüm paketlerini alırdı."
+        : "Bu ağı ilk turda kursaydın talebi %" +
           can +
-          " kadarı karşılanırdı. Daha erken kur.",
+          " oranında karşılardın.",
     exit: () =>
       who +
       " turda en çok " +

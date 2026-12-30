@@ -2362,7 +2362,7 @@ export function createInspection(
       note.append(hint);
       note.onclick = () => {
         if (walk) return follow(walk);
-        const chain = [n, ...upstream(s, n.id)],
+        const chain = upstream(s, n.id),
           has = (id) => chain.some((o) => o.id === id),
           own = s.edges
             .filter(
@@ -2506,7 +2506,7 @@ export function createInspection(
     }
     panel.follows = null;
     if (n.active && n.type === "C" && !s.completed) {
-      const behind = [n, ...upstream(s, n.id)];
+      const behind = upstream(s, n.id);
       panel.follows = n;
       view.trace(
         s.edges.filter((o) => behind.includes(node(o.to))).map((o) => o.id),

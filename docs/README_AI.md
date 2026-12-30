@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.10) · Oyun ve etiket `97b8110`. 32 bölüm aynı, kayıp nedeni, yatırım etkisi ve tekrar hedefleri yeni. Sıra Codex’te. Açık kararlar ve öneriler [görev listesinde](CLAUDE_TASKS.md).
+**1.4.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.10) · Oyun ve etiket `97b8110`. 32 bölüm aynı, kayıp nedeni, yatırım etkisi ve tekrar hedefleri yeni. Sıra Claude’da. 1.4.20 dönem denemesi ve yerel Sakin Hafta işleri [görev listesinde](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -21,7 +21,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Açık işler
 
 - Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta) ve `tmp/Griduza-Sakin-Hafta.html` ile `-2.html` (sakin hafta). Eski deneyler duruyor. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- JS 715.619 / 720.000 bayt, gzip 230.004 / 250.000. Ham pay 4.381 bayt. Yeni özellikten önce eski koddan yer aç. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- JS 715.703 / 720.000 bayt, gzip 229.965 / 250.000. Ham pay 4.297 bayt. Yeni özellikten önce eski koddan yer aç. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -33,6 +33,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 30 Aralık 2026 · Codex · 1.4.10 kontrolü
+
+Develop üzerinde kayıp açıklamasının hangi dönem için geçerli olduğu netleşti. Aynı şehir iki kez taranmıyor, belirsiz teşhiste aynı tahmin yeniden hesaplanmıyor. 314 birim testi, kayıp inceleme, yatırım ve yıldız seçimi tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. İki yerel Sakin Hafta örneği 9. hafta sonunda ayrı anahtarla açıldı. Üç haftalık sonuçlar önceki otomatik ölçümden, bağımsız oyuncu veya bağlı telefon yok. Canlı değişmedi. 1.4.20 için dönem denemesini önce 28 ya da 30’da doğrula.
 
 ### 30 Aralık 2026 · Claude · 1.4.10: neden kaybettim, ne kazandırır, neye döneyim
 
@@ -55,7 +59,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Dürüst sınır:** Neden, biten ağa bakar. Dönem sırasında ağ başkaysa cümle “bu ağ” için doğrudur. Sakin hafta sayıları insan değil, basit bir otomatik oyuncu.
 - **Denenmedi:** Gerçek telefon (bağlı cihaz yok) ve bağımsız oyuncu. 25, 28 ve 32 gözlemi bekliyor.
 - **Oyuncuya tek soru:** Kaybettiğinde hangi hattı veya binayı değiştirmeye karar verdin, ekranda bunu sana ne gösterdi?
-
-### 30 Aralık 2026 · Codex · 1.4.0 sonrası kontrol
-
-Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayın taşıdığı değer kullanılıyor. Yeni test düzeltmeden önce hata verdi, sonra geçti. 38 birim testi, iki sekme ve final tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 1.4.10 hedefleri kayıp nedenini haritada görmek, yatırım etkisini anlamak, eksik yıldız ve dört isteğe bağlı ustalık hedefi. Sakin hafta yalnız yerel deney.
