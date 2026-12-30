@@ -2,6 +2,31 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.3.0: ikinci bölge tamam
+
+- **Yeni:** 11–16, üç yeni grup ve 16 sonunda “İkinci bölge tamamlandı”. Sonraki eylem Sonsuz Ağ, boşa giden ileri düğmesi yok. Bölge listesi ikili sıralarda, kaldığın harita görünür açılıyor.
+- **Bölüm tablosu** (maliyetler gerçek kurallarla oynanarak ölçüldü, testler `timed.test.js` ve `variety.test.js`):
+
+| Bölüm               | Karar                                           | Üç yıldızlık ağ                                      | İkinci çözüm                                          | Yetmeyen eski tarif                             |
+| ------------------- | ----------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| 11 `first-wave`     | Kısa geçit ve tek depo kime?                    | Elazığ hattı ve deposu 62, %93                       | Elazığ’a iki hat 72, %99 (★2)                         | Depoyu önce büyüyen Malatya’ya kurmak %89       |
+| 12 `night-shift`    | Tek ortak merkez mi, ayrı hatlar mı?            | İki fabrika tek merkezde, ek kapı 34, %98            | Her şehre kendi hattı 62, %97 (★2)                    | 11’in ağı (tek hat ve depo), yalnız ek kapı %78 |
+| 13 `ford`           | Merkezi büyüt ya da ikinci geçidi aç            | 78                                                   | Yükseltmesiz 89 (★3)                                  | Üçüncü şehre yalnız hat                         |
+| 14 `second-chance`  | Geçidi kapatan ucuz hattı koru ya da sök        | Koru 102, sök ve merkeze çevir 106, baştan merkez 98 | Üçü de ★3                                             | İlk hatla beklemek                              |
+| 15 `turning-season` | Bugünün fazlasını sakla ya da iki kaynağı bağla | İki depo 60, %95                                     | Yayla hattı ve depo 78, %97 (★2)                      | Tek depo                                        |
+| 16 `two-gates`      | Kıyı yolu Muğla’ya mı, Fethiye’ye mi?           | Tek merkez ve kapı 60, %94 (gereken 93, hassas)      | Kıyıdan Muğla 88, %95. Depolu güvenli ağ 90, %98 (★2) | Depo var, kapı yok                              |
+
+- **Araştırma merkezi girmedi.** 12’nin ilk haritasında iki etki denendi: merkeze ikinci ek, depoya ikinci çıkış. İki üretim düzeni, dört bütçe (42, 54, 66, 84), bedel 6 ve 12 kredi, 20 tur bekleme. Her bütçede en ucuz kazanan ağ araştırmasızdı, araştırma yalnız aynı ağa bedel ekledi. Yeni yerleşim veya zamanlama kararı doğmadı. Hazırlığı öne alma fikri de geçersiz, depo ilk turdan çalışıyor.
+- **A grubu:** 06’nın ikinci kaynak ve merkez planı kartları yeni haritada hiçbir koşulda açılamıyordu, kod ve testleri çıkarıldı (6 KB). 05’in sonraki hat karşılaştırması canlı haritada tetikleniyor, kaldı. Kullanılmayan `brief` metinleri silindi. Merkez kartı dar noktayı söylüyor (depo yeri, çıkış ya da ikisi de değil), fabrika ve şehir kartı sıradaki değişimin turunu ve miktarını.
+- **Bulunup düzeltilen:** Merkezi olmayan zamanlı harita açılırken oyun çöküyordu. İç bölgelerdeki 09 ve 10’da deniz sesi çalıyordu.
+- **Bilinmesi gereken kural:** Üretimi sıfıra inen fabrika “henüz açılmamış” sayılır ve yarım kayıt reddedilir. Zamanlı bölümde çalışan fabrikayı 0’a indirme, en az 1 bırak.
+- **Harita verisi:** `water: n` ilk n engeli su çizer, `peaks: true` kayaları dağ yapar, iki engel arasındaki tek hücrelik geçit kendiliğinden kum rengidir.
+- **Sonsuz Ağ 17. hafta:** Karşılaştırma arşivdeki 1.1.20 kaydında. Yakın dal 76 kredi, %100 ama fabrikanın boş üretimi 1’e iner. Uzak fabrika 100 kredi, %92 ve payı durur. Canlıya karışmadı.
+- **Kanıt:** Birim 280. [Develop](https://github.com/thelogspace/griduza/actions/runs/52752817368), [main](https://github.com/thelogspace/griduza/actions/runs/52754459556) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52754459601) yeşil. Yeni tarayıcı testleri `region2.spec.js`. 13 ve 16 yayın derlemesinde, 12 canlı adreste 320 × 568 dokunmatik benzetimde baştan sona oynandı (78, 60 ve 34 kredi, ★3). 1.2.0 kayıtları canlıda açıldı: 05–08 ve Sonsuz Ağ. Diğer haritaların açılışı ve yazıları 320 veya 360 px’te görüldü.
+- **Dürüst sınır:** 14’te rastgele kurulmuş 71 dağınık ağın 41’i kısa bir aramayla kurtarılabildi. Kalan 30’da çözüm bulunmadı, olmadığı kanıtlanmadı. Doğal ilk hattan her iki kurtuluş da ölçüldü. 16’nın ucuz ağında pay yalnız 1 puan, geç kurulan hat bölümü kaybettirebilir.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
+- **Oyuncuya tek soru:** 12’de ilk kredilerini nereye harcadın ve ikinci şehir büyüdüğünde bu kararın neyi değiştirdi?
+
 ### 30 Aralık 2026 · Claude · 1.2.0 canlı: ikinci bölge, yeni 05 ve 06
 
 - **Yayında:** 09 Hasat Ambarı, 10 İki Dalga, depo, ek raf ve kapı, bölge düğmeleri, yarım ağın kaydı, 05 ve 06’nın yeni haritaları. Aşağıdaki kayıttaki yerel aday budur, `claude/devam-12` dalı artık gerekmez.
