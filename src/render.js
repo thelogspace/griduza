@@ -1997,6 +1997,13 @@ export function createView(
       gantry(at(x, y));
       pale = false;
     }
+    // The same for a part that a hub of a timed level has room for.
+    if (preview?.fit) {
+      const n = node(preview.fit.id);
+      pale = true;
+      fitting(at(n.x, n.y), { ...n, part: preview.fit.part });
+      pale = false;
+    }
     const after = preview ?? flash;
     frames(after?.free);
     // The closed cell under the finger, until the line leaves it again.

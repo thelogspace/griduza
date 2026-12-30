@@ -81,12 +81,9 @@ import {
 import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
 import { guidance } from "./hints.js";
 import { levelNumber, mapsOf, nextLevel, partOf, parts } from "./levels.js";
-import {
-  ahead as nextPeriod,
-  shortfall,
-  standing as periodText,
-} from "./timed.js";
+import { ahead as nextPeriod, standing as periodText } from "./timed.js";
 import { boatSigns } from "./ferry.js";
+import { cause, gaps, lossCard, reason } from "./loss.js";
 import { createSeasons } from "./seasons.js";
 import { createMenu } from "./menu.js";
 import { createInspection } from "./inspection.js";
@@ -3658,6 +3655,26 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
     get("actions").firstChild.focus({ preventScroll: true });
   }
+  // The place of the largest gap on the board as it stood at the end. Looking builds
+  // nothing and stores nothing, and the same result stands behind it.
+  function showGap(gap, link) {
+    const city = node(gap.id),
+      blamed = (link?.nodes ?? []).map(node),
+      lines = link?.lines ?? s.edges.filter((e) => e.to === gap.id);
+    view.fit();
+    modal(
+      name(gap.id) + " · " + gap.got + " / " + gap.need,
+      element("p", reason(s, gap, link) || s.level.stages[gap.stage].name),
+      [
+        ["Geri", finish],
+        ["Yeniden dene", reset],
+        ["Ağına bak", review],
+      ],
+      "gap inspect",
+    );
+    mark([], [city, ...blamed], null, blamed);
+    view.trace(lines.map((e) => e.id));
+  }
   // An old record keeps its stars and gains one if a limit was raised later.
   function finish() {
     browsing = false;
@@ -3666,16 +3683,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       finishEndless();
       return;
     }
-    if (!passed(s))
+    if (!passed(s)) {
+      const [gap] = gaps(s),
+        link = cause(s, gap);
       return modal(
-        "Talep %" + met(s) + " · gereken %" + s.level.pass,
-        shortfall(s),
+        "Hedef %" + s.level.pass + ", karşıladığın\u00a0%" + met(s),
+        lossCard(s, reason(s, gap, link)),
         [
+          ["Haritada gör", () => showGap(gap, link)],
           ["Yeniden dene", reset],
-          ["Ağına bak", review],
           ...(canSwitch() ? [["Bölümler", () => chooseLevel(finish)]] : []),
         ],
       );
+    }
     const stars = starsFor(s.level, s.spent);
     const best = save.best && {
       ...save.best,

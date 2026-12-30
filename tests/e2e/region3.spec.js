@@ -202,6 +202,110 @@ test("the boat says why it does not grow where other lines do", async ({
   );
   await expect(page.locator("dialog")).toContainText("Vapur hattı genişlemez");
 });
+test("a loss leads to its reason on the map and back to the same result", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  await at(page, "one-port", networks["one-port"].geniş.steps, 81);
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title"),
+    saved = () =>
+      page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
+  await finish(page);
+  await expect(title).toHaveText("Hedef %94, karşıladığın %60", {
+    timeout: 30000,
+  });
+  // One city, one period and one reason. The other cities wait behind them.
+  await expect(dialog.locator(".result:visible")).toHaveText(["Milano30 / 90"]);
+  await expect(dialog.locator(".aim")).toHaveText(
+    "Cenova Limanı turda en çok 2 paket gönderiyor. O dönemde 4 gerekiyordu.",
+  );
+  await expect(dialog).not.toContainText("Vapur");
+  for (const text of ["Haritada gör", "Yeniden dene"])
+    await expect(act(page, text)).toBeInViewport({ ratio: 1 });
+  const credits = await page.locator("#credits").textContent(),
+    before = await saved();
+  await act(page, "Haritada gör").tap();
+  await expect(title).toHaveText("Milano · 30 / 90");
+  // The port and the city stand above the card, with the lines between them.
+  const top = (await dialog.boundingBox()).y;
+  for (const id of ["h1", "c1"]) {
+    const label = await page.locator("#label-" + id).boundingBox();
+    expect(label.y + label.height).toBeLessThan(top);
+  }
+  await expect(page.locator("#label-h1")).toHaveClass(/match/);
+  expect(await page.evaluate(() => window.__stats().traced)).toBe(2);
+  await page.waitForTimeout(400);
+  await act(page, "Geri").tap();
+  await expect(title).toHaveText("Hedef %94, karşıladığın %60");
+  // Looking built nothing and wrote nothing.
+  expect(await saved()).toBe(before);
+  await expect(page.locator("#credits")).toHaveText(credits);
+  await page.waitForTimeout(400);
+  await act(page, "Yeniden dene").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText("170");
+});
+test("a wider line that brings nothing names the store that holds it back", async ({
+  page,
+}) => {
+  await at(page, "one-port", networks["one-port"].geniş.steps.slice(0, 4));
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    before = Number(await credits.textContent());
+  await page.waitForTimeout(500);
+  const spot = await page.evaluate(() => window.__stats().spots["tile13,12"]);
+  await page.touchscreen.tap(...spot);
+  await expect(dialog.locator(".offer.held")).toContainText(
+    "Bu hat şu an daha fazla paket ulaştırmıyor. Dar nokta: Cenova Limanı.",
+  );
+  await expect(dialog.locator(".offer.held")).toBeInViewport({ ratio: 1 });
+  // It stays the player's money: the wider line can still be paid for.
+  await expect(act(page, "Hattı genişlet · 28 kredi")).toBeEnabled();
+  await act(page, "Cenova Limanı").tap();
+  // The door, what it brings, its price and the port itself, all in sight.
+  await expect(act(page, "Ek kapı")).toBeVisible();
+  await expect(dialog.locator(".pick [aria-pressed=true]")).toContainText(
+    "Ek kapı",
+  );
+  const pay = act(page, "Kur · 12 kredi");
+  await expect(dialog.locator(".aim")).toContainText("Milano +");
+  for (const el of [dialog.locator(".aim"), pay])
+    await expect(el).toBeInViewport({ ratio: 1 });
+  const label = await page.locator("#label-h1").boundingBox();
+  expect(label.y + label.height).toBeLessThan((await dialog.boundingBox()).y);
+  expect(await page.evaluate(() => window.__stats().traced)).toBe(2);
+  // Nothing is paid by looking.
+  await expect(credits).toHaveText(String(before));
+  await page.waitForTimeout(400);
+  await pay.tap();
+  await expect(credits).toHaveText(String(before - 12));
+  expect(await page.evaluate(() => window.__stats().traced)).toBe(0);
+});
+test("the nearest missing star is two taps from the level list", async ({
+  page,
+}) => {
+  // Every finished level cost 400, so the highest limit is the nearest one.
+  await at(page, "grand-network");
+  await page.locator("#menu").tap();
+  await act(page, "Bölümler").tap();
+  const near = page.locator(".near"),
+    again = act(page, "Yeniden oyna");
+  await expect(near).toContainText(/^\d+ · .+Sonraki yıldız için \d+ kredi/);
+  await expect(near).toBeInViewport({ ratio: 1 });
+  const number = (await near.textContent()).split(" ")[0];
+  await near.tap();
+  const picked = page.locator(".levels [data-id][aria-pressed=true]");
+  await expect(picked).toContainText(number);
+  await expect(picked).toBeInViewport();
+  await expect(near).toHaveCount(0);
+  // Nothing has been started again yet.
+  await expect(page.locator("dialog")).toBeVisible();
+  await expect(again).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(400);
+  await again.tap();
+  await expect(page.locator("dialog")).toBeHidden();
+});
 for (const id of Object.keys(networks))
   test(id + " fits a small screen and asks one question", async ({ page }) => {
     const errors = [];

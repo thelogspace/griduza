@@ -64,7 +64,7 @@ import {
   swing,
 } from "./guide.js";
 import { boatNow, timetable } from "./ferry.js";
-import { brings, timedCard } from "./timed.js";
+import { effect, heldBy, timedCard } from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -1148,10 +1148,27 @@ export function createInspection(
   function widenTimed(e) {
     const box = element("div", null, "offer"),
       c = { type: "WIDEN_LINE", id: e.id },
-      text = brings({ ...s, credits: Infinity }, c);
-    offerRow(box)("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
-    box.append(element("div", text));
-    return { box, helps: text.includes("+") };
+      row = offerRow(box),
+      { more, was, will, text } = effect(s, c),
+      held = more > 0 ? null : heldBy(s, e);
+    // Where nothing more arrives, more room is not worth the first line.
+    if (more) row("Kapasite", e.cap + " → " + 2 * e.cap + " paket/tur");
+    if (will !== was) row("Bölüm sonunda talep", "%" + was + " → %" + will);
+    if (more <= 0) box.classList.add(more ? "loss" : "flat");
+    if (held) box.classList.add("held");
+    box.append(
+      element(
+        "div",
+        more || !held
+          ? text
+          : "Bu hat şu an daha fazla paket ulaştırmıyor. Dar nokta: " +
+              name(held.hub.id) +
+              ". Ek kapı +" +
+              held.more +
+              " paket.",
+      ),
+    );
+    return { box, helps: more > 0, hub: held?.hub };
   }
   // What the city asks for, what its lines really brought in the last turn and what
   // its store added. Before a turn has run there is only the room of the lines.
@@ -2133,7 +2150,7 @@ export function createInspection(
       if (hub)
         actions.splice(-1, 0, [
           name(hub.id) + "\u00a0· İncele",
-          () => inspect(hub),
+          () => (s.level.timed ? showTimed(hub, "door") : inspect(hub)),
         ]);
       // What paying brings comes first, the state of the line after it.
       body.prepend(box);
@@ -2468,7 +2485,19 @@ export function createInspection(
       ],
       "inspect pinned",
     );
+    // What the chosen part would add stands on the hub in pale colours, and a door
+    // shows the lines that it opens for.
+    if (action) {
+      panel.follows = n;
+      view.trace(
+        part === "door"
+          ? s.edges.filter((e) => e.from === n.id).map((e) => e.id)
+          : undefined,
+      );
+      mark([], [n], { path: [], fit: { id: n.id, part: part ?? "rack" } });
+    }
     panel.anchor = n;
+    pin(n);
   }
   function inspect(n, e) {
     if (!n) {

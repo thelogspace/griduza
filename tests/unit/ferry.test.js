@@ -14,6 +14,7 @@ import {
   validateCommand,
 } from "../../src/game.js";
 import { boatNow, boatOffer, bridges, lanes, ready } from "../../src/ferry.js";
+import { cause, gaps } from "../../src/loss.js";
 import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
 const level = levels.find((l) => l.id === "first-ferry"),
@@ -129,24 +130,26 @@ it("crosses the water at a pier or on the bridge, nowhere else", () => {
   ).toBe("line");
 });
 it("asks which shore gets the bridge in level 17", () => {
-  const ends = (first, more = [], late) => {
-    const s = createState(level);
-    line(s, "c1", first !== "c1");
-    line(s, "c2", first !== "c2");
-    for (const c of more) expect(applyCommand(s, c).ok).toBe(true);
-    if (late) {
-      run(s, late);
-      const { id } = s.edges.find((e) => e.to === "c1");
-      applyCommand(s, { type: "DELETE_EDGE", id });
-      line(s, "c1", false);
-    }
-    const end = playOut(s);
-    return [
-      end.spent,
-      share(end),
-      share(end) >= level.pass && starsFor(level, end.spent),
-    ];
-  };
+  const blamed = [],
+    ends = (first, more = [], late) => {
+      const s = createState(level);
+      line(s, "c1", first !== "c1");
+      line(s, "c2", first !== "c2");
+      for (const c of more) expect(applyCommand(s, c).ok).toBe(true);
+      if (late) {
+        run(s, late);
+        const { id } = s.edges.find((e) => e.to === "c1");
+        applyCommand(s, { type: "DELETE_EDGE", id });
+        line(s, "c1", false);
+      }
+      const end = playOut(s);
+      if (share(end) < level.pass) blamed.push(cause(end, gaps(end)[0]));
+      return [
+        end.spent,
+        share(end),
+        share(end) >= level.pass && starsFor(level, end.spent),
+      ];
+    };
   const depot = { type: "PLACE_HUB", store: true, x: 3, y: 11 };
   expect(ends("c1")).toEqual([66, 97, 3]);
   expect(ends("c2")).toEqual([58, 90, false]);
@@ -154,6 +157,11 @@ it("asks which shore gets the bridge in level 17", () => {
   expect(ends("none")).toEqual([58, 80, false]);
   // Two boats at first, and the bridge once the first city has grown.
   expect(ends("none", [], 45)).toEqual([69, 95, 3]);
+  // Both losses go short in the city that waits for the boat, not in the other one.
+  expect(blamed.map(({ kind, nodes }) => [kind, ...nodes])).toEqual([
+    ["boat", "c1"],
+    ["boat", "c1"],
+  ]);
 });
 
 it("does not blame a stocked ferry city for a different city's shortage", () => {

@@ -1,6 +1,7 @@
 // A timed level: its cards and its short sentences. Every number comes from the rules
 // themselves, played on a copy.
 import { rules } from "./config.js";
+import { element } from "./dom.js";
 import {
   node,
   output,
@@ -21,28 +22,42 @@ const uses = {
 const outOf = (s, id) => s.edges.filter((e) => e.from === id);
 const sum = (list, k) => list.reduce((v, e) => v + e[k], 0);
 // What one purchase changes from now to the end: the same turns, the same cities.
-export function brings(s, command) {
-  const then = playOut(s, [command]);
-  if (!then) return "";
-  const [a, b] = [sums(playOut(s)), sums(then)],
+// Its price is a question of its own, so a lack of credits does not hide the answer.
+export function effect(s, command) {
+  const rich = { ...s, credits: Infinity },
+    now = playOut(rich),
+    then = playOut(rich, [command]);
+  if (!then) return;
+  const [a, b] = [sums(now), sums(then)],
     changed = Object.keys(b).filter((id) => b[id].got !== (a[id]?.got ?? 0));
-  if (!changed.length)
-    return "Bu ağda sonuna kadar hiçbir şehre fazladan paket gitmez.";
+  return {
+    more: sum(Object.values(b), "got") - sum(Object.values(a), "got"),
+    was: share(now),
+    will: share(then),
+    text: changed.length
+      ? told(s, a, b, changed)
+      : "Bu ağda sonuna kadar hiçbir şehre fazladan paket gitmez.",
+  };
+}
+export const brings = (s, command) => effect(s, command)?.text ?? "";
+// The store behind a line that sends all it can, when a second door is what helps.
+export function heldBy(s, e) {
+  const hub = node(s, e.from),
+    door = { type: "FIT_HUB", id: hub.id, part: "door" };
+  if (hub.type !== "H" || hub.store || hub.part) return;
+  const { more } = effect(s, door);
+  return more > 0 ? { hub, more } : undefined;
+}
+function told(s, a, b, changed) {
   return (
     "Sonuna kadar " +
     changed
       .map((id) => {
         const more = b[id].got - (a[id]?.got ?? 0);
-        return (
-          nodeName(s, id) +
-          " " +
-          (more > 0 ? "+" : "−") +
-          Math.abs(more) +
-          " paket"
-        );
+        return nodeName(s, id) + " " + (more > 0 ? "+" : "−") + Math.abs(more);
       })
       .join(", ") +
-    "."
+    " paket."
   );
 }
 // When and how this building changes next, in turns from now.
@@ -249,17 +264,11 @@ export function timedTip(s) {
         .join(" · ") || ahead(s),
   };
 }
-const el = (tag, text, style) => {
-  const e = document.createElement(tag);
-  if (text) e.textContent = text;
-  if (style) e.className = style;
-  return e;
-};
 // The card of one building: its facts and, for a hub, the two things it has room for.
 // `act` pays for the choice and goes back to the board.
 export function timedCard(s, n, act, part = "rack") {
-  const box = el("div", "", "timed"),
-    say = (text, style) => box.append(el("p", text, style)),
+  const box = element("div", "", "timed"),
+    say = (text, style) => box.append(element("p", text, style)),
     line = (e, id, sign) =>
       sign +
       " " +
@@ -285,26 +294,26 @@ export function timedCard(s, n, act, part = "rack") {
         )
         .join(" · ");
   const fits = n.type === "H" && !n.store && !n.part && !s.completed;
-  if (n.type === "H") say("Turda en çok " + output(n) + " paket gönderir.");
+  if (n.type === "H" && !fits)
+    say("Turda en çok " + output(n) + " paket gönderir.");
   // The choice needs the room. The lines stand on the board above it.
   say(
-    "Depoda " +
+    (fits ? "Turda " + output(n) + " paket çıkar · depoda " : "Depoda ") +
       n.stock +
       "/" +
       n.cap +
-      " paket" +
-      (fits ? ". " + tight(s, n) : ways && "\n" + ways),
+      (fits ? ". " + tight(s, n) : " paket" + (ways && "\n" + ways)),
   );
   // The whole plan comes last. The next change above is what the player needs.
   if (plan) say(plan);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
-  const pick = el("div", "", "pick"),
+  const pick = element("div", "", "pick"),
     c = { type: "FIT_HUB", id: n.id, part },
     lack = rules.part.price - s.credits;
   for (const key of ["rack", "door"]) {
-    const b = el("button");
-    b.append(el("b", partNames[key]), el("small", uses[key]));
+    const b = element("button");
+    b.append(element("b", partNames[key]), element("small", uses[key]));
     b.ariaPressed = String(key === part);
     b.onclick = () => act(null, key);
     pick.append(b);
@@ -323,33 +332,4 @@ export function timedCard(s, n, act, part = "rack") {
       !validateCommand(s, c).ok,
     ],
   };
-}
-// The end without enough packages: which city went short in which period.
-export function shortfall(s) {
-  const box = el("div", "", "timed");
-  for (const [i, period] of s.tally.entries())
-    for (const [id, { got, need }] of Object.entries(period))
-      if (got < need)
-        box.append(
-          el(
-            "p",
-            s.level.stages[i].name +
-              " · " +
-              nodeName(s, id) +
-              " " +
-              got +
-              "/" +
-              need +
-              " paket aldı",
-          ),
-        );
-  // A boat that came too seldom is the reason the player cannot see on the still board.
-  if (s.level.ferry && s.edges.some((e) => sails(s.level, e.path)))
-    box.append(
-      el(
-        "p",
-        "Vapur " + timetable(s.level) + ". Arada depo ya da yol gerekir.",
-      ),
-    );
-  return box;
 }

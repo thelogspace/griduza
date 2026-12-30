@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.10",
+    "title": "Neden kaybettim, sırada ne var?",
+    "items": [
+      "Süre yetmeyince sonuç kartı en büyük eksiği ve nedenini tek cümleyle söyler. Haritada gör seni doğrudan o şehre, binaya ve hatta götürür. Yeniden dene hâlâ tek dokunuş.",
+      "Hattı genişletmeden önce bölüm sonunda talebin yüzde kaçtan kaça çıkacağını görürsün. Hiçbir şey getirmeyecekse nedenini söyler, işe yarayacak merkezi gösterir.",
+      "Merkeze takacağın raf ve kapı, ödemeden önce haritada soluk olarak belirir.",
+      "Bölümler ekranı sana en yakın eksik yıldızı ve kaç kredi kaldığını söyler. İki Metropol, Tek Liman, Yön Değişimi ve Son Hazırlık’a isteğe bağlı birer ustalık hedefi geldi."
+    ]
+  },
+  {
     "version": "1.4.0",
     "title": "Dördüncü bölge ve kampanya finali",
     "items": [

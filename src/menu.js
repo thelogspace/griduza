@@ -10,7 +10,7 @@ import {
   versionLabel,
 } from "./about.js";
 import { createState, started } from "./game.js";
-import { earned, mastery } from "./review.js";
+import { earned, mastery, nearStar } from "./review.js";
 import { levels, levelNumber, partOf } from "./levels.js";
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
@@ -237,7 +237,7 @@ export function createMenu(
           title = element("b"),
           [again, look] = document
             .getElementById("actions")
-            .querySelectorAll("button");
+            .querySelectorAll(":scope > button");
         title.textContent =
           levelNumber(id) + ". " + level.name + " · " + notes[0];
         info.replaceChildren(
@@ -288,7 +288,28 @@ export function createMenu(
     here?.setAttribute("aria-current", "step");
     here?.scrollIntoView({ block: "center" });
     (here ?? dialog).focus({ preventScroll: true });
-    if (picked) pick(picked);
+    const show = (id) => {
+      pick(id);
+      route
+        .querySelector(`[data-id="${id}"]`)
+        .scrollIntoView({ block: "nearest" });
+    };
+    if (picked) return show(picked);
+    // The nearest missing star, only as long as no level is picked.
+    const near = canSwitch() && nearStar(levels, stop);
+    if (!near) return;
+    const btn = element("button");
+    btn.className = "near";
+    btn.append(
+      element("b", near.number + " · " + near.level.name),
+      "Sonraki yıldız için " + near.less + " kredi az harca.",
+    );
+    btn.onclick = () => {
+      const { id } = near.level;
+      if (partOf(id) !== at) return follow(() => chooseLevel(from, id));
+      show(id);
+    };
+    info.replaceChildren(btn);
   }
   // A title with a second line under it, for a button or a card.
   function lines(title, ...notes) {

@@ -5,6 +5,7 @@ import {
   createState,
   playOut,
   share,
+  starLimit,
   starsFor,
   tick,
   validateCommand,
@@ -12,7 +13,9 @@ import {
 } from "../../src/game.js";
 import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
-import { mastery } from "../../src/review.js";
+import { mastery, nearStar } from "../../src/review.js";
+import { cause, gaps, reason } from "../../src/loss.js";
+import { effect, heldBy } from "../../src/timed.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
 const networks = { ...third, ...fourth };
@@ -190,4 +193,124 @@ it("asks for the boat as the other solution of the last level", () => {
     met = (name) => mastery(play(map("grand-network"), last[name].steps)).met;
   expect(met("vapur + geniş Bursa")).toBe(true);
   expect(met("iki kez taşı")).toBe(false);
+});
+it("blames the link that was really too narrow", () => {
+  const found = (id, name) => {
+    const s = play(map(id), networks[id][name].steps),
+      [gap] = gaps(s),
+      why = cause(s, gap);
+    return [
+      gap.id,
+      gap.got + "/" + gap.need,
+      why?.kind,
+      why?.nodes.join(),
+      reason(s, gap, why),
+    ];
+  };
+  // A wider line behind a port that sends two is no help, and the boat is not to blame.
+  expect(found("one-port", "geniş")).toEqual([
+    "c1",
+    "30/90",
+    "exit",
+    "h1",
+    "Cenova Limanı turda en çok 2 paket gönderiyor. O dönemde 4 gerekiyordu.",
+  ]);
+  // With the door the line is next, and the boat still has nothing to do with it.
+  expect(found("one-port", "kapı").slice(2, 4)).toEqual(["line", "c1"]);
+  // A depot that came too late is told from a depot that is missing.
+  const [, , ...late] = found("double-peak", "iki depo geç");
+  expect(late.slice(0, 2)).toEqual(["late", "b2"]);
+  expect(late[2]).toContain("baştan hazır olsaydı talebin %91");
+  expect(found("last-ferry", "17'nin ağı").slice(2, 4)).toEqual(["boat", "c1"]);
+  // Several cities went short: only the largest gap leads.
+  const last = play(map("grand-network"), fourth["grand-network"].yalın.steps),
+    sizes = gaps(last).map(({ got, need }) => need - got);
+  expect(gaps(last).length).toBeGreaterThan(2);
+  expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+  expect(found("grand-network", "yalın").slice(2, 4)).toEqual(["line", "c1"]);
+  // Where the network of the end would have done no better, nothing is claimed.
+  expect(found("night-hub", "kapı").slice(2)).toEqual([
+    undefined,
+    undefined,
+    "",
+  ]);
+});
+it("says before paying what a wider line brings", () => {
+  const level = map("one-port"),
+    s = createState(level);
+  for (const step of fourth["one-port"].geniş.steps.slice(0, 4))
+    applyCommand(s, command(s, step));
+  const e = edge(s, "h1", "c1"),
+    wide = { type: "WIDEN_LINE", id: e.id };
+  expect(effect(s, wide)).toMatchObject({ more: 0, was: 60, will: 60 });
+  // The door is offered for what it brings on its own, and only while it is free.
+  const { hub, more } = heldBy(s, e),
+    door = { type: "FIT_HUB", id: "h1", part: "door" };
+  expect(hub.id).toBe("h1");
+  expect(more).toBe(playOut(s, [door]).total - playOut(s).total);
+  // The answer does not hide behind an empty purse.
+  s.credits = 0;
+  expect(effect(s, wide)).toMatchObject({ more: 0, was: 60 });
+  s.credits = 100;
+  applyCommand(s, door);
+  expect(heldBy(s, e)).toBeUndefined();
+  expect(effect(s, wide).will).toBeGreaterThan(effect(s, wide).was);
+});
+it("asks for another way through four levels of the last region", () => {
+  const goals = {
+    "two-metros": ["ikisine ek", "geniş Yokohama + ek"],
+    "one-port": ["Parma Milano + kapı", "geniş + kapı"],
+    monsoon: ["kuzey + geniş güney", "iki kez taşı"],
+    "last-prep": ["merkez + kapı + bir geniş", "iki depo"],
+  };
+  for (const [id, [does, not]] of Object.entries(goals)) {
+    const met = (name) => {
+      const s = play(map(id), networks[id][name].steps);
+      expect(share(s), name).toBeGreaterThanOrEqual(s.level.pass);
+      return mastery(s).met;
+    };
+    expect([id, met(does), met(not)]).toEqual([id, true, false]);
+  }
+  // A line that has carried nothing yet does not count.
+  const s = createState(map("one-port"));
+  const own = fourth["one-port"]["Parma Milano + kapı"].steps;
+  applyCommand(
+    s,
+    command(
+      s,
+      own.find(([, , from]) => from === "p3"),
+    ),
+  );
+  expect(mastery(s)).toMatchObject({
+    met: false,
+    now: "Parma fabrikası → Milano hattı henüz paket taşımadı",
+  });
+});
+it("finds the missing star that is the fewest credits away", () => {
+  const saved = {},
+    stop = ({ id }) =>
+      saved[id] ?? { done: false, open: false, best: undefined },
+    put = (id, over, more) =>
+      (saved[id] = {
+        done: true,
+        open: true,
+        stars: 2,
+        best: { stars: 2, spent: starLimit(map(id), 3) + over },
+        ...more,
+      });
+  expect(nearStar(levels, stop)).toBeUndefined();
+  put("grand-network", 9);
+  put("monsoon", 4);
+  put("last-prep", 4);
+  expect(nearStar(levels, stop)).toMatchObject({
+    level: { id: "monsoon" },
+    number: 29,
+    less: 4,
+  });
+  // A run that is still open, a record without its price, and three stars.
+  put("monsoon", 4, { done: false });
+  put("last-prep", 4, { best: { stars: 2 } });
+  expect(nearStar(levels, stop).level.id).toBe("grand-network");
+  put("grand-network", 0, { stars: 3 });
+  expect(nearStar(levels, stop)).toBeUndefined();
 });

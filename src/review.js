@@ -1,5 +1,6 @@
 import { rules } from "./config.js";
 import {
+  starLimit,
   starsFor,
   alternative,
   applyCommand,
@@ -12,6 +13,93 @@ import {
 import { narrows, nodeName, supplied } from "./guide.js";
 export const earned = (level, best) =>
   Math.max(best.stars, starsFor(level, best.spent));
+// The star that is missing by the fewest credits, among finished levels as they stand
+// in the save. A run that is still open, a locked level or a record without its price
+// is no answer. Equal ones keep the order of the levels.
+export const nearStar = (levels, stop) =>
+  levels
+    .map((level, i) => {
+      const { done, open, best, stars } = stop(level);
+      return {
+        level,
+        number: i + 1,
+        less:
+          done && open && stars < 3 && Number.isFinite(best.spent)
+            ? best.spent - starLimit(level, stars + 1)
+            : 0,
+      };
+    })
+    .filter(({ less }) => less > 0)
+    .sort((a, b) => a.less - b.less)[0];
+// Another way to win a level: the lines it has to end with. Each of them must really
+// bring packages: it carried some in the last turns, or its city has no room left.
+const ways = {
+  "two-metros": {
+    goal: "Kawasaki’yi hem Tokyo’ya hem Yokohama’ya bağla.",
+    success: "Kawasaki iki şehri birden besledi.",
+    lines: [
+      { from: "p3", to: "c1" },
+      { from: "p3", to: "c2" },
+    ],
+  },
+  "one-port": {
+    goal: "Parma’dan Milano’ya doğrudan hat çek.",
+    success: "Parma, Milano’yu doğrudan besledi.",
+    lines: [{ from: "p3", to: "c1" }],
+  },
+  monsoon: {
+    goal: "Haydarabad’a giden bir hattı genişlet.",
+    success: "Haydarabad’ı geniş bir hatla besledin.",
+    lines: [{ to: "c2", wide: true }],
+  },
+  "last-prep": {
+    goal: "Pretoria’yı da George’u da Kimberley’den besle.",
+    success: "Kimberley iki şehri birden besledi.",
+    lines: [
+      { from: "h1", to: "c1" },
+      { from: "h1", to: "c2" },
+    ],
+  },
+};
+function byWay(s, { goal, success, lines }) {
+  const fed = supplied(s),
+    // A line into a full city rests, it is not unfinished.
+    full = (id) =>
+      s.nodes.some((n) => n.id === id && n.stock + n.demand >= n.cap),
+    found = lines.map(({ from, to, wide }) => {
+      const near = s.edges.filter(
+          (e) => e.to === to && (!from || e.from === from),
+        ),
+        e = near.find((e) => !wide || e.wide);
+      return {
+        e,
+        to,
+        from,
+        now: !near.length
+          ? "yok"
+          : !e
+            ? "henüz geniş değil"
+            : s.history.some((h) => h.flows[e.id] > 0) ||
+                (fed.has(e.from) && full(to))
+              ? ""
+              : "henüz paket taşımadı",
+      };
+    }),
+    miss = found.find(({ now }) => now);
+  return {
+    goal,
+    success,
+    met: !miss,
+    now: miss
+      ? (miss.from ? nodeName(s, miss.from) + " → " : "") +
+        nodeName(s, miss.to) +
+        " hattı " +
+        miss.now
+      : "Hazır, paket taşıyor",
+    nodes: lines.flatMap(({ from, to }) => [from, to]).filter(Boolean),
+    cells: found.flatMap(({ e }) => e?.path.slice(1, -1) ?? []),
+  };
+}
 // Optional replay goals depend only on the network at the finish. Before that,
 // `now` says how it stands, with the buildings and the cells it is about.
 export function mastery(s) {
@@ -54,6 +142,7 @@ export function mastery(s) {
       cells: lines.flatMap((e) => e.path.slice(1, -1)),
     };
   }
+  if (ways[s.levelId]) return byWay(s, ways[s.levelId]);
   // One city that may only be fed by a factory, or only by a hub.
   const [city, to] =
     {
