@@ -2,6 +2,20 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.1.10 canlı, 1.2 adayları yerelde
+
+- **Canlı 1.1.10** `7d32327`. Tek ana ekran (Oyna veya Devam et, Bölümler, Diğer modlar). Bölüm ve mod değişirken sayfa yenilenmiyor, tamamlanmış karta dokununca liste yerinde kalıyor. Çatıdan ve addan çizimde dönüş korunuyor, 280–320 px düzeltildi. [Develop](https://github.com/thelogspace/griduza/actions/runs/52707803062).
+- **Kanıt:** Birim 218. Tam tarayıcı turu yerelde ilk commit’te 134/134. GitHub’da o commit kırmızıydı: ikinci dokunuş koruması aynı yere üçüncü dokunuşu da yutuyordu. Düzeltilen commit develop’ta yeşil, main’de kırmızı döndü: uzun menü testi yavaş makinede 30 saniyeyi aştı. Test sınırı düzeltildi, oyun kodu değişmedi. 60 bölüm değişiminde süre, bellek ve dinleyici sayısı artmıyor. Canlıda Oyna → Bölümler → geri → Diğer modlar → Üç Mevsim hatasız.
+- **Sonradan, sürümsüz:** `vite.config.js` çağrılmayan LTC ve sheen gölgelendirici işlevlerini de ayıklıyor (2.585 bayt). Derlenmiş ekran öncekiyle aynı, 01 iki ölçüde bakıldı. Canlıya sonraki sürümle girer.
+- **Açık, 02:** Merkezin adı fabrikayla aynı yatay sıraya gelince dönüşlü sürükleme düz sürüklemeden ayırt edilemiyor, 24 yerine 28 kredilik yol çıkabiliyor. Önizlemede bedel görünüyor.
+- **Depo:** Dalga 90 / 98 / 108 / 116 aynen çıktı. Üç sahnede depo farklı sorun çözüyor, İkiz Şehirler’de 12 kredilik kapı kazanıyor. Ayrıntı `tmp/yatirim-12/olcum.md`.
+- **Araştırma:** Üç darboğazda kendine ait bir karar üretmedi. Üretim azken ikinci hat 32 krediyle 254, araştırma 40 krediyle 245 paket. Bağımsız bina olarak yayımlanmamalı.
+- **09–10:** 09 depo 30 kredi %93 veya uzak değirmen 34 kredi %100. 10’da tek yatırım yetmiyor. Teklif ile gerçek teslimat farkı eşit çıktı. Eski sekiz bölümlük kayıt 09’u açıyor. Bu iki bölüm yarım ağı saklamıyor, yalnız en iyi sonucu yazıyor.
+- **Kalite tablosu:** `tmp/Griduza-1.2-kalite.md`. “Fabrika → merkez → şehir, sonra büyüt” tarifi 02 dışında her bölümü bitiriyor. En benzer ikili 05 ve 06, farklı çözüm isteyen varyantları bölge dosyasında.
+- **Sonsuz Ağ:** 16. haftadan sonra yeni bina gelmiyor ve 400 karenin yaklaşık 218’i boş kalıyor. 27. haftada 11 çizim, 84 bin üçgen. Daha büyük alandan önce geç haftalara yeni karar gerekli. Kenar örneği `tmp/Griduza-1.2-kenar.html`. Açılan kenara giren hat bugünkü kayıt denetiminde reddediliyor, tek satırlık çözümü ve ölçüm `tmp/kenar-12/olcum.md` içinde.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu, yeni menünün ilk kez gören birine açık gelip gelmediği.
+- **Oyuncuya tek soru:** 09’da fazla paketi depoda mı sakladın, uzak değirmeni mi bağladın, ve bu senin kararın gibi geldi mi?
+
 ### 30 Aralık 2026 · Claude · 1.1.0 canlı: Üç Mevsim ana oyunda
 
 - **1.1.0** `ba82a20` · canlıda. “Üç Mevsim” ilk ekrandan ve menüden açılıyor. Kaynak `src/region.js` ve `src/seasons.js`, adres `#mevsim`. Aşağıdaki gece bulgularının beş düzeltmesi de içinde. [Develop](https://github.com/thelogspace/griduza/actions/runs/52686097178), [yayın](https://github.com/thelogspace/griduza/actions/runs/52688189546).
