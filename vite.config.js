@@ -17,10 +17,16 @@ const unused =
 // Match whole top-level blocks before indentation is removed. Keep alternatives.
 function trimLights(source) {
   return JSON.stringify(
-    JSON.parse(source).replace(
-      /^#if(?:def USE_(?:CLEARCOAT|ANISOTROPY|SHEEN|IRIDESCENCE)\b| defined\( USE_SHEEN \)| (?:\( )?NUM_(?:SPOT|POINT|RECT_AREA)_LIGHTS > 0).*\n[\s\S]*?^#endif\b/gm,
-      (block) => (/^#el(?:se|if)\b/m.test(block) ? block : ""),
-    ),
+    JSON.parse(source)
+      .replace(
+        /^#if(?:def USE_(?:CLEARCOAT|ANISOTROPY|SHEEN|IRIDESCENCE)\b| defined\( USE_SHEEN \)| (?:\( )?NUM_(?:SPOT|POINT|RECT_AREA)_LIGHTS > 0).*\n[\s\S]*?^#endif\b/gm,
+        (block) => (/^#el(?:se|if)\b/m.test(block) ? block : ""),
+      )
+      // Only the blocks for lights and materials that are never on call these.
+      .replace(
+        /^(?:float|vec[23]) (?:LTC_\w+|D_Charlie|V_Neubelt|BRDF_Sheen|IBLSheenBRDF)\([\s\S]*?^\}\n/gm,
+        "",
+      ),
   );
 }
 // The shaders of three.js keep their indents and empty lines as text.
