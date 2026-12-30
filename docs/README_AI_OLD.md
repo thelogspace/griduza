@@ -4611,3 +4611,7 @@ Güncel devre yalnız sürüm, açılacak aday, ölçüm, denenmeyenler ve tek o
 ### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
 
 Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. 1.3.0 devri hazır. İkinci bölgeyi tamamlama işi öne alındı. Araştırma etkisi karşılaştırılacak, 17. hafta deneyi yerel kalacak.
+
+### 30 Aralık 2026 · Codex · 1.3.0 kontrolü ve üçüncü bölge devri
+
+Develop üzerinde açık bölgeye yeniden dokununca seçili kart korunur. Bitiş başlığı dört bölgeyi destekler. 320 × 568 benzetiminde 13–16 için dört kontrol geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi, bağımsız oyuncu yok. Canlı sürüm değişmedi. Yerel `tmp/strait.mjs` sayısal deneyi iki eş kapasiteli dağıtımda 114 ve 117 teslimat verdi. Oynanabilir harita henüz yok. Önce 17’de bu farkı görünür kıl.

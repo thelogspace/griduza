@@ -141,14 +141,18 @@ export function timedTip(s) {
         !(outOf(s, n.id).length && s.edges.some((e) => e.to === n.id)),
     ),
     // A boat that brings too little fills its city for a turn or two. The reason
-    // stays on the screen as long as one of the last turns was short.
+    // stays for one trip if this city missed a delivery. Current gaps come first.
     boatTo = (n) =>
       s.edges.find((e) => e.to === n.id && sails(s.level, e.path)),
     rare = (n) =>
       boatTo(n) &&
       s.level.ferry.load < s.level.ferry.every * n.demand &&
-      s.history.slice(-s.level.ferry.every).some((h) => h.delivered < h.demand),
-    wait = s.nodes.find(rare) ?? s.nodes.find((n) => n.unmet > 0);
+      s.edges.filter((e) => e.to === n.id).length === 1 &&
+      (n.unmet > 0 ||
+        s.history
+          .slice(-s.level.ferry.every)
+          .some((h) => Array.isArray(h.missed) && h.missed.includes(n.id))),
+    wait = s.nodes.find((n) => n.unmet > 0) ?? s.nodes.find(rare);
   if (loose)
     return {
       title: "Depo yarım kaldı",

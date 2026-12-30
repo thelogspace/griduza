@@ -1,3 +1,4 @@
+import { timedTip } from "../../src/timed.js";
 import { expect, it } from "vitest";
 import {
   alternative,
@@ -153,4 +154,25 @@ it("asks which shore gets the bridge in level 17", () => {
   expect(ends("none")).toEqual([58, 80, false]);
   // Two boats at first, and the bridge once the first city has grown.
   expect(ends("none", [], 45)).toEqual([69, 95, 3]);
+});
+
+it("does not blame a stocked ferry city for a different city's shortage", () => {
+  const s = createState(level);
+  line(s, "c1", true);
+  run(s, 45);
+  expect(s.nodes.find((n) => n.id === "c1").unmet).toBe(0);
+  expect(s.nodes.find((n) => n.id === "c2").unmet).toBeGreaterThan(0);
+  expect(timedTip(s).next).toBe("c2");
+});
+
+it("remembers only the ferry city's own missed deliveries between trips", () => {
+  const s = createState(level);
+  line(s, "c1", true);
+  run(s, 45);
+  line(s, "c2", false);
+  run(s, 1);
+  expect(timedTip(s).title).toBe("Şehirler paketlerini alıyor");
+  run(s, 29);
+  expect(timedTip(s).text).toContain("Bu şehre yetmiyor");
+  expect(timedTip(s).next).toBe("c1");
 });

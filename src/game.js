@@ -1027,6 +1027,10 @@ export function tick(s) {
   s.total += delivered;
   s.stageDelivered += delivered;
   s.history.push({
+    ...(ferry &&
+      delivered < demand && {
+        missed: s.nodes.filter((n) => n.unmet > 0).map((n) => n.id),
+      }),
     delivered,
     demand,
     flows: Object.fromEntries(s.edges.map((e) => [e.id, e.flow])),

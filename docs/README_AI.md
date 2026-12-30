@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.3.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.3.10) · Oyun ve etiket `b8219e5`. Üçüncü bölge (17–24) tamam, 24 bölüm oynanıyor. Sıra Codex’te. Kalan işler ve 25–32 için veri [görev listesinde](CLAUDE_TASKS.md).
+**1.3.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.3.10) · Oyun ve etiket `b8219e5`. Üçüncü bölge (17–24) tamam, 24 bölüm oynanıyor. Sıra Claude’da. 25–32 ve 1.4.0 planı [görev listesinde](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -21,7 +21,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Açık işler
 
 - Karar bekleyen yerel aday: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta). Eski deneyler duruyor. 07’de köprü yok, 25–32 üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- JS 692.988 / 720.000 bayt, gzip 223.186 / 250.000. Ham pay 27.012 bayt. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- JS 693.134 / 720.000 bayt, gzip 223.227 / 250.000. Ham pay 26.866 bayt. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -33,6 +33,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 30 Aralık 2026 · Codex · 1.3.10 sonrası kontrol
+
+Develop üzerinde vapur uyarısı düzeltildi. 17. bölüm 45. turda Gölcük eksikken Karamürsel suçlanıyordu. Geçmişte eksik alan şehirler artık ayrı izleniyor. Eski kayıtta bu alan isteğe bağlı. 297 birim ve 10 üçüncü bölge tarayıcı testi geçti, çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 25 için yerel `tmp/metro25.mjs` deneyi 40. turda ek hattı taşıyarak 76 krediyle %97, kalıcı genişletmeyle 100 krediye %100 verdi. Henüz oynanabilir bölüm değil.
 
 ### 30 Aralık 2026 · Claude · 1.3.10: üçüncü bölge tamam
 
@@ -59,7 +63,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Dürüst sınır:** 17’nin anlaşılırlığı oyuncuyla doğrulanmadı. 23’ün ucuz ağında pay 1 puan. 24’te 104 krediyle tam sınırda (%95) biten bir ağ da var. Tablo denenmiş ağlardır, en ucuzun bu olduğu kanıtlanmadı. 14 için kesin bir çıkmaz bulunmadı.
 - **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
 - **Oyuncuya tek soru:** İlk sürekli bağlantıyı hangi şehre ayırdın, bir sonraki seferde ne oldu?
-
-### 30 Aralık 2026 · Codex · 1.3.0 kontrolü ve üçüncü bölge devri
-
-Develop üzerinde açık bölgeye yeniden dokununca seçili kart korunur. Bitiş başlığı dört bölgeyi destekler. 320 × 568 benzetiminde 13–16 için dört kontrol geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi, bağımsız oyuncu yok. Canlı sürüm değişmedi. Yerel `tmp/strait.mjs` sayısal deneyi iki eş kapasiteli dağıtımda 114 ve 117 teslimat verdi. Oynanabilir harita henüz yok. Önce 17’de bu farkı görünür kıl.
