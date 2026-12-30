@@ -2,6 +2,30 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.4.0: dördüncü bölge ve kampanya finali
+
+- **Yeni:** 25–32, dört ikili grup. Yeni kural, bina veya düğme yok. Bölümler 11–24’te öğrenilen dört yatırımı (hat taşıma, genişletme, depo, merkez parçası) farklı baskılar altında sınıyor. Tablo gerçek komutlarla ölçüldü (`region3.test.js`, veriler `region4.json`).
+
+| Bölüm               | Ayırt eden karar                     | Üç yıldızlık ağ                                    | İkinci çözüm                                                                      | Yetmeyen ağ                                 |
+| ------------------- | ------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
+| 25 `two-metros`     | Ortak küçük fabrika kime?            | Ek hattı 24–48. turda taşı 68, %95–97              | İki şehre ek 80, %95. Geniş ve ek 88, %100 (★2)                                   | Taşımamak 64, %87. 56. turda taşımak %92    |
+| 26 `night-hub`      | Fazla akşamdan nerede beklesin?      | Merkeze kapı ve ana hatta depo 92, %98             | Süveyş’ten Kahire’ye hat ve kapı 96, %98 (★2)                                     | Yalnız kapı 62, %93. 25’in taktiği 117, %91 |
+| 27 `shared-factory` | Bir fabrika, hem vapur hem kara      | Vapur ve kara 84, %96. 65. turda bile %91          | Kıyı deposu 88, %91 (★2)                                                          | Yalın 58, %87. Geç depo %87                 |
+| 28 `one-port`       | Hat mı, limanın çıkışı mı, ova mı?   | Parma’dan Milano’ya hat ve liman kapısı 114, %99   | Geniş hat ve kapı 128, %97 (★2)                                                   | Yalnız geniş hat 116, %60. Yalnız kapı %90  |
+| 29 `monsoon`        | Hattı taşı ya da iki hattı da beklet | İki kez taşı 75, %100. Geç taşı %96                | İki hat 92, %100. Güneyi genişlet 84, %96 (★2)                                    | Bir kez taşı 77, %87                        |
+| 30 `double-peak`    | Yedek hat ne zaman işe yarar?        | Kuzeye depo ve yedek 84, %92. Geç kurtarma 86, %94 | İki depo 104, %91 (★2)                                                            | İki geniş hat 72, %84. Geç depolar %83      |
+| 31 `last-prep`      | Önce hat, depo ya da merkez          | Bir geniş hat 64, %94                              | Merkez, kapı, geniş hat 92, %93. İki depo 112, %99 (★2)                           | İki dar hat 44, %86. Merkez ve kapı 72, %85 |
+| 32 `grand-network`  | Gebze’nin yükü kime, sona neyle?     | Gebze’yi iki kez taşı 84, %96                      | İki şehre de Gebze 96, %98. Vapur ve geniş Bursa 112, %98. İki depo 126, %98 (★2) | Yalın 58, %74. İki geniş hat 98, %92        |
+
+- **Final:** 32 ilk kez bitince binalar sırayla selam verir, dokunuş bekletmez, hareket azaltmada bekleme yok. Başlık “Kampanya tamamlandı!”, altında 32/32 bölüm, toplam yıldız (en çok 96) ve dört bölgenin payı. Hepsi o an biten bölümlerden hesaplanır, kayda ikinci bir toplam yazılmaz. Ana eylem Sonsuz Ağ, ikinci Bölümler. Tekrarda başlık “Büyük Ağ tamamlandı”, rekor ve ustalık önde. İsteğe bağlı ustalık: Bandırma’ya yalnızca vapurla ulaş.
+- **Ekranlar:** Dört bölge düğmesi 320 px’te tek satır, adları kısalmadı. Genişletmenin olduğu bölümde vapur kartı ilk satırda neden genişlemediğini ve karadan ikinci hattı söyler. Aynı anda büyüyen iki şehrin “1 → 2 paket/tur” yazıları üst üste biniyordu, alt alta geldi.
+- **Bulunan eski hata:** Sayfa yenilenince önceki sayfanın son kaydı yeni sayfaya “başka sekmede oynandı” diye ulaşıyor, ilk dokunuş sayfayı bir kez daha yeniliyordu. Artık kendi okuduğu kayıtsa yok sayıyor. Gerçekten başka sekme yazdıysa eskisi gibi davranır (birim test ve iki sekme testi).
+- **Görünüş:** Pagoda, kubbeler, taş saray ve ahşap evler. Talep arttıkça katları çoğalır. En yoğun sahne (32) 84 bin üçgen, 10 çizim çağrısı.
+- **Kanıt:** Birim 309. Tarayıcıda 159 testin hepsi GitHub’da geçti. Yerel turda 154 geçti, kısa anları bekleyen beş test Chrome bütün çekirdekleri doldururken kaldı, %25 sınırıyla tek tek yinelenince geçti. İlk aday `7012915` GitHub’da kırmızıydı (yeni birim testinde öteki sekme duraklatılmış olduğu için iki kayıt aynı çıkabiliyordu), yayımlanmadı. Arada yalnız o test değişti. [develop](https://github.com/thelogspace/griduza/actions/runs/52796879710), [main](https://github.com/thelogspace/griduza/actions/runs/52799772100) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52799771993) yeşil. Canlı adreste 1.3.10 kayıtları 05–08 ve Sonsuz Ağ’da hatasız açıldı. Çevrimdışı HTML ağ kapalıyken dosyadan açıldı, ilk hat dokunarak kuruldu. 24’ü bitirmiş kayıt 25’i açar, bitmemişse kilitli kalır. 25 dalgadan bir tur önce yüklenince maliyet ve teslimat aynı (test). 25–32 390 × 844 ve 320 × 568 benzetimde görüldü. 32 yayın derlemesinde yalnız dokunarak kazanıldı: 96 kredi, %97, final 91/96 ★.
+- **Dürüst sınır:** Tablo denenmiş ağlardır, en ucuzları olduğu kanıtlanmadı. Kestirme taraması 25’te bitti, ötekilerde süre dolunca kesildi, 28’de tarama kazanan bulamadan bitti. 27’nin ikinci çözümünde (%91, gereken 90) pay 1 puan, 30’da iki depo tam sınırda (%91). 31’in en ucuz çözümü tek genişletme, üç yıldız için kolay kalabilir.
+- **Denenmedi:** Gerçek telefon, bağımsız oyuncu. 25–31 dokunarak baştan sona oynanmadı.
+- **Oyuncuya tek soru:** İkinci şehir büyüdüğünde hangi hattı değiştirdin, neden?
+
 ### 30 Aralık 2026 · Claude · 1.3.10: üçüncü bölge tamam
 
 - **Yeni kural:** Vapur. Suyu geçen hat 5 turda bir sefer yapar, en çok 8 paket taşır. Yük kalkış binasının stoğunda bekler, yeni kuyruk yok. Sayaç oyun turudur, duraklatma, kayıt, geri alma ve tahmin aynı kuralı kullanır. Köprü tek hücrelik geçit, oradan tek hat geçer. Yeni menü ya da düğme yok, yön mevcut hat çizimiyle seçilir.

@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.0) · Oyun ve etiket `a914bb0`. Dört bölge ve 32 bölüm tamam, kampanyanın finali var. Sıra Claude’da. 1.4.10 paketi ve ayrı yerel deney [görev listesinde](CLAUDE_TASKS.md).
+**1.4.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.10) · Oyun ve etiket `97b8110`. 32 bölüm aynı, kayıp nedeni, yatırım etkisi ve tekrar hedefleri yeni. Sıra Codex’te. Açık kararlar ve öneriler [görev listesinde](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -20,8 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- Karar bekleyen yerel aday: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta). Eski deneyler duruyor. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- JS 709.549 / 720.000 bayt, gzip 227.763 / 250.000. Ham pay 10.451 bayt. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta) ve `tmp/Griduza-Sakin-Hafta.html` ile `-2.html` (sakin hafta). Eski deneyler duruyor. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
+- JS 715.619 / 720.000 bayt, gzip 230.004 / 250.000. Ham pay 4.381 bayt. Yeni özellikten önce eski koddan yer aç. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -34,30 +34,28 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 30 Aralık 2026 · Claude · 1.4.10: neden kaybettim, ne kazandırır, neye döneyim
+
+- **Kayıp:** Sonuç kartında hedef ve karşılanan yüzde, en büyük eksiğin şehri ve dönemi, tek cümle neden. Diğer eksikler ayrıntıda. “Haritada gör” suçlanan binayı ve hattı işaretler, “Geri” aynı karta döner, kayda bir şey yazılmaz. Neden `src/loss.js` içinde: biten ağın her halkası (şehre gelen hatlar, merkez çıkışı, fabrika üretimi, vapur) o dönemin talebine oranlanır, en darı söylenir. Biten ağ ilk turdan kurulu oynatılınca geçiyorsa “daha erken kur” der. Emin olmadığı yerde (26 yalnız kapı) neden yazmaz. Eski “vapur” cümlesi kalktı.
+- **18–32’nin kayıtlı bütün kayıp ağlarında denendi:** 17 vapur, 28 geniş hat → Cenova Limanı’nın çıkışı, 28 yalnız kapı → Milano hattı, 30 geç depolar → depo, 32 yalın → İstanbul hattı.
+- **Yatırım:** Zamanlı bölümde genişletme kartı “Bölüm sonunda talep %85 → %95” yazar. Kazanç sıfırsa nedenini ve, denenince işe yarıyorsa, merkezin kapısını gösterir. Genişletme yine alınabilir. Raf ve kapı ödemeden önce merkezin üstünde soluk durur, kapıda çıkan hatlar parlar. Kart 320 × 568’de etkisi, fiyatı ve merkezle birlikte görünür. Silme kartındaki net kayıp ve iade zaten ayrıydı, değişmedi. Büyüyen şehirler arasındaki 80/110 ms fark da yerinde.
+- **Tekrar:** Bölümler, kayıttan en yakın eksik yıldızı söyler, dokununca kartı seçer. 32’nin sonucundan üç dokunuşta tekrar. 96/96’da öneri yok.
+- **Dört ustalık** (`review.js` içinde ortak yardımcı): 25 Kawasaki’yi iki şehre bağla, 28 Parma’dan Milano’ya doğrudan hat, 29 Haydarabad hattını genişlet, 31 iki şehri de Kimberley’den besle. Her birinin başaran ve bitirip başaramayan örneği testte. Hat paket taşımış olmalı ya da şehri dolu olmalı.
+- **29 ve 31 yerel karşılaştırma:** 29’da kuzey hattını uzatmak her yolu 12 kredi pahalılaştırdı, sıralama aynı kaldı (taşı 87, iki hat 92, geniş 96, depo 108). Süresi kısaltılmış 48 denemede de depo genişletmeden ucuz olmadı. Reddedildi. 31’de Pretoria (9,7)’ye gelince tek geniş hat 68, merkez yolu 72 oluyor (bugün 64 ve 92). Aday bu, canlıda değişmedi.
+- **Sakin hafta:** Yalnız yerel, iki başlangıç. 256 haritanın 103’ünde boşa çıkan bir hat var. Basit otomatik oyuncu bu hattı taşıyınca 25’inde belirgin daha az, 25’inde belirgin daha çok paket eksik kaldı. Sakin olmayan haftada aynı hamle çoğunlukla fark etmedi (4 iyi, 9 kötü). Yani karar doğuyor ama her haritada değil. Üç hafta, sırayla kredi / eksik / karşılanan:
+
+| Tohum          | Seçim | 10. hafta       | 11. hafta       | 12. hafta                              |
+| -------------- | ----- | --------------- | --------------- | -------------------------------------- |
+| 8919 Dubai 3→2 | Koru  | 354 / 1 / %99   | 393 / 144 / %94 | 390 / 301 / %90, en çok bekleyen Miami |
+| 8919           | Taşı  | 396 / 1 / %99   | 417 / 0 / %100  | 426 / 1 / %99                          |
+| 1000 Tokyo 5→4 | Koru  | 317 / 1 / %99   | 396 / 0 / %100  | 437 / 134 / %95                        |
+| 1000           | Taşı  | 329 / 158 / %92 | 394 / 149 / %94 | Tokyo kaybedildi                       |
+
+- **Kanıt:** Birim 314. Tarayıcıda 162 testin hepsi GitHub’da geçti, yerelde yalnız değişen kartların testleri iki çekirdek sınırıyla koştu. [develop](https://github.com/thelogspace/griduza/actions/runs/52812479989), [main](https://github.com/thelogspace/griduza/actions/runs/52814603361) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52814603392) yeşil. 1.4.0 kayıtları 05–08 ve Sonsuz Ağ’da yerelde ve canlıda hatasız açıldı. 96/96 ve eksik yıldızlı dört bölgelik kayıt yayın derlemesinde açıldı. Çevrimdışı HTML’de ilk hat dokunarak kuruldu.
+- **Dürüst sınır:** Neden, biten ağa bakar. Dönem sırasında ağ başkaysa cümle “bu ağ” için doğrudur. Sakin hafta sayıları insan değil, basit bir otomatik oyuncu.
+- **Denenmedi:** Gerçek telefon (bağlı cihaz yok) ve bağımsız oyuncu. 25, 28 ve 32 gözlemi bekliyor.
+- **Oyuncuya tek soru:** Kaybettiğinde hangi hattı veya binayı değiştirmeye karar verdin, ekranda bunu sana ne gösterdi?
+
 ### 30 Aralık 2026 · Codex · 1.4.0 sonrası kontrol
 
 Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayın taşıdığı değer kullanılıyor. Yeni test düzeltmeden önce hata verdi, sonra geçti. 38 birim testi, iki sekme ve final tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 1.4.10 hedefleri kayıp nedenini haritada görmek, yatırım etkisini anlamak, eksik yıldız ve dört isteğe bağlı ustalık hedefi. Sakin hafta yalnız yerel deney.
-
-### 30 Aralık 2026 · Claude · 1.4.0: dördüncü bölge ve kampanya finali
-
-- **Yeni:** 25–32, dört ikili grup. Yeni kural, bina veya düğme yok. Bölümler 11–24’te öğrenilen dört yatırımı (hat taşıma, genişletme, depo, merkez parçası) farklı baskılar altında sınıyor. Tablo gerçek komutlarla ölçüldü (`region3.test.js`, veriler `region4.json`).
-
-| Bölüm               | Ayırt eden karar                     | Üç yıldızlık ağ                                    | İkinci çözüm                                                                      | Yetmeyen ağ                                 |
-| ------------------- | ------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------- |
-| 25 `two-metros`     | Ortak küçük fabrika kime?            | Ek hattı 24–48. turda taşı 68, %95–97              | İki şehre ek 80, %95. Geniş ve ek 88, %100 (★2)                                   | Taşımamak 64, %87. 56. turda taşımak %92    |
-| 26 `night-hub`      | Fazla akşamdan nerede beklesin?      | Merkeze kapı ve ana hatta depo 92, %98             | Süveyş’ten Kahire’ye hat ve kapı 96, %98 (★2)                                     | Yalnız kapı 62, %93. 25’in taktiği 117, %91 |
-| 27 `shared-factory` | Bir fabrika, hem vapur hem kara      | Vapur ve kara 84, %96. 65. turda bile %91          | Kıyı deposu 88, %91 (★2)                                                          | Yalın 58, %87. Geç depo %87                 |
-| 28 `one-port`       | Hat mı, limanın çıkışı mı, ova mı?   | Parma’dan Milano’ya hat ve liman kapısı 114, %99   | Geniş hat ve kapı 128, %97 (★2)                                                   | Yalnız geniş hat 116, %60. Yalnız kapı %90  |
-| 29 `monsoon`        | Hattı taşı ya da iki hattı da beklet | İki kez taşı 75, %100. Geç taşı %96                | İki hat 92, %100. Güneyi genişlet 84, %96 (★2)                                    | Bir kez taşı 77, %87                        |
-| 30 `double-peak`    | Yedek hat ne zaman işe yarar?        | Kuzeye depo ve yedek 84, %92. Geç kurtarma 86, %94 | İki depo 104, %91 (★2)                                                            | İki geniş hat 72, %84. Geç depolar %83      |
-| 31 `last-prep`      | Önce hat, depo ya da merkez          | Bir geniş hat 64, %94                              | Merkez, kapı, geniş hat 92, %93. İki depo 112, %99 (★2)                           | İki dar hat 44, %86. Merkez ve kapı 72, %85 |
-| 32 `grand-network`  | Gebze’nin yükü kime, sona neyle?     | Gebze’yi iki kez taşı 84, %96                      | İki şehre de Gebze 96, %98. Vapur ve geniş Bursa 112, %98. İki depo 126, %98 (★2) | Yalın 58, %74. İki geniş hat 98, %92        |
-
-- **Final:** 32 ilk kez bitince binalar sırayla selam verir, dokunuş bekletmez, hareket azaltmada bekleme yok. Başlık “Kampanya tamamlandı!”, altında 32/32 bölüm, toplam yıldız (en çok 96) ve dört bölgenin payı. Hepsi o an biten bölümlerden hesaplanır, kayda ikinci bir toplam yazılmaz. Ana eylem Sonsuz Ağ, ikinci Bölümler. Tekrarda başlık “Büyük Ağ tamamlandı”, rekor ve ustalık önde. İsteğe bağlı ustalık: Bandırma’ya yalnızca vapurla ulaş.
-- **Ekranlar:** Dört bölge düğmesi 320 px’te tek satır, adları kısalmadı. Genişletmenin olduğu bölümde vapur kartı ilk satırda neden genişlemediğini ve karadan ikinci hattı söyler. Aynı anda büyüyen iki şehrin “1 → 2 paket/tur” yazıları üst üste biniyordu, alt alta geldi.
-- **Bulunan eski hata:** Sayfa yenilenince önceki sayfanın son kaydı yeni sayfaya “başka sekmede oynandı” diye ulaşıyor, ilk dokunuş sayfayı bir kez daha yeniliyordu. Artık kendi okuduğu kayıtsa yok sayıyor. Gerçekten başka sekme yazdıysa eskisi gibi davranır (birim test ve iki sekme testi).
-- **Görünüş:** Pagoda, kubbeler, taş saray ve ahşap evler. Talep arttıkça katları çoğalır. En yoğun sahne (32) 84 bin üçgen, 10 çizim çağrısı.
-- **Kanıt:** Birim 309. Tarayıcıda 159 testin hepsi GitHub’da geçti. Yerel turda 154 geçti, kısa anları bekleyen beş test Chrome bütün çekirdekleri doldururken kaldı, %25 sınırıyla tek tek yinelenince geçti. İlk aday `7012915` GitHub’da kırmızıydı (yeni birim testinde öteki sekme duraklatılmış olduğu için iki kayıt aynı çıkabiliyordu), yayımlanmadı. Arada yalnız o test değişti. [develop](https://github.com/thelogspace/griduza/actions/runs/52796879710), [main](https://github.com/thelogspace/griduza/actions/runs/52799772100) ve [Pages](https://github.com/thelogspace/griduza/actions/runs/52799771993) yeşil. Canlı adreste 1.3.10 kayıtları 05–08 ve Sonsuz Ağ’da hatasız açıldı. Çevrimdışı HTML ağ kapalıyken dosyadan açıldı, ilk hat dokunarak kuruldu. 24’ü bitirmiş kayıt 25’i açar, bitmemişse kilitli kalır. 25 dalgadan bir tur önce yüklenince maliyet ve teslimat aynı (test). 25–32 390 × 844 ve 320 × 568 benzetimde görüldü. 32 yayın derlemesinde yalnız dokunarak kazanıldı: 96 kredi, %97, final 91/96 ★.
-- **Dürüst sınır:** Tablo denenmiş ağlardır, en ucuzları olduğu kanıtlanmadı. Kestirme taraması 25’te bitti, ötekilerde süre dolunca kesildi, 28’de tarama kazanan bulamadan bitti. 27’nin ikinci çözümünde (%91, gereken 90) pay 1 puan, 30’da iki depo tam sınırda (%91). 31’in en ucuz çözümü tek genişletme, üç yıldız için kolay kalabilir.
-- **Denenmedi:** Gerçek telefon, bağımsız oyuncu. 25–31 dokunarak baştan sona oynanmadı.
-- **Oyuncuya tek soru:** İkinci şehir büyüdüğünde hangi hattı değiştirdin, neden?
