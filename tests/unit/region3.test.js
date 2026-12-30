@@ -16,6 +16,7 @@ import { levels } from "../../src/levels.js";
 import { mastery, nearStar } from "../../src/review.js";
 import { cause, gaps, reason } from "../../src/loss.js";
 import { effect, heldBy } from "../../src/timed.js";
+import { copy, keep, startFor } from "../../src/period.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
 const networks = { ...third, ...fourth };
@@ -313,4 +314,68 @@ it("finds the missing star that is the fewest credits away", () => {
   expect(nearStar(levels, stop).level.id).toBe("grand-network");
   put("grand-network", 0, { stars: 3 });
   expect(nearStar(levels, stop)).toBeUndefined();
+});
+// A lost run as it is really played, with the starts of its periods kept on the way.
+function lose(id, name) {
+  const s = createState(map(id)),
+    steps = networks[id][name].steps,
+    go = (run, from, each) => {
+      const left = steps.filter(([t]) => t >= from);
+      while (!run.completed) {
+        while (left[0]?.[0] === run.tick) {
+          run.speed = 0;
+          const c = command(run, left.shift());
+          expect(applyCommand(run, c).ok).toBe(true);
+        }
+        const { stage } = run;
+        run.speed = 1;
+        tick(run);
+        if (stage !== run.stage) each?.(run);
+      }
+      return run;
+    };
+  let starts = [];
+  go(s, 0, (run) => (starts = keep(starts, run)));
+  return { s, starts, start: startFor(starts, gaps(s)[0]), go };
+}
+it.each([
+  // Built before the period, moved in it, and a depot that came too late.
+  ["one-port", "geniş", 1],
+  ["two-metros", "taşı 56", 1],
+  ["double-peak", "iki depo geç", 1],
+  ["bosphorus", "ikinci+depo geç", 2],
+])("%s goes on from a period exactly as it was: %s", (id, name, stage) => {
+  const { s, start, go } = lose(id, name);
+  expect(start).toMatchObject({ stage, speed: 0, undo: null });
+  const before = structuredClone(start),
+    again = go(copy(start), start.tick);
+  for (const key of ["tally", "total", "spent", "credits", "nodes", "edges"])
+    expect(again[key]).toEqual(s[key]);
+  // The kept start is never used up, so a second try begins clean.
+  expect(start).toEqual(before);
+});
+it("lets one other decision in a lost period reach the target", () => {
+  const { start } = lose("one-port", "kapı"),
+    run = copy(start);
+  run.speed = 0;
+  const path = cells(run, "p3", "c1", [[15, 2]]),
+    build = { type: "BUILD_EDGE", from: "p3", to: "c1", path };
+  expect(applyCommand(run, build).ok).toBe(true);
+  expect(share(playOut(run))).toBeGreaterThanOrEqual(run.level.pass);
+});
+it("keeps two starts at most and offers none without a use", () => {
+  for (const [id, plans] of Object.entries(networks)) {
+    if (!map(id).timed) continue;
+    for (const [name, { got }] of Object.entries(plans)) {
+      if (got >= map(id).pass) continue;
+      const { starts } = lose(id, name);
+      expect(starts.length).toBeLessThanOrEqual(2);
+      expect(starts.every((s) => s.stage > 0)).toBe(true);
+    }
+  }
+  // On level 18 the depot has to fill before the second period, so no step after that
+  // brings anything. Nothing is promised there.
+  expect(lose("last-ferry", "17'nin ağı").start).toBeUndefined();
+  // Too far behind to be caught up with from any period.
+  expect(lose("two-metros", "iki hat").starts).toEqual([]);
 });

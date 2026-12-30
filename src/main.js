@@ -523,6 +523,7 @@ function play(arrival = {}) {
             if (n.demand > n.unmet) view.play(n.id, "delivery");
       }
       if (stage !== s.stage) {
+        ui.began();
         ui.cancel();
         ui.measured(null);
         view.trace();

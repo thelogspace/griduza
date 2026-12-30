@@ -1,6 +1,7 @@
 import { element, get, offerRow } from "./dom.js";
 import { campaignTour, tour } from "./journey.js";
 import { race } from "./maps.js";
+import { copy, keep, periodResult, startFor } from "./period.js";
 import { mapOf, sameMap } from "./save.js";
 import {
   levelResult,
@@ -304,6 +305,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     calm: () => get("confirm").disabled,
     explainPlace,
     sign,
+    // A new period has begun and the player has not touched it yet.
+    began() {
+      if (s.level.timed && !s.trial) starts = keep(starts, s);
+    },
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
       const refresh = dialog.open && ui.pending();
@@ -582,7 +587,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       panel.because = null;
     }
     signs = signs.filter((o) => !o.gain || o.el.remove());
-    panel.routes = null;
+    panel.routes = panel.boats = null;
     ranks = new Map(
       lines.filter((l) => l.rank).map(({ id, rank }) => [id, rank]),
     );
@@ -718,7 +723,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         panel.keep.length && dialog.open && !beside()
           ? dialog.getBoundingClientRect().top
           : bottom;
-    if (s.level.ferry) taken.push(...boatSigns(s, view, get("markers")));
+    if (s.level.ferry)
+      taken.push(...boatSigns(s, view, get("markers"), panel.boats));
     // The order of two cities is asked for over the board.
     if (looking && !get("via").hidden) {
       const r = get("via").getBoundingClientRect();
@@ -1320,6 +1326,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       set("progress", "Şu an %" + percent + " · hedef %" + a.min);
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
+    const trying = !!s.trial;
+    document.body.classList.toggle("trying", trying);
+    get("leave").hidden = !trying;
     if (endless) {
       // Told once, when it happens. A loaded game that is past it only has the mark.
       const beats =
@@ -1330,7 +1339,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ((rules.weekTicks - s.stageTicks) * rules.tickMs - s.carry) /
           (1000 * (s.speed || rate)),
       );
-      const trying = !!s.trial;
       set(
         "stage",
         trying
@@ -1341,8 +1349,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ? "Son hafta"
               : "Hafta sonu +" + weekIncome(s) + " kredi",
       );
-      document.body.classList.toggle("trying", trying);
-      get("leave").hidden = !trying;
       set(
         "goal",
         trying
@@ -1364,7 +1370,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     if (s.level.timed) {
       set("goal", s.level.stages[s.stage].name);
-      set("stage", "Dönem " + (s.stage + 1) + "/" + s.level.stages.length);
+      set(
+        "stage",
+        s.trial
+          ? "Deneme"
+          : "Dönem " + (s.stage + 1) + "/" + s.level.stages.length,
+      );
       set("progress", periodText(s));
       get("fill").style.width =
         (100 * s.stageTicks) / s.level.stages[s.stage].ticks + "%";
@@ -1430,6 +1441,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion.title = "Akış düzeldi";
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
+    // The first words of a trial, until the player does something.
+    if (real?.start?.tick === s.tick && !s.undo && !selection.source)
+      suggestion = {
+        title: "Deneme · Kaydın değişmez",
+        text: "Bir kararını değiştir, sonra başlat.",
+      };
     if (s.choosing)
       suggestion = looking
         ? { title: seen.title, text: seen.text, gift: seen.gift, next: seen.id }
@@ -1447,7 +1464,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         text: "Bir binaya veya hatta dokun, son durumunu gör.",
         result: true,
         // Asked once, the finished network no longer changes.
-        retry: !endless && (retry ??= firstTry(s) ?? false),
+        retry: !endless && !s.trial && (retry ??= firstTry(s) ?? false),
       };
     // Continue the measured pair only when its entry was actually built.
     if (panel.onward?.city && panel.onward.next !== s.nextId) {
@@ -2297,16 +2314,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     rate = 1;
     clear();
     send({ type: "RESET_LEVEL" });
+    starts = [];
     markWeek();
   }
   // The start of this week, before its gift is chosen. There is one, only in memory,
   // and never one for a week that was already running when the page opened.
   let weekStart = null,
-    real = null;
-  const copy = ({ level, ...state }) => ({
-    ...structuredClone({ ...state, undo: null, speed: 0 }),
-    level,
-  });
+    real = null,
+    // The starts of the last periods of this run of a timed level.
+    starts = [],
+    watcher;
   function markWeek() {
     weekStart = endless ? copy(s) : null;
   }
@@ -2314,21 +2331,37 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     !!s.lost &&
     !!weekStart &&
     weekStart.stage + Number(weekStart.choosing) === s.stage;
-  // The lost week once more with the usual rules. The finished game waits beside it.
-  function retryWeek() {
-    real ??= { state: { ...s }, outcome };
+  // The lost week or period once more with the usual rules. The finished game waits
+  // beside it.
+  function again(start) {
+    real ??= { state: { ...s }, outcome, start };
     const { state } = real;
     save.hold(state, s);
     clear();
     swap({
-      ...copy(weekStart),
+      ...copy(start),
       trial: { at: state.stageTicks, id: state.lost },
     });
+    // The back button of the phone closes a card or a draft first, then the trial.
+    if (window.CloseWatcher) {
+      watcher?.destroy();
+      watcher = new CloseWatcher();
+      watcher.oncancel = (e) => {
+        if (get("cancel").hidden) return;
+        e.preventDefault();
+        drop();
+      };
+      watcher.onclose = leaveTrial;
+    }
     guide();
   }
+  const retryWeek = () => again(weekStart);
   function leaveTrial() {
+    if (!real) return;
     const { state, outcome: told } = real;
     real = null;
+    watcher?.destroy();
+    dialog.close();
     clear();
     swap(state);
     save.hold(null, s);
@@ -3613,6 +3646,28 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       s.lost ? "ending loss" : "ending",
     );
   }
+  function finishPeriod() {
+    const { title, body } = periodResult(s, real.state),
+      { start } = real;
+    modal(title, body, [
+      ...(passed(s)
+        ? [
+            [
+              "Baştan oyna",
+              () => {
+                leaveTrial();
+                dialog.close();
+                reset();
+              },
+            ],
+          ]
+        : []),
+      ["Yeni bir deneme", () => again(start)],
+      ["Sonuca dön", leaveTrial],
+      ["Ağına bak", review],
+    ]);
+    escape = leaveTrial;
+  }
   function finishEndless() {
     if (s.trial) return finishTrial();
     const best = save.best,
@@ -3658,21 +3713,54 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The place of the largest gap on the board as it stood at the end. Looking builds
   // nothing and stores nothing, and the same result stands behind it.
   function showGap(gap, link) {
-    const city = node(gap.id),
+    const start = startFor(starts, gap),
+      body = element("div"),
+      { stages } = s.level,
+      city = node(gap.id),
+      place = view.place(),
+      // The player's own zoom is there again behind the result.
+      back = () => {
+        view.back(place);
+        finish();
+      },
       blamed = (link?.nodes ?? []).map(node),
       lines = link?.lines ?? s.edges.filter((e) => e.to === gap.id);
     view.fit();
+    // Without a sure reason only what was seen is told.
+    body.append(
+      element(
+        "p",
+        reason(s, gap, link) ||
+          stages[gap.stage].name +
+            " · " +
+            (gap.need - gap.got) +
+            " paket eksik kaldı.",
+      ),
+    );
+    if (start)
+      body.append(
+        element(
+          "small",
+          stages[start.stage].name +
+            " başlarken " +
+            start.credits +
+            " kredin vardı.",
+        ),
+      );
     modal(
       name(gap.id) + " · " + gap.got + " / " + gap.need,
-      element("p", reason(s, gap, link) || s.level.stages[gap.stage].name),
+      body,
       [
-        ["Geri", finish],
-        ["Yeniden dene", reset],
+        ...(start ? [["Buradan dene", () => again(start)]] : []),
+        ["Geri", back],
+        ...(start ? [] : [["Yeniden dene", reset]]),
         ["Ağına bak", review],
       ],
       "gap inspect",
     );
+    escape = back;
     mark([], [city, ...blamed], null, blamed);
+    if (link?.kind === "boat") panel.boats = lines;
     view.trace(lines.map((e) => e.id));
   }
   // An old record keeps its stars and gains one if a limit was raised later.
@@ -3683,6 +3771,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       finishEndless();
       return;
     }
+    if (s.trial) return finishPeriod();
     if (!passed(s)) {
       const [gap] = gaps(s),
         link = cause(s, gap);
@@ -4282,7 +4371,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       if (s.trial)
         modal(
           "Deneme",
-          "Bu hafta kaydedilmez. Gerçek sonucun ve rekorun duruyor.",
+          "Deneme kaydedilmez. Gerçek sonucun ve rekorun duruyor.",
           [
             ["Devam et", resume],
             ["Sonuca dön", leaveTrial],

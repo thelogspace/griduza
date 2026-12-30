@@ -246,6 +246,9 @@ canvas {
   font-size: 12px;
   white-space: nowrap;
 }
+.trip.short {
+  outline: 3px solid #e59a1c;
+}
 .label:before {
   content: "";
   width: 9px;

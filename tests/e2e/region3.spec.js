@@ -246,6 +246,118 @@ test("a loss leads to its reason on the map and back to the same result", async 
   await expect(dialog).toBeHidden();
   await expect(page.locator("#credits")).toHaveText("170");
 });
+// Everything that is stored, without the moment it was written.
+const stored = (page) =>
+  page.evaluate(() =>
+    JSON.stringify({
+      ...JSON.parse(localStorage.getItem("griduza.intro")),
+      savedAt: 0,
+    }),
+  );
+// Plays the rest at double speed.
+async function rush(page) {
+  const speed = page.locator("#speed");
+  if ((await speed.textContent()) !== "2×") await speed.tap();
+  await finish(page);
+}
+test("a lost period is played again with one other decision", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  // One turn before the fair begins, so its start is really seen by this page.
+  await at(page, "one-port", networks["one-port"].geniş.steps, 29);
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title"),
+    credits = page.locator("#credits"),
+    lost = "Hedef %94, karşıladığın %60";
+  await rush(page);
+  await expect(title).toHaveText(lost, { timeout: 50000 });
+  await page.waitForTimeout(400);
+  const before = await stored(page),
+    text = await dialog.textContent();
+  await act(page, "Haritada gör").tap();
+  await expect(dialog).toContainText("Fuar haftası başlarken 54 kredin vardı.");
+  await expect(act(page, "Buradan dene")).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(400);
+  await act(page, "Buradan dene").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#hint")).toContainText("Kaydın değişmez");
+  await expect(page.locator("#goal")).toHaveText("Fuar haftası");
+  await expect(page.locator("#play")).toHaveText("Başlat");
+  await expect(credits).toHaveText("54");
+  await expect(page.locator("#undo")).toBeDisabled();
+  await expect(page.locator("#leave")).toBeInViewport({ ratio: 1 });
+  // The port gets its door for the usual price, and the week goes on.
+  await page.waitForTimeout(400);
+  for (let i = 0; i < 2; i++) {
+    const { x, y, width, height } = await page
+      .locator("#label-h1")
+      .boundingBox();
+    await page.touchscreen.tap(x + width / 2, y + height / 2);
+    await page.waitForTimeout(400);
+  }
+  await act(page, "Ek kapı").tap();
+  await act(page, "Kur · 12 kredi").tap();
+  await expect(credits).toHaveText("42");
+  await rush(page);
+  await expect(title).toHaveText("31 puan arttı", { timeout: 50000 });
+  await expect(dialog.locator(".figures dd")).toHaveText(["%60", "%91", "%94"]);
+  await expect(dialog).toContainText("12 kredi fazla harcadın");
+  for (const name of ["Yeni bir deneme", "Sonuca dön", "Ağına bak"])
+    await expect(act(page, name)).toBeInViewport({ ratio: 1 });
+  expect(await stored(page)).toBe(before);
+  // A second try begins with the same credits. The way back shows the same words.
+  await page.waitForTimeout(400);
+  await act(page, "Yeni bir deneme").tap();
+  await expect(credits).toHaveText("54");
+  await page.locator("#leave").tap();
+  await expect(title).toHaveText(lost);
+  expect(await dialog.textContent()).toBe(text);
+  expect(await stored(page)).toBe(before);
+  // A trial is gone with the page, and so are the starts it could begin from.
+  await act(page, "Haritada gör").tap();
+  await page.waitForTimeout(400);
+  await act(page, "Buradan dene").tap();
+  await page.reload();
+  await ready(page);
+  expect(await stored(page)).toBe(before);
+});
+test("a trial that meets the last target gives no star and no finale", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const { steps } = networks["grand-network"]["bir kez taşı"];
+  await at(page, "grand-network", steps, 89);
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title");
+  await rush(page);
+  await expect(title).toHaveText("Hedef %95, karşıladığın %94", {
+    timeout: 40000,
+  });
+  await page.waitForTimeout(400);
+  const before = await stored(page);
+  await act(page, "Haritada gör").tap();
+  await page.waitForTimeout(400);
+  await act(page, "Buradan dene").tap();
+  await page.waitForTimeout(400);
+  const line = await page.evaluate(() => window.__stats().spots["tile8,5"]);
+  await page.touchscreen.tap(...line);
+  await act(page, "Hattı genişlet").tap();
+  await rush(page);
+  await expect(title).toHaveText("Bu ağ hedefi karşıladı", { timeout: 40000 });
+  await expect(dialog).toContainText("Denemede yıldız verilmez.");
+  await expect(dialog.locator(".rating, .tour")).toHaveCount(0);
+  await expect(act(page, "Baştan oyna")).toBeInViewport({ ratio: 1 });
+  expect(await stored(page)).toBe(before);
+  await page.waitForTimeout(400);
+  await act(page, "Baştan oyna").tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#credits")).toHaveText("200");
+  await expect(page.locator("#leave")).toBeHidden();
+  // From here on the game is stored again.
+  await page.locator("#play").tap();
+  await expect.poll(() => stored(page), { timeout: 15000 }).not.toBe(before);
+});
 test("a wider line that brings nothing names the store that holds it back", async ({
   page,
 }) => {

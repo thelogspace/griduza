@@ -5578,7 +5578,7 @@ test("a lost week is tried another way and the real result stays", async ({
   await page.setViewportSize({ width: 320, height: 568 });
   // Its menu offers nothing that belongs to the real game.
   await page.locator("#menu").tap();
-  await expect(dialog).toContainText("Bu hafta kaydedilmez");
+  await expect(dialog).toContainText("Deneme kaydedilmez");
   await expect(act("Bölümler")).toHaveCount(0);
   await act("Devam et").tap();
   await page.locator("#speed").tap();

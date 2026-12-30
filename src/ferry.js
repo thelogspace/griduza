@@ -221,7 +221,7 @@ export function afloat(s, e) {
 // The sign over the water. While the game runs it says how full the last boat was, and
 // a bar fills up to the next one. A turn is too short to read its number then. It never
 // takes a tap.
-export function boatSigns(s, view, box) {
+export function boatSigns(s, view, box, blamed) {
   const used = s.edges.filter((e) => sails(s.level, e.path)),
     signs = [...box.querySelectorAll(".trip")],
     taken = [];
@@ -243,6 +243,7 @@ export function boatSigns(s, view, box) {
           : left + " tur sonra · " + ready(s, e)) +
         "/" +
         s.level.ferry.load;
+    el.classList.toggle("short", !!blamed?.includes(e));
     if (el.textContent !== text) el.textContent = text;
     el.style.setProperty("--t", (100 * (every - left + 1)) / every + "%");
     el.style.transform =

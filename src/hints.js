@@ -229,7 +229,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     if (s.edges.filter((e) => e.from === source.id).length >= 2)
       return step(
         name(source.id) + " · iki çıkış da dolu",
-        "Hattını görmek için dolu bir çıkışa dokun.",
+        "Hattı için dolu bir çıkışa, ayrıntılar için binaya tekrar dokun.",
       );
     return step(
       name(source.id) + " seçildi",
