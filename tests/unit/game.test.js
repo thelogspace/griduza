@@ -209,6 +209,10 @@ it("takes the hook out of a drawn line at its last building only", () => {
     way("7,5 8,5 9,5 10,5 11,5"),
   );
   // A bend of the player and a wider way round stay as they are drawn.
-  for (const kept of ["9,5 9,4 10,4 11,4 11,3", "5,5 5,4 6,4 7,4 8,4 9,4 9,5"])
+  for (const kept of [
+    "9,5 9,4 10,4 11,4 11,3",
+    "5,5 5,4 6,4 7,4 8,4 9,4 9,5",
+    "4,8 4,9 4,10 5,10 6,10 6,9",
+  ])
     expect(unhook(way(kept))).toEqual(way(kept));
 });

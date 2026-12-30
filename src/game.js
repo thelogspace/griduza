@@ -409,12 +409,18 @@ export function around(s, from, to, cell) {
 }
 // Cells where this line would pass over one that stands already.
 // A finger aims at the roof of a building, and that covers the ground behind it. A
-// drawn line then goes round the last cells. The straight way takes their place.
+// drawn line then goes round the last cells. The straight way takes their place. A
+// bend in front of the building is in plain sight, so the player meant it.
 export function unhook(path) {
   const [x, y] = path.at(-1),
     k = path.findIndex(([u, v], i) => {
       const far = Math.abs(u - x) + Math.abs(v - y);
-      return far <= 3 && (u === x || v === y) && path.length - 1 - i > far;
+      return (
+        far <= 3 &&
+        path.length - 1 - i > far &&
+        ((v === y && path.slice(i).every((q) => q[1] <= y)) ||
+          (u === x && path.slice(i).every((q) => q[0] <= x)))
+      );
     });
   if (k < 0) return path;
   const out = path.slice(0, k + 1);
