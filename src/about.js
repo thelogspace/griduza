@@ -1,14 +1,10 @@
+import { element } from "./dom.js";
 import { version } from "../package.json";
 import brand from "../.logspace/brand.json";
 import releases from "./releases.json";
 
 export { version };
 export const versionLabel = "v" + version;
-function element(tag, text) {
-  const el = document.createElement(tag);
-  if (text) el.textContent = text;
-  return el;
-}
 // One aim first. The rest opens under a question of its own.
 const helpTopics = {
   "Hat nasıl kurulur?":

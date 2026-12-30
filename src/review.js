@@ -1,0 +1,291 @@
+import { rules } from "./config.js";
+import {
+  starsFor,
+  alternative,
+  applyCommand,
+  around,
+  fair,
+  route,
+  validateCommand,
+} from "./game.js";
+import { narrows, nodeName, supplied } from "./guide.js";
+export const earned = (level, best) =>
+  Math.max(best.stars, starsFor(level, best.spent));
+// Optional replay goals depend only on the network at the finish. Before that,
+// `now` says how it stands, with the buildings and the cells it is about.
+export function mastery(s) {
+  if (s.levelId === "far-point") {
+    const shore = narrows(s).map(String),
+      used = s.edges.filter((e) =>
+        e.path.some((p) => shore.includes(String(p))),
+      );
+    return {
+      goal: "Göl kıyısındaki dar geçitten hat geçirmeden bitir.",
+      success: "Göl kıyısındaki geçidi boş bırakarak bitirdin.",
+      met: !used.length,
+      now: used.length
+        ? "Geçitten " +
+          nodeName(s, used[0].from) +
+          " → " +
+          nodeName(s, used[0].to) +
+          " hattı geçiyor"
+        : "Geçit boş",
+      nodes: used.length ? [used[0].from, used[0].to] : [],
+      cells: used.length
+        ? used[0].path.filter((p) => shore.includes(String(p)))
+        : [],
+    };
+  }
+  // One city that may only be fed by a factory, or only by a hub.
+  const [city, to] =
+    {
+      "short-path": ["c1", "İzmir’e"],
+      "double-demand": ["c1", "Adana’ya"],
+      "tight-network": ["c2", "Konya’ya"],
+      balanced: ["c1", "Samsun’a"],
+      master: ["c1", "Paris’e"],
+    }[s.levelId] ?? [];
+  if (city) {
+    const direct = s.levelId !== "tight-network",
+      lines = s.edges.filter((e) => e.to === city),
+      fed = supplied(s),
+      type = direct ? "P" : "H",
+      suits = (e) => s.nodes.some((n) => n.id === e.from && n.type === type),
+      other = lines.find((e) => !suits(e)),
+      dry = lines.find((e) => !fed.has(e.from));
+    return {
+      goal:
+        to + " yalnızca " + (direct ? "fabrikadan" : "merkezden") + " hat çiz.",
+      success:
+        to +
+        " yalnızca " +
+        (direct ? "fabrikadan" : "merkezden") +
+        " hat çizdin.",
+      met: lines.length > 0 && !other && !dry,
+      now: !lines.length
+        ? nodeName(s, city) + " henüz bağlı değil"
+        : other
+          ? to + (direct ? " merkezden" : " fabrikadan") + " hat geliyor"
+          : dry
+            ? nodeName(s, dry.from) + " paket almıyor"
+            : nodeName(s, city) +
+              (direct ? " fabrikaya" : " merkeze") +
+              " bağlı",
+      nodes: [city, ...lines.map((e) => e.from)],
+      cells: lines.filter(suits).flatMap((e) => e.path.slice(1, -1)),
+    };
+  }
+}
+// One decision of a finished network, taken the other way on a copy: a city gets
+// another source or another way, a hub gets another way in. Which of them is what
+// the level was about. Both networks start from empty stores and run as long as each
+// other, so the finished game lends no cubes. The best of each kind, two at most.
+const choices = {
+  "short-path": ["C", "way", "source"],
+  "double-demand": ["C", "source"],
+  "tight-network": ["C", "source"],
+  "far-point": ["C", "way", "source"],
+  balanced: ["C", "source"],
+  rewire: ["C", "source", "way"],
+  master: ["H", "way", "source"],
+};
+// Where to begin: the city or the hub the level turned on, else the first that can.
+const starts = {
+  "short-path": "c1",
+  "double-demand": "c1",
+  "tight-network": "c2",
+  "far-point": "c3",
+  balanced: "c2",
+  rewire: "c4",
+};
+export const firstTry = (s) =>
+  [...s.nodes]
+    .sort(
+      (a, b) =>
+        Number(b.id === starts[s.levelId]) - Number(a.id === starts[s.levelId]),
+    )
+    .find((n) => tries(s, n).length);
+export const tried = (s, n) => n.type === choices[s.levelId]?.[0];
+export function tries(s, node) {
+  const [type, ...kinds] = choices[s.levelId] ?? [];
+  if (!s.completed || node.type !== type) return [];
+  const fed = supplied(s),
+    now = fair(s).cities,
+    sent = (cities) => cities.reduce((n, c) => n + c.delivered, 0),
+    price = (path) => rules.step * (path.length - 1),
+    bare = (olds) => {
+      const run = structuredClone({
+        ...s,
+        completed: false,
+        credits: Infinity,
+      });
+      for (const { id } of olds) applyCommand(run, { type: "DELETE_EDGE", id });
+      return run;
+    },
+    found = [],
+    // `olds` make room, and each of `ends` gets a line in this order.
+    test = (kind, olds, ends, own) => {
+      const run = bare(olds),
+        steps = olds.map(({ id }) => ({ type: "DELETE_EDGE", id }));
+      for (const [from, to] of ends) {
+        const line = {
+          type: "BUILD_EDGE",
+          from,
+          to,
+          path: own ?? route(run, from, to),
+        };
+        if (!line.path?.length || !applyCommand(run, line).ok) return;
+        steps.push(line);
+      }
+      const net = fair(s, steps);
+      if (!net) return;
+      const was = olds.reduce((n, e) => n + price(e.path), 0),
+        lines = steps.slice(olds.length),
+        cost = lines.reduce((n, l) => n + price(l.path), 0),
+        more = sent(net.cities) - sent(now);
+      // Another way for the same price that brings the same is only news for a hub.
+      if (kind === "way" && cost === was && !more && type === "C") return;
+      found.push({ kind, olds, lines, was, cost, now, then: net.cities, more });
+    };
+  for (const old of s.edges.filter((e) => e.to === node.id)) {
+    const { from, to, path } = old;
+    if (kinds.includes("way")) {
+      const run = bare([old]),
+        short = route(run, from, to);
+      for (const way of [
+        short,
+        alternative(run, from, to, short),
+        ...path.slice(1, -1).map((cell) => around(run, from, to, cell)),
+      ])
+        if (way?.length && String(way) !== String(path))
+          test("way", [old], [[from, to]], way);
+    }
+    if (kinds.includes("source"))
+      for (const { id, type } of s.nodes) {
+        if (type === "C" || [from, to].includes(id) || !fed.has(id)) continue;
+        const exits = s.edges.filter((e) => e.from === id);
+        if (exits.length < 2) test("source", [old], [[id, to]]);
+        // Both exits are taken, so one of its cities changes places with this one.
+        else
+          for (const e of exits)
+            if (s.nodes.find((n) => n.id === e.to).type === "C" && e.to !== to)
+              for (const ends of [
+                [
+                  [id, to],
+                  [from, e.to],
+                ],
+                [
+                  [from, e.to],
+                  [id, to],
+                ],
+              ])
+                test("source", [old, e], ends);
+      }
+  }
+  return kinds.flatMap(
+    (kind) =>
+      found
+        .filter((t) => t.kind === kind)
+        .sort(
+          (a, b) => b.more - a.more || a.cost - a.was - b.cost + b.was,
+        )[0] ?? [],
+  );
+}
+// What the first three levels were about, read from the network that finished them.
+export function gain(s) {
+  const fed = supplied(s),
+    ends = (id) => s.nodes.find((n) => n.id === id),
+    lines = s.edges.filter((e) => fed.has(e.from) && ends(e.to).type === "C"),
+    direct = lines.filter((e) => ends(e.from).type === "P"),
+    names = (list) =>
+      [...new Set(list.map((e) => nodeName(s, e.to)))].join(" ve ");
+  if (s.levelId === "intro")
+    return direct.length
+      ? names(direct) + " paketini doğrudan fabrikadan alıyor."
+      : "Tek merkez iki şehri birden besliyor.";
+  if (s.levelId === "short-path") {
+    const last = lines.find((e) => e.to === "c3"),
+      [a, b] = last ? [ends(last.from), ends(last.to)] : [];
+    return last &&
+      last.path.length - 1 === Math.abs(a.x - b.x) + Math.abs(a.y - b.y)
+      ? "Aydın’ın en kısa yolunu boş bırakmıştın."
+      : "Üç şehir de kendi yolunu buldu.";
+  }
+  if (s.levelId === "double-demand")
+    return direct.length
+      ? names(direct) + " paketini fabrikadan aldı, merkezde yer kaldı."
+      : "Merkezin iki çıkışı bütün şehirlere yetti.";
+}
+// A finished level against the best result before it. Spending less is a record,
+// never a payment, so the credits are always "daha az harcadın".
+export function verdict(best, { stars, spent }) {
+  if (!best) return "Bu bölümü ilk kez bitirdin!";
+  const gap = Math.abs(best.spent - spent),
+    row = (n) => "★".repeat(n);
+  if (stars > best.stars || (stars === best.stars && spent < best.spent))
+    return (
+      (stars > best.stars
+        ? row(best.stars) + " → " + row(stars) + ", önceki"
+        : "Önceki") +
+      " en iyi sonucundan " +
+      gap +
+      " kredi daha az harcadın."
+    );
+  return (
+    "En iyi sonucun " +
+    (gap ? "" : "da ") +
+    best.spent +
+    " kredi." +
+    (spent > best.spent ? " Bu kez " + gap + " kredi fazla harcadın." : "")
+  );
+}
+// The line with the most to gain from another way through the network that
+// really stands, once a level is over. Only the price of building is compared.
+export function longWay(s) {
+  const [best] = s.edges
+    .filter((e) => e.cost)
+    .map((e) => {
+      const { from, to } = e,
+        rest = {
+          ...s,
+          completed: false,
+          credits: Infinity,
+          edges: s.edges.filter((o) => o !== e),
+        },
+        path = route(rest, from, to),
+        { ok, cost } = validateCommand(rest, {
+          type: "BUILD_EDGE",
+          from,
+          to,
+          path,
+        });
+      return { e, less: ok ? e.cost - cost : 0 };
+    })
+    .sort((a, b) => b.less - a.less);
+  return best?.less > 0
+    ? "Tekrar oynarsan " +
+        nodeName(s, best.e.from) +
+        " → " +
+        nodeName(s, best.e.to) +
+        " hattını, diğer hatlar aynıyken " +
+        best.less +
+        " kredi daha ucuza kurabilirsin."
+    : "";
+}
+// What was paid for something else than the lines that still stand.
+export function spending(s) {
+  const lines = s.edges.reduce((sum, e) => sum + e.cost, 0),
+    upgrades = rules.upgrade * s.nodes.filter((n) => n.upgraded).length,
+    depots = rules.store.price * s.nodes.filter((n) => n.store).length,
+    parts = rules.part.price * s.nodes.filter((n) => n.part).length,
+    lost = s.spent - lines - upgrades - depots - parts;
+  return upgrades || lost || depots || parts
+    ? "Hatlar " +
+        lines +
+        (depots ? " · depo " + depots : "") +
+        (parts ? " · raf ve kapı " + parts : "") +
+        (upgrades ? " · yükseltme " + upgrades : "") +
+        (lost ? " · silinen hatlar " + lost : "") +
+        " kredi"
+    : "";
+}

@@ -1,30 +1,17 @@
+import { element } from "./dom.js";
 import { rules } from "./config.js";
 import { share, starLimit } from "./game.js";
-import {
-  gain,
-  longWay,
-  lossCause,
-  lossReason,
-  mastery,
-  nodeName,
-  spending,
-} from "./guide.js";
-
-function part(tag, text, style) {
-  const el = document.createElement(tag);
-  el.textContent = text;
-  if (style) el.className = style;
-  return el;
-}
+import { gain, longWay, mastery, spending } from "./review.js";
+import { lossCause, lossReason, nodeName } from "./guide.js";
 
 // Each number carries its unit or its span, so it needs no second line below.
 export function figures(items) {
-  const row = part("dl", "", "figures");
+  const row = element("dl", "", "figures");
   for (const [label, value, unit] of items) {
-    const cell = document.createElement("div"),
-      title = part("dt", label);
-    if (unit) title.append(part("small", unit));
-    cell.append(title, part("dd", value.toLocaleString("tr-TR")));
+    const cell = element("div"),
+      title = element("dt", label);
+    if (unit) title.append(element("small", unit));
+    cell.append(title, element("dd", value.toLocaleString("tr-TR")));
     row.append(cell);
   }
   return row;
@@ -34,21 +21,21 @@ export function figures(items) {
 // A result that cannot be stored is never announced as a record.
 function news({ record, closed, less }) {
   if (closed)
-    return [part("div", "Kayıt kapalı, bu sonuç saklanmayacak.", "unsaved")];
+    return [element("div", "Kayıt kapalı, bu sonuç saklanmayacak.", "unsaved")];
   const text =
     "Yeni rekor!" + (less > 0 ? " " + less + " kredi daha az harcadın." : "");
-  return record ? [part("div", text, "record")] : [];
+  return record ? [element("div", text, "record")] : [];
 }
 
 export function levelResult(s, stars, outcome) {
   const result = document.createDocumentFragment();
-  const rating = part("div", "", "rating");
+  const rating = element("div", "", "rating");
   rating.setAttribute("role", "img");
   rating.setAttribute("aria-label", stars + " yıldız kazandın");
   for (let i = 0; i < 3; i++)
     // Only a star that was not there before comes in by itself.
     rating.append(
-      part(
+      element(
         "span",
         "★",
         i >= stars ? "empty" : i < outcome.had ? "earned" : "earned new",
@@ -74,7 +61,7 @@ export function levelResult(s, stars, outcome) {
   if (stars < 3) {
     const gap = s.spent - starLimit(s.level, stars + 1);
     result.append(
-      part(
+      element(
         "div",
         (stars === 1 ? "İkinci" : "Üçüncü") +
           " yıldız için " +
@@ -84,14 +71,14 @@ export function levelResult(s, stars, outcome) {
       ),
     );
   }
-  const details = document.createElement("details");
-  details.append(part("summary", "Ayrıntılar"));
+  const details = element("details");
+  details.append(element("summary", "Ayrıntılar"));
   // The first time through, a level of the first region says what it was about.
   const won = outcome.first && gain(s);
-  if (won) result.append(part("div", won, "goal"));
+  if (won) result.append(element("div", won, "goal"));
   const challenge = mastery(s);
   if (challenge) {
-    const note = part(
+    const note = element(
       "div",
       challenge.met
         ? "✓ Ustalık · " + challenge.success
@@ -101,7 +88,7 @@ export function levelResult(s, stars, outcome) {
     (!won && (challenge.met || stars === 3) ? result : details).append(note);
   }
   details.append(
-    part(
+    element(
       "div",
       [
         outcome.text,
@@ -123,16 +110,16 @@ const signed = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(v);
 // the third week on, how the difference went. The sign says ahead or behind.
 export function comparison({ passed, week, now, was, gaps }) {
   if (passed)
-    return part(
+    return element(
       "div",
       "Geçen denemen " + passed + ". haftada bitmişti, bu hafta onu geçtin.",
       "versus",
     );
-  const box = part("details", "", "versus"),
+  const box = element("details", "", "versus"),
     gap = now - was,
     text = (v) => v.toLocaleString("tr-TR");
   box.append(
-    part(
+    element(
       "summary",
       gap
         ? "Geçen denemenden " +
@@ -141,7 +128,7 @@ export function comparison({ passed, week, now, was, gaps }) {
             (gap > 0 ? "öndesin." : "geridesin.")
         : "Geçen denemenle aynı sayıda paket.",
     ),
-    part(
+    element(
       "div",
       week + ". hafta sonu · Geçen " + text(was) + " · Bu kez " + text(now),
     ),
@@ -173,11 +160,14 @@ export function endlessResult(s, { best, closed, last, prev }, keep) {
   );
   if (s.lost) {
     const [reason, ...advice] = lossReason(s).split("\n");
-    result.append(part("div", reason), part("div", advice.join("\n"), "goal"));
+    result.append(
+      element("div", reason),
+      element("div", advice.join("\n"), "goal"),
+    );
   }
   if (prev)
     result.append(
-      part(
+      element(
         "div",
         "Bu haritada geçen sefer " +
           prev.week +
@@ -189,8 +179,8 @@ export function endlessResult(s, { best, closed, last, prev }, keep) {
     );
   if (!closed) result.append(keep);
   if (last) {
-    const details = document.createElement("details");
-    details.append(part("summary", "Ayrıntılar"), part("div", last));
+    const details = element("details");
+    details.append(element("summary", "Ayrıntılar"), element("div", last));
     result.append(details);
   }
   return result;
@@ -203,7 +193,7 @@ export function trialResult(s, real) {
     turns = s.stageTicks - at,
     name = nodeName(s, id),
     body = document.createDocumentFragment(),
-    tell = (text, style) => body.append(part("div", text, style));
+    tell = (text, style) => body.append(element("div", text, style));
   if (got && real.got) {
     const more = (got[id] ?? 0) - (real.got[id] ?? 0);
     tell(

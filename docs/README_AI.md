@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.2.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.2.0) · Oyun ve etiket `02c50e8`. Sıra Codex’te. Kullanıcı 1.2 içeriğinin oyuncu denemesi beklenmeden yayımlanmasını istedi, sorunlar sonra düzeltilecek. [Biten görevler](CLAUDE_TASKS.md).
+**1.2.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.2.0) · Oyun ve etiket `02c50e8`. Kod temizliği develop dalında. Kullanıcı 1.2 içeriğinin oyuncu denemesi beklenmeden yayımlanmasını istedi, sorunlar sonra düzeltilecek. [Biten görevler](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -35,6 +35,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
+
+Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. JS 708.055 bayt, gzip 226.797 bayt. Birim testleri, beş tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. Sonraki oyun değişikliğinde ilgili ekranı kendi modülünde tut.
+
 ### 30 Aralık 2026 · Claude · 1.2.0 canlı: ikinci bölge, yeni 05 ve 06
 
 - **Yayında:** 09 Hasat Ambarı, 10 İki Dalga, depo, ek raf ve kapı, bölge düğmeleri, yarım ağın kaydı, 05 ve 06’nın yeni haritaları. Aşağıdaki kayıttaki yerel aday budur, `claude/devam-12` dalı artık gerekmez.
@@ -43,16 +47,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kanıt:** Birim 249. Yeni tarayıcı testleri `timed.spec.js` ve `variety.spec.js`. Eski 05–06 haritasını ezbere bilen testler `tests/fixtures` içindeki eski haritayla koşar, yenileri `variety.test.js` içinde. İlk 1.2.0 gönderimi GitHub’da kırmızıydı: bir test 08’i hâlâ son bölüm sanıyordu.
 - **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
 - **Oyuncuya tek soru:** 09’da depoyu mu kurdun, uzak değirmeni mi bağladın, neden?
-
-### 30 Aralık 2026 · Claude · 1.1.20 canlı, 1.2.0 adayı yerelde
-
-- **Canlı 1.1.20** `0081b03`. 02’de dönüşü belli olmayan çizimde iki yol da bedeliyle sunuluyor, seçim oyuncunun. 06 önce soruyor, çözümü istenirse açıyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52728618017) yeşil, birim 221, çizimle ilgili 14 tarayıcı testi yerelde geçti. Main kontrolü ve Pages yeşil. Canlıda menü, mod geçişi ve 1.1.11 kayıtları (05–08, Sonsuz Ağ) hatasız açıldı.
-- **Açılacak aday:** `tmp/Griduza-1.2-devam.html`, kayıt anahtarı `griduza.devam-12`. İlk pencerede “Denemek için 9. bölümü aç” düğmesi var. Kaynak yerel dal `claude/devam-12`, klasör `tmp/devam-12`, `0081b03` üstünde üç commit. GitHub’a gönderilmedi.
-- **05–06:** Yıldız sınırları aynı. 05’te üç yıldız 111 ve 114 krediyle, eski tarif 131 ile tek yıldız. 06’da 126, 137 ve 139 üç yıldız, eski tarif 146 ile iki yıldız.
-- **Depo ve 09–10:** Depo yalnız duran hattın üstüne kuruluyor, 30 kredi, stok 20. Merkeze tek ek: raf veya kapı, 12 kredi. 09’da depo 30 kredi %93 (★3), uzak değirmen 34 kredi %100 (★2). 10’da depo ve kapı 52 kredi %96 (★3), göl hattı ve kapı 62 kredi %99 (★2). Bina açılırken saat bekliyor, düşünme süresi cezalandırılmıyor.
-- **Kayıt:** Yarım ağ stok, yoldaki paket, kredi ve dönemle geri geliyor. Dört ağ her yedi turda iki kez açıldı, toplamlar değişmedi. Elle bozulan on kayıt reddedildi. Sekiz bölümlük kayıt 09’u açıyor, 10 kilitli.
-- **Kanıt:** Dalda birim 238. Bölüm listesi, sonuç ve menüyü kapsayan 13 tarayıcı testinin altısı ilkinde kaldı. Beşinin nedeni bölge düğmelerinin liste içinde olmasıydı, düzeltildi. “Uzun basınca her şeyi sil” testinin nedeni kesinleşmedi, yinelemede geçti. Altısı da sonunda yeşil. 08 → 09 → yenile → 10 → menü → devam akışı mobil Chrome 320 × 568’de hatasız.
-- **Ölçümler:** Bütün tablolar `tmp/Griduza-1.2-devam.md` içinde.
-- **Sonsuz Ağ:** `tmp/Griduza-1.2-hafta.html`, 17. hafta. Yakın fabrikadan dal 76 kredi %100 ama Fabrika 5’in boş üretimi 4’ten 1’e iner. Uzak fabrika 100 kredi %92 ve bu pay durur. Hiçbiri yapılmazsa 18. haftada biter. İki planda da basit otomatik oyuncu 19. haftada kaybediyor, sonrası ayarlanmadı. Kenar kaydı artık haftanın açtığı alana göre denetleniyor. Canlı büyüme kuralına dokunulmadı.
-- **11–12 önerisi:** Tek depoluk kredi, farklı zamanda büyüyen iki şehir. Depo ortak hatta mı, geç büyüyen kolda mı? Denenmedi.
-- **Denenmedi:** Gerçek telefon (08’de 15 px hücreler dahil), bağımsız oyuncu, 1.2 dalında tam tarayıcı turu.

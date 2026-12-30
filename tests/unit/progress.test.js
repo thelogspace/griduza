@@ -7,16 +7,8 @@ import {
   route,
   tick,
 } from "../../src/game.js";
-import {
-  changeFeed,
-  cutPlans,
-  firstTry,
-  gain,
-  mastery,
-  nextFeeds,
-  pairPlan,
-  tries,
-} from "../../src/guide.js";
+import { changeFeed, cutPlans, nextFeeds, pairPlan } from "../../src/guide.js";
+import { firstTry, gain, mastery, tries } from "../../src/review.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 import { useOldMaps } from "../fixtures/oldmaps.js";

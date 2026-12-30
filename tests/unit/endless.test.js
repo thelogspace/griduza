@@ -20,7 +20,6 @@ import {
   giftBoth,
   giftOpens,
   giftPlan,
-  guidance,
   lossCause,
   lossReason,
   mostUrgent,
@@ -34,6 +33,7 @@ import {
   feedFrom,
   feedPlan,
 } from "../../src/guide.js";
+import { guidance } from "../../src/hints.js";
 import { openSave } from "../../src/save.js";
 import { clues, known, outline, race } from "../../src/maps.js";
 import { rules } from "../../src/config.js";

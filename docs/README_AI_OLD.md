@@ -2,6 +2,19 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Claude · 1.1.20 canlı, 1.2.0 adayı yerelde
+
+- **Canlı 1.1.20** `0081b03`. 02’de dönüşü belli olmayan çizimde iki yol da bedeliyle sunuluyor, seçim oyuncunun. 06 önce soruyor, çözümü istenirse açıyor. [Develop](https://github.com/thelogspace/griduza/actions/runs/52728618017) yeşil, birim 221, çizimle ilgili 14 tarayıcı testi yerelde geçti. Main kontrolü ve Pages yeşil. Canlıda menü, mod geçişi ve 1.1.11 kayıtları (05–08, Sonsuz Ağ) hatasız açıldı.
+- **Açılacak aday:** `tmp/Griduza-1.2-devam.html`, kayıt anahtarı `griduza.devam-12`. İlk pencerede “Denemek için 9. bölümü aç” düğmesi var. Kaynak yerel dal `claude/devam-12`, klasör `tmp/devam-12`, `0081b03` üstünde üç commit. GitHub’a gönderilmedi.
+- **05–06:** Yıldız sınırları aynı. 05’te üç yıldız 111 ve 114 krediyle, eski tarif 131 ile tek yıldız. 06’da 126, 137 ve 139 üç yıldız, eski tarif 146 ile iki yıldız.
+- **Depo ve 09–10:** Depo yalnız duran hattın üstüne kuruluyor, 30 kredi, stok 20. Merkeze tek ek: raf veya kapı, 12 kredi. 09’da depo 30 kredi %93 (★3), uzak değirmen 34 kredi %100 (★2). 10’da depo ve kapı 52 kredi %96 (★3), göl hattı ve kapı 62 kredi %99 (★2). Bina açılırken saat bekliyor, düşünme süresi cezalandırılmıyor.
+- **Kayıt:** Yarım ağ stok, yoldaki paket, kredi ve dönemle geri geliyor. Dört ağ her yedi turda iki kez açıldı, toplamlar değişmedi. Elle bozulan on kayıt reddedildi. Sekiz bölümlük kayıt 09’u açıyor, 10 kilitli.
+- **Kanıt:** Dalda birim 238. Bölüm listesi, sonuç ve menüyü kapsayan 13 tarayıcı testinin altısı ilkinde kaldı. Beşinin nedeni bölge düğmelerinin liste içinde olmasıydı, düzeltildi. “Uzun basınca her şeyi sil” testinin nedeni kesinleşmedi, yinelemede geçti. Altısı da sonunda yeşil. 08 → 09 → yenile → 10 → menü → devam akışı mobil Chrome 320 × 568’de hatasız.
+- **Ölçümler:** Bütün tablolar `tmp/Griduza-1.2-devam.md` içinde.
+- **Sonsuz Ağ:** `tmp/Griduza-1.2-hafta.html`, 17. hafta. Yakın fabrikadan dal 76 kredi %100 ama Fabrika 5’in boş üretimi 4’ten 1’e iner. Uzak fabrika 100 kredi %92 ve bu pay durur. Hiçbiri yapılmazsa 18. haftada biter. İki planda da basit otomatik oyuncu 19. haftada kaybediyor, sonrası ayarlanmadı. Kenar kaydı artık haftanın açtığı alana göre denetleniyor. Canlı büyüme kuralına dokunulmadı.
+- **11–12 önerisi:** Tek depoluk kredi, farklı zamanda büyüyen iki şehir. Depo ortak hatta mı, geç büyüyen kolda mı? Denenmedi.
+- **Denenmedi:** Gerçek telefon (08’de 15 px hücreler dahil), bağımsız oyuncu, 1.2 dalında tam tarayıcı turu.
+
 ### 30 Aralık 2026 · Codex · 1.1.11 ses ve kod düzeni
 
 - [Yayın](https://github.com/thelogspace/griduza/actions/runs/52717881712) başarılı. Aynı commit’in develop kontrolünde 133 tarayıcı testi ilk denemede, bir test tekrarda geçti. `levels.spec.js` içindeki deneme sonrasında hattı bırakma senaryosu ilkinde 30 saniyeyi aştı. Canlı sürümde de eski 114 kredi kaydı, ses anahtarı ve iki mod değişimi doğrulandı.

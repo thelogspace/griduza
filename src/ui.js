@@ -1,7 +1,7 @@
-import { journey, silhouette, tour } from "./journey.js";
-import { clues, codeOf, known, outline, race } from "./maps.js";
+import { element } from "./dom.js";
+import { tour } from "./journey.js";
+import { race } from "./maps.js";
 import { mapOf, sameMap } from "./save.js";
-import { randomSeed } from "./endless.js";
 import {
   levelResult,
   endlessResult,
@@ -9,18 +9,11 @@ import {
   comparison,
   trialResult,
 } from "./results.js";
-import {
-  aboutContent,
-  helpContent,
-  releaseContent,
-  versionLabel,
-  shape,
-} from "./about.js";
+import { helpContent, versionLabel, shape } from "./about.js";
 import {
   applyCommand,
   bridgeCells,
   bridgesLeft,
-  createState,
   diagnosis,
   fair,
   hubsLeft,
@@ -46,32 +39,10 @@ import {
   trialWiden,
   validateCommand,
   weekIncome,
+  begin as beginSeason,
 } from "./game.js";
 import { rules } from "./config.js";
-const icons = {
-  menu: "M4 6h16M4 12h16M4 18h16",
-  build:
-    "M7 18h6a4 4 0 0 0 4-4V9M7 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
-  remove: "M3 6h18M9 5V3h6v2M5 7l1 14h12l1-14M10 10v7M14 10v7",
-  undo: "M10 4 3 10l7 6M4 10h10a5 5 0 1 1 0 10h-3",
-  speed: "m3 5 8 7-8 7zM13 5l8 7-8 7z",
-  play: "M6 3v18l14-9z",
-  pause: "M6 4h3v16H6zM15 4h3v16h-3z",
-  credits: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8",
-  hub: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6",
-  store: "M3 11l9-6 9 6v9H3zM7 20v-6h10v6M7 17h10",
-  bridge: "M2 18h20M5 18V7M19 18V7M5 9q7 8 14 0",
-  gear: "M10.1 5.0L10.3 2.1L13.7 2.1L13.9 5.0L15.6 5.6L17.8 3.8L20.2 6.2L18.4 8.4L19.0 10.1L21.9 10.3L21.9 13.7L19.0 13.9L18.4 15.6L20.2 17.8L17.8 20.2L15.6 18.4L13.9 19.0L13.7 21.9L10.3 21.9L10.1 19.0L8.4 18.4L6.2 20.2L3.8 17.8L5.6 15.6L5.0 13.9L2.1 13.7L2.1 10.3L5.0 10.1L5.6 8.4L3.8 6.2L6.2 3.8L8.4 5.6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
-  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6",
-};
-const svg = (k) =>
-  '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="' +
-  (["play", "pause", "speed"].includes(k) ? "currentColor" : "none") +
-  '"><path d="' +
-  icons[k] +
-  '"/></svg>';
-const get = (id) => document.getElementById(id);
-import { purposes } from "./region.js";
+import { purposes, fund, region } from "./region.js";
 import {
   budget,
   changeFeed,
@@ -80,7 +51,6 @@ import {
   countable,
   explain,
   feedFrom,
-  firstTry,
   feedPlan,
   feedRoutes,
   feeder,
@@ -96,7 +66,6 @@ import {
   nextLine,
   served,
   growsTo,
-  guidance,
   makesNext,
   narrowNext,
   mostUrgent,
@@ -106,8 +75,6 @@ import {
   shortLater,
   shortNow,
   strained,
-  verdict,
-  mastery,
   detour,
   waiting,
   flowRatio,
@@ -118,8 +85,6 @@ import {
   withHub,
   draftSum,
   reach,
-  tried,
-  tries,
   twoPlans,
   twoWays,
   redraw,
@@ -154,19 +119,54 @@ import {
   swing,
   cutOff,
 } from "./guide.js";
-import { levels, levelNumber, nextLevel, partOf } from "./levels.js";
+import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
+import { guidance } from "./hints.js";
+import { levelNumber, nextLevel } from "./levels.js";
 import {
   ahead as nextPeriod,
   shortfall,
   standing as periodText,
   timedCard,
 } from "./timed.js";
-import { fund, region } from "./region.js";
-import { begin as beginSeason } from "./game.js";
-import { createSeasons, peek } from "./seasons.js";
+import { createSeasons } from "./seasons.js";
+import { createMenu } from "./menu.js";
+
+const icons = {
+  menu: "M4 6h16M4 12h16M4 18h16",
+  build:
+    "M7 18h6a4 4 0 0 0 4-4V9M7 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  remove: "M3 6h18M9 5V3h6v2M5 7l1 14h12l1-14M10 10v7M14 10v7",
+  undo: "M10 4 3 10l7 6M4 10h10a5 5 0 1 1 0 10h-3",
+  speed: "m3 5 8 7-8 7zM13 5l8 7-8 7z",
+  play: "M6 3v18l14-9z",
+  pause: "M6 4h3v16H6zM15 4h3v16h-3z",
+  credits: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8",
+  hub: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6",
+  store: "M3 11l9-6 9 6v9H3zM7 20v-6h10v6M7 17h10",
+  bridge: "M2 18h20M5 18V7M19 18V7M5 9q7 8 14 0",
+  gear: "M10.1 5.0L10.3 2.1L13.7 2.1L13.9 5.0L15.6 5.6L17.8 3.8L20.2 6.2L18.4 8.4L19.0 10.1L21.9 10.3L21.9 13.7L19.0 13.9L18.4 15.6L20.2 17.8L17.8 20.2L15.6 18.4L13.9 19.0L13.7 21.9L10.3 21.9L10.1 19.0L8.4 18.4L6.2 20.2L3.8 17.8L5.6 15.6L5.0 13.9L2.1 13.7L2.1 10.3L5.0 10.1L5.6 8.4L3.8 6.2L6.2 3.8L8.4 5.6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
+  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6",
+};
+const svg = (k) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="' +
+  (["play", "pause", "speed"].includes(k) ? "currentColor" : "none") +
+  '"><path d="' +
+  icons[k] +
+  '"/></svg>';
+const get = (id) => document.getElementById(id);
+
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
+const offerRow =
+  (box) =>
+  (label, value, parent = box) => {
+    const line = element("div"),
+      b = element("b");
+    b.textContent = value;
+    line.append(label + " ", b);
+    parent.append(line);
+  };
 export function createUI(s, view, send, signal, save, swap, travel) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
@@ -177,7 +177,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
   if (!intro && !endless) {
-    const plan = document.createElement("button");
+    const plan = element("button");
     plan.id = "plan";
     plan.onclick = () => {
       ui.hold();
@@ -287,7 +287,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     return best;
   }
   function createLabel(n) {
-    const el = document.createElement("span");
+    const el = element("span");
     el.className = "label";
     el.id = "label-" + n.id;
     el.style.setProperty(
@@ -495,7 +495,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // Without a text, only clear what an earlier game left behind.
     while (floats.length > (text ? 2 : 0)) unfloat(floats[0]);
     if (!text) return;
-    const el = document.createElement("span"),
+    const el = element("span"),
       note = { el, cell };
     el.className = "float " + tone;
     el.ariaHidden = "true";
@@ -725,7 +725,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       return;
     }
     if (!finger) {
-      finger = document.createElement("i");
+      finger = element("i");
       finger.id = "finger";
       finger.ariaHidden = "true";
       get("markers").append(finger);
@@ -1119,7 +1119,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
   // A sign of a place for a hub leads back to it, and stays off the shown one.
   function sign(text, cell, hub) {
-    const el = document.createElement("span");
+    const el = element("span");
     el.className = "sign" + (hub ? " place" : "");
     el.textContent = text;
     get("markers").append(el);
@@ -2179,7 +2179,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     kit.dataset.key = key;
     kit.replaceChildren(
       ...(open ? things : []).map(([id, icon, title, use, price]) => {
-        const button = document.createElement("button");
+        const button = element("button");
         button.id = "kit-" + id;
         button.innerHTML = svg(icon) + "<b></b><span></span><small></small>";
         for (const [tag, text] of [
@@ -2243,7 +2243,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
 
     get("actions").replaceChildren();
     for (const [text, action, disabled] of actions) {
-      const btn = document.createElement("button");
+      const btn = element("button");
       btn.append(text);
       btn.disabled = !!disabled;
       // The way back is never the loudest answer.
@@ -2449,7 +2449,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // What an average below the numbers stands for.
   function span(body, text, edges) {
     const count = sample(edges).length,
-      note = document.createElement("small");
+      note = element("small");
     note.className = "span";
     note.textContent = count
       ? text + ": son " + count + " turun ortalaması"
@@ -2459,17 +2459,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // Up to three short columns in each row, so two choices or two sides of the map
   // are read in the same order.
   function table(head, rows) {
-    const el = document.createElement("div"),
-      title = document.createElement("small");
+    const el = element("div"),
+      title = element("small");
     el.className = "choices";
     title.textContent = head;
     el.append(title);
     for (const [className, ...texts] of rows) {
-      const row = document.createElement("div");
+      const row = element("div");
       row.className = className;
       for (const text of texts) {
-        const cell = document.createElement("span");
-        cell.textContent = text;
+        const cell = element("span", text);
         row.append(cell, " ");
       }
       el.append(row);
@@ -2517,17 +2516,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         { ...s, credits: Infinity },
         { type: "UPGRADE_HUB", id: n.id },
       ),
-      box = document.createElement("div"),
-      details = document.createElement("details"),
-      row = (label, value, parent = box) => {
-        const line = document.createElement("div"),
-          b = document.createElement("b");
-        b.textContent = value;
-        line.append(label + " ", b);
-        parent.append(line);
-      };
-    const summary = document.createElement("summary");
-    summary.textContent = "Depo ve bütçe";
+      box = element("div"),
+      details = element("details"),
+      row = offerRow(box);
+    const summary = element("summary", "Depo ve bütçe");
     details.append(summary);
     row("Depoda", n.stock + " paket", details);
     row("Depo kapasitesi", n.cap + " → " + (n.cap + rules.upgradeCap), details);
@@ -2617,9 +2609,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ["Yükselt: ", text],
               ...ways.map((l) => [name(l.id) + " hattı: ", l.text]),
             ]) {
-          const note = document.createElement("div");
-          note.className = "wide";
-          note.textContent = who + (what || "Teslimat değişmez.");
+          const note = element(
+            "div",
+            who + (what || "Teslimat değişmez."),
+            "wide",
+          );
           (blockedCity && same ? details : box).append(note);
         }
       } else if (part);
@@ -2650,7 +2644,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       if (plan.lines.length) {
         row("Sonraki hatların tahmini maliyeti", lineList(plan.lines), details);
         if (plan.text) {
-          const total = document.createElement("b");
+          const total = element("b");
           total.className = plan.left < 0 ? "lack" : "";
           total.textContent = plan.text;
           (plan.left < 0 ? box : details).append(total);
@@ -2659,9 +2653,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     if (blockedCity) {
       const next = plan.lines.find((l) => l.id === blockedCity.id);
-      const note = document.createElement("div");
-      note.className = "outlet";
-      note.textContent = name(lines[0].id) + " hattı son çıkışı kullanır.";
+      const note = element(
+        "div",
+        name(lines[0].id) + " hattı son çıkışı kullanır.",
+        "outlet",
+      );
       if (next?.cost)
         note.append(
           " Yükseltirsen " + name(next.id) + " hattı " + next.cost + " kredi.",
@@ -2769,13 +2765,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // What a plan of several steps adds up to, side by side below its rows.
   function totals(box, rows) {
-    const el = document.createElement("div");
+    const el = element("div");
     box.className = "offer";
     el.className = "totals";
     box.append(rows, el);
     return (label, value) => {
-      const item = document.createElement("span"),
-        b = document.createElement("b");
+      const item = element("span"),
+        b = element("b");
       b.textContent = value;
       item.append(label + " ", b);
       el.append(item);
@@ -2796,7 +2792,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           c.cost > 0 ? "−" + c.cost : "+" + -c.cost,
         ]),
       ),
-      box = document.createElement("div"),
+      box = element("div"),
       row = totals(box, rows),
       stars = [s.spent, spent].map((v) => starsFor(s.level, v));
     row("Kredin", s.credits + " → " + credits);
@@ -2808,7 +2804,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // and the new one drawn on the board. Nothing is sold or built here.
   function showRescue(city, plans, at = 0) {
     const { cut, steps, line } = plans[at],
-      body = document.createElement("div"),
+      body = element("div"),
       { box, row } = showSteps(plans[at]);
     row(
       "10 turda teslimat",
@@ -2881,20 +2877,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       short = shortageOf(s, city) ?? shortNow(s),
       stuck = short.shared ?? short.cause,
       hub = kind === "raise" && node(with_),
-      body = document.createElement("div"),
-      box = document.createElement("div"),
+      body = element("div"),
+      box = element("div"),
       cost = s.credits - credits,
       say = (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
+        const el = element("div"),
+          b = element("b");
         b.textContent = value;
         el.append(label + " ", b);
         box.append(el);
       },
       wide = (text) => {
-        const el = document.createElement("div");
-        el.className = "wide";
-        el.textContent = text;
+        const el = element("div", text, "wide");
         box.append(el);
       },
       // The city that is looked at first, then who pays for it.
@@ -2951,8 +2945,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "loss",
       changes.reduce((sum, c) => sum + c.change, 0) < 0,
     );
-    const more = document.createElement("details"),
-      head = document.createElement("summary");
+    const more = element("details"),
+      head = element("summary");
     head.textContent = "Ayrıntılar";
     more.append(head, explain(s, short).title, cityFigures(city));
     if (hub)
@@ -3037,10 +3031,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const plan = plans[at],
       { cut, steps, line, from, changes, percent, ends } = plan,
       other = plans[(at + 1) % plans.length],
-      body = document.createElement("div"),
+      body = element("div"),
       { box, row } = showSteps(plan),
       { min } = s.level.stages[s.stage],
-      note = document.createElement("div"),
+      note = element("div"),
       // Who pays for it. The names on the board also show who gains.
       less = changes
         .filter((c) => c.id !== city.id && c.change < 0)
@@ -3151,7 +3145,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       inspect(s.nodes.find((n) => n.id === first));
       return;
     }
-    const body = document.createElement("div"),
+    const body = element("div"),
       rows = table(
         via
           ? name(via.command.id) + " yükseltmesi · " + via.cost + " kredi"
@@ -3163,7 +3157,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           l.cost === null ? "yol yok" : l.cost + " kredi",
         ]),
       ),
-      box = document.createElement("div"),
+      box = element("div"),
       row = totals(box, rows);
     const net =
       !bare &&
@@ -3179,7 +3173,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       );
     // A sum that cannot be built is never shown as one.
     if (bare) {
-      const note = document.createElement("div");
+      const note = element("div");
       note.className = "wide";
       note.textContent =
         (bare === now ? "" : name(now.id) + " hattından sonra ") +
@@ -3192,7 +3186,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       if (left < 0) row("Eksik", -left + " kredi");
       const thin = net ? net.cities.filter((c) => c.delivered < c.need) : [];
       if (thin.length || miss) {
-        const note = document.createElement("div");
+        const note = element("div");
         note.className = "wide";
         note.textContent =
           miss +
@@ -3208,7 +3202,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // What today's lines leave for the city that grows next.
       const grows = lines.find((l) => growsTo(s, node(l.id)) > rules.branch);
       if (grows && left >= 0) {
-        const note = document.createElement("div"),
+        const note = element("div"),
           used = (n) =>
             s.edges.filter((e) => e.from === n.id).length +
             lines.filter((l) => l.from === n.id).length,
@@ -3255,9 +3249,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           rows.querySelector("small").remove();
           if (!then)
             note.textContent = name(grows.id) + " için fabrika çıkışı kalmaz.";
-          const tryHub = document.createElement("button");
-          tryHub.className = "diagnosis try-hub";
-          tryHub.textContent = name(alt.city) + " için merkez planını gör";
+          const tryHub = element(
+            "button",
+            name(alt.city) + " için merkez planını gör",
+            "diagnosis try-hub",
+          );
           tryHub.onclick = () => showPair(first, alt);
           box.append(tryHub);
         }
@@ -3558,7 +3554,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       joins = s.edges.filter((e) => [n, ...feeding].some((o) => o.id === e.to)),
       edges = joins.filter(runs),
       idle = joins.find((e) => !runs(e)),
-      note = document.createElement("div");
+      note = element("div");
     note.className = "wide";
     // With two factories behind a city, one of them can be looked at alone.
     let one = null;
@@ -3650,14 +3646,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // What a wider line changes: its room, which is certain, and the deliveries,
   // which are tried on a copy. Only counted when the panel opens.
   function widenOffer(e) {
-    const box = document.createElement("div"),
-      row = (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
-        b.textContent = value;
-        el.append(label + " ", b);
-        box.append(el);
-      },
+    const box = element("div"),
+      row = offerRow(box),
       { fullSample, now, then } = trialWiden(s, e.id),
       { total, text } = swing(s, now, then),
       lack = e.cost - s.credits,
@@ -3674,7 +3664,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "Kredin",
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
     );
-    const note = document.createElement("div"),
+    const note = element("div"),
       lacking = madeText(s.nodes.find((n) => n.id === e.to));
     note.append(
       !fullSample
@@ -3698,7 +3688,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         " Genişletsen de tur başına " + lacks + " paket eksik kalır.",
       );
     if (more?.total > 0) {
-      const other = document.createElement("div");
+      const other = element("div");
       other.className = "wide";
       other.textContent =
         name(hub.id) + " yükseltmesi aynı 10 turda " + more.text;
@@ -4023,9 +4013,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // Only where the source is out of sight, and only when the player asks.
     const [x, y] = view.project(from.x, from.y);
     if (x < 8 || x > box.width - 8 || y < box.top || y > box.bottom) {
-      const b = document.createElement("button");
-      b.className = "diagnosis";
-      b.textContent = name(from.id) + " ↗ göster";
+      const b = element("button", name(from.id) + " ↗ göster", "diagnosis");
       b.onclick = () => {
         view.show([from.x, from.y]);
         pin();
@@ -4068,16 +4056,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     const { command, cost, refund, net, later, own, free, gate, shut } = way,
       lack = net - s.credits,
-      body = document.createElement("div"),
-      box = document.createElement("div"),
-      note = document.createElement("div"),
-      row = (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
-        b.textContent = value;
-        el.append(label + " ", b);
-        box.append(el);
-      };
+      body = element("div"),
+      box = element("div"),
+      note = element("div"),
+      row = offerRow(box);
     box.className = "offer";
     row("Yeni yol", "−" + cost);
     row("Eski yolun iadesi", "+" + refund);
@@ -4308,17 +4290,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // The rows and the note of a card that compares two ways.
   function sheet() {
-    const body = document.createElement("div"),
-      box = document.createElement("div"),
-      note = document.createElement("div");
+    const body = element("div"),
+      box = element("div"),
+      note = element("div");
     box.className = "offer flat";
     body.append(box, note);
     return {
       body,
       note,
       row: (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
+        const el = element("div"),
+          b = element("b");
         b.textContent = value;
         el.append(label + " ", b);
         box.append(el);
@@ -4642,7 +4624,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : []),
         ["Kapat", resume],
       ],
-      body = document.createElement("div");
+      body = element("div");
     const why = reason(
       s.nodes.find((n) => n.id === e.to),
       true,
@@ -4740,7 +4722,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // the line that is missing or too small.
   function inspectCity(n) {
     const incoming = s.edges.filter((e) => e.to === n.id),
-      body = document.createElement("div"),
+      body = element("div"),
       actions = [];
     // A hub without cubes needs a line first, not the city behind it.
     const dry = !supplied(s).has(n.id) && incoming[0],
@@ -4763,7 +4745,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // Another line into a short network must come from one with cubes to spare.
     // One step at a time: a line that is worth widening comes first.
     if (help && ((short && !help.rich) || narrow)) help = null;
-    const tag = document.createElement("small"),
+    const tag = element("small"),
       feed = feedAction(n);
     tag.className = "flowing";
     tag.textContent = flowText(n);
@@ -4874,12 +4856,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // With a cause elsewhere on the board, a tap marks it and the lines between.
   // The mark goes with the panel.
   function warning(body, text, n, cause, walk) {
-    const note = document.createElement(cause ? "button" : "div");
+    const note = element(cause ? "button" : "div");
     note.className = "diagnosis";
     note.textContent = text.trim();
     if (cause) {
-      const hint = document.createElement("small");
-      hint.textContent = "Haritada göster";
+      const hint = element("small", "Haritada göster");
       note.append(hint);
       note.onclick = () => {
         if (walk) return follow(walk);
@@ -4920,7 +4901,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const box = document.createDocumentFragment();
     box.append(row);
     if (covered) {
-      const note = document.createElement("small");
+      const note = element("small");
       note.className = "span";
       note.textContent =
         "Eksiği depo karşılıyor, yaklaşık " +
@@ -4934,7 +4915,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // how full a hub is.
   function headline(n) {
     const into = s.edges.filter((e) => e.to === n.id),
-      line = document.createElement("strong"),
+      line = element("strong"),
       flows = s.tick && !s.edited,
       out = (id) =>
         s.edges.reduce((v, e) => v + (e.from === id ? e.flow : 0), 0),
@@ -5166,7 +5147,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         }[n.type],
       );
     const count = s.history.length;
-    const body = document.createElement("div");
+    const body = element("div");
     if (n.active) {
       if (n.type === "C") {
         body.append(headline(n), cityFigures(n));
@@ -5781,10 +5762,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       { ways, reason, next } = directOrHub(s, [x, y], line),
       [direct, over] = ways,
       cells = (label, of) => ["", label, ...ways.map(of)],
-      body = document.createElement("div"),
-      box = document.createElement("div"),
+      body = element("div"),
+      box = element("div"),
       say = (text, className = "wide") => {
-        const el = document.createElement("div");
+        const el = element("div");
         el.className = className;
         el.textContent = text;
         box.append(el);
@@ -6154,9 +6135,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       cities = needs(s),
       main = upcoming(s, seen?.id ?? cities[0]),
       critical = waiting(s).find((c) => c.critical && c.id !== main?.id),
-      body = document.createElement("div"),
+      body = element("div"),
       add = (to, tag, text) => {
-        const el = document.createElement(tag);
+        const el = element(tag);
         el.textContent = text;
         to.append(el);
         return el;
@@ -6641,8 +6622,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     get("actions").firstChild.focus({ preventScroll: true });
   }
   // An old record keeps its stars and gains one if a limit was raised later.
-  const earned = (level, best) =>
-    Math.max(best.stars, starsFor(level, best.spent));
   function finish() {
     browsing = false;
     if (seasons) return seasons.finish();
@@ -6736,401 +6715,37 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The optional goal the player chose to follow, until the level ends.
   const followed = () => (tracking && !s.completed ? mastery(s) : undefined);
   view.watch(() => followed()?.cells);
-  const canSwitch = () =>
-    !["unavailable", "broken", "future"].includes(save.status);
-  // The next game takes the place of this one without a new page, see main.js. The
-  // wish to look at a finished network goes along.
-  function open(id, look, map) {
-    if (save.select(id, s, look, map)) travel({ look, go: true });
-    else
-      modal(
-        map ? "Harita açılamadı" : "Bölüm açılamadı",
-        "Kaydedilemedi. Ağın olduğu gibi duruyor.",
-        [["Kapat", back]],
-      );
-  }
-  // Into the seasons or out of them. They have their own save, so this one has to be
-  // safe before it is left.
-  function cross(way) {
-    if (!started(s) || save.write(s)) travel({ way, go: way, home: !way });
-    else
-      modal("Kaydedilemedi", "Ağın açık kalıyor. Çıkarsan kaybolur.", [
-        ["Kapat", back],
-      ]);
-  }
-  function back() {
-    if (s.completed) finish();
-    else resume();
-  }
-  // How a level stands, from the save and, for the open one, from the game itself.
-  function stop({ id }) {
-    const current = id === s.levelId,
-      state = current ? s : save.stateOf(id),
-      best = save.bestOf(id),
-      half = !!state && !state.completed && started(state),
-      open = save.unlocked(id),
-      stars = best && earned(levels[levelNumber(id) - 1], best);
-    return {
-      best,
-      half,
-      state,
-      open,
-      stars,
-      done: !!best && !half,
-      shut: !open || (!current && !canSwitch()),
-      kind:
-        (current ? "current " : "") +
-        (!open ? "shut" : half ? "half" : best ? "done" : "new"),
-      // The way that this game has just opened.
-      fresh: current && outcome?.first,
-      notes: !open
-        ? ["Kilitli"]
-        : [
-            best &&
-              "★".repeat(stars) + "☆".repeat(3 - stars) + " " + best.spent,
-            half
-              ? (best ? "Tekrar " : "Yarım ") +
-                (state.stage + 1) +
-                "/" +
-                state.level.stages.length
-              : !best && "Yeni",
-          ],
-    };
-  }
-  // The open game first, unless it is an endless map nobody played yet, then any other that was left halfway, then the way on.
-  function onwardLevel() {
-    if (!s.completed && (started(s) || !endless)) return s.levelId;
-    const next = (key) => levels.find((l) => stop(l)[key])?.id;
-    return (
-      next("half") ??
-      levels.find((l) => stop(l).open && !stop(l).best)?.id ??
-      "endless"
-    );
-  }
-  function enter(id) {
-    // Without a game to go on with, the player picks the map.
-    if (id === "endless" && !running() && maps().length) chooseMap(modes);
-    else if (id !== s.levelId) open(id);
-    else if (s.completed) reset();
-    else proceed();
-  }
-  // The endless game that can go on, open or saved, also between two weeks.
-  function running() {
-    const run = endless ? s : save.stateOf("endless");
-    return run && !run.completed ? run : null;
-  }
-  const maps = () => known(running(), save.last, save.keep);
-  // One new map for as long as the page is open, so a look never changes it.
-  let newMap;
-  const freshMap = () => (newMap ??= { seed: randomSeed(), version: 2 });
-  // Only the map is kept. The game saves itself as always.
-  function keepButton(map) {
-    const btn = document.createElement("button"),
-      title = document.createElement("span"),
-      note = document.createElement("small"),
-      tell = (failed) => {
-        const on = sameMap(save.keep, map);
-        btn.ariaPressed = String(on);
-        title.textContent = on ? "★ Harita saklandı" : "☆ Haritayı sakla";
-        note.textContent = failed
-          ? "Saklanamadı, kayıt kapalı."
-          : on
-            ? "Kaldırmak için dokun. Ağın etkilenmez."
-            : save.keep
-              ? "Önceki saklanan haritanın yerine geçer."
-              : "Sonra baştan oynayabilirsin.";
-      };
-    btn.className = "keep";
-    btn.append(title, note);
-    btn.onclick = () =>
-      tell(!save.keepMap(sameMap(save.keep, map) ? undefined : map, s));
-    tell();
-    return btn;
-  }
-  let mapsFrom;
-  function chooseMap(from = mapsFrom) {
-    mapsFrom = from;
-    const body = document.createElement("div");
-    body.className = "maps";
-    for (const item of [...maps(), { kind: "new", map: freshMap() }]) {
-      const btn = document.createElement("button"),
-        text = document.createElement("span"),
-        title = document.createElement("b"),
-        note = document.createElement("small");
-      title.textContent = (item.kept ? "★ " : "") + mapTitle(item);
-      note.textContent =
-        item.kind === "last"
-          ? item.week +
-            ". haftada bitti · " +
-            item.total.toLocaleString("tr-TR") +
-            " paket"
-          : clues(item.map)[0];
-      btn.innerHTML = outline(item);
-      text.append(title, note);
-      btn.append(text);
-      btn.onclick = () => follow(() => showMap(item));
-      body.append(btn);
-    }
-    modal("Haritalar", body, [["Geri", from]], "choose");
-    escape = from;
-  }
-  const mapTitle = ({ kind, week }) =>
-    ({
-      run: "Devam eden ağ · " + week + ". hafta",
-      last: "Son oyunun",
-      keep: "Sakladığın harita",
-      new: "Yeni harita",
-    })[kind];
-  // Only a look. Nothing is written until the player asks for the game itself.
-  function showMap(item) {
-    const { kind, map } = item,
-      body = document.createElement("div"),
-      note = document.createElement("div"),
-      code = document.createElement("small");
-    body.className = "map";
-    body.innerHTML = outline(item);
-    note.textContent = clues(map).join(". ") + ".";
-    code.textContent =
-      "Harita " +
-      codeOf(map) +
-      (map.version === 1 ? " · Eski büyüme kuralı" : "");
-    body.append(note, code);
-    if (kind !== "new") body.append(keepButton(map));
-    modal(
-      mapTitle(item),
-      body,
-      [
-        kind === "run"
-          ? ["Devam et · " + item.week + ". hafta", () => enter("endless")]
-          : ["Bu haritada başla", () => begin(map)],
-        ["Geri", () => chooseMap()],
-      ],
-      "choose",
-    );
-    escape = () => chooseMap();
-  }
-  // Only a week that would really be lost asks once more.
-  function begin(map) {
-    const run = running(),
-      go = () => open("endless", false, map);
-    if (!run || !started(run)) return go();
-    modal(
-      run.stage + 1 + ". haftadaki ağın silinecek",
-      "Devam eden oyunun biter ve seçtiğin harita baştan başlar. Rekorun kalır.",
-      [
-        ["Vazgeç", back],
-        ["Yeni oyunu başlat", go],
-      ],
-    );
-  }
-  // The eight levels as one way. A new or half finished one opens at once. A finished
-  // one is only marked, and the answers for it wait at the bottom, so nothing moves.
-  function chooseLevel(from, picked, at = partOf(picked ?? s.levelId)) {
-    const info = document.createElement("div"),
-      pick = (id) => {
-        if (!stop({ id }).done) return follow(() => enter(id));
-        const level = levels[levelNumber(id) - 1],
-          { state, notes } = stop(level),
-          // A reason to come back, told from the saved network and never required.
-          extra = mastery(state ?? createState(level)),
-          title = document.createElement("b"),
-          [again, look] = get("actions").querySelectorAll("button");
-        title.textContent =
-          levelNumber(id) + ". " + level.name + " · " + notes[0];
-        info.replaceChildren(
-          title,
-          !extra
-            ? ""
-            : state?.completed && extra.met
-              ? "✓ Ustalık · " + extra.success
-              : "İsteğe bağlı · " + extra.goal,
-        );
-        route.querySelectorAll("[data-id]").forEach((el) => {
-          el.ariaPressed = String(el.dataset.id === id);
-        });
-        again.onclick = () => follow(() => enter(id));
-        again.disabled = false;
-        look.onclick = () =>
-          follow(() => (id === s.levelId ? review(true) : open(id, true)));
-        look.disabled = !state?.completed;
-      },
-      route = journey(stop, pick, at, (n) =>
-        follow(() => chooseLevel(from, undefined, n)),
-      );
-    info.className = "chosen";
-    info.setAttribute("role", "status");
-    info.append(
-      canSwitch()
-        ? route.querySelector("[data-id]:enabled")
-          ? "Oynamak istediğin bölüme dokun."
-          : "Önceki bölge bitince açılır."
-        : "Kayıt kapalıyken bölüm değiştiremezsin.",
-    );
-    modal(
-      "Bölümler",
-      route,
-      [
-        ["Yeniden oyna", null, true],
-        ["Ağı incele", null, true],
-        ["Geri", from],
-      ],
-      "choose",
-    );
-    escape = from;
-    get("actions").prepend(info);
-    more();
-    const here =
-      route.querySelector(".current") ??
-      route.querySelector("[aria-pressed=true]");
-    here?.setAttribute("aria-current", "step");
-    (here ?? dialog).focus();
-    if (picked) pick(picked);
-  }
-  // A title with a second line under it, for a button or a card.
-  function lines(title, ...notes) {
-    const box = document.createElement("span"),
-      head = document.createElement("b");
-    head.textContent = title;
-    box.append(
-      head,
-      ...notes.filter(Boolean).map((text) => {
-        const note = document.createElement("small");
-        note.textContent = text;
-        return note;
-      }),
-    );
-    return box;
-  }
-  // The settings stay in the same corner of every menu.
-  function gear(from) {
-    const btn = document.createElement("button");
-    btn.className = "gear";
-    btn.ariaLabel = "Ayarlar";
-    btn.innerHTML = svg("gear");
-    btn.onclick = () => follow(() => preferences(from));
-    dialog.append(btn);
-  }
-  // Where the game would go on, in words.
-  function whereabouts(id) {
-    const state = id === s.levelId ? s : save.stateOf(id),
-      half = state && !state.completed && started(state),
-      level = levels[levelNumber(id) - 1];
-    if (!level)
-      return (
-        "Sonsuz Ağ" +
-        (half
-          ? " · " +
-            (state.stage + 1) +
-            ". hafta · " +
-            state.total.toLocaleString("tr-TR") +
-            " paket"
-          : "")
-      );
-    return (
-      levelNumber(id) +
-      ". " +
-      level.name +
-      (half
-        ? level.timed
-          ? " · " + level.stages[state.stage].name
-          : " · Aşama " +
-            (state.stage + 1) +
-            "/3 · " +
-            state.stageDelivered +
-            "/" +
-            level.stages[state.stage].target +
-            " paket"
-        : save.bestOf(id)
-          ? ""
-          : " · Yeni bölüm")
-    );
-  }
-  // The one screen everything starts from, over the board that waits behind it.
-  function home() {
-    const away = peek(),
-      id = onwardLevel(),
-      done = levels.map((l) => stop(l)).filter((l) => l.best),
-      clean = !done.length && !started(s) && !away,
-      logo = document.querySelector(".brand img").cloneNode(),
-      note = document.createElement("small"),
-      body = document.createElement("div");
-    logo.decoding = "sync";
-    note.textContent =
-      save.status === "backup" ? "Yedekten kurtarıldı" : versionLabel;
-    body.append(logo, note);
-    modal(
-      "Griduza",
-      body,
-      [
-        clean
-          ? ["Oyna", proceed]
-          : away?.last
-            ? [lines("Devam et", "Üç Mevsim · " + away.text), () => cross(true)]
-            : [lines("Devam et", whereabouts(id)), () => enter(id)],
-        [
-          lines(
-            "Bölümler",
-            done.length &&
-              done.length +
-                "/" +
-                levels.length +
-                " · " +
-                done.reduce((n, l) => n + l.stars, 0) +
-                " ★",
-          ),
-          () => chooseLevel(home),
-        ],
-        ["Diğer modlar", modes],
-      ],
-      "home",
-    );
-    gear(home);
-    dialog.focus();
-  }
-  // The two games beside the campaign: what each is about and where it stands.
-  function modes() {
-    const body = document.createElement("div"),
-      away = peek(),
-      run = running(),
-      best = save.bestOf("endless"),
-      card = (picture, answer, go, ...text) => {
-        const btn = document.createElement("button"),
-          act = document.createElement("em");
-        btn.innerHTML = picture;
-        act.textContent = answer;
-        btn.append(lines(...text), act);
-        btn.disabled = !go;
-        btn.onclick = () => follow(go);
-        body.append(btn);
-      };
-    body.className = "modes";
-    card(
-      silhouette(region(away?.state.way), away?.state),
-      away ? "Devam et" : "Oyna",
-      () => cross(true),
-      "Üç Mevsim",
-      "Bir bölgeyi ilkbahardan sonbahara büyüt.",
-      away && away.text,
-    );
-    const open = save.unlocked("endless");
-    card(
-      '<svg viewBox="0 0 48 24" aria-hidden="true"><path fill="none" stroke="#19ceb4" stroke-width="5" d="M24 12C16 0 6 3 6 12s10 12 18 0 18-9 18 0-10 12-18 0z"/></svg>',
-      !open ? "Kilitli" : run && started(run) ? "Devam et" : "Oyna",
-      open && (endless || canSwitch()) && (() => enter("endless")),
-      "Sonsuz Ağ",
-      "Her hafta büyüyen ağı ayakta tut.",
-      !open
-        ? "Açmak için 3. bölümü bitir: " + levels[2].name
-        : [
-            run && started(run) && run.stage + 1 + ". hafta",
-            best && "Rekor " + best.total.toLocaleString("tr-TR"),
-          ]
-            .filter(Boolean)
-            .join(" · "),
-    );
-    modal("Diğer modlar", body, [["Geri", home]], "choose");
-    escape = home;
-  }
+  const {
+    canSwitch,
+    keepButton,
+    home,
+    open,
+    freshMap,
+    chooseLevel,
+    stop,
+    enter,
+    lines,
+    cross,
+    gear,
+    maps,
+    chooseMap,
+  } = createMenu(s, save, {
+    travel,
+    modal,
+    finish,
+    resume,
+    reset,
+    proceed,
+    follow,
+    more,
+    review,
+    svg,
+    update,
+    isFirst: () => outcome?.first,
+    onBack: (action) => {
+      escape = action;
+    },
+  });
   // The name of a map that has just opened. It never takes a tap.
   function arrive() {
     const box = lines(
@@ -7170,11 +6785,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "İlkbahar: Antalya 1 paket/tur.\nYaz: Kıyıyı seçersen Antalya 2, Manavgat 2. İç kesimi seçersen Antalya 1, Isparta 2.\nSonbahar: Üç şehir de açık.",
         [["Kapat", resume]],
       );
-    const table = document.createElement("table");
+    const table = element("table");
     table.className = "plan";
     const row = (label, values) => {
       const tr = table.insertRow();
-      const th = document.createElement("th");
+      const th = element("th");
       th.scope = "row";
       th.textContent = label;
       tr.append(th);
@@ -7202,7 +6817,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         }
       }
     }
-    const body = document.createElement("div");
+    const body = element("div");
     body.append(
       "Tur başına paket sayısı. Yeşil sütun " +
         (s.level.timed ? "şu anki dönem" : "bu aşama") +
@@ -7211,8 +6826,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
     const challenge = save.best && mastery(s);
     if (challenge) {
-      const box = document.createElement("div"),
-        btn = document.createElement("button");
+      const box = element("div"),
+        btn = element("button");
       box.className = "mastery" + (challenge.met ? " met" : "");
       box.append(
         "İsteğe bağlı ustalık · " +
@@ -7283,8 +6898,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const before = (i) => now.cities[i].delivered;
     const changed = cities.some((c, i) => c.delivered !== before(i));
     const minimum = s.level.stages[stage].min;
-    const body = document.createElement("div");
-    const score = document.createElement("strong");
+    const body = element("div");
+    const score = element("strong");
     score.className = percent >= minimum ? "enough" : "short";
     score.textContent =
       (changed
@@ -7310,11 +6925,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         .map((_, i) => i)
         .sort((a, b) => shift(b) - shift(a))
         .slice(0, command && changed ? 2 : cities.length),
-      rest = document.createElement("details");
+      rest = element("details");
     rest.innerHTML = "<summary>Diğer şehirler</summary>";
     for (const [i, { id, delivered, need }] of cities.entries()) {
       const lacks = delivered < need;
-      const row = document.createElement(lacks ? "button" : "div");
+      const row = element(lacks ? "button" : "div");
       row.className = "result" + (lacks ? " short" : "");
       if (lacks) {
         row.setAttribute("aria-label", name(id) + " · haritada göster");
@@ -7325,7 +6940,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           show({ id, stage, delivered, need });
         };
       }
-      const meter = document.createElement("span");
+      const meter = element("span");
       meter.style.setProperty("--filled", (100 * delivered) / need + "%");
       row.append(
         name(id),
@@ -7391,15 +7006,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         path: line.path,
       },
       direct = validateCommand(s, swap).ok,
-      body = document.createElement("div"),
-      box = document.createElement("div"),
-      row = (label, value) => {
-        const el = document.createElement("div"),
-          b = document.createElement("b");
-        b.textContent = value;
-        el.append(label + " ", b);
-        box.append(el);
-      };
+      body = element("div"),
+      box = element("div"),
+      row = offerRow(box);
     box.className = "offer";
     if (direct) row("Eski hat", name(cut.from) + " → " + name(cut.to));
     row("İade", (refund ? "+" : "") + refund);
@@ -7541,141 +7150,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     { signal },
   );
 
-  function about(from) {
-    const body = document.createElement("div"),
-      tabs = document.createElement("div"),
-      panel = document.createElement("div");
-    tabs.className = "tabs";
-    tabs.setAttribute("role", "tablist");
-    panel.setAttribute("role", "tabpanel");
-    const show = (tab, content) => {
-      for (const t of tabs.children) t.ariaSelected = String(t === tab);
-      panel.replaceChildren(content());
-      dialog.scrollTop = 0;
-    };
-    for (const [title, content] of [
-      ["Oyun", aboutContent],
-      ["Nasıl oynanır?", () => helpContent()],
-      ["Sürüm notları", releaseContent],
-    ]) {
-      const tab = document.createElement("button");
-      tab.setAttribute("role", "tab");
-      tab.textContent = title;
-      tab.onclick = () => show(tab, content);
-      tabs.append(tab);
-    }
-    show(tabs.firstChild, aboutContent);
-    body.append(tabs, panel);
-    modal("Hakkında", body, [["Geri", from]], "info");
-    escape = from;
-  }
-
-  // Erasing needs a long press, so a stray tap cannot lose progress.
-  function eraseButton() {
-    const btn = document.createElement("button"),
-      title = document.createElement("span"),
-      note = document.createElement("small");
-    btn.className = "erase";
-    title.textContent = "Verileri sıfırla";
-    const hint = "Bütün ilerlemen silinir. Basılı tut.";
-    note.textContent = hint;
-    btn.append(title, note);
-    let timer,
-      held,
-      since,
-      armed = false;
-    const stop = () => {
-      clearTimeout(timer);
-      armed = false;
-      held = undefined;
-      note.textContent = hint;
-      btn.classList.remove("holding");
-      window.removeEventListener("blur", stop);
-      document.removeEventListener("visibilitychange", stop);
-    };
-    // Even a late slide off the button must be able to cancel the hold.
-    const start = (input, at) => {
-      if (held !== undefined) return stop();
-      held = input;
-      since = at;
-      note.textContent = hint;
-      btn.classList.add("holding");
-      window.addEventListener("blur", stop);
-      document.addEventListener("visibilitychange", stop);
-      timer = setTimeout(() => {
-        armed = true;
-        note.textContent = "Bırakınca silinir. Kaydırırsan iptal.";
-      }, 1300);
-    };
-    // The length counts by the finger, so a stalled page never makes a short
-    // press long.
-    const release = (input, at) => {
-      const erase = armed && input === held && at - since >= 1300;
-      stop();
-      if (!erase || !btn.isConnected || !dialog.open) return;
-      if (save.eraseAll()) location.reload();
-      else note.textContent = "Silinemedi. Kayıt alanına ulaşılamıyor.";
-    };
-    const inside = (e) => {
-      const r = btn.getBoundingClientRect();
-      return (
-        e.clientX >= r.left &&
-        e.clientX < r.right &&
-        e.clientY >= r.top &&
-        e.clientY < r.bottom
-      );
-    };
-    btn.onpointerdown = (e) =>
-      e.button === 0 && start(e.pointerId, e.timeStamp);
-    btn.onpointermove = (e) => {
-      if (held === e.pointerId && !inside(e)) stop();
-    };
-    btn.onpointerup = (e) =>
-      inside(e) ? release(e.pointerId, e.timeStamp) : stop();
-    btn.onpointerleave = btn.onpointercancel = btn.onblur = stop;
-    btn.onkeydown = (e) =>
-      !e.repeat && ["Enter", " "].includes(e.key) && start(e.key, e.timeStamp);
-    btn.onkeyup = (e) => release(e.key, e.timeStamp);
-    btn.oncontextmenu = (e) => e.preventDefault();
-    return btn;
-  }
-  function preferences(from) {
-    const rows = document.createElement("div");
-    for (const [key, name] of [
-      ["sound", "Ses efektleri"],
-      ["guide", "Oyun rehberi"],
-      ["reduced", "Hareketi azalt"],
-    ]) {
-      const label = document.createElement("label");
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.setAttribute("role", "switch");
-      input.disabled =
-        key === "reduced" &&
-        matchMedia("(prefers-reduced-motion: reduce)").matches;
-      input.checked = settings[key] || input.disabled;
-      input.onchange = () => {
-        settings[key] = input.checked;
-        save.write(s);
-        update();
-      };
-      label.append(name, input);
-      rows.append(label);
-      if (input.disabled) rows.append("Cihazın hareket azaltma ayarı açık.");
-    }
-    // Inside the region its own menu starts it over.
-    if (!seasons) rows.append(eraseButton());
-    modal(
-      "Ayarlar",
-      rows,
-      [
-        ["Geri", from],
-        ["Hakkında", () => about(() => preferences(from))],
-      ],
-      "settings",
-    );
-    escape = from;
-  }
   const leave = () => cross(false);
   const handlers = {
     help,
@@ -7694,7 +7168,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     },
     undo: () => send({ type: "UNDO" }),
     menu: () => {
-      const body = document.createElement("div"),
+      const body = element("div"),
         { menu } = handlers;
       if (s.trial)
         modal(

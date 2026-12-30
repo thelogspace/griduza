@@ -1,3 +1,4 @@
+import { element } from "./dom.js";
 import { mapsOf, partOf, parts } from "./levels.js";
 const lakes = ["far-point", "rewire"];
 // A level seen from above, drawn from its own data and, where one is saved, from the
@@ -33,8 +34,8 @@ export function tour(id, stop, pick) {
     row = part.find(({ maps }) => maps.some((l) => l.id === id)),
     whole = id === mapsOf(part).at(-1).id,
     own = whole ? mapsOf(part) : row.maps,
-    box = document.createElement("div"),
-    title = document.createElement("b"),
+    box = element("div"),
+    title = element("b"),
     stars = (l) => stop(l).stars ?? 0;
   box.className = "tour" + (whole ? " whole" : "");
   title.textContent = whole
@@ -52,8 +53,8 @@ export function tour(id, stop, pick) {
   box.append(title);
   for (const level of own) {
     const { best, shut, state } = stop(level),
-      btn = document.createElement("button"),
-      note = document.createElement("small");
+      btn = element("button"),
+      note = element("small");
     note.textContent = best
       ? "★".repeat(stars(level)) + "☆".repeat(3 - stars(level))
       : shut
@@ -72,32 +73,29 @@ export function tour(id, stop, pick) {
 // `stop` tells how a level stands: its state word, the lines under its name, whether
 // it can be picked and its saved network. `go` shows another part of the way.
 export function journey(stop, pick, at, go) {
-  const route = document.createElement("div");
+  const route = element("div");
   route.className = "levels";
   const button = (name, notes, style, number) => {
-    const btn = document.createElement("button"),
-      title = document.createElement("b");
+    const btn = element("button"),
+      title = element("b");
     btn.className = style;
     title.textContent = name;
     btn.append(title);
     if (number) {
-      const badge = document.createElement("span");
-      badge.textContent = number;
+      const badge = element("span", number);
       btn.prepend(badge);
     }
     for (const text of notes.filter(Boolean)) {
-      const note = document.createElement("small");
-      note.textContent = text;
+      const note = element("small", text);
       btn.append(note);
     }
     route.append(btn);
     return btn;
   };
-  const tabs = document.createElement("div");
+  const tabs = element("div");
   tabs.className = "parts";
   for (const n of parts.keys()) {
-    const tab = document.createElement("button");
-    tab.textContent = n + 1 + ". bölge";
+    const tab = element("button", n + 1 + ". bölge");
     tab.ariaPressed = String(n === at);
     tab.onclick = () => go(n);
     tabs.append(tab);
@@ -105,7 +103,7 @@ export function journey(stop, pick, at, go) {
   const before = parts.slice(0, at).flatMap(mapsOf).length;
   let i = 0;
   for (const { title, maps } of parts[at]) {
-    const head = document.createElement("div");
+    const head = element("div");
     head.className = "area";
     head.textContent =
       title +
@@ -132,7 +130,7 @@ export function journey(stop, pick, at, go) {
       btn.onclick = () => pick(level.id);
     }
   }
-  const box = document.createElement("div");
+  const box = element("div");
   box.append(tabs, route);
   return box;
 }

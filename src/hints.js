@@ -1,0 +1,493 @@
+import { rules } from "./config.js";
+import { hubsLeft, kindOf, network, opensAt } from "./game.js";
+import { brings, timedTip } from "./timed.js";
+import {
+  producer,
+  supplier,
+  buildName,
+  flowRatio,
+  mostUrgent,
+  shortNow,
+  kindNames,
+  spare,
+  explain,
+  outlook,
+  nodeName,
+  refusal,
+  lastExit,
+  blockade,
+  openPair,
+  narrowCity,
+  doubleCity,
+  weighed,
+  arrived,
+} from "./guide.js";
+function placement(s, mode, selection, left) {
+  const { command, result, weigh, moving, nth, both, aim } = selection,
+    { endless } = s.level;
+
+  if (command?.store)
+    return {
+      title: "Depo · " + rules.store.cap + " paket",
+      text: "Hattın yolu değişmez. " + brings(s, command),
+      confirm: command,
+      cost: result.cost,
+      hub: true,
+    };
+  if (mode === "hub" && s.level.timed)
+    return {
+      title: "Deponun yerini seç",
+      text: "Kurulu bir hattın karesine dokun. Hattın yolu değişmez.",
+      placing: true,
+      hub: true,
+    };
+  if (command?.type === "PLACE_HUB" && weigh)
+    return {
+      ...weighed(s, weigh, nth, aim),
+      confirm: command,
+      cost: result.cost,
+      hub: true,
+      nth,
+    };
+  if (command?.type === "MOVE_HUB")
+    return {
+      title: nodeName(s, moving) + " taşınıyor",
+      text: "Eski yeri boşalır. Hakkın ve kredin değişmez.",
+      confirm: command,
+      cost: 0,
+      hub: true,
+      move: true,
+    };
+  if (mode === "hub" && moving)
+    return {
+      title: nodeName(s, moving) + " nereye taşınsın?",
+      text: "Boş bir kareye dokun.",
+      placing: true,
+      hub: true,
+      move: true,
+    };
+  // Begun at a city that needs help. It stays the goal of whatever is placed.
+  if (mode === "hub" && aim && !command && !nth)
+    return {
+      title: "Merkez nerede dursun?",
+      text: nodeName(s, aim) + " için boş bir kareye dokun.",
+      next: aim,
+      placing: true,
+      hub: true,
+    };
+  // One of two drafts. The other one stands beside it, and both rights are left.
+  if (command?.type === "PLACE_HUB" && nth)
+    return {
+      ask: "Hatları dene",
+      title: nth + ". taslak",
+      text: "Boş kareye dokun, taşı. Öteki taslağa dokun, onu seç.",
+      confirm: command,
+      cost: 0,
+      hub: true,
+      nth,
+    };
+  if (command?.type === "PLACE_HUB")
+    return {
+      ask: "Maliyeti hesapla",
+      title:
+        "Dağıtım merkezi" +
+        (endless ? "" : " " + (s.level.hubs - left + 1) + "/" + s.level.hubs),
+      text: "Boş kareye dokun ya da merkezi sürükle.",
+      confirm: command,
+      cost: result.cost,
+      hub: true,
+    };
+  if (mode === "pick")
+    return {
+      title: "Ne kurmak istiyorsun?",
+      text: "",
+      pick: true,
+      hub: true,
+    };
+  if (mode === "hub")
+    return {
+      title: nth
+        ? "2. taslak nereye?"
+        : both
+          ? "1. taslak nereye?"
+          : "Dağıtım merkezi",
+      text: nth
+        ? "Boş bir kareye dokun. İlki yerinde kalır."
+        : "Boş bir kareye dokun.",
+      placing: true,
+      hub: true,
+    };
+}
+export function guidance(s, mode, selection, enabled, idle = false, queue) {
+  const { source, target, result, command, focus, choice, tip, after } =
+    selection;
+
+  const linked = (id) => s.edges.some((e) => e.to === id);
+  const intro = s.levelId === "intro";
+  const name = (id) => nodeName(s, id);
+  const { endless } = s.level,
+    urgent = endless && mostUrgent(s, queue);
+  const missing = endless
+    ? urgent && !urgent.lines && s.nodes.find((n) => n.id === urgent.id)
+    : s.nodes.find((n) => n.active && n.type === "C" && !linked(n.id));
+
+  const step = (title, text, next, tip) => ({
+    title,
+    text: enabled && idle && tip ? tip : text,
+    next: enabled ? next : null,
+  });
+  // A city picked from the results of a trial. The player asked for this mark.
+  if (focus) {
+    const city = s.nodes.find((n) => n.id === focus.id);
+    return {
+      title: name(focus.id),
+      text:
+        focus.stage +
+        1 +
+        ". aşama denemesinde " +
+        focus.delivered +
+        "/" +
+        focus.need +
+        " paket aldı." +
+        (city.active ? "" : " " + opensAt(s, city) + ". aşamada açılacak."),
+      next: focus.id,
+    };
+  }
+  const left = hubsLeft(s);
+  const building = placement(s, mode, selection, left);
+  if (building) return building;
+  if (command && target) {
+    if (!result.ok)
+      return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
+    const blockedCity = lastExit(s, command),
+      // Level 8 is planned by the exits of its hubs.
+      exits =
+        s.levelId === "master" && source.type === "H"
+          ? s.edges.some((e) => e.from === source.id)
+            ? "Merkezin son boş çıkışını kullanır."
+            : "Merkezde 1 boş çıkış kalır."
+          : "";
+    return {
+      blockedCity,
+      title:
+        name(source.id) +
+        " → " +
+        name(target.id) +
+        (result.bridges && !choice ? " · " + result.bridges + " köprü" : "") +
+        (choice ? " · Yol " + choice + "/2" : ""),
+      // Two actions need the room, so only the first pair is explained.
+      text: blockedCity
+        ? name(blockedCity.id) + " için boş çıkış kalmayacak."
+        : after
+          ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
+          : tip
+            ? "Maliyet aynı, bıraktığı geçit farklı."
+            : choice || exits
+              ? exits
+              : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
+      next: target.id,
+      confirm: command,
+      cost: result.cost,
+    };
+  }
+  if (command)
+    return step(
+      "Hat çiziliyor",
+      after ??
+        (command.path.length - 1) * rules.step + " kredi · Hedefte bırak.",
+    );
+  if (source) {
+    if (
+      intro &&
+      source.type === "P" &&
+      !linked("h") &&
+      !linked("c1") &&
+      enabled
+    )
+      return {
+        ...step(
+          "Fabrika seçildi",
+          "Merkeze veya Edirne’ye dokun.",
+          "h",
+          "Ortadaki, çatısı açık turkuaz binaya dokun.",
+        ),
+        match: "c1",
+      };
+    if (intro && missing && enabled)
+      return step(
+        name(source.id) + " seçildi",
+        missing.id === "c1"
+          ? "Şimdi Edirne’ye dokun."
+          : "Şimdi Tekirdağ’a dokun.",
+        missing.id,
+      );
+    // Both exits in use: no target can be reached, only one of the two lines.
+    if (s.edges.filter((e) => e.from === source.id).length >= 2)
+      return step(
+        name(source.id) + " · iki çıkış da dolu",
+        "Hattını görmek için dolu bir çıkışa dokun.",
+      );
+    return step(
+      name(source.id) + " seçildi",
+      selection.movable
+        ? "Hedefi seç. Taşımak için merkeze tekrar dokun."
+        : "Hedefi seç veya ayrıntılar için tekrar dokun.",
+    );
+  }
+  if (mode === "remove")
+    return step(
+      "Hat sil",
+      s.levelId === "rewire"
+        ? "Hattın ortasına dokun. Gri hazır hatların iadesi yok."
+        : "Silmek istediğin hattın ortasına dokun.",
+    );
+  if (mode === "inspect")
+    return step(
+      "İnceleme",
+      "Bir binaya veya hatta dokun. İnşaat için “" +
+        buildName(s) +
+        "” düğmesine bas.",
+    );
+  if (s.notice)
+    return step(
+      "Aşama tamam · Ödül +" + rules.reward + " kredi",
+      outlook(s) +
+        (s.speed
+          ? " " + Math.ceil(s.notice / 1000) + " sn"
+          : " Sürdürmek için Başlat’a dokun."),
+    );
+  if (s.level.timed) return timedTip(s);
+  // One hub, or two that are drafted side by side first. A bare cell still does.
+  if (left > 0 && !endless && !s.edges.length)
+    return {
+      title: "Dağıtım merkezinin yerini seç",
+      text: "Boş bir kareye dokun. " + left + " hakkın var.",
+      start: left > 1,
+    };
+  if (!s.edges.length && !endless)
+    return enabled && intro
+      ? step(
+          "Edirne ilk paketlerini bekliyor",
+          "Fabrikaya veya Edirne’ye dokunup hattı başlat.",
+          "p",
+          "Önce bacalı sarı fabrikaya, sonra turkuaz merkeze dokun.",
+        )
+      : step(
+          "İlk hattını çiz",
+          intro
+            ? "Fabrikadan şehre uzanan bir yol kur."
+            : "Bir fabrikaya dokun. İleriyi görmek için üstteki Aşama’ya dokun.",
+        );
+  // One tap from the hint to the city it is about, once the network has run.
+  const look = s.tick ? urgent?.id : null;
+  const starved = s.nodes.find(
+    (n) =>
+      n.type === "H" &&
+      !linked(n.id) &&
+      s.edges.some((e) => e.from === n.id && (!endless || e.to === urgent?.id)),
+  );
+  if (starved && !urgent?.linked) {
+    const kind = kindOf(s, starved),
+      from = producer(s, kind);
+    return step(
+      name(starved.id) + " paket almıyor",
+      from
+        ? (endless ? kindNames[kind] + " bir fabrikadan" : "Bir fabrikadan") +
+            " bu merkeze hat çiz."
+        : "Boşta uygun fabrika yok. Bir fabrikanın eski hattını silebilirsin.",
+      from?.id,
+    );
+  }
+  if (intro && missing?.id === "c1" && linked("h"))
+    return step(
+      "Paketler merkeze ulaşıyor",
+      "Merkezden Edirne’ye hat çiz.",
+      "h",
+      "Önce turkuaz merkeze, sonra Edirne’ye dokun.",
+    );
+  const from = missing && supplier(s, missing);
+  if (missing && endless)
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        from
+          ? "Şehre dokun, " +
+              kindNames[kindOf(s, missing)].toLowerCase() +
+              " paketin yolunu gör."
+          : "Boşta " +
+              kindNames[kindOf(s, missing)].toLowerCase() +
+              " çıkış yok. Merkez paket üretmez, önce bir hattı sil.",
+        from?.id,
+      ),
+      // The city and its source carry the same mark.
+      match: enabled && from ? missing.id : null,
+      look,
+    };
+  // The first free choice: the city itself is marked, not one of its sources.
+  if (intro && missing)
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        "Merkezden veya fabrikadan hat çiz.",
+        missing.id,
+      ),
+      ways: missing.id,
+    };
+  const [one, two] = openPair(s);
+  if (two && from)
+    return {
+      ...step(
+        name(one.id) + " ve " + name(two.id) + " bekliyor",
+        "İki hattın toplamına bak.",
+      ),
+      pair: one.id,
+    };
+  // The pass is taken by the line of another city, which has a road of its own.
+  const taken =
+    s.levelId === "seasons" &&
+    missing?.id === "c2" &&
+    !s.nodes.some((n) => n.id === "p2" && n.active) &&
+    s.edges.find(
+      (e) => e.to === "c1" && e.path.some(([x, y]) => x === 6 && y === 6),
+    );
+  if (taken)
+    return step(
+      "Dar geçit dolu",
+      "Antalya hattını sil, batı yolundan yeniden çiz. Silince " +
+        Math.floor(taken.cost * rules.refund) +
+        " kredi geri gelir.",
+    );
+  // A full network is told apart from one that only waits for the next line.
+  const block =
+    missing && s.levelId === "double-demand" && blockade(s, missing);
+  if (block)
+    return {
+      ...step(
+        name(missing.id) +
+          {
+            ports: " için boş çıkış yok",
+            path: " için yol kapalı",
+            funds: " hattına kredi yetmiyor",
+          }[block.key],
+        block.key === "funds"
+          ? block.lack + " kredi eksik."
+          : "Değiştirebileceğin hattı gör.",
+      ),
+      look: missing.id,
+    };
+  // The last city of level 2: an earlier line may stand on its short way.
+  if (missing && s.levelId === "short-path" && s.stage === 2)
+    return {
+      ...step(
+        name(missing.id) + " paket bekliyor",
+        "Hat çiz veya önce yolun bedelini incele.",
+        from?.id,
+      ),
+      look: missing.id,
+    };
+  if (missing)
+    return step(
+      name(missing.id) + " paket bekliyor",
+      "Merkezden veya fabrikadan hat çiz." +
+        (left > 0 ? " Boş kareye merkez de kurabilirsin." : ""),
+      from?.id,
+    );
+  // Shown while paused too, so the player can stop and think about it.
+  const short = shortNow(s, queue);
+  // Known from the line itself, long before the store of the city is empty.
+  const narrow = narrowCity(s);
+  if (narrow)
+    return {
+      ...step(
+        name(narrow.id) + " " + narrow.demand + " paket istiyor",
+        "Hattı en çok " + rules.branch + " taşır. İkinci kaynağı seç.",
+      ),
+      look: narrow.id,
+    };
+  if (urgent) {
+    const { id, gives } = urgent,
+      { demand } = s.nodes.find((n) => n.id === id),
+      cause = short?.cause;
+    return {
+      ...step(
+        name(id) +
+          (gives ? " az paket alıyor · " : " paket alamıyor · ") +
+          flowRatio(gives, demand),
+        !cause
+          ? "Şehre dokun, gelen paketi ve hattı gör."
+          : cause.type === "C"
+            ? explain(s, short).text
+            : explain(s, short).title +
+              "." +
+              (cause.type === "P" && !spare(s, short)
+                ? " Boşta uygun fabrika yok."
+                : ""),
+        cause?.type === "P" ? null : (cause?.id ?? id),
+      ),
+      look,
+    };
+  }
+  if (short) {
+    const { cause } = short,
+      { title, text } = explain(s, short);
+    if (cause.type === "H" && !cause.upgraded)
+      return { ...step(title, text, cause.id), upgrade: cause.id };
+    // The cause is marked at once. Another producer only after a long wait.
+    if (cause.type === "P") {
+      const after = spare(s, short)?.id,
+        fed = doubleCity(s);
+      if (fed && network(s, cause).includes(fed))
+        return {
+          ...step(title, name(fed.id) + " için başka bir kaynak seç."),
+          look: (s.nodes.find((n) => n.unmet > 0) ?? fed).id,
+        };
+      // The city that went short of most is where the player can act.
+      const lost = (n) => s.history.length * n.demand - arrived(s, n),
+        [worst] = network(s, cause)
+          .filter((n) => n.type === "C" && n.active && lost(n) > 0)
+          .sort((a, b) => lost(b) - lost(a));
+      return {
+        ...step(title, text, idle ? after : null),
+        after,
+        look: worst?.id,
+      };
+    }
+    return step(title, text, cause.type === "C" ? cause.id : null);
+  }
+  if (!s.speed)
+    return step(
+      s.stage === 0 && !s.stageDelivered ? "Teslimata hazır" : "Teslimat durdu",
+      "Paketleri göndermek için Başlat’a dokun.",
+      "play",
+    );
+  if (endless)
+    return {
+      ...step("Ağ çalışıyor", "Sıradaki şehirler için yer ve kredi ayır."),
+      steady: true,
+    };
+  // Only for the first two turns that bring something. Then it leaves by itself.
+  if (
+    intro &&
+    s.total &&
+    s.total === s.stageDelivered &&
+    s.history.filter((h) => h.delivered).length <= 2
+  )
+    return {
+      ...step(
+        name("c1") + " ilk paketini aldı!",
+        "Şehre ulaşan her paket hedefe sayılır.",
+      ),
+      steady: true,
+    };
+  const actual = s.ratio === null ? "—" : "%" + Math.floor(100 * s.ratio),
+    soon = 2 * s.stageDelivered >= s.level.stages[s.stage].target && outlook(s);
+  return {
+    ...step(
+      s.stageDelivered ? "Teslimat sürüyor" : "Paketler yolda",
+      soon || "Son 10 turda karşılanan talep " + actual,
+    ),
+    steady: true,
+    // The names on the board count up to the next stage as well.
+    preview: !!soon,
+  };
+}

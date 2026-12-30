@@ -8,7 +8,8 @@ import {
   starsFor,
   tick,
 } from "../../src/game.js";
-import { explain, mastery } from "../../src/guide.js";
+import { explain } from "../../src/guide.js";
+import { mastery } from "../../src/review.js";
 import { levels } from "../../src/levels.js";
 import { useOldMaps } from "../fixtures/oldmaps.js";
 const level = (id) => levels.find((l) => l.id === id);

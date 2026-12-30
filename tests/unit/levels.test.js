@@ -44,12 +44,9 @@ import {
   shortLater,
   strain,
   explain,
-  guidance,
   makesNext,
   narrowNext,
   strained,
-  verdict,
-  mastery,
   refusal,
   spare,
   supplied,
@@ -61,7 +58,6 @@ import {
   detour,
   gate,
   afterHub,
-  longWay,
   narrows,
   reach,
   twoPlans,
@@ -70,9 +66,10 @@ import {
   nextLines,
   pricesAfter,
   reroute,
-  spending,
   supplier,
 } from "../../src/guide.js";
+import { guidance } from "../../src/hints.js";
+import { verdict, mastery, longWay, spending } from "../../src/review.js";
 import { levelNumber, levels as order, nextLevel } from "../../src/levels.js";
 import { rules } from "../../src/config.js";
 import { openSave } from "../../src/save.js";
