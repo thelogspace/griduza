@@ -37,7 +37,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
 
-Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. JS 708.055 bayt, gzip 226.797 bayt. Birim testleri, beş tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. Sonraki oyun değişikliğinde ilgili ekranı kendi modülünde tut.
+Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. Sonraki oyun değişikliğinde ilgili ekranı kendi modülünde tut.
 
 ### 30 Aralık 2026 · Claude · 1.2.0 canlı: ikinci bölge, yeni 05 ve 06
 
