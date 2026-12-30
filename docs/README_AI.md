@@ -20,6 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
+- Codex ses paketi ayrı dalda hazır, canlıya dahil değil. Claude menü işini bitirince Codex `codex/audio-110` dalındaki `858dabf` değişikliğini yeni oyun başlatma akışına uyarlasın. Her geçişte önceki sesi kapat, tek AudioContext ve bir dinleyici takımı kalsın. Geçişte ses kapalı tercihini, sekme gizlenmesini ve boyut sınırını yeniden kontrol et. Menü çalışması sırasında dalı doğrudan birleştirme.
+
 - Karar bekleyen yerel dosyalar: `tmp/aday-09-gece.html`, `tmp/yapi-deneyi.html`. Oyuncu denemeden hiçbiri yayına girmesin. 07’de köprü yok, 12–32 henüz üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
 - Üretim JS 696.697 / 700.000 bayt, gzip 221.121 / 250.000. Yeni iş için önce yer aç. Yeni ışık veya malzeme kullanılırsa vite.config.js içindeki ayıklanan programları gözden geçir.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
@@ -35,6 +37,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Kayıtlar
 
 ### 30 Aralık 2026 · Codex · 1.1.0 incelemesi
+
+- Özgün çevre ve etkileşim sesleri için `tmp/Griduza-Ses.html` karşılaştırması, `tmp/Griduza-ses.wav` örneği ve ayrı kayıtlı `tmp/Griduza-Ses-Oyun.html` hazır. 1.1 tabanında 698.910 bayt JS, gzip 222.029. 15 geri bildirim testi, Chrome çevrimdışı hat kurma ve sessize alıp açma geçti. Sekme gizlenmesi benzetildi. Telefon hoparlöründe dinlenmedi. Çalışma ağacı `tmp/audio110`.
 
 - İlk teslime dff439b de dahil. Duraklat yazısı 280–390 px aralığında beş dikey Chrome ekran ölçüsüne sığdı. Gerçek cihaz denenmedi. GDD §16 mevcut 12–20 hücrelik ilk bölgeyi koruyor. Yeni bölge sonları için 22/30/40 yalnız deneme hedefleri. 09 rahatlama ve stok öğrenme, 10 bağımsız yatırım seçimi.
 
