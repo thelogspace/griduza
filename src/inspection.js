@@ -2107,6 +2107,14 @@ export function createInspection(
           "Vapur " + timetable(s.level) + ".\n" + boatNow(s, e) + ".",
         ),
       );
+    // The other lines of this map can grow, so the boat says first why it cannot.
+    if (boat && s.level.wide && !s.completed)
+      body.prepend(
+        element(
+          "p",
+          "Vapur hattı genişlemez. Daha fazlası için karadan ikinci hat kur.",
+        ),
+      );
     body.append("Hat uzunluğu · " + (e.path.length - 1) + " adım");
     // A bridge has two lines. The one tapped first leads to the other one.
     const [cross] = endless ? bridgeCells({ edges: without(e) }, e.path) : [],

@@ -12,7 +12,10 @@ import {
 } from "../../src/game.js";
 import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
-import networks from "./region3.json";
+import { mastery } from "../../src/review.js";
+import third from "./region3.json";
+import fourth from "./region4.json";
+const networks = { ...third, ...fourth };
 const store = (data = {}) => ({
     getItem: (k) => data[k] ?? null,
     setItem: (k, v) => (data[k] = v),
@@ -136,4 +139,55 @@ it("opens level 17 for a player who had finished the last level of 1.3.0", () =>
   save = openSave(null, data);
   expect(save.unlocked("first-ferry")).toBe(true);
   expect(save.unlocked("last-ferry")).toBe(false);
+});
+it("opens level 25 once level 24 is finished, and keeps it closed before", () => {
+  const data = store();
+  let save = openSave(null, data);
+  for (let i = 0; levels[i].id !== "bosphorus"; i++) {
+    save.best = { stars: 1, spent: 100 };
+    save.select(levels[i + 1].id, save.state);
+    save = openSave(null, data);
+  }
+  expect(save.unlocked("two-metros")).toBe(false);
+  save.best = { stars: 1, spent: 100 };
+  save.write({ ...save.state });
+  save = openSave(null, data);
+  expect(save.unlocked("two-metros")).toBe(true);
+  expect(save.unlocked("night-hub")).toBe(false);
+  expect(save.bestOf("bosphorus")).toEqual({ stars: 1, spent: 100 });
+});
+it("goes on the same way when level 25 is reloaded just before its demand changes", () => {
+  const level = map("two-metros"),
+    data = store(),
+    { steps } = networks["two-metros"]["taşı 48"],
+    change = level.stages[0].ticks;
+  let save = openSave(null, data);
+  for (let i = 0; levels[i].id !== level.id; i++) {
+    save.best = { stars: 1, spent: 100 };
+    save.select(levels[i + 1].id, save.state);
+    save = openSave(null, data);
+  }
+  const s = createState(level);
+  for (const step of steps.filter(([t]) => !t))
+    expect(applyCommand(s, command(s, step)).ok).toBe(true);
+  while (s.tick < change - 1) {
+    s.speed = 1;
+    tick(s);
+  }
+  expect(s.stage).toBe(0);
+  expect(save.write({ ...save.state, ...s, level })).toBe(true);
+  const again = openSave(null, data).state,
+    [one, two] = [s, again].map((run) => playOut(run));
+  expect(again.spent).toBe(s.spent);
+  expect([two.total, share(two), two.spent]).toEqual([
+    one.total,
+    share(one),
+    one.spent,
+  ]);
+});
+it("asks for the boat as the other solution of the last level", () => {
+  const last = networks["grand-network"],
+    met = (name) => mastery(play(map("grand-network"), last[name].steps)).met;
+  expect(met("vapur + geniş Bursa")).toBe(true);
+  expect(met("iki kez taşı")).toBe(false);
 });

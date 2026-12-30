@@ -144,7 +144,7 @@ export function createCity(s, lit) {
   function skyline({ box, side }, n, spire) {
     const full = n.demand > 1,
       light = lit(n),
-      main = (full ? 7 : 3) + Number(!!spire),
+      main = (full ? 7 : 3) + 2 * Number(n.demand > 3) + Number(!!spire),
       block = (dx, dz, count) => {
         const h = count * 0.28;
         box(0.6 + h / 2, 0.52, h, 0.49, glass, dx, dz);
@@ -160,7 +160,7 @@ export function createCity(s, lit) {
     box(0.44, 1.14, 0.31, 1.14, lime);
     block(-0.23, -0.23, main);
     if (full) {
-      block(0.29, 0.24, 5);
+      block(0.29, 0.24, n.demand > 3 ? 7 : 5);
       block(-0.28, 0.31, 2);
     } else {
       // Open ground where the second tower will stand.
@@ -186,7 +186,7 @@ export function createCity(s, lit) {
         }
       };
     box(0.42, 1.14, 0.28, 1.14, lime);
-    block(-0.31, -0.31, 0.46, 0.46, grown ? 8 : 3);
+    block(-0.31, -0.31, 0.46, 0.46, grown ? 6 + n.demand : 3);
     block(0.24, -0.31, 0.58, 0.46, grown ? 5 : 1);
     if (grown) {
       block(-0.31, 0.26, 0.46, 0.6, 3);
@@ -196,8 +196,8 @@ export function createCity(s, lit) {
         box(0.62, 0.98, 0.14, 0.11, 0xa678ff, 0, dz);
   }
   // A house with a gable roof. The ridge runs from back to front.
-  function gable({ box, side }, dx, dz, w, h, roof, windows) {
-    box(0.55 + h / 2, w, h, w, white, dx, dz);
+  function gable({ box, side }, dx, dz, w, h, roof, windows, wall = white) {
+    box(0.55 + h / 2, w, h, w, wall, dx, dz);
     for (const sign of [-1, 1])
       box(
         0.6 + h + w * 0.16,
@@ -558,7 +558,112 @@ export function createCity(s, lit) {
       box(0.78, 0.3, 0.06, 0.2, amber, 0.3, 0.02);
     }
   }
+  // Red roofs one above the other beside glass blocks. Every step of the demand adds
+  // a roof, the glass comes with the second one.
+  function pagoda({ box, side }, n) {
+    const windows = lit(n) ? lamp : glass,
+      level = Math.min(4, n.demand);
+    box(0.42, 1.14, 0.28, 1.14, 0x9ad27a);
+    box(0.57, 0.62, 0.05, 0.62, 0xe8d5b0, -0.2, -0.2);
+    for (let i = 0; i <= level; i++) {
+      const y = 0.6 + 0.36 * i,
+        w = 0.5 - 0.05 * i;
+      box(y + 0.13, w, 0.26, w, white, -0.2, -0.2);
+      side(y + 0.13, w * 0.5, 0.13, 0.03, windows, -0.2, -0.2 + w / 2);
+      side(y + 0.13, 0.03, 0.13, w * 0.5, windows, -0.2 + w / 2, -0.2);
+      box(y + 0.3, w + 0.24, 0.07, w + 0.24, 0xd63a33, -0.2, -0.2);
+      box(y + 0.35, w + 0.06, 0.06, w + 0.06, 0xf0604a, -0.2, -0.2);
+    }
+    box(1.12 + 0.36 * level, 0.05, 0.4, 0.05, amber, -0.2, -0.2);
+    if (level > 1)
+      for (const [dx, dz, h] of [
+        [0.36, -0.36, 0.3 + 0.24 * level],
+        [-0.34, 0.38, 0.1 + 0.16 * level],
+      ]) {
+        box(0.56 + h / 2, 0.32, h, 0.3, 0x2f7fb8, dx, dz);
+        for (let y = 0.74; y < 0.5 + h; y += 0.24) {
+          side(y, 0.24, 0.1, 0.03, windows, dx, dz + 0.15);
+          side(y, 0.03, 0.1, 0.22, windows, dx + 0.16, dz);
+        }
+        box(0.59 + h, 0.36, 0.06, 0.34, white, dx, dz);
+      }
+    // The cherry tree of the yard.
+    box(0.68, 0.07, 0.24, 0.07, brick, 0.34, 0.3);
+    box(0.88, 0.34, 0.22, 0.34, 0xff9fc0, 0.34, 0.3);
+    box(1.03, 0.2, 0.12, 0.2, 0xffc6da, 0.32, 0.28);
+  }
+  // Houses under round roofs. The demand raises the great hall, then brings a second
+  // one and a tower on each side. The palace is the same town in rose and ivory.
+  function domes({ box, side }, n, palace) {
+    const windows = lit(n) ? lamp : glass,
+      level = Math.min(4, n.demand),
+      wall = palace ? 0xf4936f : 0xf3dcae,
+      cap = palace ? 0xfff1dc : 0x16a59c,
+      hall = (dx, dz, w, h) => {
+        const y = 0.58 + h;
+        box(0.56 + h / 2, w, h, w, wall, dx, dz);
+        box(y, w + 0.07, 0.07, w + 0.07, white, dx, dz);
+        for (let f = 0.74; f < y - 0.08; f += 0.3) {
+          side(f, w * 0.55, 0.16, 0.03, windows, dx, dz + w / 2);
+          side(f, 0.03, 0.16, w * 0.55, windows, dx + w / 2, dz);
+        }
+        box(y + w * 0.2, w * 0.84, w * 0.34, w * 0.84, cap, dx, dz);
+        box(y + w * 0.46, w * 0.62, w * 0.2, w * 0.62, cap, dx, dz);
+        box(y + w * 0.62, w * 0.3, w * 0.14, w * 0.3, cap, dx, dz);
+        box(y + w * 0.8, 0.045, w * 0.34, 0.045, amber, dx, dz);
+      },
+      tower = (dx, dz, h) => {
+        box(0.56 + h / 2, 0.15, h, 0.15, wall, dx, dz);
+        box(0.58 + h, 0.24, 0.06, 0.24, white, dx, dz);
+        box(0.68 + h, 0.13, 0.16, 0.13, cap, dx, dz);
+      };
+    box(0.42, 1.14, 0.28, 1.14, palace ? 0xd9764f : 0xcfae72);
+    box(0.57, 0.98, 0.03, 0.98, palace ? 0xffd9a8 : 0xe9d09a);
+    hall(-0.22, -0.22, 0.52, 0.06 + 0.3 * level);
+    if (level > 1) {
+      hall(0.34, -0.3, 0.32, 0.14 + 0.12 * level);
+      tower(-0.4, 0.38, 0.5 + 0.22 * level);
+    }
+    if (level > 2) {
+      hall(-0.06, 0.36, 0.28, 0.26);
+      tower(0.42, 0.06, 0.4 + 0.2 * level);
+    }
+    // Water or a palm where nothing stands yet.
+    box(0.61, 0.3, 0.05, 0.3, 0x43c8eb, 0.34, 0.36);
+    if (level < 3) {
+      box(0.78, 0.06, 0.44, 0.06, brick, 0.1, 0.24);
+      box(1.02, 0.38, 0.07, 0.12, 0x1f8f55, 0.1, 0.24);
+      box(1.03, 0.12, 0.07, 0.38, 0x3fae4f, 0.1, 0.24);
+    }
+  }
+  // Painted wooden houses on a quay. More of them stand close together when the
+  // demand grows, and those behind get another storey.
+  function cabins(cell, n) {
+    const { box } = cell,
+      windows = lit(n) ? lamp : glass,
+      up = n.demand > 1 ? 0.34 : 0,
+      house = (dx, dz, w, h, wall) =>
+        gable(cell, dx, dz, w, h, 0x3d4f63, windows, wall);
+    box(0.42, 1.14, 0.28, 1.14, 0x8a6a4c);
+    box(0.57, 1.04, 0.03, 1.04, 0xc79a6a);
+    house(-0.32, -0.32, 0.42, 0.42 + up, 0xd8463a);
+    house(0.24, -0.32, 0.38, 0.32 + up, 0xf2b43c);
+    if (up) {
+      house(-0.34, 0.24, 0.36, 0.44, 0x2f8fc4);
+      house(0.16, 0.18, 0.32, 0.32, 0xf7f3e6);
+    } else {
+      box(0.66, 0.3, 0.16, 0.24, 0x3fae4f, -0.32, 0.24);
+      box(0.79, 0.16, 0.12, 0.14, 0x5cc85c, -0.32, 0.24);
+    }
+    // Barrels and a crate wait on the planks.
+    box(0.66, 0.15, 0.18, 0.15, brick, 0.42, 0.4);
+    box(0.64, 0.14, 0.14, 0.14, amber, 0.24, 0.44);
+  }
   const models = {
+    pagoda,
+    domes,
+    palace: (cell, n) => domes(cell, n, true),
+    cabins,
     cottage,
     hall,
     apartments,

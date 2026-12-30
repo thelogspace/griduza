@@ -6,6 +6,7 @@ import {
   around,
   fair,
   route,
+  sails,
   validateCommand,
 } from "./game.js";
 import { narrows, nodeName, supplied } from "./guide.js";
@@ -34,6 +35,23 @@ export function mastery(s) {
       cells: used.length
         ? used[0].path.filter((p) => shore.includes(String(p)))
         : [],
+    };
+  }
+  if (s.levelId === "grand-network") {
+    // The land way is the cheaper one here, so the boat is the other solution.
+    const lines = s.edges.filter((e) => e.to === "c3"),
+      land = lines.filter((e) => !sails(s.level, e.path));
+    return {
+      goal: "Bandırma’ya yalnızca vapurla ulaş.",
+      success: "Bandırma’ya yalnızca vapurla ulaştın.",
+      met: lines.length > 0 && !land.length,
+      now: !lines.length
+        ? "Bandırma henüz bağlı değil"
+        : land.length
+          ? "Bandırma’ya karadan hat geliyor"
+          : "Bandırma’ya vapur gidiyor",
+      nodes: ["c3", ...lines.map((e) => e.from)],
+      cells: lines.flatMap((e) => e.path.slice(1, -1)),
     };
   }
   // One city that may only be fed by a factory, or only by a hub.

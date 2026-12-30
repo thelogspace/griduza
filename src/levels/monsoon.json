@@ -1,0 +1,150 @@
+{
+  "id": "monsoon",
+  "version": 1,
+  "name": "Yön Değişimi",
+  "place": "Muson Yolu",
+  "timed": true,
+  "architecture": "palace",
+  "land": ["#f2b77c", "#e8a869", "#ffe0a3", "#8a5a3c", "#ffe3b8", "blossom"],
+  "peaks": true,
+  "wide": true,
+  "decision": "Talep önce kuzeyde, yağmurla güneyde, sonra yine kuzeyde. Hattı taşır mısın, ikisini de mi beslersin?",
+  "tip": "Her taşımada hattın dörtte biri gider. Boş bekleyen hat ise yalnız ilk parasını ister.",
+  "size": 22,
+  "grant": 150,
+  "pass": 94,
+  "goldBudget": 98,
+  "starBudget": 80,
+  "water": 12,
+  "obstacles": [
+    [9, 11],
+    [10, 11],
+    [9, 12],
+    [10, 12],
+    [9, 13],
+    [9, 14],
+    [9, 15],
+    [9, 16],
+    [6, 17],
+    [7, 17],
+    [8, 17],
+    [9, 17],
+    [0, 11],
+    [1, 11],
+    [2, 11],
+    [3, 11],
+    [4, 11],
+    [5, 11],
+    [6, 11],
+    [7, 11],
+    [8, 11],
+    [0, 12],
+    [1, 12],
+    [2, 12],
+    [3, 12],
+    [4, 12],
+    [5, 12],
+    [6, 12],
+    [7, 12],
+    [8, 12],
+    [11, 11],
+    [12, 11],
+    [13, 11],
+    [14, 11],
+    [11, 12],
+    [12, 12],
+    [13, 12],
+    [14, 12],
+    [17, 11],
+    [18, 11],
+    [19, 11],
+    [20, 11],
+    [21, 11],
+    [17, 12],
+    [18, 12],
+    [19, 12],
+    [20, 12],
+    [21, 12],
+    [5, 7],
+    [18, 4],
+    [3, 15]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 3,
+      "y": 3,
+      "name": "Delhi fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 3,
+      "y": 19,
+      "name": "Pune fabrikası"
+    },
+    {
+      "id": "p3",
+      "type": "P",
+      "x": 18,
+      "y": 8,
+      "name": "Nagpur fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 12,
+      "y": 4,
+      "name": "Agra"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 13,
+      "y": 18,
+      "name": "Haydarabad"
+    }
+  ],
+  "stages": [
+    {
+      "name": "Kurak mevsim",
+      "ticks": 30,
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Muson",
+      "ticks": 30,
+      "rate": {
+        "p1": 1,
+        "p2": 3,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 4
+      }
+    },
+    {
+      "name": "Yağmur diner",
+      "ticks": 30,
+      "rate": {
+        "p1": 3,
+        "p2": 3,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 4,
+        "c2": 1
+      }
+    }
+  ]
+}

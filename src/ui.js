@@ -1,5 +1,5 @@
 import { element, get, offerRow } from "./dom.js";
-import { tour } from "./journey.js";
+import { campaignTour, tour } from "./journey.js";
 import { race } from "./maps.js";
 import { mapOf, sameMap } from "./save.js";
 import {
@@ -868,6 +868,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "px)";
       if (el.style.transform !== transform) el.style.transform = transform;
     }
+    let above;
     for (const { el, cell } of floats)
       if (cell) {
         // Beside the building, which moves at the same time.
@@ -878,10 +879,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           besideBuilding(el, cell, taken, width);
           continue;
         }
-        const [x, y] = view.project(...cell, 1.2);
+        let [x, y] = view.project(...cell, 1.2);
         const offset = delivery
           ? (el.offsetWidth / 2 + view.scale() * 0.9) * (x > width / 2 ? -1 : 1)
           : 0;
+        // Two cities that grow at once are both read, one under the other.
+        if (
+          above &&
+          Math.abs(x + offset - above.x) < el.offsetWidth &&
+          Math.abs(y - above.y) < el.offsetHeight + 3
+        )
+          y = above.y + (y < above.y ? -1 : 1) * (el.offsetHeight + 3);
+        above = { x: x + offset, y };
         el.style.transform =
           "translate(" +
           Math.round(x + offset) +
@@ -3691,15 +3700,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     outcome.closed = !canSwitch();
     const next = nextLevel(s.levelId);
-    // How far the region has come, once. After the last level the whole way.
+    // How far the region has come, once. After the last level the whole campaign.
     outcome.tour =
-      (outcome.first || !next) &&
+      outcome.first &&
       (() =>
-        tour(s.levelId, stop, (id) =>
-          follow(() =>
-            stop({ id }).done ? chooseLevel(finish, id) : enter(id),
-          ),
-        ));
+        next
+          ? tour(s.levelId, stop, (id) =>
+              follow(() =>
+                stop({ id }).done ? chooseLevel(finish, id) : enter(id),
+              ),
+            )
+          : campaignTour(stop, (n) =>
+              follow(() => chooseLevel(finish, undefined, n)),
+            ));
     const actions = [
       ["Baştan dene", reset],
       ["Ağına bak", review],
@@ -3708,13 +3721,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
     else if (!next && canSwitch())
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);
-    if (canSwitch()) actions.push(["Bölümler", () => chooseLevel(finish)]);
+    // Behind the last level the other maps are the second way on.
+    if (canSwitch())
+      actions.splice(next ? actions.length : 1, 0, [
+        "Bölümler",
+        () => chooseLevel(finish),
+      ]);
     modal(
-      // The last stop of a region closes the region.
-      outcome.first && mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId
-        ? ["İlk", "İkinci", "Üçüncü", "Dördüncü"][partOf(s.levelId)] +
-            " bölge tamamlandı"
-        : s.level.name + " tamamlandı",
+      // The last stop of a region closes the region, the very last one the campaign.
+      outcome.first && !next
+        ? "Kampanya tamamlandı!"
+        : outcome.first &&
+            mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId
+          ? ["İlk", "İkinci", "Üçüncü"][partOf(s.levelId)] + " bölge tamamlandı"
+          : s.level.name + " tamamlandı",
       levelResult(s, stars, outcome),
       actions,
       "ending campaign",

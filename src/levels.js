@@ -22,6 +22,14 @@ import mainArtery from "./levels/main-artery.json";
 import rushHour from "./levels/rush-hour.json";
 import harbour from "./levels/harbour.json";
 import bosphorus from "./levels/bosphorus.json";
+import twoMetros from "./levels/two-metros.json";
+import nightHub from "./levels/night-hub.json";
+import sharedFactory from "./levels/shared-factory.json";
+import onePort from "./levels/one-port.json";
+import monsoon from "./levels/monsoon.json";
+import doublePeak from "./levels/double-peak.json";
+import lastPrep from "./levels/last-prep.json";
+import grandNetwork from "./levels/grand-network.json";
 import { here, region } from "./region.js";
 // Play order. Finishing a level opens the next one. The list shows one part at a time.
 export const parts = [
@@ -41,6 +49,12 @@ export const parts = [
     { title: "Dağ ve kestirme", maps: [mountainRoad, rightOfWay] },
     { title: "Yüksek hacim", maps: [mainArtery, rushHour] },
     { title: "Liman ve final", maps: [harbour, bosphorus] },
+  ],
+  [
+    { title: "İki metropol", maps: [twoMetros, nightHub] },
+    { title: "Ortak üretim", maps: [sharedFactory, onePort] },
+    { title: "Değişen talep", maps: [monsoon, doublePeak] },
+    { title: "Büyük final", maps: [lastPrep, grandNetwork] },
   ],
 ];
 export const mapsOf = (part) => part.flatMap((section) => section.maps);

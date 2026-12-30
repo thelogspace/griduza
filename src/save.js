@@ -377,10 +377,13 @@ export function openSave(_first, storage, brought) {
   let current,
     status = "new",
     closed = false,
-    real = null;
+    real = null,
+    // What this tab read or wrote last.
+    mine;
   try {
     storage ??= window.localStorage;
     current = read(key);
+    mine = current.raw;
     if (current.broken || !current.raw) current = read(backup);
     if (current.future) status = "future";
     else if (current.records)
@@ -483,6 +486,7 @@ export function openSave(_first, storage, brought) {
         if (old.records) storage.setItem(backup, old.raw);
         storage.setItem(key, raw);
         check(storage.getItem(key) === raw);
+        mine = raw;
         save.status = "saved";
         return true;
       } catch {
@@ -509,6 +513,9 @@ export function openSave(_first, storage, brought) {
     // Another tab has written: this one is behind and must not write any more.
     overtaken(event) {
       if (event.key !== key || event.newValue === event.oldValue) return false;
+      // The page before this one saved on its way out, and the word of it comes late.
+      // This tab has already read that very save, so nothing newer waits.
+      if (storage.getItem(key) === mine) return false;
       closed = true;
       return true;
     },

@@ -421,7 +421,13 @@ function play(arrival = {}) {
       on,
     );
     document.addEventListener("keydown", show, on);
-    setTimeout(show, city ? 1300 : still() ? 0 : 750);
+    // The first time the campaign ends, its buildings answer one after the other.
+    // A tap goes on at once, and without motion there is nothing to wait for.
+    const finale =
+      s.completed && s.levelId === "grand-network" && !save.best && !still();
+    if (finale)
+      s.nodes.forEach((n, i) => view.play(n.id, "upgrade", undefined, 110 * i));
+    setTimeout(show, city ? 1300 : finale ? 1900 : still() ? 0 : 750);
   }
   let last = performance.now(),
     time = 0,

@@ -78,6 +78,27 @@ export function tour(id, stop, pick) {
   }
   return box;
 }
+// The whole campaign, once, behind its very last delivery. Every number is counted
+// from the finished levels, so none of it is stored. A region leads to its own maps.
+export function campaignTour(stop, show) {
+  const box = element("div", "", "tour whole finale"),
+    count = (maps) => {
+      const past = maps.map((l) => stop(l)).filter((l) => l.best);
+      return [
+        past.length + "/" + maps.length,
+        past.reduce((n, l) => n + l.stars, 0) + "/" + 3 * maps.length + " ★",
+      ];
+    },
+    [levels, stars] = count(parts.flatMap(mapsOf));
+  box.append(element("b", levels + " bölüm · " + stars));
+  for (const [n, part] of parts.entries()) {
+    const btn = element("button", n + 1 + ". bölge");
+    btn.append(...count(mapsOf(part)).map((text) => element("small", text)));
+    btn.onclick = () => show(n);
+    box.append(btn);
+  }
+  return box;
+}
 // `stop` tells how a level stands: its state word, the lines under its name, whether
 // it can be picked and its saved network. `go` shows another part of the way.
 export function journey(stop, pick, at, go) {

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.0",
+    "title": "Dördüncü bölge ve kampanya finali",
+    "items": [
+      "Sekiz yeni bölüm: İki Metropol’den Büyük Ağ’a. 3. bölgeyi bitirdiysen hemen açık. Kampanya artık 32 bölüm.",
+      "Şehirler aynı anda büyüyor, sonra yük yer değiştiriyor. Hattı taşımak, genişletmek ve erken stok yapmak farklı bedellerle işe yarıyor.",
+      "Büyük Ağ’ı bitirince bütün kampanyanın gerçek yıldız toplamını görürsün, sonra Sonsuz Ağ seni bekler. İstersen Bandırma’ya bir de vapurla ulaşmayı dene.",
+      "Yeni şehirler: pagoda, kubbeler, taş saray ve ahşap evler. Talep arttıkça yükselirler. Vapur hattının kartı neden genişlemediğini söyler."
+    ]
+  },
+  {
     "version": "1.3.10",
     "title": "Üçüncü bölge: vapur, dağ ve boğaz",
     "items": [

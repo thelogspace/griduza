@@ -1302,7 +1302,10 @@ dialog.choose {
 .parts button {
   flex: 1;
   min-height: 44px;
+  padding-inline: 0;
   justify-content: center;
+  font-size: 14px;
+  white-space: nowrap;
 }
 .parts [aria-pressed="true"],
 .timed [aria-pressed="true"] {
@@ -1502,6 +1505,20 @@ dialog.choose {
 }
 .tour.whole {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.tour.finale {
+  padding: 8px;
+  border-radius: 14px;
+  background: linear-gradient(#ffe456, #ffb700);
+}
+.tour.finale b {
+  font-size: 18px;
+  text-align: center;
+}
+.finale button {
+  justify-content: center;
+  font-size: 13px;
+  white-space: nowrap;
 }
 .ending:has(.tour) #actions {
   display: grid;

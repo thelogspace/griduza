@@ -133,3 +133,27 @@ it("restores the intro at reward, upgrade and completion without duplicate grant
   expect(s.completed).toBe(true);
   expect(s.credits).toBe(112);
 });
+it("knows late news about its own save from a newer one of another tab", () => {
+  const storage = memory(),
+    before = openSave(level, storage),
+    s = sample();
+  // The page before this one saves on its way out, then this one opens.
+  before.write(s);
+  const key = "griduza.intro",
+    late = { key, oldValue: null, newValue: storage.getItem(key) },
+    save = openSave(level, storage);
+  expect(save.overtaken(late)).toBe(false);
+  tick(save.state);
+  expect(save.write(save.state)).toBe(true);
+  expect(save.overtaken(late)).toBe(false);
+  // Another tab really goes on with the game.
+  const other = openSave(level, storage),
+    oldValue = storage.getItem(key);
+  tick(other.state);
+  other.write(other.state);
+  const newValue = storage.getItem(key);
+  expect(save.overtaken({ key, oldValue, newValue })).toBe(true);
+  // From then on this tab writes nothing over it.
+  save.write(s);
+  expect(storage.getItem(key)).toBe(newValue);
+});

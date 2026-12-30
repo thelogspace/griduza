@@ -223,7 +223,7 @@ export function createMenu(
       ],
     );
   }
-  // The eight levels as one way. A new or half finished one opens at once. A finished
+  // The eight levels of a region as one way. A new or half finished one opens at once. A finished
   // one is only marked, and the answers for it wait at the bottom, so nothing moves.
   function chooseLevel(from, picked, at = partOf(picked ?? s.levelId)) {
     const info = element("div"),
