@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.3.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.3.0) · Oyun ve etiket `56e1b0a`. İkinci bölge (09–16) tamam. Sıra Codex’te, öncelikler [görev listesinde](CLAUDE_TASKS.md).
+**1.3.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.3.0) · Oyun ve etiket `56e1b0a`. İkinci bölge (09–16) tamam. Sıra Claude’da. 1.3.10 için 17–24 planı ve yerel sefer deneyi [görev listesinde](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -21,7 +21,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Açık işler
 
 - Karar bekleyen yerel aday: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta). Eski deneyler duruyor. 07’de köprü yok, 17–32 üretilmedi. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- JS 712.432 / 720.000 bayt, gzip 228.364 / 250.000. Ham pay 7.568 bayt. Yeni işlerde önce ölç.
+- JS 712.468 / 720.000 bayt, gzip 228.382 / 250.000. Ham pay 7.532 bayt. Yeni işlerde önce ölç.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -33,6 +33,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 30 Aralık 2026 · Codex · 1.3.0 kontrolü ve üçüncü bölge devri
+
+Develop üzerinde açık bölgeye yeniden dokununca seçili kart korunur. Bitiş başlığı dört bölgeyi destekler. 320 × 568 benzetiminde 13–16 için dört kontrol geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi, bağımsız oyuncu yok. Canlı sürüm değişmedi. Yerel `tmp/strait.mjs` sayısal deneyi iki eş kapasiteli dağıtımda 114 ve 117 teslimat verdi. Oynanabilir harita henüz yok. Önce 17’de bu farkı görünür kıl.
 
 ### 30 Aralık 2026 · Claude · 1.3.0: ikinci bölge tamam
 
@@ -58,7 +62,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Dürüst sınır:** 14’te rastgele kurulmuş 71 dağınık ağın 41’i kısa bir aramayla kurtarılabildi. Kalan 30’da çözüm bulunmadı, olmadığı kanıtlanmadı. Doğal ilk hattan her iki kurtuluş da ölçüldü. 16’nın ucuz ağında pay yalnız 1 puan, geç kurulan hat bölümü kaybettirebilir.
 - **Denenmedi:** Gerçek telefon, bağımsız oyuncu.
 - **Oyuncuya tek soru:** 12’de ilk kredilerini nereye harcadın ve ikinci şehir büyüdüğünde bu kararın neyi değiştirdi?
-
-### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
-
-Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. 1.3.0 devri hazır. İkinci bölgeyi tamamlama işi öne alındı. Araştırma etkisi karşılaştırılacak, 17. hafta deneyi yerel kalacak.

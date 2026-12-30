@@ -106,7 +106,7 @@ export function journey(stop, pick, at, go) {
   for (const n of parts.keys()) {
     const tab = element("button", n + 1 + ". bölge");
     tab.ariaPressed = String(n === at);
-    tab.onclick = () => go(n);
+    if (n !== at) tab.onclick = () => go(n);
     tabs.append(tab);
   }
   const before = parts.slice(0, at).flatMap(mapsOf).length;

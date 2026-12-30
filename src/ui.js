@@ -3707,7 +3707,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     modal(
       // The last stop of a region closes the region.
       outcome.first && mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId
-        ? ["İlk", "İkinci"][partOf(s.levelId)] + " bölge tamamlandı"
+        ? ["İlk", "İkinci", "Üçüncü", "Dördüncü"][partOf(s.levelId)] +
+            " bölge tamamlandı"
         : s.level.name + " tamamlandı",
       levelResult(s, stars, outcome),
       actions,

@@ -4582,3 +4582,7 @@ Başlamak için src/ui.js içinde chooseGift ve look, src/game.js içinde offers
 Geliştirme sırasında yalnız değişen davranışları dene. Yerel tarayıcı en fazla iki çalışan. Bir tam kontrolü gerçek yayın noktasına sakla. GitHub’da aynı oyun commit’i ve etiket, son beş sürüm notu, Pages sürümü ve eski kayıt kontrolü geçerli. JS boyutu 697.461 / 700.000 bayt, gzip 222.059 / 250.000. Ek mekanikleri önce yerelde ölç. Boyutu kurtarmak için doğrulamaları kaldırma veya yeni shader kesintilerine başvurma. İhtiyaç doğarsa tek HTML ve çevrimdışı kullanım korunarak seçenekleri maliyetleriyle devret.
 
 Güncel devre yalnız sürüm, açılacak aday, ölçüm, denenmeyenler ve tek oyuncu sorusunu yaz. GDD §16’daki 1.3–1.4 hedeflerini koru. Önceki görev listesi Git’te `cc5c9a7` sürümünde.
+
+### 30 Aralık 2026 · Codex · 1.2.0 sonrası bakım
+
+Menü, anlık ipuçları ve sonuç değerlendirmesi ayrıldı. Ortak arayüz kodu sadeleşti. Dosya dağılımı [MAP](MAP.md) içinde. Şehir, merkez ve hat panelleri `inspection.js` içine taşındı. JS 709.964 bayt, gzip 227.840 bayt. 249 birim testi, yedi tarayıcı senaryosu ve çevrimdışı eski kayıt kontrolü geçti. Canlı değişmedi. 1.3.0 devri hazır. İkinci bölgeyi tamamlama işi öne alındı. Araştırma etkisi karşılaştırılacak, 17. hafta deneyi yerel kalacak.

@@ -131,6 +131,11 @@ test("the last level closes the second region and its menu keeps the pairs toget
     expect(tops[i]).toBe(tops[i + 1]);
     if (i) expect(tops[i]).toBeGreaterThan(tops[i - 1]);
   }
+  // Re-selecting this region must preserve the chosen replay and its card.
+  await rows.first().tap();
+  await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
+  await page.locator('.parts [aria-pressed="true"]').tap();
+  await expect(rows.first()).toHaveAttribute("aria-pressed", "true");
   expect(errors).toEqual([]);
 });
 for (const id of ["ford", "second-chance", "turning-season"])
