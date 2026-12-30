@@ -21,6 +21,7 @@ import {
   trialPay,
   shortageOf,
   starLimit,
+  paid,
   starsFor,
   through,
   tick,
@@ -130,9 +131,16 @@ const canSend = (s, n, kind) =>
 // What was spent and which stars it still allows. With a cost, the total after
 // that line is built. Deleting a line can lower it again, so nothing is final.
 export function budget(s, cost = 0) {
-  const spent = s.spent + cost,
+  const spent = paid(s, cost),
     stars = starsFor(s.level, spent),
-    text = (cost ? "Kurarsan toplam " : "Harcanan ") + spent + " kredi · ";
+    text =
+      (spent > s.spent + cost
+        ? "En yüksek harcaman "
+        : cost
+          ? "Kurarsan toplam "
+          : "Harcanan ") +
+      spent +
+      " kredi · ";
   if (s.level.hold)
     return (
       text.replace(" · ", "") + ". Kalan " + (s.credits - cost) + " kredi."

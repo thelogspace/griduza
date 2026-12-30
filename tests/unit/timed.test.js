@@ -88,7 +88,7 @@ const networks = [
     { 0: [line("p1", "c2"), line("p2", "c2")] },
     99,
     72,
-    2,
+    3,
   ],
   [
     "night-shift",
@@ -136,7 +136,7 @@ const networks = [
     { 1: [line("p2", "c2")], 2: [line("h1", "c3")], 3: [fit("door")] },
     95,
     88,
-    2,
+    3,
   ],
   [
     "two-gates",
@@ -148,7 +148,7 @@ const networks = [
     },
     98,
     90,
-    2,
+    3,
   ],
 ];
 it.each(networks)(
@@ -188,6 +188,18 @@ it("has a next step on a map without a hub, at every turn", () => {
   play("first-wave", { 0: [line("p1", "c2")] }, (s) => {
     expect(timedTip(s).text).toBeTruthy();
   });
+});
+it("says that the clock stands still when a city has grown", () => {
+  const s = createState(level("first-wave"));
+  for (const cmd of [line("p1", "c2"), line("p2", "c2")])
+    applyCommand(s, cmd(s));
+  s.speed = 1;
+  while (!s.stage) tick(s);
+  expect(timedTip(s)).toMatchObject({ title: "Zaman durdu" });
+  expect(timedTip(s).text).toMatch(/^Artık turda .+ paket istiyor\./);
+  s.speed = 1;
+  tick(s);
+  expect(timedTip(s).title).not.toBe("Zaman durdu");
 });
 it("tells the turn and the size of the next change from the rules", () => {
   const s = createState(level("first-wave")),

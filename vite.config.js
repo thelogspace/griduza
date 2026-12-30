@@ -85,5 +85,13 @@ const flatShaders = {
 export default {
   base: "./",
   plugins: [recentNotes, flatShaders],
-  build: { target: "es2022", assetsInlineLimit: 0, chunkSizeWarningLimit: 700 },
+  build: {
+    target: "es2022",
+    assetsInlineLimit: 0,
+    chunkSizeWarningLimit: 700,
+    // Only three.js writes to the console here, 8 KB of messages nobody reads.
+    rolldownOptions: {
+      output: { minify: { compress: { dropConsole: true } } },
+    },
+  },
 };

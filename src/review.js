@@ -1,6 +1,7 @@
 import { rules } from "./config.js";
 import {
   starLimit,
+  paid,
   starsFor,
   alternative,
   applyCommand,
@@ -385,14 +386,16 @@ export function spending(s) {
     upgrades = rules.upgrade * s.nodes.filter((n) => n.upgraded).length,
     depots = rules.store.price * s.nodes.filter((n) => n.store).length,
     parts = rules.part.price * s.nodes.filter((n) => n.part).length,
-    lost = s.spent - lines - upgrades - depots - parts;
-  return upgrades || lost || depots || parts
+    lost = s.spent - lines - upgrades - depots - parts,
+    back = paid(s) - s.spent;
+  return upgrades || lost || depots || parts || back
     ? "Hatlar " +
         lines +
         (depots ? " · depo " + depots : "") +
         (parts ? " · raf ve kapı " + parts : "") +
         (upgrades ? " · yükseltme " + upgrades : "") +
         (lost ? " · silinen hatlar " + lost : "") +
-        " kredi"
+        " kredi" +
+        (back ? ". Satıştan " + back + " kredi döndü, yıldıza sayılmaz." : "")
     : "";
 }

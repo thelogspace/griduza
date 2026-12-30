@@ -246,6 +246,52 @@ test("a loss leads to its reason on the map and back to the same result", async 
   await expect(dialog).toBeHidden();
   await expect(page.locator("#credits")).toHaveText("170");
 });
+test("a cell comes as near on the biggest map as on the smallest, up to its corners", async ({
+  page,
+}) => {
+  const spots = () => page.evaluate(() => window.__stats().spots),
+    cell = async () => {
+      const at = await spots();
+      return Math.hypot(
+        at["tile6,5"][0] - at["tile5,5"][0],
+        at["tile6,5"][1] - at["tile5,5"][1],
+      );
+    },
+    nearer = async () => {
+      for (let i = 0; i < 16; i++) await page.mouse.wheel(0, -200);
+      await page.waitForTimeout(300);
+    };
+  await page.goto("/");
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await page.mouse.move(160, 300);
+  await nearer();
+  const small = await cell();
+  await at(page, "grand-network");
+  const far = await cell(),
+    // What lies under the fingers stays there.
+    [x, y] = (await spots())["tile5,5"];
+  await page.mouse.move(x, y);
+  await nearer();
+  const near = await spots();
+  expect(await cell()).toBeCloseTo(small, 0);
+  expect(small).toBeGreaterThan(far * 3);
+  expect(
+    Math.hypot(near["tile5,5"][0] - x, near["tile5,5"][1] - y),
+  ).toBeLessThan(2);
+  await page.screenshot({ path: "test-results/near-32.png" });
+  for (let i = 0; i < 6; i++) {
+    await page.mouse.move(160, 230);
+    await page.mouse.down();
+    await page.mouse.move(160, 400, { steps: 4 });
+    await page.mouse.up();
+  }
+  const [u, v] = (await spots())["tile1,1"];
+  expect(u).toBeGreaterThan(0);
+  expect(u).toBeLessThan(320);
+  expect(v).toBeGreaterThan(100);
+  expect(v).toBeLessThan(440);
+});
 // Everything that is stored, without the moment it was written.
 const stored = (page) =>
   page.evaluate(() =>

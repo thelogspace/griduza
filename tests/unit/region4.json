@@ -84,7 +84,7 @@
       ],
       "spent": 80,
       "got": 95,
-      "stars": 2
+      "stars": 3
     }
   },
   "night-hub": {
@@ -157,7 +157,7 @@
       ],
       "spent": 96,
       "got": 98,
-      "stars": 2
+      "stars": 3
     },
     "kapı + depo geç": {
       "steps": [
@@ -283,7 +283,7 @@
       ],
       "spent": 88,
       "got": 91,
-      "stars": 2
+      "stars": 3
     },
     "depo geç": {
       "steps": [
@@ -304,7 +304,7 @@
       ],
       "spent": 88,
       "got": 87,
-      "stars": 2
+      "stars": 3
     }
   },
   "one-port": {
@@ -441,6 +441,27 @@
       "spent": 128,
       "got": 97,
       "stars": 2
+    },
+    "iki geçit, limansız": {
+      "steps": [
+        [0, "line", "p2", "c1", [[15, 13]]],
+        [
+          0,
+          "line",
+          "p1",
+          "c2",
+          [
+            [10, 15],
+            [5, 15],
+            [5, 8],
+            [4, 8]
+          ]
+        ],
+        [0, "line", "p3", "c1", [[15, 2]]]
+      ],
+      "spent": 82,
+      "got": 96,
+      "stars": 3
     }
   },
   "monsoon": {
@@ -739,6 +760,27 @@
       "spent": 92,
       "got": 93,
       "stars": 2
+    },
+    "merkezden İzmit": {
+      "steps": [
+        [
+          0,
+          "line",
+          "p2",
+          "c1",
+          [
+            [15, 11],
+            [15, 5],
+            [13, 5]
+          ]
+        ],
+        [0, "line", "p1", "h1", []],
+        [0, "line", "h1", "c2", [[10, 17]]],
+        [20, "widen", "p2", "c1"]
+      ],
+      "spent": 68,
+      "got": 93,
+      "stars": 3
     }
   },
   "grand-network": {
@@ -862,7 +904,7 @@
       ],
       "spent": 96,
       "got": 98,
-      "stars": 2
+      "stars": 3
     },
     "iki geniş": {
       "steps": [

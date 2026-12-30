@@ -27,6 +27,7 @@ import {
   recovered,
   route,
   starLimit,
+  paid,
   starsFor,
   started,
   trial,
@@ -2429,6 +2430,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           (e.cost - refund) +
           " kredi."
         : "\nBu hat hazır geldi, iadesi yok.") +
+      (e.cost && s.peak && !endless
+        ? "\nYıldız en yüksek harcamana bakar, iade onu değiştirmez."
+        : "") +
       (loss
         ? loss.startsWith("S")
           ? "\nYerine hat çizmezsen s" + loss.slice(1)
@@ -3803,7 +3807,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ],
       );
     }
-    const stars = starsFor(s.level, s.spent);
+    const spent = paid(s),
+      stars = starsFor(s.level, spent);
     const best = save.best && {
       ...save.best,
       stars: earned(s.level, save.best),
@@ -3811,18 +3816,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const record =
       !best ||
       stars > best.stars ||
-      (stars === best.stars && s.spent < best.spent);
+      (stars === best.stars && spent < best.spent);
     // Written once, so coming back to this window does not change the words.
     outcome ??= {
-      text: verdict(best, { stars, spent: s.spent }),
+      text: verdict(best, { stars, spent }),
       record: !!best && record,
-      less: record && best ? best.spent - s.spent : 0,
+      less: record && best ? best.spent - spent : 0,
       first: !best,
       had: best ? best.stars : 0,
       last: panel.last?.note,
     };
     if (record) {
-      save.best = { stars, spent: s.spent };
+      save.best = { stars, spent };
       save.write(s);
     }
     outcome.closed = !canSwitch();
@@ -3856,10 +3861,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ]);
     modal(
       // The last stop of a region closes the region, the very last one the campaign.
-      outcome.first && !next
+      outcome.first &&
+        !next &&
+        parts.flatMap(mapsOf).every((l) => save.bestOf(l.id))
         ? "Kampanya tamamlandı!"
         : outcome.first &&
-            mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId
+            mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId &&
+            mapsOf(parts[partOf(s.levelId)]).every((l) => save.bestOf(l.id))
           ? ["İlk", "İkinci", "Üçüncü"][partOf(s.levelId)] + " bölge tamamlandı"
           : s.level.name + " tamamlandı",
       levelResult(s, stars, outcome),

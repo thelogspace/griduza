@@ -3,6 +3,8 @@ import {
   advance,
   applyCommand,
   createState,
+  paid,
+  passed,
   playOut,
   share,
   starLimit,
@@ -80,7 +82,7 @@ for (const [id, plans] of Object.entries(networks))
       expect(s.spent, name).toBe(spent);
       expect(level.timed ? share(s) : !!s.completed, name).toBe(got);
       if (level.timed ? got >= level.pass : got) {
-        expect(starsFor(level, spent), name).toBe(stars);
+        expect(starsFor(level, paid(s)), name).toBe(stars);
         wins.push(stars);
       }
     }
@@ -90,6 +92,45 @@ for (const [id, plans] of Object.entries(networks))
     if (level.timed) expect(wins.length).toBeLessThan(steps(plans));
   });
 const steps = (plans) => Object.keys(plans).length;
+it("gives no star back for a line sold just before the end", () => {
+  const level = map("two-metros"),
+    // A net for two stars that is dear only because it is wide.
+    s = createState(level),
+    { steps } = networks["two-metros"]["geniş Yokohama + ek"];
+  for (const step of steps) applyCommand(s, command(s, step));
+  const most = s.spent,
+    end = level.stages.reduce((n, a) => n + a.ticks, 0);
+  s.speed = 1;
+  while (s.tick < end - 2) tick(s);
+  for (const e of [...s.edges])
+    applyCommand(s, { type: "DELETE_EDGE", id: e.id });
+  s.speed = 1;
+  playOut(s);
+  expect(passed(s)).toBe(true);
+  expect(s.spent).toBeLessThan(most / 2);
+  expect(paid(s)).toBe(most);
+  expect(starsFor(level, paid(s))).toBeLessThan(3);
+});
+it("lets a player change a line before the clock starts without a price in stars", () => {
+  const s = createState(map("two-metros"));
+  expect(
+    applyCommand(s, command(s, [0, "line", "p3", "c1", [[15, 10]]])).ok,
+  ).toBe(true);
+  applyCommand(s, { type: "DELETE_EDGE", id: s.edges.at(-1).id });
+  expect(paid(s)).toBe(s.spent);
+});
+it("keeps two nets of a different kind at three stars in the last two regions", () => {
+  // The same lines moved at another moment are one kind, moved or kept are two.
+  const kinds = ({ steps }) =>
+    [...new Set(steps.map(([, ...what]) => what.join()))].sort().join(" ");
+  for (const [id, plans] of Object.entries(networks)) {
+    const level = map(id),
+      good = Object.values(plans).filter(
+        (p) => p.stars === 3 && (level.timed ? p.got >= level.pass : p.got),
+      );
+    expect(new Set(good.map((p) => kinds(p))).size, id).toBeGreaterThan(1);
+  }
+});
 it("widens a line for its length, also one that came with the map", () => {
   const s = createState(map("bosphorus")),
     free = s.edges[0];

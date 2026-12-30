@@ -11,6 +11,7 @@ import {
   route,
   sails,
   shortageOf,
+  paid,
   starsFor,
   trial,
   trialLine,
@@ -299,7 +300,7 @@ export function createInspection(
       );
     else {
       row("Kredin", s.credits + " → " + (s.credits - cost), details);
-      const stars = [s.spent, s.spent + cost].map((v) => starsFor(s.level, v));
+      const stars = [0, cost].map((v) => starsFor(s.level, paid(s, v)));
       if (!endless && stars[0] !== stars[1])
         row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
       // The credits spent here are the ones these lines will need.
@@ -447,7 +448,9 @@ export function createInspection(
       ),
       box = element("div"),
       row = totals(box, rows),
-      stars = [s.spent, spent].map((v) => starsFor(s.level, v));
+      stars = [s.spent, spent].map((v) =>
+        starsFor(s.level, Math.max(s.peak, v)),
+      );
     row("Kredin", s.credits + " → " + credits);
     if (stars[0] !== stars[1])
       row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
@@ -1538,7 +1541,7 @@ export function createInspection(
       "Kredin",
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
     );
-    const stars = [s.spent, s.spent + net].map((v) => starsFor(s.level, v));
+    const stars = [0, net].map((v) => starsFor(s.level, paid(s, v)));
     if (stars[0] !== stars[1])
       row("Yıldız", stars.map((v) => "★".repeat(v)).join(" → "));
     // The later saving is only real for a player who builds that line as well.
@@ -1812,7 +1815,7 @@ export function createInspection(
     row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
     if (left < 0) row("Eksik", -left + " kredi");
     const stars = [other, plans[at]].map((p) =>
-      starsFor(s.level, s.spent + p.total),
+      starsFor(s.level, paid(s, p.total)),
     );
     if (redrawn && stars[0] !== stars[1]) row("Yıldız", "★".repeat(stars[1]));
     const pick = picks[at],

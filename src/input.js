@@ -821,6 +821,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           (p[0] - old[0]) / 2,
           (p[1] - old[1]) / 2,
           distance(p, other) / Math.max(1, distance(old, other)),
+          p.map((v, i) => (v + other[i]) / 2),
         );
       }
       return;
@@ -1187,7 +1188,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     touchend: (e) => e.cancelable && e.preventDefault(),
     wheel: (e) => {
       e.preventDefault();
-      view.move(0, 0, Math.exp(-e.deltaY * 0.001));
+      view.move(0, 0, Math.exp(-e.deltaY * 0.001), pos(e));
     },
   }))
     canvas.addEventListener(event, fn, { signal });

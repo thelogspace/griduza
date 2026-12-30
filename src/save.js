@@ -109,6 +109,7 @@ function decodeState(level, saved) {
     choosing: false,
     lost: null,
     edited: false,
+    peak: 0,
     ...saved,
     nodes: saved.nodes.map((n) => ({ wait: 0, ...n })),
   };
@@ -123,6 +124,7 @@ function decodeState(level, saved) {
       s.stage,
       s.total,
       s.spent,
+      s.peak,
       s.credits,
       s.stageDelivered,
       s.nextId,

@@ -18,7 +18,7 @@
   "grant": 200,
   "pass": 95,
   "goldBudget": 130,
-  "starBudget": 90,
+  "starBudget": 96,
   "water": 71,
   "ferry": {
     "every": 5,

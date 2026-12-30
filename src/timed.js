@@ -261,6 +261,23 @@ export function timedTip(s) {
       next: wait.id,
     };
   }
+  // The clock stands still at the start of a period, so the words must not say that
+  // it runs.
+  if (!s.stageTicks && s.stage > 0) {
+    const more = s.nodes.filter(
+      (n) => n.type === "C" && n.demand > stages[s.stage - 1].demand[n.id],
+    );
+    return {
+      title: "Zaman durdu",
+      text:
+        (more.length
+          ? "Artık turda " +
+            more.map((n) => name(n.id) + " " + n.demand).join(", ") +
+            " paket istiyor"
+          : "Talep azaldı") + ". Hazırsan Başlat’a dokun.",
+      next: more[0]?.id,
+    };
+  }
   if (
     hub &&
     spare > 0 &&

@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.22",
+    "title": "Haritaya yakından bak",
+    "items": [
+      "Büyük haritalarda da küçük haritalardaki kadar yakına gelebilirsin. Harita iki parmağının arasına doğru yaklaşır, köşelere kadar kaydırabilirsin.",
+      "Yıldızlar artık oyun boyunca yaptığın en yüksek harcamaya bakar. Bölüm bitmeden hatları satmak yıldız kazandırmaz. Eski yıldızların aynı kalır.",
+      "Sekiz bölümde ikinci bir çözüm de üç yıldız alabilir: 11, 16, 18, 22, 25, 26, 27 ve 32.",
+      "Yeni dönem başlayınca oyun durur. Alttaki kutu artık bunu açıkça söyler."
+    ]
+  },
+  {
     "version": "1.4.21",
     "title": "Bütün bölümler açılabiliyor",
     "items": [

@@ -1,6 +1,6 @@
 import { element } from "./dom.js";
 import { rules } from "./config.js";
-import { share, starLimit } from "./game.js";
+import { paid, share, starLimit } from "./game.js";
 import { gain, longWay, mastery, spending } from "./review.js";
 import { lossCause, lossReason, nodeName } from "./guide.js";
 
@@ -49,7 +49,7 @@ export function levelResult(s, stars, outcome) {
       s.level.timed
         ? ["Talep", "%" + share(s), "toplam"]
         : ["Talep", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
-      ["Harcama", s.spent, "kredi"],
+      ["Harcama", paid(s), "kredi"],
     ]),
   );
   // At the very end the eight stops come first, elsewhere the numbers do.
@@ -59,7 +59,7 @@ export function levelResult(s, stars, outcome) {
     else result.append(way);
   }
   if (stars < 3) {
-    const gap = s.spent - starLimit(s.level, stars + 1);
+    const gap = paid(s) - starLimit(s.level, stars + 1);
     result.append(
       element(
         "div",

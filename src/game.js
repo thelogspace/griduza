@@ -116,6 +116,7 @@ export function createState(level, grant = level.grant ?? r.grant) {
     grant,
     credits: grant,
     spent: 0,
+    peak: 0,
     stage: 0,
     tick: 0,
     speed: 0,
@@ -549,6 +550,9 @@ function search(s, from, to, cross) {
 // limit for the third star without moving the second.
 export const starLimit = (level, stars) =>
   stars < 3 ? level.goldBudget : (level.starBudget ?? level.goldBudget - 10);
+// What the stars count: the most that stood in the network at one time while the clock
+// ran. A line sold just before the end was still needed, so its refund brings no star.
+export const paid = (s, cost = 0) => Math.max(s.peak ?? 0, s.spent + cost);
 export const starsFor = (level, spent) =>
   [3, 2].find((stars) => spent <= starLimit(level, stars)) ?? 1;
 // How many lines may leave a building, and how many may come in.
@@ -961,6 +965,7 @@ export function tick(s) {
     return { state: s, produced: 0, delivered: 0 };
   s.undo = null;
   s.edited = false;
+  if (!s.level.endless && !s.level.hold) s.peak = paid(s);
   s.tick++;
   let produced = 0,
     delivered = 0,

@@ -2183,6 +2183,9 @@ export function createView(
     raised = 0,
     planRight = 0,
     planBottom = 0,
+    // The nearest zoom, and where the middle of the board stands without a pan.
+    closest = 2.2,
+    middle = [0, 0],
     unit;
   function resize() {
     needsFrame = true;
@@ -2203,13 +2206,23 @@ export function createView(
     const shown = s.level.endless
       ? Math.min(size, 2 * reachOf(s.stage + 1) + 3)
       : size;
-    unit =
-      Math.min(span / (shown * 1.49), room / (shown * 1.2 + 1)) *
-      (planning ? 1 : zoom);
+    const whole = Math.min(span / (shown * 1.49), room / (shown * 1.2 + 1));
+    // A cell can come as near on every map as it does on the smallest one of 12 cells.
+    closest = (2.2 * Math.min(width, height)) / (12 * 1.49) / whole;
+    zoom = Math.min(closest, Math.max(0.8, zoom));
+    unit = whole * (planning ? 1 : zoom);
     const w = width / unit / 2,
       h = height / unit / 2;
-    panX = Math.max(-width * 0.38, Math.min(width * 0.38, panX));
-    panY = Math.max(-free * 0.38, Math.min(free * 0.38, panY));
+    // Every corner of the board can come to the middle of the screen, never the
+    // sky alone.
+    const over =
+      Math.abs(panX) / Math.max(width * 0.38, shown * 0.7 * unit) +
+      Math.abs(panY) / Math.max(free * 0.38, shown * 0.54 * unit);
+    if (over > 1) {
+      panX /= over;
+      panY /= over;
+    }
+    middle = [width / 2, height / 2 + shift];
     const x = planning ? (span - width) / 2 : panX,
       y = planning ? 0 : panY;
     camera.left = -w - x / unit;
@@ -2427,10 +2440,13 @@ export function createView(
     raise(id) {
       rising = { id, t: 0 };
     },
-    move(dx, dy, scale = 1) {
-      panX += dx;
-      panY += dy;
-      zoom = Math.min(2.2, Math.max(0.8, zoom * scale));
+    // Zooms towards the fingers: what lies under them stays there.
+    move(dx, dy, scale = 1, at = middle) {
+      const to = Math.min(closest, Math.max(0.8, zoom * scale)),
+        k = to / zoom;
+      panX = (at[0] - middle[0]) * (1 - k) + panX * k + dx;
+      panY = (at[1] - middle[1]) * (1 - k) + panY * k + dy;
+      zoom = to;
       resize();
     },
     // Fit a multi-step plan without changing the player's zoom or pan.
