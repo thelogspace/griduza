@@ -6,14 +6,26 @@ import farPoint from "./levels/far-point.json";
 import balanced from "./levels/balanced.json";
 import rewire from "./levels/rewire.json";
 import master from "./levels/master.json";
+import harvest from "./levels/harvest.json";
+import plain from "./levels/plain.json";
 import { here, region } from "./region.js";
-// Play order. Finishing a level opens the next one.
-export const sections = [
-  { title: "Öğrenme", maps: [intro, shortPath, doubleDemand] },
-  { title: "Büyüme", maps: [tightNetwork, farPoint, balanced] },
-  { title: "Yeniden tasarım", maps: [rewire, master] },
+// Play order. Finishing a level opens the next one. The list shows one part at a time.
+export const parts = [
+  [
+    { title: "Öğrenme", maps: [intro, shortPath, doubleDemand] },
+    { title: "Büyüme", maps: [tightNetwork, farPoint, balanced] },
+    { title: "Yeniden tasarım", maps: [rewire, master] },
+  ],
+  [{ title: "Hazırlık ve depo", maps: [harvest, plain] }],
 ];
-const campaign = sections.flatMap((section) => section.maps);
+export const mapsOf = (part) => part.flatMap((section) => section.maps);
+const campaign = parts.flatMap(mapsOf);
+// The part a level belongs to.
+export const partOf = (id) =>
+  Math.max(
+    0,
+    parts.findIndex((part) => mapsOf(part).some((l) => l.id === id)),
+  );
 // The region has its own address, its own save and only one map.
 export let levels;
 export const chart = () => (levels = here() ? [region()] : campaign);

@@ -371,8 +371,11 @@ it("keeps the selected city in the placement hint", () => {
   expect(guidance(s, "hub", { aim: "c1" }, true).text).toContain("Paris");
 });
 it("covers every level file", () => {
-  expect(Object.keys(levels).sort()).toEqual(Object.keys(solutions).sort());
-  expect(order.map((l) => l.id)).toEqual(Object.keys(solutions));
+  // The timed levels are played in timed.test.js.
+  expect(Object.keys(levels).sort()).toEqual(order.map((l) => l.id).sort());
+  expect(order.filter((l) => !l.timed).map((l) => l.id)).toEqual(
+    Object.keys(solutions),
+  );
   expect(order.length).toBeGreaterThanOrEqual(6);
 });
 it("keeps campaign labels and landmarks with the right map", () => {
@@ -523,7 +526,7 @@ it.each(["far-point", "balanced"])(
   },
 );
 
-it.each(order.slice(1).map((l) => l.id))(
+it.each(Object.keys(solutions).slice(1))(
   "%s requires another decision after each reference setup",
   (id) => {
     const route = Object.values(solutions[id])[0];
@@ -1545,6 +1548,8 @@ it("gives levels 2, 3, 4, 5 and 8 more room for the third star only", () => {
     balanced: [144, 154],
     rewire: [138, 148],
     master: [150, 154],
+    harvest: [30, 42],
+    plain: [52, 62],
   });
   expect(starsFor(levels["short-path"], 66)).toBe(3);
   expect(starsFor(levels["short-path"], 74)).toBe(1);

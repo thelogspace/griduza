@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.2.0",
+    "title": "İkinci bölge: depo",
+    "items": [
+      "İki yeni bölüm: Hasat Ambarı ve İki Dalga. Talep dalgalar halinde gelir, sen dalgadan önce hazırlanırsın.",
+      "Yeni yapı: Depo. Var olan bir hattın üstüne kurulur, bollukta biriktirir, yoğun günlerde gönderir.",
+      "Yeni bölümlerde merkeze tek ek takılır: daha çok stok için ek raf veya daha hızlı çıkış için ek kapı.",
+      "Bölümler ekranında iki bölge arasında geçebilirsin."
+    ]
+  },
+  {
     "version": "1.1.20",
     "title": "Çizdiğin yol senin",
     "items": [

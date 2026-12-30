@@ -1,5 +1,5 @@
 import { rules } from "./config.js";
-import { starLimit } from "./game.js";
+import { share, starLimit } from "./game.js";
 import {
   gain,
   longWay,
@@ -59,7 +59,9 @@ export function levelResult(s, stars, outcome) {
     ...news(outcome),
     figures([
       ["Paket", s.total, "teslim"],
-      ["Talep", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
+      s.level.timed
+        ? ["Talep", "%" + share(s), "toplam"]
+        : ["Talep", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
       ["Harcama", s.spent, "kredi"],
     ]),
   );

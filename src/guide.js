@@ -11,6 +11,7 @@ import {
   hubsLeft,
   kindOf,
   network,
+  node,
   offers,
   opensAt,
   opensNext,
@@ -26,6 +27,7 @@ import {
   tick,
   validateCommand,
 } from "./game.js";
+import { brings, timedTip } from "./timed.js";
 // A producer of this colour that can start another line now.
 const producer = (s, kind, skip = []) =>
   s.nodes.find(
@@ -64,7 +66,7 @@ const asked = (s, hub) =>
 // A hub that can hand out what this city asks for beside the cities it has.
 const room = (s, hub, city) => asked(s, hub) + city.demand <= output(hub);
 export const buildName = (s) =>
-  s.level.hubs || s.level.endless ? "İnşa et" : "Hat çiz";
+  s.level.hubs || s.level.endless || s.level.timed ? "İnşa et" : "Hat çiz";
 // The cities of the endless map that lose time, the nearest loss first. Every
 // number is the city's own, over its last five turns: what came, and how many
 // turns are left at that pace. The labels, the hint and the panel all read this.
@@ -129,6 +131,21 @@ function placement(s, mode, selection, left) {
   const { command, result, weigh, moving, nth, both, aim } = selection,
     { endless } = s.level;
 
+  if (command?.store)
+    return {
+      title: "Depo · " + rules.store.cap + " paket",
+      text: "Hattın yolu değişmez. " + brings(s, command),
+      confirm: command,
+      cost: result.cost,
+      hub: true,
+    };
+  if (mode === "hub" && s.level.timed)
+    return {
+      title: "Deponun yerini seç",
+      text: "Kurulu bir hattın karesine dokun. Hattın yolu değişmez.",
+      placing: true,
+      hub: true,
+    };
   if (command?.type === "PLACE_HUB" && weigh)
     return {
       ...weighed(s, weigh, nth, aim),
@@ -344,6 +361,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
           ? " " + Math.ceil(s.notice / 1000) + " sn"
           : " Sürdürmek için Başlat’a dokun."),
     );
+  if (s.level.timed) return timedTip(s);
   // One hub, or two that are drafted side by side first. A bare cell still does.
   if (left > 0 && !endless && !s.edges.length)
     return {
@@ -1090,6 +1108,12 @@ export function makesNext(s) {
     list = s.nodes
       .filter((n) => next && n.type === "P" && n.active)
       .map((n) => [n.id, rateOf(next, n), rateOf(next, n) > n.rate]);
+  if (s.level.timed)
+    return new Map(
+      list.filter(
+        ([id, rate]) => rate !== rateOf(s.level.stages[s.stage], node(s, id)),
+      ),
+    );
   return new Map(
     !s.level.endless && new Set(list.map(([, , grows]) => grows)).size > 1
       ? list.map(([id, rate]) => [id, rate])
@@ -1157,16 +1181,17 @@ export function nodeName(s, id) {
   if (s.levelId === "intro") return introNames[id];
   const own = s.level.nodes.find((n) => n.id === id)?.name;
   if (own) return own;
-  const { type } = s.nodes.find((n) => n.id === id);
-  const peers = s.nodes.filter((n) => n.type === type);
+  const { type, store } = s.nodes.find((n) => n.id === id);
+  const peers = s.nodes.filter((n) => n.type === type && n.store === store);
   return (
-    typeNames[type] +
+    (store ? "Depo" : typeNames[type]) +
     (peers.length > 1 ? " " + (peers.findIndex((n) => n.id === id) + 1) : "")
   );
 }
 const errors = {
   kind: "Renkler farklı. Aynı renkteki fabrika ve şehri bağla.",
   bridges: "Köprü hakkın yetmiyor. Başka bir uç seç.",
+  line: "Depo kurulu bir hattın üstüne kurulur. Hattın bir karesine dokun.",
   linked: "Önce bu merkeze bağlı hatları sil.",
   duplicate: "Bu hat zaten var. Başka bir hedef seç.",
   funds: "Kredin yetmiyor. Eski bir hattı silersen iade alırsın.",
@@ -3113,10 +3138,14 @@ export function longWay(s) {
 export function spending(s) {
   const lines = s.edges.reduce((sum, e) => sum + e.cost, 0),
     upgrades = rules.upgrade * s.nodes.filter((n) => n.upgraded).length,
-    lost = s.spent - lines - upgrades;
-  return upgrades || lost
+    depots = rules.store.price * s.nodes.filter((n) => n.store).length,
+    parts = rules.part.price * s.nodes.filter((n) => n.part).length,
+    lost = s.spent - lines - upgrades - depots - parts;
+  return upgrades || lost || depots || parts
     ? "Hatlar " +
         lines +
+        (depots ? " · depo " + depots : "") +
+        (parts ? " · raf ve kapı " + parts : "") +
         (upgrades ? " · yükseltme " + upgrades : "") +
         (lost ? " · silinen hatlar " + lost : "") +
         " kredi"

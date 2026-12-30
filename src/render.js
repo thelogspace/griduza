@@ -188,7 +188,8 @@ export function createView(
   };
   const [light, dark, accent, shadowTint, sky, landmark] = landscapes[
     region || s.level.id
-  ] ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
+  ] ??
+    s.level.land ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
   document.body.style.setProperty("--sky", sky);
   const snow = landmark === "snow",
     coast = landmark === "beacon";
@@ -246,7 +247,7 @@ export function createView(
       mesa: [[[0xc9b06a, 0xb07a45, 0x8a5636], all, 0.9, 0.3]],
       range: [[[0x7fbf45, 0x5fa04b, 0x47804a], all, 1.1, 0.16]],
     }[region] ??
-    [];
+    (s.level.land ? [[[0x7fbf45, 0xe6c65c, 0x4f9a4c], all]] : []);
   for (const [tints, sides, wide = 1, drop = 0.12] of shelves)
     for (const side of sides)
       for (let i = 0; i < size; i++) {
@@ -1135,6 +1136,67 @@ export function createView(
     }
     if (upgraded) gantry({ box });
   }
+  // A long low hall under a red roof, with its packages in the open on a ramp. goods()
+  // fills the ramp.
+  function storehouse({ box, side }) {
+    box(0.46, 1.09, 0.34, 0.62, 0xf6d2a2, 0, -0.22);
+    for (const sign of [-1, 1])
+      box(
+        0.78,
+        0.44,
+        0.1,
+        1.2,
+        sign < 0 ? 0xd9482b : 0xf0663f,
+        0,
+        -0.22 - sign * 0.16,
+        -sign * 0.5,
+        Math.PI / 2,
+      );
+    for (const dx of [-0.3, 0, 0.3]) side(0.45, 0.2, 0.26, 0.03, navy, dx, 0.1);
+    box(0.34, 1.09, 0.1, 0.44, 0x8796a8, 0, 0.33);
+  }
+  // What a hub was given: racks above the store, or an open bay at every way out.
+  function fitting({ box, side }, n) {
+    if (n.part === "rack") {
+      for (const dx of [-0.46, 0.46])
+        for (const dz of [-0.46, 0.46])
+          box(1.55, 0.1, 1.5, 0.1, 0x2d5fd0, dx, dz);
+      for (const y of [1.62, 2.26]) box(y, 1.06, 0.09, 1.06, 0x5f93ff);
+    } else if (n.part)
+      for (const { from, path } of s.edges) {
+        if (from !== n.id) continue;
+        const dx = path[1][0] - n.x,
+          dz = path[1][1] - n.y;
+        side(
+          0.3,
+          dx ? 0.36 : 0.8,
+          0.12,
+          dx ? 0.8 : 0.36,
+          amber,
+          dx * 0.72,
+          dz * 0.72,
+        );
+        for (const q of [-0.42, 0.42])
+          side(
+            0.62,
+            dx ? 0.3 : 0.1,
+            0.62,
+            dx ? 0.1 : 0.3,
+            navy,
+            dx * 0.72 + (dx ? 0 : q),
+            dz * 0.72 + (dx ? q : 0),
+          );
+        side(
+          0.98,
+          dx ? 0.44 : 1.02,
+          0.14,
+          dx ? 1.02 : 0.44,
+          0xff7a3c,
+          dx * 0.74,
+          dz * 0.74,
+        );
+      }
+  }
   const hubState = (n) => {
     const into = s.edges.filter((e) => e.to === n.id);
     if (!into.length) return n.stock ? "open" : "closed";
@@ -1309,8 +1371,11 @@ export function createView(
       if (t === "P" && s.levelId === "tight-network")
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
       else if (t === "P") factory(cell, tone, n.rate);
-      else if (t === "H") depot(cell, mint, n.upgraded, white, hubState(n));
-      else {
+      else if (n.store) storehouse(cell);
+      else if (t === "H") {
+        depot(cell, mint, n.upgraded, white, hubState(n));
+        fitting(cell, n);
+      } else {
         low = hides(n) ? 1.1 : Infinity;
         city(cell, n, tone, s.level.landmarks?.[n.id]);
         low = Infinity;
@@ -1373,7 +1438,20 @@ export function createView(
   function goods(time, reduce) {
     for (const n of s.nodes) {
       const cube = s.level.endless ? tones[kindOf(s, n) ?? 0].cube : 0xffbb00;
-      if (n.type === "H") {
+      if (n.store) {
+        // Two rows on the ramp, as many as the depot is full.
+        for (let i = 0; i < Math.ceil((10 * n.stock) / n.cap); i++)
+          add(
+            cargo,
+            n.x - 0.42 + 0.21 * (i % 5),
+            0.5 + 0.21 * Math.floor(i / 5),
+            n.y + 0.36,
+            0.19,
+            0.2,
+            0.24,
+            cube,
+          );
+      } else if (n.type === "H") {
         const shown = Math.ceil((8 * n.stock) / n.cap);
         for (let i = 0; i < shown; i++)
           add(
@@ -1850,7 +1928,7 @@ export function createView(
     if (preview?.hub) {
       // Not built yet: the same shape in pale colours on a marked cell.
       const [x, z] = preview.hub;
-      depot(at(x, z), 0x9cf0e2, false, 0xffffff);
+      (preview.store ? storehouse : depot)(at(x, z), 0x9cf0e2, false, 0xffffff);
       if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
       if (preview.later) trace(preview.later);

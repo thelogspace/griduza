@@ -1,0 +1,153 @@
+{
+  "id": "plain",
+  "version": 1,
+  "name": "İki Dalga",
+  "place": "Bozkır",
+  "timed": true,
+  "architecture": "courtyard",
+  "land": ["#c6d987", "#b7cb79", "#f2e6a4", "#7d9150", "#a8dcf0", "mill"],
+  "decision": "Önce üretim düşecek, sonra Karaman da paket isteyecek. Kredini iki dalgaya nasıl bölersin?",
+  "tip": "Ek raf merkezin deposunu büyütür. Ek kapı merkezin her tur gönderdiği paketi artırır. Bir merkeze yalnız biri sığar.",
+  "brief": "Önce Aksaray’a gelen paket azalacak, sonra Karaman da paket isteyecek. İki dalga aynı yatırımla çözülmüyor.",
+  "size": 18,
+  "grant": 72,
+  "pass": 95,
+  "goldBudget": 62,
+  "starBudget": 52,
+  "obstacles": [
+    [10, 0],
+    [10, 1],
+    [10, 2],
+    [10, 4],
+    [10, 5],
+    [10, 6],
+    [10, 8],
+    [10, 9],
+    [10, 10],
+    [10, 11],
+    [10, 13],
+    [10, 15],
+    [10, 16],
+    [10, 17],
+    [3, 9],
+    [4, 9],
+    [14, 8],
+    [6, 15],
+    [13, 15]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 2,
+      "y": 3,
+      "name": "Ova fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 2,
+      "y": 12,
+      "name": "Göl fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 4,
+      "name": "Aksaray"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 6,
+      "y": 8,
+      "name": "Karaman"
+    }
+  ],
+  "edges": [
+    {
+      "from": "p1",
+      "to": "h1",
+      "path": [
+        [2, 3],
+        [3, 3],
+        [4, 3],
+        [5, 3],
+        [6, 3]
+      ]
+    },
+    {
+      "from": "h1",
+      "to": "c1",
+      "path": [
+        [6, 3],
+        [7, 3],
+        [8, 3],
+        [9, 3],
+        [10, 3],
+        [11, 3],
+        [12, 3],
+        [13, 3],
+        [14, 3],
+        [14, 4]
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "name": "Sakin",
+      "ticks": 50,
+      "rate": {
+        "p1": 2,
+        "p2": 0
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
+    },
+    {
+      "name": "Kurak hafta",
+      "ticks": 60,
+      "rate": {
+        "p1": 1,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 0
+      }
+    },
+    {
+      "name": "Ara",
+      "ticks": 40,
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
+    },
+    {
+      "name": "Karaman büyür",
+      "ticks": 60,
+      "rate": {
+        "p1": 4,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      }
+    }
+  ]
+}

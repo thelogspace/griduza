@@ -8,7 +8,7 @@ export const rateOf = (stage, n) =>
     : typeof stage.rate === "number"
       ? stage.rate
       : stage.rate?.[n.id];
-const builtHubs = (s) => s.nodes.filter((n) => n.built);
+const builtHubs = (s) => s.nodes.filter((n) => n.built && !n.store);
 export const hubsLeft = (s) =>
   (s.level.hubs ?? 0) +
   s.gifts.hub -
@@ -65,6 +65,15 @@ const dirs = [
   [-1, 0],
   [0, -1],
 ];
+// A cell with nothing on it.
+export const vacant = (s, p) => inside(s, p) && !blocked(s).has(String(p));
+// The line a depot can be put into. Its way stays, the depot stands in the middle.
+export const under = (s, { x, y }) =>
+  s.edges.find(
+    (e) =>
+      inner(e).includes(x + "," + y) &&
+      ![e.from, e.to].some((id) => node(s, id).store),
+  );
 function blocked(s) {
   return new Set(
     [
@@ -117,6 +126,8 @@ export function createState(level, grant = level.grant ?? r.grant) {
     trial: undefined,
     got: undefined,
     log: level.hold ? {} : undefined,
+    // A timed level: what every city asked for and got in each of its periods.
+    tally: level.timed ? level.stages.map(() => ({})) : undefined,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -133,13 +144,13 @@ export function createState(level, grant = level.grant ?? r.grant) {
       (a) =>
         [
           ...nodes.filter((n) => n.type === "P").map((n) => rateOf(a, n)),
-          a.target,
-          a.min,
+          ...(level.timed ? [a.ticks] : [a.target, a.min]),
         ].every(
           (v) =>
-            Number.isInteger(v) && v >= (level.endless || level.hold ? 0 : 1),
+            Number.isInteger(v) &&
+            v >= (level.endless || level.hold || level.timed ? 0 : 1),
         ) &&
-        a.min <= 100 &&
+        (level.timed || a.min <= 100) &&
         nodes.every(
           (n) =>
             n.type !== "C" ||
@@ -172,11 +183,13 @@ function addEdge(s, { from, to, path }, cost) {
   ];
 }
 // Hubs the player places are free, but a level allows only a few.
-export function addHub(s, { x, y, paid }, id) {
-  const hub = { id, type: "H", x, y, built: true, paid: !!paid, active: true };
+export function addHub(s, { x, y, paid, store }, id) {
+  const hub = { id, type: "H", x, y, built: true, paid: !!paid, active: true },
+    cap = store ? r.store.cap : r.storage.H;
+  if (store) hub.store = true;
   s.nodes = [
     ...s.nodes,
-    { ...hub, stock: 0, cap: r.storage.H, rr: 0, rate: 0, demand: 0, wait: 0 },
+    { ...hub, stock: 0, cap, rr: 0, rate: 0, demand: 0, wait: 0 },
   ];
 }
 // True once the player has changed or run the level.
@@ -294,8 +307,8 @@ export function nextTurns(s) {
   if (s.notice || s.choosing || s.completed) return;
   const run = structuredClone(s),
     turns = [{}];
-  run.speed = 1;
   while (turns.length < 11 && !run.notice && !run.choosing && !run.completed) {
+    run.speed = 1;
     tick(run);
     const got = { ...turns.at(-1) };
     for (const n of run.nodes)
@@ -502,6 +515,8 @@ export const starLimit = (level, stars) =>
   stars < 3 ? level.goldBudget : (level.starBudget ?? level.goldBudget - 10);
 export const starsFor = (level, spent) =>
   [3, 2].find((stars) => spent <= starLimit(level, stars)) ?? 1;
+// How many lines may leave a building, and how many may come in.
+export const doors = (n) => (n.store ? 1 : 2);
 const invalid = (reasonKey) => ({ ok: false, reasonKey, cost: 0 });
 const valid = (cost) => ({ ok: true, cost });
 export function validateCommand(s, c) {
@@ -519,8 +534,24 @@ export function validateCommand(s, c) {
   }
   if (c.type === "UPGRADE_HUB") {
     const n = node(s, c.id);
-    if (n?.type !== "H" || n.upgraded) return invalid("hub");
+    if (n?.type !== "H" || n.upgraded || s.level.timed) return invalid("hub");
     return s.credits >= r.upgrade ? valid(r.upgrade) : invalid("funds");
+  }
+  if (c.type === "PLACE_HUB" && c.store) {
+    if (!s.level.timed || !under(s, c)) return invalid("line");
+    return r.store.price <= s.credits ? valid(r.store.price) : invalid("funds");
+  }
+  if (c.type === "FIT_HUB") {
+    const n = node(s, c.id);
+    if (
+      !s.level.timed ||
+      n?.type !== "H" ||
+      n.store ||
+      n.part ||
+      !["rack", "door"].includes(c.part)
+    )
+      return invalid("hub");
+    return r.part.price <= s.credits ? valid(r.part.price) : invalid("funds");
   }
   if (c.type === "PLACE_HUB") {
     // Endless mode sells more hubs once the free ones are used.
@@ -535,7 +566,10 @@ export function validateCommand(s, c) {
     if (!n?.built) return invalid("hub");
     if (s.edges.some((e) => e.from === n.id || e.to === n.id))
       return invalid("linked");
-    const worth = (n.upgraded ? r.upgrade : 0) + (n.paid ? r.hubPrice : 0);
+    const worth =
+      (n.upgraded ? r.upgrade : 0) +
+      (n.paid ? r.hubPrice : 0) +
+      (n.store ? r.store.price : 0);
     return valid(worth ? -Math.floor(worth * r.refund) : 0);
   }
   // Only an empty hub that was free and has no lines goes to another cell.
@@ -583,7 +617,18 @@ export function validateCommand(s, c) {
   const { from, to, path } = c,
     a = node(s, from),
     b = node(s, to);
-  if (!a?.active || !b?.active || !["PH", "PC", "HC"].includes(a.type + b.type))
+  // A depot also takes from a hub or gives to one, but never both ways.
+  const kind = a && b && a.type + b.type;
+  if (
+    !a?.active ||
+    !b?.active ||
+    !(
+      ["PH", "PC", "HC"].includes(kind) ||
+      (kind === "HH" &&
+        (a.store || b.store) &&
+        !s.edges.some((e) => e.from === to && e.to === from))
+    )
+  )
     return invalid("direction");
   const kinds = [kindOf(s, a), kindOf(s, b)];
   if (!kinds.includes(undefined) && kinds[0] !== kinds[1])
@@ -591,8 +636,8 @@ export function validateCommand(s, c) {
   if (s.edges.some((e) => e.from === from && e.to === to))
     return invalid("duplicate");
   if (
-    s.edges.filter((e) => e.from === from).length >= 2 ||
-    s.edges.filter((e) => e.to === to).length >= 2
+    s.edges.filter((e) => e.from === from).length >= doors(a) ||
+    s.edges.filter((e) => e.to === to).length >= doors(b)
   )
     return invalid("ports");
   if (
@@ -707,8 +752,25 @@ export function applyCommand(s, c) {
     else if (c.type === "PLACE_HUB") {
       let i = 1;
       while (node(s, "b" + i)) i++;
-      addHub(s, { ...c, paid: cost > 0 }, "b" + i);
-    } else if (c.type === "WIDEN_LINE")
+      const id = "b" + i,
+        line = c.store && under(s, c);
+      addHub(s, { ...c, paid: cost > 0 && !c.store }, id);
+      if (line) {
+        // Each part keeps what was paid for its own cells, or stays free.
+        const { from, to, path } = line,
+          k = path.findIndex((p) => same(p, [c.x, c.y]));
+        s.edges = s.edges.filter((e) => e !== line);
+        for (const part of [
+          { from, to: id, path: path.slice(0, k + 1) },
+          { from: id, to, path: path.slice(k) },
+        ])
+          addEdge(s, part, line.cost && (part.path.length - 1) * r.step);
+      }
+    } else if (c.type === "FIT_HUB")
+      s.nodes = s.nodes.map((n) =>
+        n.id === c.id ? { ...n, part: c.part, cap: n.cap + rackOf(c) } : n,
+      );
+    else if (c.type === "WIDEN_LINE")
       s.edges = s.edges.map((e) =>
         e.id === c.id
           ? { ...e, wide: true, cap: e.cap * 2, cost: e.cost * 2 }
@@ -724,8 +786,14 @@ export function applyCommand(s, c) {
   }
   return result;
 }
+// What the fitting of a hub adds to its store.
+export const rackOf = ({ part }) => (part === "rack" ? r.part.rack : 0);
 export const output = (n) =>
-  n.type === "H" ? r.hubOut * (n.upgraded ? 2 : 1) : n.rate;
+  n.store
+    ? r.store.out
+    : n.type === "H"
+      ? r.hubOut * (n.upgraded ? 2 : 1) + (n.part === "door" ? r.part.door : 0)
+      : n.rate;
 // What the producers could send this hub each tick after their other lines.
 const supplyOf = (s, hub) =>
   s.edges
@@ -918,8 +986,8 @@ export function tick(s) {
     del = sum("delivered"),
     a = s.level.stages[s.stage];
   s.ratio = dem ? del / dem : null;
-  if (s.level.endless) {
-    endWeek(s, events);
+  if (s.level.endless || s.level.timed) {
+    (s.level.timed ? endPeriod : endWeek)(s, events);
     return { state: s, events, produced, delivered };
   }
   if (
@@ -939,6 +1007,54 @@ export function tick(s) {
     }
   }
   return { state: s, events, produced, delivered };
+}
+// A period runs by the clock. Nothing stops the next one and nothing is paid for it.
+function endPeriod(s, events) {
+  const now = s.tally[s.stage];
+  for (const n of s.nodes) {
+    if (!n.demand) continue;
+    const c = (now[n.id] ??= { got: 0, need: 0, short: 0 });
+    c.got += n.demand - n.unmet;
+    c.need += n.demand;
+    c.short += Number(n.unmet > 0);
+  }
+  if (++s.stageTicks < s.level.stages[s.stage].ticks) return;
+  if (s.stage === s.level.stages.length - 1) {
+    s.completed = true;
+    s.speed = 0;
+    events.push("complete");
+  } else {
+    // A building that opens asks for a decision, so the clock waits for it.
+    if (s.nodes.some((n) => opensNext(s, n))) s.speed = 0;
+    s.stage++;
+    begin(s);
+  }
+}
+// What every city got over all periods so far, and how much of all wishes that is.
+export function sums(s) {
+  const all = {};
+  for (const period of s.tally)
+    for (const [id, c] of Object.entries(period)) {
+      const sum = (all[id] ??= { got: 0, need: 0, short: 0 });
+      for (const k in sum) sum[k] += c[k];
+    }
+  return all;
+}
+export function share(s) {
+  const all = Object.values(sums(s)),
+    of = (k) => all.reduce((v, c) => v + c[k], 0);
+  return Math.floor((100 * of("got")) / of("need"));
+}
+export const passed = (s) => !s.level.timed || share(s) >= s.level.pass;
+// The rest of a timed level on a copy, with these commands first.
+export function playOut(s, commands = []) {
+  const run = structuredClone(s);
+  for (const c of commands) if (!applyCommand(run, c).ok) return;
+  while (!run.completed) {
+    run.speed = 1;
+    tick(run);
+  }
+  return run;
 }
 // Endless mode has no target. A city that waits too long ends the game.
 function endWeek(s, events) {

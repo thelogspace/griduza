@@ -19,4 +19,7 @@ export const rules = {
   patience: 400,
   hubPrice: 50,
   gifts: { credits: 40, hub: 1, bridge: 1 },
+  // Timed levels: a depot on a standing line, and one of two fittings for a hub.
+  store: { price: 30, cap: 20, out: 4 },
+  part: { price: 12, rack: 8, door: 2 },
 };

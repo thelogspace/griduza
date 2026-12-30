@@ -172,7 +172,7 @@ function play(arrival = {}) {
       // The map no longer shows what the player was following.
       view.trace();
       effect(
-        c.type === "UPGRADE_HUB" || c.type === "WIDEN_LINE"
+        ["UPGRADE_HUB", "WIDEN_LINE", "FIT_HUB"].includes(c.type)
           ? "upgrade"
           : c.type === "PLACE_HUB" || c.type === "MOVE_HUB"
             ? "growth"
@@ -204,7 +204,7 @@ function play(arrival = {}) {
           );
     }
     if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "raise");
-    if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
+    if (["MOVE_HUB", "FIT_HUB"].includes(c.type)) view.play(c.id, "upgrade");
     if (c.type === "REROUTE_EDGE") {
       const old = edge.path.map(String);
       for (const p of c.path.slice(1, -1))
@@ -322,7 +322,7 @@ function play(arrival = {}) {
     else if (change < 0)
       ui.float(
         "−" + -change + " kredi",
-        c.type === "UPGRADE_HUB" || c.type === "PLACE_HUB" ? null : cell,
+        ["UPGRADE_HUB", "PLACE_HUB", "FIT_HUB"].includes(c.type) ? null : cell,
       );
     else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
   }

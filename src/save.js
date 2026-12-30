@@ -1,5 +1,8 @@
 import {
   addHub,
+  rackOf,
+  sums,
+  vacant,
   hubsLeft,
   isActive,
   createState,
@@ -59,11 +62,43 @@ const lastOf = (s) => ({
 function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
+const cells = (e) => " " + e.path.join(" ") + " ";
+// The periods of a timed level add up to its turns and to every package it delivered.
+function checkPeriods(level, s) {
+  const { tally, stage, stageTicks } = s,
+    { ticks } = level.stages[stage],
+    all = (list, k) => list.reduce((v, c) => v + c[k], 0);
+  check(
+    Array.isArray(tally) &&
+      tally.length === level.stages.length &&
+      tally.every((period, i) =>
+        Object.entries(period).every(
+          ([id, { got, need, short }]) =>
+            [got, need, short].every(integer) &&
+            got <= need &&
+            need ===
+              level.stages[i].demand[id] *
+                (i < stage
+                  ? level.stages[i].ticks
+                  : i > stage
+                    ? 0
+                    : stageTicks),
+        ),
+      ),
+  );
+  check(
+    (s.completed ? stageTicks === ticks : stageTicks < ticks) &&
+      s.tick === all(level.stages.slice(0, stage), "ticks") + stageTicks &&
+      s.total === all(Object.values(sums(s)), "got"),
+  );
+}
 // Validate one level's state and return a paused copy of it.
 function decodeState(level, saved) {
   // Saves made before endless mode lack its fields.
   const s = {
-    earned: (saved.stage + Number(!!saved.notice)) * rules.reward,
+    earned: level.timed
+      ? 0
+      : (saved.stage + Number(!!saved.notice)) * rules.reward,
     gifts: { hub: 0, bridge: 0 },
     stageTicks: 0,
     choosing: false,
@@ -122,11 +157,12 @@ function decodeState(level, saved) {
           !s.gifts.hub &&
           !s.gifts.bridge &&
           s.earned ===
-            (s.stage + Number(!!s.notice)) * rules.reward +
+            (level.timed ? 0 : s.stage + Number(!!s.notice)) * rules.reward +
               (level.hold && s.stage ? fund : 0) &&
           (!level.hold || !s.stage === !s.way),
   );
   check(s.credits + s.spent === s.grant + s.earned);
+  if (level.timed) checkPeriods(level, s);
   check(
     Array.isArray(s.history) &&
       s.history.length <= 10 &&
@@ -152,7 +188,12 @@ function decodeState(level, saved) {
   for (const n of s.nodes.slice(board.nodes.length)) {
     check(n.built === true && /^b[1-9]\d?$/.test(n.id));
     check(board.nodes.every((other) => other.id !== n.id));
-    check(validateCommand(board, { ...n, type: "PLACE_HUB" }).ok);
+    // A depot stands where a line was. Those lines are not on the board yet.
+    check(
+      n.store
+        ? level.timed && n.store === true && vacant(board, [n.x, n.y])
+        : validateCommand(board, { ...n, type: "PLACE_HUB" }).ok,
+    );
     check(!n.paid || level.endless);
     addHub(board, n, n.id);
   }
@@ -170,6 +211,16 @@ function decodeState(level, saved) {
     check(!saved.upgraded || (n.type === "H" && saved.upgraded === true));
     if (saved.upgraded) cost += rules.upgrade;
     if (saved.paid) cost += rules.hubPrice;
+    if (n.store) cost += rules.store.price;
+    if (saved.part !== undefined) {
+      check(
+        validateCommand(
+          { ...board, credits: Infinity },
+          { type: "FIT_HUB", id: n.id, part: saved.part },
+        ).ok,
+      );
+      cost += rules.part.price;
+    }
     n.rate = rateOf(stage, n);
     n.demand = demand;
     n.active = isActive(n);
@@ -179,7 +230,8 @@ function decodeState(level, saved) {
         saved.rate === rateOf(stage, n),
     );
     check(
-      saved.cap === n.cap + (saved.upgraded ? rules.upgradeCap : 0) &&
+      saved.cap ===
+        n.cap + (saved.upgraded ? rules.upgradeCap : 0) + rackOf(saved) &&
         integer(saved.stock) &&
         integer(saved.wait) &&
         saved.stock <= saved.cap &&
@@ -190,8 +242,11 @@ function decodeState(level, saved) {
   let id = 0;
   for (const edge of s.edges) {
     const result = validateCommand(board, { ...edge, type: "BUILD_EDGE" });
-    const free = ready.some(
-      (e) => e.id === edge.id && String(e.path) === String(edge.path),
+    // A depot cuts a ready line in two, and both parts stay free.
+    const free = ready.some((e) =>
+      level.timed && !edge.cost
+        ? cells(e).includes(cells(edge))
+        : e.id === edge.id && String(e.path) === String(edge.path),
     );
     check(
       result.ok &&

@@ -60,7 +60,6 @@ it("lets both summers end, each with its own network", () => {
   ]);
   expect([inland.completed, inland.spent]).toEqual([true, 52]);
 });
-it("keeps the region out of the eight levels", () => {
-  expect(levels).toHaveLength(8);
+it("keeps the region out of the campaign", () => {
   expect(levels.some((l) => l.hold)).toBe(false);
 });
