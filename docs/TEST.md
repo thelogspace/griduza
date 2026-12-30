@@ -6,7 +6,7 @@
 
 ## Seviye kontrolü
 
-`tests/unit/levels.test.js` her seviyeyi 120 krediyle, reklamsız ve en az iki farklı çözümle bitirir. Her aşamada kaynak korunumu ile kayıt ve geri yükleme sınanır. En ucuz bilinen çözüm üç yıldız almalıdır. Bu testler çözülebilirliği gösterir, zorluğu veya keyfi göstermez. Şartname seviye başına en az iki oyuncu denemesi istiyor, bunlar henüz yapılmadı.
+Başlangıç kredisi ve geçiş koşulları bölüme göre değişir. Değerleri `src/levels/*.json`, `src/config.js` ve `starLimit` üzerinden al. 32 bölümün çözümlerini kontrol ederken `levels.test.js` yanında `variety`, `timed`, `ferry` ve `region3` testlerine ve `region4.json` örneklerine bak. Her bölümde iki farklı strateji, üç yıldızlık geçiş, kaynak korunumu ve kayıt dönüşünü ayrı doğrula. Bu testler çözülebilirliği gösterir, zorluğu veya keyfi göstermez. Şartname seviye başına en az iki oyuncu denemesi istiyor, bunlar henüz yapılmadı.
 
 03 ve 05 numaralı taslaklar dikdörtgendir. Motor kare tahta kullandığı için bunlar 14 × 14 ve 16 × 16 oldu, koordinatlar değişmedi. 02 numaralı harita ürün sahibinin isteğiyle 12 × 12 yerine 14 × 14 oldu. Yapılar arası uzaklık aynı kaldı, bu yüzden bütçe ve eski rekorlar geçerli.
 

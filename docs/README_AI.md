@@ -4,6 +4,8 @@
 
 **1.4.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.10) · Oyun ve etiket `97b8110`. 32 bölüm aynı, kayıp nedeni, yatırım etkisi ve tekrar hedefleri yeni. Sıra Claude’da. 1.4.20 dönem denemesi ve yerel Sakin Hafta işleri [görev listesinde](CLAUDE_TASKS.md).
 
+**Gece görevi:** [GECE_1420.md](GECE_1420.md) mevcut 1.4.20 paketini genişletir. Yayından önce 32 bölüm, oyuncu sürtünmesi ve sekiz rakip incelemesi. Sabah özeti `tmp/gece-1420/SABAH.md` içinde hazırlanacak.
+
 ## Çalışma düzeni
 
 - Başlarken `git status -sb` çalıştır. Başkasının değişikliğine dokunma. Yalnız pakete ait değişiklikleri ekle.
