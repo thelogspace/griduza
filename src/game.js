@@ -758,10 +758,12 @@ export function applyCommand(s, c) {
       Object.assign(hub, u.hub);
     }
     s.edited = u.edited;
-    s.undo = null;
+    s.undo = u.back;
   } else {
     const { edges, nodes, nextId, edited } = s,
-      u = { edges, nodes, nextId, edited, cost };
+      // Every step since the clock last ran can be taken back, one after another.
+      back = s.level.endless ? null : s.undo,
+      u = { edges, nodes, nextId, edited, cost, back };
     s.undo = u;
     s.edited = true;
     reasons.delete(s);

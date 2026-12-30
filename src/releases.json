@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.4.20",
+    "title": "Kaybettiğin yerden bir daha",
+    "items": [
+      "Kaybedince Haritada gör’e dokun. Uygunsa Buradan dene, seni o dönemin gerçek başlangıcına götürür. Bir kararını değiştir, sonucun ne kadar düzeldiğini gör. Deneme kaydını ve yıldızlarını değiştirmez.",
+      "Geri al artık tek hamleyle sınırlı değil. Oyun dururken yaptığın hamleleri sırayla, tam bedeliyle geri alabilirsin.",
+      "Bölgelerde şehir adları artık üst üste binmez. Boş haritada ilk hamlen söylenir, şehir kartındaki hatta dokununca o hattın kartı açılır. Hat silerken sonuna kadar kaybını görürsün.",
+      "İki Dalga ve Yön Değişimi’nde üçüncü yıldıza yer açıldı: Yön Değişimi’nde güneyi genişletmek de yeter. Aktarma Limanı ile Çifte Yoğunluk’un geçiş sınırı bir puan indi."
+    ]
+  },
+  {
     "version": "1.4.10",
     "title": "Neden kaybettim, sırada ne var?",
     "items": [

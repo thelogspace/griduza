@@ -379,3 +379,27 @@ it("keeps two starts at most and offers none without a use", () => {
   // Too far behind to be caught up with from any period.
   expect(lose("two-metros", "iki hat").starts).toEqual([]);
 });
+it("takes back every step of a pause, one after another, at the full price", () => {
+  const s = createState(map("one-port")),
+    seen = [];
+  for (const step of networks["one-port"]["geniş + kapı"].steps) {
+    seen.push(structuredClone({ ...s, undo: null }));
+    expect(applyCommand(s, command(s, step)).ok).toBe(true);
+  }
+  // A sale in the same pause comes back as well.
+  seen.push(structuredClone({ ...s, undo: null }));
+  applyCommand(s, { type: "DELETE_EDGE", id: edge(s, "h1", "c1").id });
+  while (s.undo) {
+    applyCommand(s, { type: "UNDO" });
+    expect({ ...s, undo: null }).toEqual(seen.pop());
+  }
+  expect(seen).toEqual([]);
+  expect([s.credits, s.spent]).toEqual([170, 0]);
+  // Once the clock runs, what was built before stays built.
+  for (const step of networks["one-port"].geniş.steps.slice(0, 3))
+    applyCommand(s, command(s, step));
+  s.speed = 1;
+  tick(s);
+  s.speed = 0;
+  expect(validateCommand(s, { type: "UNDO" }).ok).toBe(false);
+});
