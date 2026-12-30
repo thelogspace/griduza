@@ -2,7 +2,7 @@
 // summer and two finished networks that can be laid side by side.
 import { createState } from "./game.js";
 import { figures } from "./results.js";
-import { region, fund, luggage, runsKey as key } from "./region.js";
+import { region, fund, lastKey, runsKey as key, saveKey } from "./region.js";
 const labels = { coast: "Kıyı", inland: "İç kesim" };
 const part = (tag, text, className = "") => {
   const el = document.createElement(tag);
@@ -10,24 +10,24 @@ const part = (tag, text, className = "") => {
   el.className = className;
   return el;
 };
-// The region is a place of its own in the address, so its save and the one of the
-// campaign never meet.
-function pass(settings) {
+// How the seasons stand, for the menu of the other game. Only a look at their save.
+export function peek() {
   try {
-    sessionStorage.setItem(luggage, JSON.stringify(settings));
+    const { state } = JSON.parse(localStorage.getItem(saveKey)),
+      { stage, notice, completed } = state;
+    return (
+      state.spent && {
+        state,
+        last: localStorage.getItem(lastKey) && !completed,
+        text: completed
+          ? "Üç mevsim tamam"
+          : region(state.way).stages[stage].name +
+            (notice ? " bitti" : " · " + (stage + 1) + "/3"),
+      }
+    );
   } catch {
-    // Without it the other game keeps its own settings.
+    return null;
   }
-}
-// The new address opens the page again, see main.js.
-export function enter(settings) {
-  pass(settings);
-  location.hash = "#mevsim";
-}
-function away(settings) {
-  pass(settings);
-  history.replaceState(null, "", location.pathname + location.search);
-  location.reload();
 }
 const pack = (s) =>
   structuredClone({ ...s, level: undefined, undo: null, speed: 0 });
@@ -64,7 +64,7 @@ const percent = (v) => "%" + String(v).replace(".", ",");
 export function createSeasons(o) {
   const { s, view, modal, swap, save, name, resume, guide, mark, update } = o;
   const kept = read(),
-    leave = () => away(save.settings);
+    { leave } = o;
   const store = () => {
     try {
       localStorage.setItem(key, JSON.stringify(kept));
@@ -169,28 +169,6 @@ export function createSeasons(o) {
       [
         ["Sonbahara geç", () => go()],
         ["Önce haritaya bak", resume],
-      ],
-      "season",
-    );
-  }
-  function start() {
-    const body = part("div", "");
-    body.append(
-      part(
-        "p",
-        "Antalya’ya hat çiz. Toroslar’daki dar geçit yalnız bir hat alır.",
-      ),
-      part(
-        "p",
-        "Dar geçitten gidersen 8 kredi daha az harcarsın. Batı yolunu seçersen yazın Manavgat’a kısa bir hat çekebilirsin.",
-      ),
-    );
-    modal(
-      "Aynı Şehir, Üç Mevsim",
-      body,
-      [
-        ["Başla", () => guide()],
-        ["Oyuna dön", leave],
       ],
       "season",
     );
@@ -321,7 +299,7 @@ export function createSeasons(o) {
           ? [["İki ağı haritada gör", () => show(1)], ...back]
           : [...back, ["Ağına bak", review]]),
         ["Baştan başla", sure],
-        ["Oyuna dön", leave],
+        ["Ana menü", leave],
       ],
       "ending season",
     );
@@ -388,27 +366,16 @@ export function createSeasons(o) {
   }
   return {
     pause,
-    start,
     finish,
     sure,
-    menu: () =>
-      modal(
-        "Üç Mevsim",
-        "Bu bölge ayrı saklanır. Bölümlerdeki ilerlemene dokunmaz.",
-        [
-          ["Devam et", resume],
-          ...(kept.start && s.stage && !s.completed
-            ? [["Bu mevsimi baştan al", again]]
-            : []),
-          ...(kept.summer && s.stage && !s.completed
-            ? [["Yaz seçimine dön", other]]
-            : []),
-          ["Ayarlar", o.preferences],
-          ["Bölgeyi baştan başlat", sure],
-          ["Oyuna dön", leave],
-        ],
-        "menu",
-      ),
+    // What its own menu has besides the usual answers.
+    ways: () =>
+      s.stage && !s.completed
+        ? [
+            ...(kept.start ? [["Bu mevsimi baştan al", again]] : []),
+            ...(kept.summer ? [["Yaz seçimine dön", other]] : []),
+          ]
+        : [],
     // Turns played in this season.
     since: () => s.tick - (s.stage ? (kept.start?.tick ?? 0) : 0),
     // A tap on the play button between two seasons opens the choice again.

@@ -1,5 +1,4 @@
 import "./style.css";
-import level from "./levels/intro.json";
 import {
   advance,
   applyCommand,
@@ -10,605 +9,683 @@ import {
   rateOf,
   validateCommand,
 } from "./game.js";
-import { createView } from "./render.js";
+import { createPainter, createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { narrows, nodeName, refusal } from "./guide.js";
 import { openSave } from "./save.js";
 import { createSound } from "./sound.js";
-const save = openSave(level);
-const s = save.state;
-const canvas = document.querySelector("canvas");
-const controller = new AbortController(),
-  { signal } = controller;
-const view = createView(canvas, s);
-let // A second line into a city that has not brought anything yet. Kept only
-  // while the page is open, so loading a save never repeats the unloading.
-  second = null,
-  // A new line through the shore of level 5, or from another source in level 7,
-  // whose first cube is still to come.
-  pass = null,
-  // The last step that was paid for: what the cities would have got without it in
-  // ten turns, and what really came since. Never saved.
-  invest = null,
-  // A hub and lines that were just built and have not carried anything yet. Only
-  // their first cube is shown, and only while the page is open.
-  debut = null,
-  maiden = new Set();
-// Cities that have had their first cubes, so a loaded game does not greet them again.
-const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
-const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
-const sound = createSound(save.settings),
+import { address, arrive, here, lastKey, moved } from "./region.js";
+import { chart } from "./levels.js";
+const canvas = document.querySelector("canvas"),
+  painter = createPainter(canvas),
+  sound = createSound(),
   effect = sound.play;
-document.addEventListener("pointerdown", sound.wake, { signal });
-// The coast and the inland maps sound different, now and then and very quietly.
-const shore = s.level.endless
-  ? s.level.seed % 3 === 0
-  : !["intro", "tight-network"].includes(s.levelId);
-let onward = null;
-// One visual sequence for simultaneous openings, on both maps and weekly gifts.
-// The game has already moved on. Only the poses use the delay.
-function showGrowth(stage) {
-  const previous = s.level.stages[stage];
-  let delay = 0,
-    heard = false;
-  for (const n of s.nodes) {
-    if (!n.active || n.type === "H") continue;
-    const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
-    if (was && !view.grew(n, stage)) continue;
-    view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
-    delay = Math.min(360, delay + (was ? 80 : 110));
-    if (was && n.type === "C" && !s.level.endless)
-      ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
-    // One sound for the whole group, with the first building.
-    if (!heard) effect("growth");
-    heard = true;
+document.addEventListener("pointerdown", sound.wake);
+// The page around the board as it was before any game wrote on it.
+const blank = ["header", "footer", "#markers", "#help", "#fit", "dialog"].map(
+  (place) => [place, document.querySelector(place).cloneNode(true)],
+);
+let stop = play();
+// Another game in the same page: another level, another map, or the seasons. The old
+// picture stays until the new one is drawn, all in one step, so nothing flashes.
+function travel(arrival) {
+  const settings = stop();
+  if (arrival.way !== undefined) {
+    const { pathname, search } = location;
+    // Only the way in is a step the back button can take back.
+    if (arrival.way) history.pushState(null, "", address);
+    else history.replaceState(null, "", pathname + search);
   }
+  arrive();
+  chart();
+  document.body.className = "";
+  for (const [place, el] of blank) {
+    const old = document.querySelector(place),
+      fresh = el.cloneNode(true),
+      logo = fresh.querySelector("img");
+    // The same picture again, so the name of the game does not blink.
+    logo?.replaceWith(old.querySelector("img"));
+    old.replaceWith(fresh);
+  }
+  stop = play({ ...arrival, settings });
 }
-function send(c) {
-  if (c.type === "SET_SPEED" && c.speed && s.notice && s.level.hold)
-    return ui.pause();
-  const edge = s.edges.find((e) => e.id === c.id),
-    node = s.nodes.find((n) => n.id === c.id),
-    { credits, speed } = s,
-    before =
-      paid.includes(c.type) && validateCommand(s, c).ok ? nextTurns(s) : null;
-  const result = applyCommand(s, c);
-  if (!result.ok) {
-    if (!s.completed) {
-      ui.message(refusal(s, c, result.reasonKey));
-      if (c.to) view.play(c.to, "invalid");
-      effect("invalid");
+// The seasons have an address of their own, also for the back button.
+window.addEventListener(
+  "hashchange",
+  () => moved() && travel({ home: here() }),
+);
+// The second tap of a fast pair belongs to the window the first one has closed, not to
+// what stands behind it now.
+let answer = { at: -Infinity };
+for (const type of ["pointerdown", "click"])
+  document.addEventListener(
+    type,
+    (e) => {
+      const { clientX: x, clientY: y, timeStamp: at } = e;
+      if (e.target.closest?.("dialog")) {
+        if (type === "click") answer = { x, y, at };
+      } else if (
+        at - answer.at < 320 &&
+        Math.hypot(x - answer.x, y - answer.y) < 24
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+// One game from its first picture to the moment another one takes its place.
+function play(arrival = {}) {
+  const save = openSave(null, undefined, arrival.settings);
+  const s = save.state;
+  const controller = new AbortController(),
+    { signal } = controller;
+  const view = createView(painter, s);
+  let // A second line into a city that has not brought anything yet. Kept only
+    // while the page is open, so loading a save never repeats the unloading.
+    second = null,
+    // A new line through the shore of level 5, or from another source in level 7,
+    // whose first cube is still to come.
+    pass = null,
+    // The last step that was paid for: what the cities would have got without it in
+    // ten turns, and what really came since. Never saved.
+    invest = null,
+    // A hub and lines that were just built and have not carried anything yet. Only
+    // their first cube is shown, and only while the page is open.
+    debut = null,
+    maiden = new Set();
+  // Cities that have had their first cubes, so a loaded game does not greet them again.
+  const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
+  const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
+  sound.settings = save.settings;
+  // The coast and the inland maps sound different, now and then and very quietly.
+  const shore = s.level.endless
+    ? s.level.seed % 3 === 0
+    : !["intro", "tight-network"].includes(s.levelId);
+  let onward = null;
+  // One visual sequence for simultaneous openings, on both maps and weekly gifts.
+  // The game has already moved on. Only the poses use the delay.
+  function showGrowth(stage) {
+    const previous = s.level.stages[stage];
+    let delay = 0,
+      heard = false;
+    for (const n of s.nodes) {
+      if (!n.active || n.type === "H") continue;
+      const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
+      if (was && !view.grew(n, stage)) continue;
+      view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
+      delay = Math.min(360, delay + (was ? 80 : 110));
+      if (was && n.type === "C" && !s.level.endless)
+        ui.float(was + " → " + n.demand + " paket/tur", [n.x, n.y], "grown");
+      // One sound for the whole group, with the first building.
+      if (!heard) effect("growth");
+      heard = true;
     }
-    return;
   }
-  // Anything else that was done would mix with what is being counted.
-  if (c.type !== "SET_SPEED") {
-    invest =
-      before && s.credits < credits
+  function send(c) {
+    if (c.type === "SET_SPEED" && c.speed && s.notice && s.level.hold)
+      return ui.pause();
+    const edge = s.edges.find((e) => e.id === c.id),
+      node = s.nodes.find((n) => n.id === c.id),
+      { credits, speed } = s,
+      before =
+        paid.includes(c.type) && validateCommand(s, c).ok ? nextTurns(s) : null;
+    const result = applyCommand(s, c);
+    if (!result.ok) {
+      if (!s.completed) {
+        ui.message(refusal(s, c, result.reasonKey));
+        if (c.to) view.play(c.to, "invalid");
+        effect("invalid");
+      }
+      return;
+    }
+    // Anything else that was done would mix with what is being counted.
+    if (c.type !== "SET_SPEED") {
+      invest =
+        before && s.credits < credits
+          ? {
+              type: c.type,
+              id: c.to ?? edge?.to ?? c.id,
+              before,
+              got: {},
+              turns: 0,
+            }
+          : null;
+      ui.measured(null);
+    }
+    // In the first level the line to the city only holds what the first one began for
+    // as long as it takes to undo it. A game the player paused stays paused.
+    const go = speed || onward?.speed,
+      built = c.type === "BUILD_EDGE";
+    onward =
+      s.levelId === "intro" && go && !s.total && (built || c.type === "UNDO")
         ? {
-            type: c.type,
-            id: c.to ?? edge?.to ?? c.id,
-            before,
-            got: {},
-            turns: 0,
+            undo: s.undo,
+            speed: go,
+            at: built ? performance.now() + 2500 : Infinity,
           }
         : null;
-    ui.measured(null);
-  }
-  // In the first level the line to the city only holds what the first one began for
-  // as long as it takes to undo it. A game the player paused stays paused.
-  const go = speed || onward?.speed,
-    built = c.type === "BUILD_EDGE";
-  onward =
-    s.levelId === "intro" && go && !s.total && (built || c.type === "UNDO")
-      ? {
-          undo: s.undo,
-          speed: go,
-          at: built ? performance.now() + 2500 : Infinity,
-        }
-      : null;
-  report(c, s.credits - credits, c.path ?? edge?.path, node);
-  if (c.type !== "SET_SPEED") {
-    // The map no longer shows what the player was following.
-    view.trace();
-    effect(
-      c.type === "UPGRADE_HUB" || c.type === "WIDEN_LINE"
-        ? "upgrade"
-        : built || c.type === "REROUTE_EDGE"
-          ? "line"
-          : "tap",
-    );
-  }
-  if (c.type === "WIDEN_LINE") view.widen(c.id);
-  if (c.type !== "SET_SPEED") view.flash(moved(c, edge, node));
-  view.rebuild();
-  if (c.type === "RESET_LEVEL")
-    document.querySelectorAll(".bonus").forEach((el) => el.remove());
-  if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
-  if (c.type === "UPGRADE_HUB") {
-    view.play(c.id, "upgrade");
-    // The exits open one after the other as the new floor settles.
-    if (!still())
-      s.edges
-        .filter((e) => e.from === c.id)
-        .forEach((e, i) =>
-          setTimeout(
-            () => {
-              if (!still() && node.upgraded && s.edges.includes(e))
-                view.play("tile" + e.path[1], "glow");
-            },
-            560 + 220 * i,
-          ),
-        );
-  }
-  if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "raise");
-  if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
-  if (c.type === "REROUTE_EDGE") {
-    const old = edge.path.map(String);
-    for (const p of c.path.slice(1, -1))
-      if (!old.includes(String(p))) view.play("tile" + p, "connect");
-  }
-  // The counter answers for credits, the building tool for a right to build.
-  if (c.type === "CHOOSE_GIFT") {
-    showGrowth(s.stage - 1);
-    const el = document.querySelector(
-      c.gift === "credits" ? ".cash" : "#build",
-    );
-    el.classList.add("gained");
-    setTimeout(() => el.classList.remove("gained"), 1600);
-    if (c.gift === "credits") celebrateCredit();
-    else if (!still()) el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
-  }
-  if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = debut = null;
-  if (c.type === "PLACE_HUB") debut = s.nodes.at(-1).id;
-  if (c.type === "BUILD_EDGE") maiden.add(s.edges.at(-1).id);
-  if (c.type === "RESET_LEVEL") {
-    second = null;
-    greeted.clear();
-  }
-  if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
-    const shore = narrows(s).map(String),
-      // The new line is the last one, so it is not measured against itself.
-      over = bridgeCells({ edges: s.edges.slice(0, -1) }, c.path),
-      cells =
-        s.levelId === "rewire" && c.type === "REROUTE_EDGE"
-          ? c.path.slice(1, -1)
-          : ui.led(c)
-            ? // The way the player picked lights up with its first real cube.
-              c.path.slice(1, -1)
-            : s.level.endless
-              ? over
-              : c.path.filter((p) => shore.includes(String(p)));
-    // A changed line is a new one, so it is always the last.
-    if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
-    if (over.length) view.raise(s.edges.at(-1).id);
-  }
-  if (c.type === "BUILD_EDGE") {
-    if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
-      second = s.edges.at(-1).id;
-    view.play(c.to, "connect");
-    for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
-    // The room an earlier choice left is really used now.
-    const free = ui.corridor(c);
-    if (free.length) {
-      for (const p of free) view.play("tile" + p, "relief");
-      ui.float("✓ Bıraktığın yol açık", free[free.length >> 1], "good");
-    }
-  }
-  ui.guide();
-  save.write(s);
-}
-// The cells a line or a hub left, and those it took instead.
-function moved({ type, path, x, y }, edge, node) {
-  if (type === "MOVE_HUB") return { hub: [x, y], free: [[node.x, node.y]] };
-  if (type !== "REROUTE_EDGE") return null;
-  const without = (a, b) => {
-    const taken = b.map(String);
-    return a.slice(1, -1).filter((p) => !taken.includes(String(p)));
-  };
-  return { own: without(path, edge.path), free: without(edge.path, path) };
-}
-// Shows a real change of the balance where it happened.
-function report(c, change, path, node) {
-  const cell =
-    c.type === "REROUTE_EDGE"
-      ? null
-      : path
-        ? path[path.length >> 1]
-        : node
-          ? [node.x, node.y]
-          : [c.x, c.y];
-  // All of it comes back, unlike the part a deleted line returns.
-  if (c.type === "UNDO")
-    ui.float(
-      "Geri alındı" +
-        (change
-          ? " · " + (change > 0 ? "+" : "−") + Math.abs(change) + " kredi"
-          : ""),
-    );
-  else if (c.type === "CHOOSE_GIFT")
-    ui.float(
-      c.gift === "credits"
-        ? "Ödül +" + change + " kredi"
-        : c.gift === "hub"
-          ? hubsLeft(s) - 1 + " → " + hubsLeft(s)
-          : bridgesLeft(s) - 1 + " → " + bridgesLeft(s),
-      null,
-      "good" + (c.gift === "credits" ? "" : " right " + c.gift),
-    );
-  else if (c.type === "RESET_LEVEL") ui.float();
-  // Not on the board, where it would hide one of the two marked places.
-  else if (c.type === "MOVE_HUB") ui.float("Taşındı", null, "good");
-  else if (c.type === "PLACE_HUB" && !change)
-    ui.float(
-      hubsLeft(s) ? hubsLeft(s) + " hakkın kaldı" : "Son merkezin kuruldu",
-      // Not on the board, where the hub is being built.
-      null,
-      "good",
-    );
-  else if (change < 0)
-    ui.float(
-      "−" + -change + " kredi",
-      c.type === "UPGRADE_HUB" || c.type === "PLACE_HUB" ? null : cell,
-    );
-  else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
-}
-// The balance changes once in the simulation. This coin only celebrates it.
-function celebrateCredit() {
-  if (still()) return;
-  const counter = document.querySelector(".cash i"),
-    to = counter.getBoundingClientRect(),
-    origin = document.querySelector("section > svg").getBoundingClientRect(),
-    dx = origin.left + origin.width / 2 - to.left - to.width / 2,
-    dy = origin.top + origin.height / 2 - to.top - to.height / 2;
-  // One coin, because three of them read as an amount of three.
-  const coin = counter.cloneNode(false);
-  coin.className = "bonus";
-  coin.ariaHidden = "true";
-  coin.style.left = to.left + "px";
-  coin.style.top = to.top + "px";
-  document.body.append(coin);
-  coin.animate(
-    [
-      {
-        transform: "translate(" + dx + "px," + dy + "px) scale(.55)",
-        opacity: 0,
-      },
-      {
-        transform:
-          "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.5)",
-        opacity: 1,
-        offset: 0.25,
-      },
-      {
-        transform: "translate(" + dx * 0.36 + "px,-12px) scale(1.2)",
-        opacity: 1,
-        offset: 0.65,
-      },
-      { transform: "translate(0,0) scale(.78)", opacity: 1 },
-    ],
-    { duration: 640, easing: "ease-in-out" },
-  ).onfinish = () => coin.remove();
-  counter.animate(
-    [
-      { transform: "scale(1)" },
-      { transform: "scale(1.4)", filter: "brightness(1.3)" },
-      { transform: "scale(1)" },
-    ],
-    { delay: 490, duration: 440 },
-  );
-}
-// Another state in the place of the open one: a lost week from its start, and the
-// finished game again afterwards. Everything that watched the old one lets go.
-function swap(state) {
-  for (const key of Object.keys(s)) if (!(key in state)) delete s[key];
-  Object.assign(s, state);
-  invest = pass = second = onward = debut = null;
-  maiden.clear();
-  document.querySelectorAll(".bonus").forEach((el) => el.remove());
-  ui.measured(null);
-  ui.float();
-  view.trace();
-  view.rebuild();
-  view.reset();
-}
-const ui = createUI(s, view, send, signal, save, swap);
-Object.assign(ui, bindInput(canvas, s, view, ui, signal));
-ui.grew = showGrowth;
-ui.welcome();
-// The last delivery, or the city that could wait no longer, stays in sight for a
-// moment before the result. One tap goes on at once.
-function close() {
-  const wait = new AbortController(),
-    on = { capture: true, signal: wait.signal },
-    show = () => {
-      if (wait.signal.aborted) return;
-      wait.abort();
-      document.body.classList.remove("closing");
-      if (s.completed) ui.finish();
-    },
-    city = s.nodes.find((n) => n.id === s.lost);
-  signal.addEventListener("abort", () => wait.abort(), on);
-  if (city) {
-    document.body.classList.add("closing");
-    view.play(city.id, "invalid");
-    ui.float(
-      nodeName(s, city.id) + " artık bekleyemedi",
-      [city.x, city.y],
-      "lost",
-    );
-  }
-  document.addEventListener(
-    "pointerdown",
-    (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      show();
-    },
-    on,
-  );
-  document.addEventListener("keydown", show, on);
-  setTimeout(show, city ? 1300 : still() ? 0 : 750);
-}
-let last = 0,
-  time = 0,
-  dirty = 0,
-  checkpoint = 0;
-let lastPulse = -Infinity,
-  chimed = 0,
-  breeze = 5000;
-// The first cube that something new really moves. A hub that turns cubes around
-// says more than a factory that loads, so only the stronger one is shown.
-function begins() {
-  const way = ({ path }, end) => {
-      const [[a, b], [x, y]] = end ? path.slice(-2).reverse() : path;
-      return [x - a, y - b];
-    },
-    first = s.edges.filter((e) => e.flow && maiden.has(e.id)),
-    into = debut && s.edges.find((e) => e.to === debut && e.flow),
-    out = debut && s.edges.find((e) => e.from === debut && e.flow);
-  for (const e of first) maiden.delete(e.id);
-  if (into && out) {
-    if (still()) {
-      view.flash({ own: out.path.slice(1, -1) });
-      view.rebuild();
-    } else
-      view.play(debut, "turn", Object.assign(way(into, true), { 2: way(out) }));
-    debut = null;
-    return true;
-  }
-  const line = first.find((e) =>
-    s.nodes.some((n) => n.id === e.from && n.rate),
-  );
-  if (!line || still()) return false;
-  view.play(line.from, "load", way(line));
-  return true;
-}
-const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-const still = () => reduced.matches || save.settings.reduced;
-function frame(now) {
-  const dt = Math.min(100, now - last);
-  last = now;
-  if (document.hidden) return;
-  if (
-    onward &&
-    now >= onward.at &&
-    s.undo === onward.undo &&
-    !document.querySelector("dialog[open]")
-  )
-    send({ type: "SET_SPEED", speed: onward.speed });
-  const stage = s.stage,
-    done = s.completed,
-    notice = s.notice,
-    choosing = s.choosing,
-    delivered = s.total,
-    { credits } = s;
-  if (s.speed) {
-    if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
-    const tick = s.tick;
-    advance(s, dt);
-    if ((!notice && s.notice) || (!choosing && s.choosing)) {
-      invest = null;
-      ui.measured(null);
-    } else if (invest && tick !== s.tick) {
-      for (const n of s.nodes)
-        if (n.demand)
-          invest.got[n.id] = (invest.got[n.id] ?? 0) + n.demand - n.unmet;
-      invest.turns++;
-      // A level that ends sooner is compared over the turns it really had.
-      const over = invest.turns === 10 || s.completed;
-      if (over && invest.turns > 4 && invest.before[invest.turns])
-        ui.measured({ ...invest, before: invest.before[invest.turns] });
-      if (over) invest = null;
-    }
-    if (tick !== s.tick && begins()) lastPulse = now;
-    if (
-      !(reduced.matches || save.settings.reduced) &&
-      tick !== s.tick &&
-      now - lastPulse >= 320
-    ) {
-      lastPulse = now;
-      for (const n of s.nodes)
-        if (n.rate && n.stock < n.cap) view.play(n.id, "produce");
-        else if (
-          n.type === "H" &&
-          s.edges.some((e) => e.from === n.id && e.flow)
-        )
-          view.play(n.id, "transfer");
-      if (s.total > delivered)
-        for (const n of s.nodes)
-          if (n.demand > n.unmet) view.play(n.id, "delivery");
-    }
-    if (stage !== s.stage) {
-      ui.cancel();
-      ui.measured(null);
+    report(c, s.credits - credits, c.path ?? edge?.path, node);
+    if (c.type !== "SET_SPEED") {
+      // The map no longer shows what the player was following.
       view.trace();
-      showGrowth(stage);
+      effect(
+        c.type === "UPGRADE_HUB" || c.type === "WIDEN_LINE"
+          ? "upgrade"
+          : built || c.type === "REROUTE_EDGE"
+            ? "line"
+            : "tap",
+      );
     }
-    // One light along the line with the first cube that really takes this way.
-    if (pass && !s.edges.some((e) => e.id === pass.id)) pass = null;
-    else if (
-      pass &&
-      s.tick > pass.from &&
-      s.edges.find((e) => e.id === pass.id).flow
-    ) {
-      const { cells, id } = pass;
-      const edge = s.edges.find((e) => e.id === id);
-      pass = null;
+    if (c.type === "WIDEN_LINE") view.widen(c.id);
+    if (c.type !== "SET_SPEED") view.flash(moved(c, edge, node));
+    view.rebuild();
+    if (c.type === "RESET_LEVEL")
+      document.querySelectorAll(".bonus").forEach((el) => el.remove());
+    if (c.type === "RESET_LEVEL" || c.type === "UNDO") view.reset();
+    if (c.type === "UPGRADE_HUB") {
+      view.play(c.id, "upgrade");
+      // The exits open one after the other as the new floor settles.
+      if (!still())
+        s.edges
+          .filter((e) => e.from === c.id)
+          .forEach((e, i) =>
+            setTimeout(
+              () => {
+                if (!still() && node.upgraded && s.edges.includes(e))
+                  view.play("tile" + e.path[1], "glow");
+              },
+              560 + 220 * i,
+            ),
+          );
+    }
+    if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "raise");
+    if (c.type === "MOVE_HUB") view.play(c.id, "upgrade");
+    if (c.type === "REROUTE_EDGE") {
+      const old = edge.path.map(String);
+      for (const p of c.path.slice(1, -1))
+        if (!old.includes(String(p))) view.play("tile" + p, "connect");
+    }
+    // The counter answers for credits, the building tool for a right to build.
+    if (c.type === "CHOOSE_GIFT") {
+      showGrowth(s.stage - 1);
+      const el = document.querySelector(
+        c.gift === "credits" ? ".cash" : "#build",
+      );
+      el.classList.add("gained");
+      setTimeout(() => el.classList.remove("gained"), 1600);
+      if (c.gift === "credits") celebrateCredit();
+      else if (!still())
+        el.animate([{}, { transform: "scale(1.15)" }, {}], 450);
+    }
+    if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = debut = null;
+    if (c.type === "PLACE_HUB") debut = s.nodes.at(-1).id;
+    if (c.type === "BUILD_EDGE") maiden.add(s.edges.at(-1).id);
+    if (c.type === "RESET_LEVEL") {
+      second = null;
+      greeted.clear();
+    }
+    if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
+      const shore = narrows(s).map(String),
+        // The new line is the last one, so it is not measured against itself.
+        over = bridgeCells({ edges: s.edges.slice(0, -1) }, c.path),
+        cells =
+          s.levelId === "rewire" && c.type === "REROUTE_EDGE"
+            ? c.path.slice(1, -1)
+            : ui.led(c)
+              ? // The way the player picked lights up with its first real cube.
+                c.path.slice(1, -1)
+              : s.level.endless
+                ? over
+                : c.path.filter((p) => shore.includes(String(p)));
+      // A changed line is a new one, so it is always the last.
+      if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
+      if (over.length) view.raise(s.edges.at(-1).id);
+    }
+    if (c.type === "BUILD_EDGE") {
+      if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
+        second = s.edges.at(-1).id;
+      view.play(c.to, "connect");
+      for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
+      // The room an earlier choice left is really used now.
+      const free = ui.corridor(c);
+      if (free.length) {
+        for (const p of free) view.play("tile" + p, "relief");
+        ui.float("✓ Bıraktığın yol açık", free[free.length >> 1], "good");
+      }
+    }
+    ui.guide();
+    save.write(s);
+    if (c.type !== "SET_SPEED") played();
+  }
+  // The menu goes on with the seasons only once something was really done there.
+  function played() {
+    try {
+      if (here()) localStorage.setItem(lastKey, "mevsim");
+      else localStorage.removeItem(lastKey);
+    } catch {
+      // Without room the menu offers the campaign.
+    }
+  }
+  // The cells a line or a hub left, and those it took instead.
+  function moved({ type, path, x, y }, edge, node) {
+    if (type === "MOVE_HUB") return { hub: [x, y], free: [[node.x, node.y]] };
+    if (type !== "REROUTE_EDGE") return null;
+    const without = (a, b) => {
+      const taken = b.map(String);
+      return a.slice(1, -1).filter((p) => !taken.includes(String(p)));
+    };
+    return { own: without(path, edge.path), free: without(edge.path, path) };
+  }
+  // Shows a real change of the balance where it happened.
+  function report(c, change, path, node) {
+    const cell =
+      c.type === "REROUTE_EDGE"
+        ? null
+        : path
+          ? path[path.length >> 1]
+          : node
+            ? [node.x, node.y]
+            : [c.x, c.y];
+    // All of it comes back, unlike the part a deleted line returns.
+    if (c.type === "UNDO")
+      ui.float(
+        "Geri alındı" +
+          (change
+            ? " · " + (change > 0 ? "+" : "−") + Math.abs(change) + " kredi"
+            : ""),
+      );
+    else if (c.type === "CHOOSE_GIFT")
+      ui.float(
+        c.gift === "credits"
+          ? "Ödül +" + change + " kredi"
+          : c.gift === "hub"
+            ? hubsLeft(s) - 1 + " → " + hubsLeft(s)
+            : bridgesLeft(s) - 1 + " → " + bridgesLeft(s),
+        null,
+        "good" + (c.gift === "credits" ? "" : " right " + c.gift),
+      );
+    else if (c.type === "RESET_LEVEL") ui.float();
+    // Not on the board, where it would hide one of the two marked places.
+    else if (c.type === "MOVE_HUB") ui.float("Taşındı", null, "good");
+    else if (c.type === "PLACE_HUB" && !change)
+      ui.float(
+        hubsLeft(s) ? hubsLeft(s) + " hakkın kaldı" : "Son merkezin kuruldu",
+        // Not on the board, where the hub is being built.
+        null,
+        "good",
+      );
+    else if (change < 0)
+      ui.float(
+        "−" + -change + " kredi",
+        c.type === "UPGRADE_HUB" || c.type === "PLACE_HUB" ? null : cell,
+      );
+    else if (change > 0) ui.float("İade +" + change + " kredi", cell, "good");
+  }
+  // The balance changes once in the simulation. This coin only celebrates it.
+  function celebrateCredit() {
+    if (still()) return;
+    const counter = document.querySelector(".cash i"),
+      to = counter.getBoundingClientRect(),
+      origin = document.querySelector("section > svg").getBoundingClientRect(),
+      dx = origin.left + origin.width / 2 - to.left - to.width / 2,
+      dy = origin.top + origin.height / 2 - to.top - to.height / 2;
+    // One coin, because three of them read as an amount of three.
+    const coin = counter.cloneNode(false);
+    coin.className = "bonus";
+    coin.ariaHidden = "true";
+    coin.style.left = to.left + "px";
+    coin.style.top = to.top + "px";
+    document.body.append(coin);
+    coin.animate(
+      [
+        {
+          transform: "translate(" + dx + "px," + dy + "px) scale(.55)",
+          opacity: 0,
+        },
+        {
+          transform:
+            "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.5)",
+          opacity: 1,
+          offset: 0.25,
+        },
+        {
+          transform: "translate(" + dx * 0.36 + "px,-12px) scale(1.2)",
+          opacity: 1,
+          offset: 0.65,
+        },
+        { transform: "translate(0,0) scale(.78)", opacity: 1 },
+      ],
+      { duration: 640, easing: "ease-in-out" },
+    ).onfinish = () => coin.remove();
+    counter.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.4)", filter: "brightness(1.3)" },
+        { transform: "scale(1)" },
+      ],
+      { delay: 490, duration: 440 },
+    );
+  }
+  // Another state in the place of the open one: a lost week from its start, and the
+  // finished game again afterwards. Everything that watched the old one lets go.
+  function swap(state) {
+    for (const key of Object.keys(s)) if (!(key in state)) delete s[key];
+    Object.assign(s, state);
+    invest = pass = second = onward = debut = null;
+    maiden.clear();
+    document.querySelectorAll(".bonus").forEach((el) => el.remove());
+    ui.measured(null);
+    ui.float();
+    view.trace();
+    view.rebuild();
+    view.reset();
+  }
+  const ui = createUI(s, view, send, signal, save, swap, travel);
+  Object.assign(ui, bindInput(canvas, s, view, ui, signal));
+  ui.grew = showGrowth;
+  ui.welcome(arrival);
+  // The last delivery, or the city that could wait no longer, stays in sight for a
+  // moment before the result. One tap goes on at once.
+  function close() {
+    const wait = new AbortController(),
+      on = { capture: true, signal: wait.signal },
+      show = () => {
+        if (wait.signal.aborted) return;
+        wait.abort();
+        document.body.classList.remove("closing");
+        if (s.completed) ui.finish();
+      },
+      city = s.nodes.find((n) => n.id === s.lost);
+    signal.addEventListener("abort", () => wait.abort(), on);
+    if (city) {
+      document.body.classList.add("closing");
+      view.play(city.id, "invalid");
+      ui.float(
+        nodeName(s, city.id) + " artık bekleyemedi",
+        [city.x, city.y],
+        "lost",
+      );
+    }
+    document.addEventListener(
+      "pointerdown",
+      (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        show();
+      },
+      on,
+    );
+    document.addEventListener("keydown", show, on);
+    setTimeout(show, city ? 1300 : still() ? 0 : 750);
+  }
+  let last = performance.now(),
+    time = 0,
+    dirty = 0,
+    checkpoint = 0;
+  let lastPulse = -Infinity,
+    chimed = 0,
+    breeze = 5000;
+  // The first cube that something new really moves. A hub that turns cubes around
+  // says more than a factory that loads, so only the stronger one is shown.
+  function begins() {
+    const way = ({ path }, end) => {
+        const [[a, b], [x, y]] = end ? path.slice(-2).reverse() : path;
+        return [x - a, y - b];
+      },
+      first = s.edges.filter((e) => e.flow && maiden.has(e.id)),
+      into = debut && s.edges.find((e) => e.to === debut && e.flow),
+      out = debut && s.edges.find((e) => e.from === debut && e.flow);
+    for (const e of first) maiden.delete(e.id);
+    if (into && out) {
       if (still()) {
-        view.flash({ own: cells });
+        view.flash({ own: out.path.slice(1, -1) });
         view.rebuild();
       } else
-        cells.forEach((p, i) =>
-          setTimeout(() => {
-            if (!still() && s.edges.includes(edge))
-              view.play("tile" + p, "glow", s.level.endless && 0.4);
-          }, 110 * i),
+        view.play(
+          debut,
+          "turn",
+          Object.assign(way(into, true), { 2: way(out) }),
         );
+      debut = null;
+      return true;
     }
-    // The second line into a city really brought its first cubes. Says nothing
-    // about the shortage, which the depot can still be hiding.
-    const line = second && s.edges.find((e) => e.id === second);
-    if (!line) second = null;
-    else if (line.flow) {
-      second = null;
-      const [x, y] = line.path.at(-1),
-        [a, b] = line.path.at(-2);
-      if (!still()) view.play(line.to, "unload", [a - x, b - y]);
-      if (s.edges.filter((e) => e.to === line.to).length > 1) {
-        ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
-        ui.count(line.to);
-      }
-    }
-    // A city that opened later gets its first cubes. Said once, and nothing stops.
-    for (const n of s.total > delivered ? s.nodes : []) {
-      if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
-      greeted.add(n.id);
-      if (!delivered || s.level.endless) continue;
-      view.play(n.id, "delivery");
-      ui.float(
-        nodeName(s, n.id) + " ilk paketini aldı",
-        [n.x, n.y],
-        "good delivery",
-      );
-    }
-    if (!delivered && s.total) {
-      const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
-      effect("delivery");
-      chimed = now;
-      view.play(id, "city");
-      ui.float("+" + s.total + " teslimat", [x, y], "good delivery");
-      // The counter and the hint tell the same delivery in the same moment.
-      dirty = 0;
-    }
-    if (!notice && s.notice) {
-      if (s.credits > credits) celebrateCredit();
-      ui.float(
-        "Aşama ödülü +" + (s.credits - credits) + " kredi",
-        null,
-        "good",
-      );
-      if (s.level.hold) {
-        s.speed = 0;
-        setTimeout(
-          () =>
-            s.notice && !document.querySelector("dialog[open]") && ui.pause(),
-          still() ? 300 : 1500,
-        );
-      }
-    }
-    const paid = !choosing && s.choosing;
-    if (paid) {
-      // The week is paid here, once. The window with the gift comes after it.
-      ui.payday(still() ? 0 : 1100);
-      view.rebuild();
-      celebrateCredit();
-      ui.float(
-        "Hafta geliri +" + (s.credits - credits) + " kredi",
-        null,
-        "good",
-      );
-    }
-    if (s.lost) effect("loss");
-    // A week that was only tried has nothing to celebrate.
-    else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
-      effect(s.completed ? "win" : "credit");
-      document.body.classList.remove("celebrate");
-      requestAnimationFrame(() => document.body.classList.add("celebrate"));
-    }
-    // At normal speed a delivery is heard now and then, never each cube.
-    if (s.total > delivered && s.speed === 1 && now - chimed > 1800) {
-      effect("delivery");
-      chimed = now;
-    }
-    if (now > breeze) {
-      effect(shore ? "coast" : "land");
-      breeze = now + 9000 + 5000 * Math.random();
-    }
-    // A reward stops or slows the updates, so the counter must be right at once.
-    if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
-      ui.update();
-      dirty = now;
-    }
-    if (
-      now - checkpoint >= 5000 ||
-      stage !== s.stage ||
-      !!notice !== !!s.notice ||
-      paid ||
-      s.completed
-    ) {
-      save.write(s);
-      checkpoint = now;
-    }
-    if (!done && s.completed) close();
+    const line = first.find((e) =>
+      s.nodes.some((n) => n.id === e.from && n.rate),
+    );
+    if (!line || still()) return false;
+    view.play(line.from, "load", way(line));
+    return true;
   }
-  ui.position();
-  view.draw(time, dt, reduced.matches || save.settings.reduced);
-}
-document.addEventListener(
-  "visibilitychange",
-  () => {
-    last = performance.now();
-    breeze = last + 5000;
-    if (document.hidden) sound.stop();
-    ui.leaveBoard();
-    if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });
-  },
-  { signal },
-);
-// The game is open in two tabs. The older one takes up the newer save as soon as the
-// player comes back to it, instead of writing over it.
-let behind = false;
-const catchUp = (e) => {
-  if (!behind || document.hidden) return;
-  e.stopPropagation();
-  location.reload();
-};
-window.addEventListener(
-  "storage",
-  (e) => {
-    behind ||= save.overtaken(e);
-  },
-  { signal },
-);
-for (const type of ["visibilitychange", "pointerdown", "keydown"])
-  document.addEventListener(type, catchUp, { signal, capture: true });
-window.addEventListener(
-  "pagehide",
-  () => {
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const still = () => reduced.matches || save.settings.reduced;
+  function frame(now) {
+    const dt = Math.min(100, now - last);
+    last = now;
+    if (document.hidden) return;
+    if (
+      onward &&
+      now >= onward.at &&
+      s.undo === onward.undo &&
+      !document.querySelector("dialog[open]")
+    )
+      send({ type: "SET_SPEED", speed: onward.speed });
+    const stage = s.stage,
+      done = s.completed,
+      notice = s.notice,
+      choosing = s.choosing,
+      delivered = s.total,
+      { credits } = s;
+    if (s.speed) {
+      if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
+      const tick = s.tick;
+      advance(s, dt);
+      if ((!notice && s.notice) || (!choosing && s.choosing)) {
+        invest = null;
+        ui.measured(null);
+      } else if (invest && tick !== s.tick) {
+        for (const n of s.nodes)
+          if (n.demand)
+            invest.got[n.id] = (invest.got[n.id] ?? 0) + n.demand - n.unmet;
+        invest.turns++;
+        // A level that ends sooner is compared over the turns it really had.
+        const over = invest.turns === 10 || s.completed;
+        if (over && invest.turns > 4 && invest.before[invest.turns])
+          ui.measured({ ...invest, before: invest.before[invest.turns] });
+        if (over) invest = null;
+      }
+      if (tick !== s.tick && begins()) lastPulse = now;
+      if (
+        !(reduced.matches || save.settings.reduced) &&
+        tick !== s.tick &&
+        now - lastPulse >= 320
+      ) {
+        lastPulse = now;
+        for (const n of s.nodes)
+          if (n.rate && n.stock < n.cap) view.play(n.id, "produce");
+          else if (
+            n.type === "H" &&
+            s.edges.some((e) => e.from === n.id && e.flow)
+          )
+            view.play(n.id, "transfer");
+        if (s.total > delivered)
+          for (const n of s.nodes)
+            if (n.demand > n.unmet) view.play(n.id, "delivery");
+      }
+      if (stage !== s.stage) {
+        ui.cancel();
+        ui.measured(null);
+        view.trace();
+        showGrowth(stage);
+      }
+      // One light along the line with the first cube that really takes this way.
+      if (pass && !s.edges.some((e) => e.id === pass.id)) pass = null;
+      else if (
+        pass &&
+        s.tick > pass.from &&
+        s.edges.find((e) => e.id === pass.id).flow
+      ) {
+        const { cells, id } = pass;
+        const edge = s.edges.find((e) => e.id === id);
+        pass = null;
+        if (still()) {
+          view.flash({ own: cells });
+          view.rebuild();
+        } else
+          cells.forEach((p, i) =>
+            setTimeout(() => {
+              if (!still() && s.edges.includes(edge))
+                view.play("tile" + p, "glow", s.level.endless && 0.4);
+            }, 110 * i),
+          );
+      }
+      // The second line into a city really brought its first cubes. Says nothing
+      // about the shortage, which the depot can still be hiding.
+      const line = second && s.edges.find((e) => e.id === second);
+      if (!line) second = null;
+      else if (line.flow) {
+        second = null;
+        const [x, y] = line.path.at(-1),
+          [a, b] = line.path.at(-2);
+        if (!still()) view.play(line.to, "unload", [a - x, b - y]);
+        if (s.edges.filter((e) => e.to === line.to).length > 1) {
+          ui.float("İkinci hattan paket geldi", [x, y], "good delivery");
+          ui.count(line.to);
+        }
+      }
+      // A city that opened later gets its first cubes. Said once, and nothing stops.
+      for (const n of s.total > delivered ? s.nodes : []) {
+        if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
+        greeted.add(n.id);
+        if (!delivered || s.level.endless) continue;
+        view.play(n.id, "delivery");
+        ui.float(
+          nodeName(s, n.id) + " ilk paketini aldı",
+          [n.x, n.y],
+          "good delivery",
+        );
+      }
+      if (!delivered && s.total) {
+        const { id, x, y } = s.nodes.find((n) => n.demand > n.unmet);
+        effect("delivery");
+        chimed = now;
+        view.play(id, "city");
+        ui.float("+" + s.total + " teslimat", [x, y], "good delivery");
+        // The counter and the hint tell the same delivery in the same moment.
+        dirty = 0;
+      }
+      if (!notice && s.notice) {
+        if (s.credits > credits) celebrateCredit();
+        ui.float(
+          "Aşama ödülü +" + (s.credits - credits) + " kredi",
+          null,
+          "good",
+        );
+        if (s.level.hold) {
+          s.speed = 0;
+          setTimeout(
+            () =>
+              s.notice &&
+              !signal.aborted &&
+              !document.querySelector("dialog[open]") &&
+              ui.pause(),
+            still() ? 300 : 1500,
+          );
+        }
+      }
+      const paid = !choosing && s.choosing;
+      if (paid) {
+        // The week is paid here, once. The window with the gift comes after it.
+        ui.payday(still() ? 0 : 1100);
+        view.rebuild();
+        celebrateCredit();
+        ui.float(
+          "Hafta geliri +" + (s.credits - credits) + " kredi",
+          null,
+          "good",
+        );
+      }
+      if (s.lost) effect("loss");
+      // A week that was only tried has nothing to celebrate.
+      else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
+        effect(s.completed ? "win" : "credit");
+        document.body.classList.remove("celebrate");
+        requestAnimationFrame(() => document.body.classList.add("celebrate"));
+      }
+      // At normal speed a delivery is heard now and then, never each cube.
+      if (s.total > delivered && s.speed === 1 && now - chimed > 1800) {
+        effect("delivery");
+        chimed = now;
+      }
+      if (now > breeze) {
+        effect(shore ? "coast" : "land");
+        breeze = now + 9000 + 5000 * Math.random();
+      }
+      // A reward stops or slows the updates, so the counter must be right at once.
+      if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
+        ui.update();
+        dirty = now;
+      }
+      if (
+        now - checkpoint >= 5000 ||
+        stage !== s.stage ||
+        !!notice !== !!s.notice ||
+        paid ||
+        s.completed
+      ) {
+        save.write(s);
+        checkpoint = now;
+      }
+      if (!done && s.completed) close();
+    }
+    ui.position();
+    view.draw(time, dt, reduced.matches || save.settings.reduced);
+  }
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      last = performance.now();
+      breeze = last + 5000;
+      if (document.hidden) sound.stop();
+      ui.leaveBoard();
+      if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });
+    },
+    { signal },
+  );
+  // The game is open in two tabs. The older one takes up the newer save as soon as the
+  // player comes back to it, instead of writing over it.
+  let behind = false;
+  const catchUp = (e) => {
+    if (!behind || document.hidden) return;
+    e.stopPropagation();
+    location.reload();
+  };
+  window.addEventListener(
+    "storage",
+    (e) => {
+      behind ||= save.overtaken(e);
+    },
+    { signal },
+  );
+  for (const type of ["visibilitychange", "pointerdown", "keydown"])
+    document.addEventListener(type, catchUp, { signal, capture: true });
+  window.addEventListener(
+    "pagehide",
+    () => {
+      if (s.tick || s.spent) save.write(s);
+    },
+    { signal },
+  );
+  view.fit();
+  frame(last);
+  view.loop(frame);
+  if (import.meta.env.DEV) window.__stats = view.stats;
+  return () => {
     if (s.tick || s.spent) save.write(s);
-  },
-  { signal },
-);
-// The seasons have an address of their own, also for the back button.
-window.addEventListener("hashchange", () => location.reload(), { signal });
-view.loop(frame);
-if (import.meta.env.DEV) window.__stats = view.stats;
-if (import.meta.hot)
-  import.meta.hot.dispose(() => {
+    save.close();
     controller.abort();
-    sound.stop();
     view.dispose();
-    document.querySelector("#markers").replaceChildren();
-  });
+    return save.settings;
+  };
+}

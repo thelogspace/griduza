@@ -17,8 +17,8 @@ async function load(page) {
   });
   await page.goto("/");
   await page.waitForFunction(() => window.__stats?.().calls > 0);
-  await expect(page.locator("dialog")).toContainText("Fabrika paket üretir");
-  await page.getByText("Başla", { exact: true }).tap();
+  await expect(page.locator("#actions .primary")).toHaveText("Oyna");
+  await page.locator("#actions .primary").tap();
   return errors;
 }
 test("touch preview, pause, undo, two connections and first delivery", async ({
@@ -214,13 +214,13 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await page.locator("#menu").tap();
 
   await expect(page.getByRole("switch")).toHaveCount(0);
-  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByLabel("Ayarlar").tap();
   const sound = page.getByRole("switch", { name: "Ses efektleri" });
   await expect(sound).toBeChecked();
   await sound.tap();
   await expect(sound).not.toBeChecked();
   await page.screenshot({ path: "test-results/settings-small.png" });
-  await page.getByText("Menüye dön").tap();
+  await page.locator("#actions").getByText("Geri").tap();
   await page.getByText("Devam et", { exact: true }).tap();
 
   const next = async (id) => {
@@ -244,14 +244,14 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
   await page.locator("#play").tap();
   const before = await page.locator("#progress").textContent();
   await page.reload();
-  await expect(page.locator("dialog")).toContainText("Kaldığın yerden");
+  await expect(page.locator("#actions .primary")).toContainText("1. İlk Hat");
   await expect(page.locator("#credits")).toHaveText("106");
   await expect(page.locator("#progress")).toHaveText(before);
   await page.getByText("Devam et", { exact: true }).tap();
   await expect(page.locator("#progress")).not.toHaveText(before);
   await page.locator("#menu").tap();
 
-  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByLabel("Ayarlar").tap();
   await expect(sound).not.toBeChecked();
   await expect(
     page.getByRole("switch", { name: "Oyun rehberi" }),
@@ -285,6 +285,7 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   await touch("p", "factory");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#menu").tap();
+  await page.getByLabel("Ayarlar").tap();
   await page.getByText("Hakkında", { exact: true }).tap();
   await expect(page.locator("dialog")).toContainText("LogSpace");
   await expect
@@ -300,11 +301,10 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
     notes.slice(0, 5).map((n) => n.version),
   );
   await expect(page.locator("dialog")).toContainText(version);
-  await page.getByText("Menüye dön").tap();
+  await page.locator("#actions").getByText("Geri").tap();
 
-  await page.getByText("Ayarlar", { exact: true }).tap();
   await page.getByRole("switch", { name: "Hareketi azalt" }).tap();
-  await page.getByText("Menüye dön").tap();
+  await page.locator("#actions").getByText("Geri").tap();
   await page.getByText("Devam et", { exact: true }).tap();
 
   await touch("tree0", "tree");
@@ -331,11 +331,11 @@ test("settings pause the game and preserve speed; thin lines are selectable", as
   await page.locator("#menu").tap();
   await page.screenshot({ path: "test-results/menu.png" });
   await expect(page.locator("#play")).toHaveText("Başlat");
-  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByLabel("Ayarlar").tap();
   await expect(page.getByRole("switch")).toHaveCount(3);
   await page.getByRole("switch", { name: "Oyun rehberi" }).tap();
   await page.getByRole("switch", { name: "Ses efektleri" }).tap();
-  await page.getByText("Menüye dön").tap();
+  await page.locator("#actions").getByText("Geri").tap();
   await page.getByText("Devam et", { exact: true }).tap();
   await expect(page.locator("#play")).toHaveText("Duraklat");
   await expect(page.locator("#speed")).toContainText("2×");
@@ -399,7 +399,7 @@ test("an older tab does not write over the newer one", async ({ page }) => {
   });
   await page.bringToFront();
   await page.locator("#speed").tap();
-  await expect(page.locator("dialog")).toContainText("Manisa");
+  await expect(page.locator("dialog")).toContainText("2. Kısa Yol");
   const kept = await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js");
     return openSave().bestOf("intro");

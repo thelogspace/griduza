@@ -356,7 +356,7 @@ export function guidance(s, mode, selection, enabled, idle = false) {
           "İlk hattını çiz",
           intro
             ? "Fabrikadan şehre uzanan bir yol kur."
-            : "Bir fabrikaya dokun. İleriyi görmek için Plan’a bak.",
+            : "Bir fabrikaya dokun. İleriyi görmek için üstteki Aşama’ya dokun.",
         );
   // One tap from the hint to the city it is about, once the network has run.
   const look = s.tick ? urgent?.id : null;

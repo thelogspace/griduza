@@ -19,6 +19,8 @@ const campaign = [
   master,
 ];
 // The region has its own address, its own save and only one map.
-export const levels = here() ? [region()] : campaign;
+export let levels;
+export const chart = () => (levels = here() ? [region()] : campaign);
+chart();
 export const levelNumber = (id) => levels.findIndex((l) => l.id === id) + 1;
 export const nextLevel = (id) => levels[levelNumber(id)];

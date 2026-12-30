@@ -15,15 +15,15 @@ flowchart LR
   R --> T[Three.js WebGL2]
 ```
 
-- `src/main.js` tarayıcı yaşam döngüsünü, zamanı ve komutları yönetir.
+- `src/main.js` tarayıcı yaşam döngüsünü, zamanı ve komutları yönetir. `play()` tek bir oyunu kurar ve onu kapatan işlevi döndürür. `travel()` açık oyunu kaydedip kapatır, yenisini aynı sayfada açar. Tuval, çizici ve ses sayfa boyunca tektir, dinleyiciler her oyunla birlikte kapanır.
 - `src/game.js` tek oyun durumu üzerinde çalışır. DOM ve Three.js bağımlılığı yoktur. Ekonomi `src/config.js`, senaryolar `src/levels/*.json` içindedir. Senaryo `edges` alanıyla hazır hatlarla başlayabilir, `hubs` alanıyla oyuncuya merkez kurma hakkı verebilir. Sonsuz Ağ haritasını `src/endless.js` üretir. `src/levels.js` oynama sırasını belirler. Bir seviye bitince sıradaki açılır.
 - `src/input.js` işaretçi hareketlerini işler. `src/render.js` kamera, hücre seçimi ve çizimden sorumludur. `src/ui.js` ve `src/style.css` bilgi alanlarını ve pencereleri yönetir.
 - `assets/branding` vektörler, `backup/branding` özgün PNG dosyaları içindir. Marka dosyalarının yalnızca yazı logosu ve amblem sürüme girer.
-- `src/guide.js` sıradaki eylemi seçer. `src/save.js` kayıt sürümünü, veriyi ve yedeği denetler. Tüm seviyeler tek kayıtta durur: İlk Hat eski sürümler ve Android kabuğu için kökte, diğerleri `levels` altındadır. Seviye değişince `active` yazılır ve sayfa yeniden yüklenir. `scripts/offline.js` tek HTML üretir.
+- `src/guide.js` sıradaki eylemi seçer. `src/save.js` kayıt sürümünü, veriyi ve yedeği denetler. Tüm seviyeler tek kayıtta durur: İlk Hat eski sürümler ve Android kabuğu için kökte, diğerleri `levels` altındadır. Seviye değişince `active` yazılır, eski kayıt kapanır ve sayfa yenilenmeden yeni seviye açılır. Sayfa yalnız verileri sıfırlarken veya başka sekme aynı kaydı değiştirdiğinde yenilenir. `scripts/offline.js` tek HTML üretir.
 - `tests/unit` kuralları, `tests/e2e` tarayıcıyı sınar. `scripts/budget.js` üretim boyutunu denetler.
-- `src/journey.js` bölüm yolculuğunu, `src/maps.js` Sonsuz Ağ haritalarını ve önceki oyunla kıyaslamayı, `src/results.js` sonuç ekranlarını yönetir. Dağıtım tek HTML ve GitHub Pages üzerinden yapılır.
+- `src/journey.js` kampanya listesini, `src/seasons.js` ile `src/region.js` ayrı kayıtlı Üç Mevsim’i (`#mevsim`), `src/maps.js` Sonsuz Ağ haritalarını ve önceki oyunla kıyaslamayı, `src/results.js` sonuç ekranlarını yönetir. Dağıtım tek HTML ve GitHub Pages üzerinden yapılır.
 
-İlk açılış → İlk Hat → Bağla → Darboğaz → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
+Ana ekran (`src/ui.js` içinde `home`) → Oyna veya Devam et → Bağla → Darboğaz → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Ana ekrandan Bölümler, Diğer modlar ve Ayarlar açılır. Hakkında ve sürüm notları Ayarlar içindedir. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
 
 - `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
 - `src/about.js` şirket verisini `.logspace/brand.json` üzerinden, sürümü `package.json` üzerinden alır. `src/releases.json` sürüm notlarını içerir. `scripts/version.js` sürüm geçişini hesaplar.

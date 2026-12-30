@@ -53,25 +53,6 @@ export const shape = (type) =>
   '<svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#142a4b" stroke-width="2" stroke-linejoin="round">' +
   shapes[type] +
   "</g></svg>";
-export function welcomeContent() {
-  const body = element("div"),
-    flow = element("div");
-  flow.className = "flow";
-  for (const [type, name] of [
-    ["P", "Fabrika"],
-    ["H", "Dağıtım merkezi"],
-    ["C", "Şehir"],
-  ]) {
-    const item = element("span", name);
-    item.insertAdjacentHTML("afterbegin", shape(type));
-    flow.append(item);
-  }
-  body.append(
-    flow,
-    "Fabrika paket üretir. Parmağınla hat çiz, paketler şehre ulaşsın.",
-  );
-  return body;
-}
 export function aboutContent() {
   const body = element("div");
   body.className = "about";

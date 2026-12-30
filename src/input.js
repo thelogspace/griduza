@@ -554,11 +554,14 @@ export function bindInput(canvas, s, view, ui, signal) {
       String(first.find((p) => p[1] === 6)) !==
         String(second.find((p) => p[1] === 6))
     ) {
-      const more = rules.step * Math.abs(second.length - first.length);
-      offer.after = offer.traced = offer.paths.map((p) =>
-        p.some(([x, y]) => x === 6 && y === 6)
-          ? more + " kredi ucuz, dar geçidi doldurur."
-          : more + " kredi fazla, dar geçit boş kalır.",
+      // The button holds the price. The summer is not chosen yet, so nothing is
+      // said about what either way will save.
+      offer.after = offer.traced = offer.paths.map(
+        (p) =>
+          s.credits -
+          rules.step * (p.length - 1) +
+          " kredin kalır, dar geçit " +
+          (p.some(([x, y]) => x === 6 && y === 6) ? "dolar." : "boş durur."),
       );
     } else if (second) {
       const ways = offer.paths.map((path) => ({
@@ -750,6 +753,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     ) {
       start.fresh = true;
       start.high = distance(p, view.project(n.x, n.y, 0.65)) > 22;
+      start.ways = [p];
       startLine(n);
     }
   }
@@ -781,6 +785,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (seen < 0) trail.push([x, y]);
       else trail.length = seen + 1;
     }
+  }
+  // Draws the straight way between two places of the screen.
+  function lead(from, to) {
+    const steps = Math.ceil((2 * distance(from, to)) / view.scale());
+    for (let i = 1; i < steps; i++)
+      draw(view.pick(...from.map((v, k) => v + ((to[k] - v) * i) / steps)));
   }
   function move(e) {
     if (!fingers.has(e.pointerId)) return;
@@ -839,6 +849,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       if (!start.n) view.move(p[0] - old[0], p[1] - old[1]);
       return;
     }
+    if (start.high) start.ways.push(p);
     const target = drawTarget(p);
     const dest = target ? cell(target) : view.pick(...p);
     // Within one cell nothing changes, so nothing is measured again either.
@@ -853,15 +864,22 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     // The name of a building floats over other cells. A swipe that began there is
-    // drawn from the ground of the building until its first real bend.
-    const straight = start.travel <= distance(start.p, p) * 1.05 + 2;
-    if (start.high && straight) {
+    // drawn from the ground of the building, and so is its first bend: the place
+    // that led the finger farthest round.
+    const straight = start.travel <= distance(start.p, p) * 1.05 + 2,
+      round = (q) => distance(start.p, q) + distance(q, p);
+    if (start.high) {
+      const bend = start.ways.reduce((a, b) => (round(b) > round(a) ? b : a));
       const from = view.project(source.x, source.y),
-        to = target ? view.project(target.x, target.y) : p,
-        steps = Math.ceil((2 * distance(from, to)) / view.scale());
+        to = target ? view.project(target.x, target.y) : p;
       trail = [cell(source)];
-      for (let i = 1; i < steps; i++)
-        draw(view.pick(...from.map((v, k) => v + ((to[k] - v) * i) / steps)));
+      if (straight) lead(from, to);
+      else {
+        lead(from, bend);
+        draw(view.pick(...bend));
+        lead(bend, to);
+        start.high = false;
+      }
     }
     draw(dest);
     // Back at the start nothing is drawn, so there is nothing to refuse either.

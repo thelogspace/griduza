@@ -27,7 +27,7 @@ async function load(page, count) {
   if (count) {
     await page.reload();
     await ready(page);
-  } else await page.getByText("Başla", { exact: true }).tap();
+  } else await page.locator("#actions .primary").tap();
   return errors;
 }
 const ready = (page) =>
@@ -47,7 +47,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   const errors = await load(page, 1);
   const dialog = page.locator("dialog");
   await expect(dialog).toContainText("2. Kısa Yol");
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await page.locator("#plan").tap();
   await expect(dialog).toContainText("Aydın");
   await expect(
@@ -70,10 +70,7 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await page.locator("#menu").tap();
   await page.getByText("Bölümler", { exact: true }).tap();
   const rows = page.locator(".levels button");
-  // Eight levels, then the endless mode, which is still locked here.
-  await expect(rows).toHaveCount(9);
-  await expect(rows.nth(8)).toContainText("Sonsuz Ağ");
-  await expect(rows.nth(8)).toBeDisabled();
+  await expect(rows).toHaveCount(8);
   await expect(rows.nth(0)).toContainText("★★☆ 60");
   await expect(rows.nth(1)).toHaveClass(/current/);
   await expect(rows.nth(1)).toContainText("Yarım 1/3");
@@ -81,16 +78,18 @@ test("levels unlock in order and keep separate progress", async ({ page }) => {
   await page.screenshot({ path: "test-results/levels.png" });
   // The old save knows the result of the first level, but no network to look at.
   await rows.nth(0).tap();
-  await expect(page.locator("#actions")).not.toContainText("Ağı incele");
+  await expect(page.getByText("Ağı incele")).toBeHidden();
   await page.getByText("Yeniden oyna", { exact: true }).tap();
   await expect(page.locator("#label-p")).toHaveText("Fabrika");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#menu").tap();
   await page.getByText("Bölümler", { exact: true }).tap();
   await expect(rows.nth(1)).toContainText("Yarım 1/3");
+  // A half finished level goes on with one tap.
   await rows.nth(1).tap();
-  await expect(dialog).toContainText("Kaldığın yerden");
+  await expect(dialog).toBeHidden();
   await expect(page.locator("#credits")).toHaveText("106");
+  await expect(page.locator("#play")).toHaveText("Duraklat");
   expect(errors).toEqual([]);
 });
 test("finishing a level offers the next one", async ({ page }) => {
@@ -107,14 +106,16 @@ test("finishing a level offers the next one", async ({ page }) => {
     timeout: 90000,
   });
   await page.getByText("Sonraki: Kısa Yol").tap();
-  await expect(page.locator("dialog")).toContainText("2. Kısa Yol");
+  // The next level is there at once, without a window in between.
+  await expect(page.locator("dialog")).toBeHidden();
+  await expect(page.locator("#label-p1")).toHaveText("Fabrika");
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
 for (let i = 1; i < 8; i++)
   test("level " + (i + 1) + " renders within budget", async ({ page }) => {
     const errors = await load(page, i);
-    await page.getByText("Başla", { exact: true }).tap();
+    await page.locator("#actions .primary").tap();
     const stats = await page.evaluate(() => window.__stats());
     expect(stats.calls).toBeLessThanOrEqual(budget.drawCalls);
     if ([2, 4, 5, 6, 7].includes(i + 1)) {
@@ -135,7 +136,7 @@ for (let i = 1; i < 8; i++)
   });
 test("the player chooses where a hub stands", async ({ page }) => {
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const touch = async (id) => {
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
     await page.touchscreen.tap(x, y);
@@ -161,11 +162,10 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
 }) => {
   test.setTimeout(240000);
   const errors = await load(page, 3);
-  await page.getByText("Bölümler", { exact: true }).tap();
-  await page.locator(".levels .endless").tap();
+  await page.getByText("Diğer modlar", { exact: true }).tap();
+  await page.getByText("Sonsuz Ağ", { exact: true }).tap();
   const dialog = page.locator("dialog");
-  await expect(dialog).toContainText("kendi rengindeki şehirleri");
-  await page.getByText("Başla", { exact: true }).tap();
+  await expect(dialog).toBeHidden();
   await expect(page.locator("#progress")).toHaveText("30 sn kaldı · 0 paket");
   const touch = async (id) => {
     const [x, y] = await page.evaluate((id) => window.__stats().spots[id], id);
@@ -188,9 +188,9 @@ test("endless mode pays weekly, offers a gift and keeps the run", async ({
 });
 test("only a long press erases everything", async ({ page }) => {
   const errors = await load(page, 2);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await page.locator("#menu").tap();
-  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByLabel("Ayarlar").tap();
   const b = await page.locator(".erase").boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
@@ -206,8 +206,8 @@ test("only a long press erases everything", async ({ page }) => {
   await expect(page.locator(".erase")).toContainText("Bırakınca");
   await page.mouse.up();
   await reload;
-  await expect(page.locator("dialog")).toContainText("hoş geldin");
-  await page.getByText("Başla", { exact: true }).tap();
+  await expect(page.locator("#actions .primary")).toHaveText("Oyna");
+  await page.locator("#actions .primary").tap();
   await page.locator("#menu").tap();
   await page.getByText("Bölümler", { exact: true }).tap();
   await expect(page.locator(".levels button").nth(1)).toBeDisabled();
@@ -331,7 +331,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await expect(dialog).toContainText("%100 karşılandı");
   await page.getByText("Ağa dön").tap();
   await page.locator("#play").tap();
-  await expect(page.locator("#stage")).toHaveText("Plan 3/3", {
+  await expect(page.locator("#stage")).toHaveText("Aşama 3/3", {
     timeout: 20000,
   });
   expect(errors).toEqual([]);
@@ -619,7 +619,7 @@ for (const [name, swap, total, stars, spent] of [
     for (const id of ["h2", "c2", "c2"]) await tap(page, id);
     await expect(credits).toHaveText("92");
     await page.locator("#play").tap();
-    await expect(page.locator("#stage")).toHaveText("Plan 3/3", {
+    await expect(page.locator("#stage")).toHaveText("Aşama 3/3", {
       timeout: 45000,
     });
     await tap(page, "h2");
@@ -814,7 +814,7 @@ test("a line drawn to the roof of a city goes straight in", async ({
   page,
 }) => {
   const errors = await load(page, 4);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await tap(page, "p2");
   await page.keyboard.press("Escape");
   const points = await page.evaluate(() =>
@@ -834,7 +834,7 @@ test("lines one cell apart are marked and need no second lesson", async ({
   page,
 }) => {
   const errors = await load(page, 4);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await tap(page, "p2");
   await tap(page, "c3");
   await expect(page.locator("#step")).toContainText("Yol 1/2");
@@ -881,7 +881,7 @@ test("drawing from inspection keeps the selected producer", async ({
   page,
 }) => {
   const errors = await load(page, 1);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const build = page.locator("#build");
   await expect(build).toHaveText("Hat çiz");
   await build.tap();
@@ -950,8 +950,8 @@ test("the chosen line survives its trial and is built once", async ({
   expect(lines).toHaveLength(3);
   expect(lines[2]).toEqual(["p1h2", 14, "2,6,2,7,2,8,2,9,3,9,4,9,5,9,6,9"]);
   // Nothing is offered once the line stands.
-  await expect(stage).toHaveText("Plan 2/3");
-  await expect(plan).toHaveAccessibleName("Ağ planını aç");
+  await expect(stage).toHaveText("Aşama 2/3");
+  await expect(plan).toHaveAccessibleName("Aşama planını aç");
   await page.locator("#plan").tap();
   await expect(dialog.getByText("Bu hatla dene")).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -991,7 +991,7 @@ test("a line that starves another city can be dropped after its trial", async ({
   await dialog.getByText("Hatsız dene").tap();
   await dialog.locator("button.result").first().tap();
   await expect(confirm).toBeHidden();
-  await expect(page.locator("#stage")).toHaveText("Plan 2/3");
+  await expect(page.locator("#stage")).toHaveText("Aşama 2/3");
   await offer();
   await dialog.getByText("Plana dön").tap();
   await expect(dialog.getByText("Bu hatla dene")).toHaveCount(1);
@@ -1085,7 +1085,7 @@ test("one tap opens the delete question and never answers it", async ({
   page,
 }) => {
   const errors = await load(page, 4);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await tap(page, "p2");
   await tap(page, "c3");
   await page.locator("#confirm").tap();
@@ -1236,7 +1236,7 @@ test("a stage transition offers only the next network trial", async ({
   await tap(page, "p1");
   await tap(page, "c1");
   await expect(page.locator("#confirm")).toBeVisible();
-  await expect(page.locator("#stage")).toHaveText("Plan 1/3");
+  await expect(page.locator("#stage")).toHaveText("Aşama 1/3");
   await page.locator("#plan").tap();
   const dialog = page.locator("dialog");
   await expect(dialog.getByText("Bu hatla dene")).toHaveCount(0);
@@ -1250,23 +1250,23 @@ test("the plan offers a line trial only for a line that can be built", async ({
   page,
 }) => {
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const stage = page.locator("#stage"),
     at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
   // A hub is not a line.
   await page.touchscreen.tap(...(await at("tile10,2")));
   await expect(page.locator("#confirm")).toHaveText("Kur · 1 hak");
-  await expect(stage).toHaveText("Plan 1/3");
+  await expect(stage).toHaveText("Aşama 1/3");
   await tap(page, "p1");
-  await expect(stage).toHaveText("Plan 1/3");
+  await expect(stage).toHaveText("Aşama 1/3");
   // A producer takes no line, so this one is refused.
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Hat kurulamadı");
-  await expect(stage).toHaveText("Plan 1/3");
+  await expect(stage).toHaveText("Aşama 1/3");
   await tap(page, "c1");
   await expect(stage).toHaveText("Hattı dene");
   await page.locator("#build").tap();
-  await expect(stage).toHaveText("Plan 1/3");
+  await expect(stage).toHaveText("Aşama 1/3");
   await page.locator("#build").tap();
   // Nor is a line that is still under the finger.
   await page.mouse.move(...(await at("p1")));
@@ -1277,7 +1277,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await expect(page.locator("#step")).toHaveText("Hat çiziliyor");
   await page.mouse.move(...(await at("c1")), { steps: 4 });
   await expect(page.locator("#step")).toContainText("Fabrika 1 → Paris");
-  await expect(stage).toHaveText("Plan 1/3");
+  await expect(stage).toHaveText("Aşama 1/3");
   // Off the board nothing is chosen. Back on it the same line goes on.
   await page.mouse.move(...(await at("tile10,0")), { steps: 4 });
   await page.mouse.move(380, 300, { steps: 4 });
@@ -1312,7 +1312,7 @@ test("the plan offers a line trial only for a line that can be built", async ({
 test("overlapping labels select the one under the finger", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await expect(page.locator("#purpose")).toContainText("iki yeri karşılaştır");
   const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
@@ -1340,7 +1340,7 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
 test("names in level 8 stay readable on a sideways phone", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await expect(page.locator("#label-c7")).toBeVisible();
   await page.waitForTimeout(300);
   const boxes = await page.evaluate(() =>
@@ -1366,9 +1366,9 @@ test("sliding off reset cancels the touch even when the browser captures it", as
   page,
 }) => {
   const errors = await load(page, 2);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   await page.locator("#menu").tap();
-  await page.getByText("Ayarlar", { exact: true }).tap();
+  await page.getByLabel("Ayarlar").tap();
   const reset = page.locator(".erase");
   const b = await reset.boundingBox();
   const cdp = await page.context().newCDPSession(page);
@@ -1426,7 +1426,7 @@ test("placing a hub can be refused, moved and cancelled before it counts", async
   page,
 }) => {
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     cell = async (id) =>
@@ -1483,7 +1483,7 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const spot = (id) => page.evaluate((id) => window.__stats().spots[id], id),
     cell = async (id) => page.touchscreen.tap(...(await spot(id))),
     confirm = page.locator("#confirm"),
@@ -1626,7 +1626,7 @@ test("a city in need leads to a hub the player places, weighs and pays in steps"
 });
 test("only a real payment leaves a note on the board", async ({ page }) => {
   const errors = await load(page, 2);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const note = page.locator(".float");
   // Every note that ever appears is kept, because each one fades quickly.
   await page.evaluate(() => {
@@ -2334,7 +2334,7 @@ test("an upgrade in level 6 names the lines its credits are needed for", async (
   page,
 }) => {
   const errors = await load(page, 5);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   for (const line of ["p1 h1", "h1 c1", "p2 h2", "h2 c3"]) {
     for (const id of line.split(" ")) await tap(page, id);
     await page.locator("#confirm").tap();
@@ -2388,7 +2388,7 @@ test("drag across a city name without spending or bending the line", async ({
   page,
 }) => {
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const at = (id) => page.evaluate((id) => window.__stats().spots[id], id);
   const start = await at("p1"),
     end = await at("c1");
@@ -2682,7 +2682,7 @@ test("level 8 shows the last city two places at one price would reach", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     purpose = page.locator("#purpose"),
     ask = page.locator("#other"),
@@ -2741,7 +2741,7 @@ test("level 8 drafts two hubs at once and builds only the chosen one", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     words = page.locator("#instruction"),
     via = page.locator("#via"),
@@ -2815,7 +2815,7 @@ test("level 8 measures the lines of two drafted hubs together", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     purpose = page.locator("#purpose"),
     via = page.locator("#via"),
@@ -2869,7 +2869,7 @@ test("level 8 gives two cities to the other hub and pays nothing for the look", 
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const purpose = page.locator("#purpose"),
     swap = page.locator("#swap"),
     cell = async (id) =>
@@ -2980,7 +2980,7 @@ test("level 8 counts a waiting draft again when the first hub moves", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     cell = async (id) =>
@@ -3013,7 +3013,7 @@ test("level 8 keeps one plan while another is made from it", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     purpose = page.locator("#purpose"),
     other = page.locator("#other"),
@@ -3069,7 +3069,7 @@ test("level 8 builds a drafted pair step by step and may stop anywhere", async (
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     words = page.locator("#instruction"),
     confirm = page.locator("#confirm"),
@@ -3132,7 +3132,7 @@ test("level 8 picks the way into a hub before it stands and keeps it", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 412, height: 915 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     purpose = page.locator("#purpose"),
     confirm = page.locator("#confirm"),
@@ -3183,7 +3183,7 @@ test("a step back keeps the last choice, for a hub and for a line", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 412, height: 915 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     ask = page.locator("#other"),
     cancel = page.locator("#cancel"),
@@ -3224,7 +3224,7 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     ask = page.locator("#other"),
     ahead = page.locator(".label.ahead"),
@@ -3260,7 +3260,7 @@ test("level 8 compares the line to one city from two cells", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     ask = page.locator("#other"),
@@ -3299,7 +3299,7 @@ test("level 8 weighs both lines of a hub and pays for one thing at a time", asyn
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     ask = page.locator("#other"),
@@ -3386,12 +3386,6 @@ test("a finished level offers another goal and follows it on the board", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 1);
-  await expect(page.locator(".briefing .mastery")).toHaveCount(0);
-  await expect(page.locator(".briefing .figures dd")).toHaveText([
-    "120",
-    "40",
-    "66",
-  ]);
   await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js");
     const save = openSave();
@@ -3403,17 +3397,13 @@ test("a finished level offers another goal and follows it on the board", async (
   const goal = "İzmir’e yalnızca fabrikadan hat çiz.",
     purpose = page.locator("#purpose"),
     dialog = page.locator("dialog");
-  await expect(dialog.locator(".mastery")).toContainText(goal);
-  await expect(dialog.locator(".personal dd")).toHaveText(["★☆☆", "74 kredi"]);
-  await expect(dialog.locator(".target-cost")).toContainText(
-    "en fazla 72 kredi",
-  );
-  await expect(dialog.locator(".target-cost")).toContainText("2 kredi daha az");
-  await expect(dialog.locator("#actions button").first()).toBeInViewport({
-    ratio: 1,
-  });
+  await page.getByText("Bölümler", { exact: true }).tap();
+  await dialog.locator(".levels button").nth(1).tap();
+  await expect(dialog.locator(".chosen")).toContainText("★☆☆ 74");
+  await expect(dialog.locator(".chosen")).toContainText(goal);
+  await expect(page.getByText("Yeniden oyna")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/goal-welcome.png" });
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.getByText("Yeniden oyna").tap();
   await expect(purpose).toContainText("En iyi sonucun");
   await expect(purpose).not.toContainText(goal);
   await page.screenshot({ path: "test-results/goal-start.png" });
@@ -3978,7 +3968,7 @@ test("level 3 shows once that Adana wants more", async ({ page }) => {
     ];
   await openStage(page, lines, [], 0, true);
   await expect(grown).toHaveText("1 → 2 paket/tur", { timeout: 15000 });
-  await expect(page.locator("#stage")).toHaveText("Plan 2/3");
+  await expect(page.locator("#stage")).toHaveText("Aşama 2/3");
   await expect(grown).toHaveCount(0);
   // Loading the same stage builds nothing again.
   await page.reload();
@@ -4309,7 +4299,7 @@ test("level 8 moves an empty hub without spending the last right", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm"),
     dialog = page.locator("dialog"),
@@ -4386,7 +4376,7 @@ test("the upper floors of a tower belong to its city, the cell behind to a hub",
   page,
 }) => {
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   // Straight above the foot of Paris, where the board has a free cell.
   const above = await page.evaluate(() => {
     const { spots } = window.__stats(),
@@ -4804,7 +4794,7 @@ test("a city that goes short keeps its own lines in sight until the board is tap
   page,
 }) => {
   const errors = await load(page, 3);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   for (const line of ["p1 h1", "h1 c1", "h1 c2", "p1 c3"]) {
     for (const id of line.split(" ")) await tap(page, id);
     await page.locator("#confirm").tap();
@@ -4914,9 +4904,11 @@ test("the route opens a finished network and brings a half level back", async ({
   await page.getByText("Ağı incele", { exact: true }).tap();
   await expect(page.locator("#step")).toHaveText("Bitirdiğin ağ");
   await expect(dialog).toBeHidden();
-  await route();
-  await page.getByText("Devam et · 2. Kısa Yol").tap();
-  await expect(dialog).toContainText("Kaldığın yerden");
+  // The step back leads to the list again, and the half level goes on from there.
+  await expect(page.locator("#confirm")).toHaveText("Bölümlere dön");
+  await page.locator("#confirm").tap();
+  await rows.nth(1).tap();
+  await expect(dialog).toBeHidden();
   await expect(page.locator("#credits")).toHaveText("106");
   expect(errors).toEqual([]);
 });
@@ -5143,7 +5135,7 @@ test("level 8 turns the way in of one draft and leaves the other plan alone", as
 }) => {
   test.setTimeout(60000);
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const other = page.locator("#other"),
     step = page.locator("#step"),
     turn = page.locator(".sign", { hasText: "Diğer giriş" }),
@@ -5184,7 +5176,7 @@ test("level 8 leads from the first hub to its way in and out", async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
-  await page.getByText("Başla", { exact: true }).tap();
+  await page.locator("#actions .primary").tap();
   const step = page.locator("#step"),
     confirm = page.locator("#confirm");
   await touchCell(page, "tile10,2");
@@ -5223,10 +5215,16 @@ async function finished(page, at, stages, first) {
           if (!applyCommand(s, c).ok) throw Error(from + to);
         }
         s.speed = 1;
-        for (let i = 0; i < 1500 && !s.notice && !s.completed; i++) tick(s);
+        let left = 1500;
+        if (first && list === stages.at(-1)) {
+          // The last turns are played on the screen.
+          const copy = structuredClone(s);
+          for (left = -3; !copy.completed && left < 1500; left++) tick(copy);
+        }
+        for (; left > 0 && !s.notice && !s.completed; left--) tick(s);
         while (s.notice) advance(s, 100);
       }
-      if (!s.completed) throw Error("not finished");
+      if (!s.completed && !first) throw Error("not finished");
       if (!first)
         save.best = { stars: starsFor(levels[at], s.spent), spent: s.spent };
       if (!save.select(s.levelId, s, true)) throw Error("select");
@@ -5269,7 +5267,10 @@ test("a finished network tries one decision and keeps its real result", async ({
     dialog = page.locator("dialog"),
     other = page.locator("#other"),
     spots = () => page.evaluate(() => JSON.stringify(window.__stats().spots));
-  await page.getByText("Ağına bak").tap();
+  // A finished network is opened again from its card.
+  await dialog.getByText("Bölümler", { exact: true }).tap();
+  await dialog.locator(".levels button").nth(2).tap();
+  await dialog.getByText("Ağı incele").tap();
   await expect(other).toHaveText("Başka çözüm dene");
   const credits = await page.locator("#credits").textContent(),
     save = await kept(page);
@@ -5300,17 +5301,19 @@ test("a finished network tries one decision and keeps its real result", async ({
   await expect(page.locator("#credits")).toHaveText(credits);
   expect(await spots()).toBe(place);
   expect(await kept(page)).toBe(save);
-  // After a reload the real result is there, and nothing was won twice.
+  // After a reload the game goes on with the next level, and nothing was won twice.
   await page.reload();
   await ready(page);
-  await expect(page.locator("#title")).toHaveText("Çift Talep tamamlandı");
+  await expect(page.locator("#actions .primary")).toContainText(
+    "4. Sıkışan Ağ",
+  );
   await expect(page.locator(".rating .new")).toHaveCount(0);
   await expect(page.locator(".bonus")).toHaveCount(0);
   expect(await kept(page)).toBe(save);
   // The route map gives a reason to come back.
   await dialog.getByText("Bölümler", { exact: true }).tap();
   await dialog.locator(".levels button").nth(2).tap();
-  await expect(dialog.locator(".mastery")).toHaveText(
+  await expect(dialog.locator(".chosen")).toContainText(
     "İsteğe bağlı · Adana’ya yalnızca fabrikadan hat çiz.",
   );
   // Playing again starts the real level from nothing and keeps the best result.
@@ -5345,7 +5348,10 @@ test("the end of the last level shows the eight stops and two ways on", async ({
   );
   const dialog = page.locator("dialog"),
     stops = dialog.locator(".tour button");
-  await expect(page.locator("#title")).toHaveText("Tüm bölümleri tamamladın!");
+  await page.locator("#actions .primary").tap();
+  await expect(page.locator("#title")).toHaveText("Tüm bölümleri tamamladın!", {
+    timeout: 45000,
+  });
   await expect(stops).toHaveCount(8);
   await expect(dialog.locator(".tour b")).toHaveText("Sekiz durak · 23/24 ★");
   await expect(stops.nth(0)).toHaveText("★★☆");
@@ -5354,7 +5360,7 @@ test("the end of the last level shows the eight stops and two ways on", async ({
   await expect(page.locator("#actions .primary")).toHaveText("Sonsuz Ağ");
   await page.screenshot({ path: "test-results/finale.png" });
   await stops.nth(2).tap();
-  await expect(page.locator("#title")).toHaveText("3. Çift Talep");
+  await expect(dialog.locator(".chosen")).toContainText("3. Çift Talep");
   expect(errors).toEqual([]);
 });
 // Put an endless game into the save, played by a plain player for some weeks, and
@@ -5460,10 +5466,6 @@ test("a kept map is looked at without losing the game and starts afresh when ask
     act = (name) => dialog.getByRole("button", { name }),
     maps = async () => {
       await page.locator("#menu").tap();
-      await act("Bölümler").tap();
-      await expect(dialog.locator(".endless")).toContainText(
-        "Devam et · 3. hafta",
-      );
       await act("Haritalar").tap();
     };
   await page.locator("#actions button").first().tap();
@@ -5474,7 +5476,7 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   await page.locator("#menu").tap();
   await act("Haritayı sakla").tap();
   await expect(act("Harita saklandı")).toHaveAttribute("aria-pressed", "true");
-  await expect(act("Hakkında")).toBeInViewport({ ratio: 1 });
+  await expect(act("Yeniden başlat")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/maps-menu.png" });
   await act("Devam et").tap();
   expect(await endlessSave(page)).toEqual({
@@ -5534,7 +5536,7 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   const picked = await dialog.locator(".map > small").textContent();
   await act("Bu haritada başla").tap();
   await act("Yeni oyunu başlat").tap();
-  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  await expect(dialog).toBeHidden();
   const fresh = await endlessSave(page);
   expect("Harita " + fresh.seed.toString(36).toUpperCase()).toBe(picked);
   expect(fresh).toMatchObject({
@@ -5547,11 +5549,11 @@ test("a kept map is looked at without losing the game and starts afresh when ask
     keep: { seed: 7, version: 2 },
   });
   // The kept map waits there and begins again with its own seed.
-  await act("Bölümler").tap();
+  await page.locator("#menu").tap();
   await act("Haritalar").tap();
   await dialog.getByRole("button", { name: "Sakladığın harita" }).tap();
   await act("Bu haritada başla").tap();
-  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  await expect(dialog).toBeHidden();
   expect(await endlessSave(page)).toMatchObject({ seed: 7, week: 1, tick: 0 });
   expect(errors).toEqual([]);
 });
@@ -5561,7 +5563,8 @@ test("an ended map of the old rules can be kept and played again", async ({
   const errors = await openEndless(page, 9, 0, { wait: 398, version: 1 }),
     dialog = page.locator("dialog"),
     act = (name) => dialog.getByRole("button", { name });
-  await act("Başla").tap();
+  await act("Diğer modlar").tap();
+  await act("Sonsuz Ağ").tap();
   await page.locator("#play").tap();
   await expect(dialog).toContainText("Ağ durdu");
   await act("Haritayı sakla").tap();
@@ -5569,15 +5572,14 @@ test("an ended map of the old rules can be kept and played again", async ({
   await page.screenshot({ path: "test-results/maps-loss.png" });
   await page.reload();
   await ready(page);
-  await expect(act("Harita saklandı")).toBeVisible();
   // One card for a map that is both the last one and the kept one.
-  await act("Bölümler").tap();
-  await dialog.locator(".levels .endless").tap();
+  await act("Diğer modlar").tap();
+  await act("Sonsuz Ağ").tap();
   await expect(dialog.locator(".maps button")).toHaveCount(2);
   await dialog.locator(".maps button").first().tap();
   await expect(dialog).toContainText("Eski büyüme kuralı");
   await act("Bu haritada başla").tap();
-  await expect(dialog).toContainText("kendi rengindeki şehirleri");
+  await expect(dialog).toBeHidden();
   expect(await endlessSave(page)).toMatchObject({
     seed: 9,
     version: 1,
@@ -5715,7 +5717,7 @@ test("a lost week is tried another way and the real result stays", async ({
   await expect(dialog).toContainText("Ağ durdu");
   await expect(act("Haftayı dene · 2. hafta")).toBeInViewport({ ratio: 1 });
   await expect(act("Aynı haritada baştan")).toBeInViewport({ ratio: 1 });
-  await expect(act("Bölümler")).toBeInViewport({ ratio: 1 });
+  await expect(act("Ana menü")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/week-loss.png" });
   const before = await stored();
   await act("Haftayı dene · 2. hafta").tap();
@@ -5774,9 +5776,10 @@ test("a lost week is tried another way and the real result stays", async ({
   await page.locator("#play").tap();
   await page.reload();
   await ready(page);
-  await expect(dialog).toContainText("Ağ durdu");
-  await expect(act("Haftayı dene")).toHaveCount(0);
-  await expect(act("Ağına bak")).toBeVisible();
+  // The lost run is over, so the first screen offers the campaign.
+  await expect(page.locator("#actions .primary")).toContainText(
+    "4. Sıkışan Ağ",
+  );
   expect(await stored()).toBe(before);
   expect(errors).toEqual([]);
 });

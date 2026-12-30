@@ -9,26 +9,11 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { levels } from "./levels.js";
-import { fund, here, luggage, region, runsKey, saveKey } from "./region.js";
+import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
-const [first] = levels;
-const key = here() ? saveKey : "griduza.intro",
-  backup = key + ".backup";
+// Which of the two games is saved, set again each time a save is opened.
+let first, key, backup;
 const defaults = { guide: true, sound: true, reduced: false };
-// The settings the player had in the other game a moment ago.
-function brought() {
-  try {
-    const all = JSON.parse(sessionStorage.getItem(luggage));
-    sessionStorage.removeItem(luggage);
-    return Object.fromEntries(
-      Object.keys(defaults).flatMap((k) =>
-        typeof all[k] === "boolean" ? [[k, all[k]]] : [],
-      ),
-    );
-  } catch {
-    return {};
-  }
-}
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
 // An endless map is its seed and the rules it grows by, nothing else.
 export const mapOf = (s) => ({ seed: s.seed, version: s.levelVersion });
@@ -311,8 +296,12 @@ function encode(settings, active, records) {
     ),
   });
 }
-// The first argument is kept for callers that still pass the opening level.
-export function openSave(_first, storage) {
+// The first argument is kept for callers that still pass the opening level. The
+// settings are those the player had in the other game a moment ago.
+export function openSave(_first, storage, brought) {
+  [first] = levels;
+  key = here() ? saveKey : "griduza.intro";
+  backup = key + ".backup";
   function read(k) {
     const raw = storage.getItem(k);
     if (raw === null) return {};
@@ -346,7 +335,7 @@ export function openSave(_first, storage) {
   const save = {
     status,
     state: record(active).state ?? createState(find(active)),
-    settings: { ...defaults, ...current?.settings, ...brought() },
+    settings: { ...defaults, ...current?.settings, ...brought },
     get best() {
       return record(active).best;
     },
@@ -393,7 +382,8 @@ export function openSave(_first, storage) {
       const i = levels.findIndex((l) => l.id === id);
       return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
     },
-    // Store the current level, then make another one active for the next page load.
+    // Store the current level, then make another one active. This save is over then,
+    // and the next game opens one of its own.
     // A finished network is only kept to look at it again. A picked endless map
     // starts from nothing and takes the place of the running game.
     select(id, s, look, map) {
@@ -414,6 +404,7 @@ export function openSave(_first, storage) {
       closed = true;
       return true;
     },
+    close: () => (closed = true),
     write(s) {
       if (closed) return true;
       if (unread || ["broken", "future"].includes(save.status)) return false;
@@ -444,7 +435,7 @@ export function openSave(_first, storage) {
         storage.setItem(backup, raw);
         storage.setItem(key, raw);
         check(storage.getItem(key) === raw);
-        for (const k of [saveKey, saveKey + ".backup", runsKey])
+        for (const k of [saveKey, saveKey + ".backup", runsKey, lastKey])
           storage.removeItem?.(k);
         closed = true;
         return true;

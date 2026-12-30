@@ -53,8 +53,28 @@ function visibleSides(box) {
   box.clearGroups();
   return box;
 }
-export function createView(canvas, s) {
+// What every map is drawn with. It outlives a change of level, so the next map
+// needs no new shaders and the last picture stays until the new one is drawn.
+export function createPainter(canvas) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  return {
+    canvas,
+    renderer,
+    solid: new MeshStandardMaterial({ roughness: 0.78 }),
+    flat: new MeshBasicMaterial(),
+    shapes: [
+      visibleSides(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
+      new BoxGeometry(),
+      new CylinderGeometry(0.5, 0.5, 1, 12),
+      new CylinderGeometry(0.055, 0.5, 1, 9),
+      new DodecahedronGeometry(0.5),
+      new RingGeometry(0.423, 0.5, 32).rotateX(-Math.PI / 2),
+      visibleSides(new BoxGeometry().toNonIndexed()),
+    ],
+  };
+}
+export function createView({ canvas, renderer, solid, flat, shapes }, s) {
   const scene = new Scene(),
     camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
   const size = s.level.size,
@@ -64,17 +84,6 @@ export function createView(canvas, s) {
   const sun = new DirectionalLight(0xfff2d4, 2.1);
   sun.position.set(-4, 9, 5);
   scene.add(sun, new HemisphereLight(0xfffaff, 0xb5c6fb, 2.1));
-  const solid = new MeshStandardMaterial({ roughness: 0.78 }),
-    flat = new MeshBasicMaterial();
-  const shapes = [
-    visibleSides(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
-    new BoxGeometry(),
-    new CylinderGeometry(0.5, 0.5, 1, 12),
-    new CylinderGeometry(0.055, 0.5, 1, 9),
-    new DodecahedronGeometry(0.5),
-    new RingGeometry(0.423, 0.5, 32).rotateX(-Math.PI / 2),
-    visibleSides(new BoxGeometry().toNonIndexed()),
-  ];
   const dummy = new Object3D(),
     color = new Color(),
     batches = [];
@@ -2651,7 +2660,6 @@ export function createView(canvas, s) {
     )
       renderer.setSize(width, height, false);
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   observer.observe(canvas.parentElement);
@@ -2895,8 +2903,8 @@ export function createView(canvas, s) {
     dispose() {
       observer.disconnect();
       renderer.setAnimationLoop(null);
+      clearInterval(turning);
       for (const m of batches) m.dispose();
-      for (const res of [...shapes, solid, flat, renderer]) res.dispose();
     },
   };
 }

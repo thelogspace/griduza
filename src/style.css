@@ -251,14 +251,6 @@ canvas {
 .label.hidden {
   display: none;
 }
-.levels .endless {
-  background: linear-gradient(#233f65, #132948);
-  border-color: #365578;
-  color: white;
-}
-.levels .endless small {
-  color: #c4d5ea;
-}
 dialog.gift #actions {
   grid-template-columns: 1fr 1fr;
 }
@@ -908,11 +900,12 @@ dialog.menu {
   padding: 18px;
 }
 .menu #actions {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 13px 9px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 9px;
 }
 .menu #actions button {
-  font-size: 14px;
+  flex: 1 1 42%;
 }
 .tabs {
   display: grid;
@@ -929,34 +922,109 @@ dialog.menu {
   border-color: var(--ink);
   color: white;
 }
-.flow {
-  display: flex;
-  justify-content: center;
-  gap: 26px;
-  margin: 4px 0 16px;
-  font-size: 14px;
-}
-.flow span {
-  position: relative;
-  width: 68px;
-  line-height: 1.15;
-}
-.flow svg {
-  display: block;
-  width: 52px;
-  margin: 0 auto 6px;
-}
-.flow span + span:after {
-  content: "→";
-  position: absolute;
-  left: -24px;
-  top: 10px;
-  font-size: 22px;
-}
 .menu #actions button:first-child,
-.menu #actions button:nth-child(2),
 .menu #actions button:last-child {
+  flex-basis: 100%;
+}
+/* The settings, in the same corner of every menu. */
+dialog:focus {
+  outline: none;
+}
+.gear {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.menu h2 {
+  padding: 4px 44px;
+}
+.menu #content:not(:has(.keep)) {
+  margin: 6px 0 12px;
+}
+/* The first screen: the board waits behind it, everything else steps back. */
+dialog.home {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(16px, env(safe-area-inset-top)) 18px
+    max(26px, env(safe-area-inset-bottom));
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(
+    #fffdf5e0,
+    #fffdf500 34%,
+    #fffdf500 58%,
+    #fff3d8e6 82%
+  );
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+}
+dialog.home[open] {
+  display: flex;
+}
+dialog.home::backdrop {
+  background: none;
+  backdrop-filter: none;
+}
+body:has(dialog.home[open]) :is(header, footer, #markers, #help, #fit) {
+  visibility: hidden;
+}
+.home h2 {
+  display: none;
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  dialog.home[open] {
+    flex-direction: row;
+    gap: 6vw;
+    padding-inline: 5vw;
+  }
+  .home #content {
+    margin: 0;
+  }
+  .home img {
+    width: min(36vw, 340px);
+  }
+}
+.home #content {
+  margin: 46px 0 0;
+}
+.home img {
+  display: block;
+  width: min(74vw, 340px);
+  filter: drop-shadow(0 4px 2px #23557038);
+}
+.home small {
+  color: #234a68;
+  font-size: 12px;
+}
+.home #actions {
+  width: min(100%, 380px);
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 10px;
+  margin: 0;
+}
+.home #actions button {
+  min-height: 56px;
+  font-size: 16px;
+}
+.home #actions span,
+.modes span {
+  display: grid;
+  line-height: 1.2;
+}
+.home #actions .primary {
   grid-column: 1/-1;
+  min-height: 72px;
+  font-size: 24px;
+}
+.home .primary small {
+  color: #14483f;
+  font-size: 14px;
 }
 .menu #actions button:last-child {
   color: #ad412d;
@@ -1133,6 +1201,9 @@ dialog.inspect h2 {
   transform: scaleX(1);
   transition: transform 1.3s linear;
 }
+.settings #actions {
+  grid-template-columns: 1fr 1fr;
+}
 .settings label {
   display: flex;
   align-items: center;
@@ -1234,10 +1305,58 @@ dialog.choose {
   background: #fff8ea;
 }
 .choose #actions button {
+  font-size: 14px;
+  padding-inline: 4px;
+}
+.choose #actions:has(.chosen) {
+  grid-template-columns: 0.7fr 1.3fr 1.1fr;
+}
+@media (max-height: 640px) {
+  .choose:has(.chosen) {
+    padding-block: 8px;
+  }
+  .choose:has(.chosen) #content {
+    margin-top: 4px;
+  }
+  .levels svg {
+    height: 34px;
+  }
+  .levels button {
+    min-height: 72px;
+  }
+  .choose:has(.chosen) #actions {
+    bottom: -8px;
+    gap: 4px 6px;
+    padding-top: 2px;
+  }
+}
+/* Room for the answers to a finished level, also while none is marked. */
+.chosen {
+  grid-column: 1/-1;
+  display: grid;
+  align-content: center;
+  height: 52px;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: pre-line;
+}
+.chosen b {
   font-size: 15px;
 }
+.chosen ~ button {
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+  grid-row: 2;
+}
+.chosen ~ button:disabled {
+  visibility: hidden;
+}
+.chosen ~ button:last-child {
+  grid-column: 1;
+}
 .choose #content {
-  margin: 4px 0 8px;
+  margin: 10px 0 8px;
 }
 .levels small {
   font-size: 12px;
@@ -1258,7 +1377,7 @@ dialog.choose {
 .levels .half {
   border-style: dashed;
 }
-.levels .picked {
+.levels [aria-pressed="true"] {
   outline: 3px solid #ffb700;
 }
 .levels .shut svg {
@@ -1284,6 +1403,9 @@ dialog.choose {
 .levels .to3::after,
 .levels .to4::after {
   left: -16px;
+}
+.levels button:last-child::after {
+  display: none;
 }
 .levels .past::after {
   background: var(--mint);
@@ -2284,52 +2406,6 @@ dialog.dock.feed {
   font-size: 13px;
 }
 
-dialog.briefing {
-  width: min(94%, 390px);
-  padding: 18px;
-}
-.briefing h2 {
-  color: #00695f;
-}
-.briefing #actions {
-  grid-template-columns: 1.2fr 1fr;
-  gap: 9px;
-}
-.briefing #content {
-  margin: 4px 0 10px;
-}
-.region {
-  font-size: 14px;
-  color: #50617b;
-  letter-spacing: 0.09em;
-  font-weight: 900;
-}
-.brief {
-  font-size: 15px;
-  text-wrap: balance;
-  margin: 10px 0 14px;
-}
-.personal div:first-child dd {
-  color: #ffcf39;
-  letter-spacing: 2px;
-}
-.personal dd {
-  font-size: 18px;
-}
-.target-cost {
-  color: #00695f;
-  font-size: 15px;
-}
-.target-cost span,
-.briefing .mastery strong {
-  display: block;
-  font-size: 13px;
-  color: #475873;
-}
-.briefing .mastery {
-  margin: 10px 0 0;
-  font-size: 14px;
-}
 .headline {
   display: block;
   font-size: 15px;
@@ -2378,20 +2454,6 @@ dialog.briefing {
 }
 .upgrade details[open] {
   padding-bottom: 5px;
-}
-@media (max-height: 480px) {
-  .briefing #actions {
-    position: sticky;
-    bottom: -18px;
-    background: var(--paper);
-    padding: 8px 0 18px;
-  }
-}
-.levels .maps-open {
-  grid-column: 1/-1;
-  min-height: 44px;
-  justify-content: center;
-  font-size: 14px;
 }
 .maps {
   display: grid;
@@ -2643,4 +2705,106 @@ dialog.briefing {
 .runs table,
 table.runs {
   width: 100%;
+}
+/* The games beside the campaign. */
+.modes {
+  display: grid;
+  gap: 10px;
+}
+.modes button {
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  gap: 2px 10px;
+  min-height: 96px;
+  padding: 10px;
+  text-align: left;
+}
+.modes svg {
+  grid-row: 1 / span 3;
+  width: 100%;
+  height: 44px;
+}
+.modes span {
+  display: contents;
+}
+.modes small {
+  grid-column: 2/-1;
+  line-height: 1.25;
+}
+.modes b {
+  font-size: 17px;
+}
+.modes small {
+  font-size: 13px;
+}
+.modes small + small {
+  color: #00695f;
+}
+.modes em {
+  grid-area: 1/3;
+  padding: 6px 9px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-style: normal;
+  background: #32e2c8;
+}
+.modes :disabled em {
+  background: #ddd3bf;
+}
+/* The name of a map that has just opened. It never takes a tap. */
+.arrival {
+  position: absolute;
+  z-index: 4;
+  inset: calc(var(--top) + 12px) auto auto 50%;
+  transform: translateX(-50%);
+  display: grid;
+  width: max-content;
+  max-width: 92%;
+  padding: 10px 18px;
+  border-radius: 18px;
+  color: white;
+  text-align: center;
+  background: #132948e6;
+  pointer-events: none;
+}
+.arrival b {
+  font-size: 21px;
+}
+.arrival small {
+  font-size: 13px;
+  color: #ffe27a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced) .arrival {
+    animation: arrival 2.8s ease-out both;
+  }
+}
+@keyframes arrival {
+  0% {
+    opacity: 0;
+    scale: 0.92;
+  }
+  9%,
+  84% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+/* The narrowest phones: the advice takes a line more, so the round buttons give way. */
+@media (max-width: 300px) {
+  #hint {
+    font-size: 13px;
+  }
+  #help,
+  #fit {
+    bottom: 36px;
+  }
+  #goal,
+  #stage {
+    font-size: 12px;
+    white-space: nowrap;
+  }
 }

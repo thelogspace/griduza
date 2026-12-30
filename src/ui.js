@@ -1,11 +1,10 @@
-import { journey, tour } from "./journey.js";
+import { journey, places as parts, silhouette, tour } from "./journey.js";
 import { clues, codeOf, known, outline, race } from "./maps.js";
 import { mapOf, sameMap } from "./save.js";
 import { randomSeed } from "./endless.js";
 import {
   levelResult,
   endlessResult,
-  briefing,
   figures,
   comparison,
   trialResult,
@@ -13,9 +12,7 @@ import {
 import {
   aboutContent,
   helpContent,
-  welcomeContent,
   releaseContent,
-  version,
   versionLabel,
   shape,
 } from "./about.js";
@@ -61,6 +58,7 @@ const icons = {
   credits: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8",
   hub: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6",
   bridge: "M2 18h20M5 18V7M19 18V7M5 9q7 8 14 0",
+  gear: "M10.1 5.0L10.3 2.1L13.7 2.1L13.9 5.0L15.6 5.6L17.8 3.8L20.2 6.2L18.4 8.4L19.0 10.1L21.9 10.3L21.9 13.7L19.0 13.9L18.4 15.6L20.2 17.8L17.8 20.2L15.6 18.4L13.9 19.0L13.7 21.9L10.3 21.9L10.1 19.0L8.4 18.4L6.2 20.2L3.8 17.8L5.6 15.6L5.0 13.9L2.1 13.7L2.1 10.3L5.0 10.1L5.6 8.4L3.8 6.2L6.2 3.8L8.4 5.6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6",
 };
 const svg = (k) =>
@@ -155,7 +153,7 @@ import {
 import { levels, levelNumber, nextLevel } from "./levels.js";
 import { fund, region } from "./region.js";
 import { begin as beginSeason } from "./game.js";
-import { createSeasons, enter as seasonsIn } from "./seasons.js";
+import { createSeasons, peek } from "./seasons.js";
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
@@ -181,7 +179,7 @@ const tips = {
     "Paketlerin nereden geldiğini görmek için şehre dokun. Fabrika 1’in üretimi sabit.",
   "far-point": "Önce Van’a hat çiz. Ardından Muş için iki yolu karşılaştır.",
 };
-export function createUI(s, view, send, signal, save, swap) {
+export function createUI(s, view, send, signal, save, swap, travel) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
   const node = (id) => s.nodes.find((n) => n.id === id);
@@ -1295,17 +1293,14 @@ export function createUI(s, view, send, signal, save, swap) {
       plan = get("plan");
     if (plan) {
       plan.classList.toggle("ready", tryLine);
-      const label = tryLine ? "Bu hattı kurmadan dene" : "Ağ planını aç";
+      const label = tryLine ? "Bu hattı kurmadan dene" : "Aşama planını aç";
       if (plan.ariaLabel !== label) plan.ariaLabel = label;
     }
     set(
       "stage",
       tryLine
         ? "Hattı dene"
-        : (intro ? "Aşama " : "Plan ") +
-            (s.stage + 1) +
-            "/" +
-            s.level.stages.length,
+        : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
     );
     const needsRatio =
       !endless &&
@@ -1723,7 +1718,9 @@ export function createUI(s, view, send, signal, save, swap) {
       suggestion.result
         ? s.trial
           ? "Deneme sonucu"
-          : "Sonuca dön"
+          : browsing
+            ? "Bölümlere dön"
+            : "Sonuca dön"
         : suggestion.start
           ? "Bir merkez kur"
           : suggestion.back
@@ -2176,6 +2173,12 @@ export function createUI(s, view, send, signal, save, swap) {
       );
   }
   let nested = false,
+    // Where a step back leads from the open window, when that is not the board.
+    escape = null,
+    // Nothing was played yet since this game was opened.
+    untouched = true,
+    // The finished network was opened from the list of levels, to go back there.
+    browsing = false,
     // The building whose decision can be tried again in the finished network.
     retry,
     // What the finished game was compared with the best one before it.
@@ -2191,6 +2194,8 @@ export function createUI(s, view, send, signal, save, swap) {
       if (s.speed) send({ type: "SET_SPEED", speed: 0 });
     }
     set("title", title);
+    escape = null;
+    dialog.querySelector(".gear")?.remove();
     // After the end a card only tells how things stood.
     if (s.completed && layout.startsWith("inspect"))
       actions = [["Kapat", resume]];
@@ -2202,9 +2207,11 @@ export function createUI(s, view, send, signal, save, swap) {
     get("actions").replaceChildren();
     for (const [text, action, disabled] of actions) {
       const btn = document.createElement("button");
-      btn.textContent = text;
+      btn.append(text);
       btn.disabled = !!disabled;
-      if (!get("actions").children.length) btn.className = "primary";
+      // The way back is never the loudest answer.
+      if (!get("actions").children.length && text !== "Geri")
+        btn.className = "primary";
       btn.onclick = () => follow(action);
       get("actions").append(btn);
     }
@@ -6395,7 +6402,8 @@ export function createUI(s, view, send, signal, save, swap) {
   }
   // The network as it stood at the end. The game refuses every command by now, so
   // a tap only tells about a building or a line, and one button leads back.
-  function review() {
+  function review(listed) {
+    browsing = listed === true;
     ui.mode = "inspect";
     view.fit();
     guide();
@@ -6548,7 +6556,7 @@ export function createUI(s, view, send, signal, save, swap) {
         // After a loss the advice above belongs to this very map.
         ...(s.lost ? again : again.reverse()),
         ["Ağına bak", review],
-        ["Bölümler", () => chooseLevel()],
+        ["Ana menü", home],
       ],
       s.lost ? "ending loss" : "ending",
     );
@@ -6558,6 +6566,7 @@ export function createUI(s, view, send, signal, save, swap) {
   const earned = (level, best) =>
     Math.max(best.stars, starsFor(level, best.spent));
   function finish() {
+    browsing = false;
     if (seasons) return seasons.finish();
     if (endless) {
       finishEndless();
@@ -6592,7 +6601,9 @@ export function createUI(s, view, send, signal, save, swap) {
       (outcome.first || !next) &&
       (() =>
         tour(s.levelId, stop, (id) =>
-          follow(() => (stop({ id }).done ? chooseLevel(id) : enter(id))),
+          follow(() =>
+            stop({ id }).done ? chooseLevel(finish, id) : enter(id),
+          ),
         ));
     const actions = [
       ["Baştan dene", reset],
@@ -6602,7 +6613,7 @@ export function createUI(s, view, send, signal, save, swap) {
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
     else if (!next && canSwitch())
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);
-    if (canSwitch()) actions.push(["Bölümler", () => chooseLevel()]);
+    if (canSwitch()) actions.push(["Bölümler", () => chooseLevel(finish)]);
     modal(
       next || !outcome.first
         ? s.level.name + " tamamlandı"
@@ -6639,20 +6650,25 @@ export function createUI(s, view, send, signal, save, swap) {
   view.watch(() => followed()?.cells);
   const canSwitch = () =>
     !["unavailable", "broken", "future"].includes(save.status);
-  // A page load rebuilds the board, scene and listeners for the chosen level. The
-  // wish to look at a finished network has to outlive it, but not a second one.
+  // The next game takes the place of this one without a new page, see main.js. The
+  // wish to look at a finished network goes along.
   function open(id, look, map) {
-    if (save.select(id, s, look, map)) {
-      history.replaceState(look ? { look } : null, "");
-      location.reload();
-    } else
+    if (save.select(id, s, look, map)) travel({ look, go: true });
+    else
       modal(
         map ? "Harita açılamadı" : "Bölüm açılamadı",
-        map
-          ? "Kaydedilemedi. Ağın olduğu gibi duruyor."
-          : "İlerlemen kaydedilemedi.",
+        "Kaydedilemedi. Ağın olduğu gibi duruyor.",
         [["Kapat", back]],
       );
+  }
+  // Into the seasons or out of them. They have their own save, so this one has to be
+  // safe before it is left.
+  function cross(way) {
+    if (!started(s) || save.write(s)) travel({ way, go: way, home: !way });
+    else
+      modal("Kaydedilemedi", "Ağın açık kalıyor. Çıkarsan kaybolur.", [
+        ["Kapat", back],
+      ]);
   }
   function back() {
     if (s.completed) finish();
@@ -6690,9 +6706,9 @@ export function createUI(s, view, send, signal, save, swap) {
           ],
     };
   }
-  // The open game first, then any other that was left halfway, then the way on.
+  // The open game first, unless it is an endless map nobody played yet, then any other that was left halfway, then the way on.
   function onwardLevel() {
-    if (!s.completed) return s.levelId;
+    if (!s.completed && (started(s) || !endless)) return s.levelId;
     const next = (key) => levels.find((l) => stop(l)[key])?.id;
     return (
       next("half") ??
@@ -6702,10 +6718,10 @@ export function createUI(s, view, send, signal, save, swap) {
   }
   function enter(id) {
     // Without a game to go on with, the player picks the map.
-    if (id === "endless" && !running() && maps().length) chooseMap();
+    if (id === "endless" && !running() && maps().length) chooseMap(modes);
     else if (id !== s.levelId) open(id);
     else if (s.completed) reset();
-    else resume();
+    else proceed();
   }
   // The endless game that can go on, open or saved, also between two weeks.
   function running() {
@@ -6740,7 +6756,9 @@ export function createUI(s, view, send, signal, save, swap) {
     tell();
     return btn;
   }
-  function chooseMap() {
+  let mapsFrom;
+  function chooseMap(from = mapsFrom) {
+    mapsFrom = from;
     const body = document.createElement("div");
     body.className = "maps";
     for (const item of [...maps(), { kind: "new", map: freshMap() }]) {
@@ -6762,7 +6780,8 @@ export function createUI(s, view, send, signal, save, swap) {
       btn.onclick = () => follow(() => showMap(item));
       body.append(btn);
     }
-    modal("Haritalar", body, [["Geri", () => chooseLevel()]], "choose");
+    modal("Haritalar", body, [["Geri", from]], "choose");
+    escape = from;
   }
   const mapTitle = ({ kind, week }) =>
     ({
@@ -6793,10 +6812,11 @@ export function createUI(s, view, send, signal, save, swap) {
         kind === "run"
           ? ["Devam et · " + item.week + ". hafta", () => enter("endless")]
           : ["Bu haritada başla", () => begin(map)],
-        ["Geri", chooseMap],
+        ["Geri", () => chooseMap()],
       ],
       "choose",
     );
+    escape = () => chooseMap();
   }
   // Only a week that would really be lost asks once more.
   function begin(map) {
@@ -6812,98 +6832,235 @@ export function createUI(s, view, send, signal, save, swap) {
       ],
     );
   }
-  // One route instead of a list. A finished stop asks what to do with it.
-  function chooseLevel(picked) {
-    if (seasons) return seasons.menu();
-    const best = save.bestOf("endless"),
-      run = running(),
-      ready = save.unlocked("endless"),
-      on = onwardLevel(),
-      level = levels.find((l) => l.id === picked),
-      label = (id) =>
-        id === "endless"
-          ? run
-            ? run.stage + 1 + ". hafta"
-            : "Sonsuz Ağ"
-          : levelNumber(id) + ". " + levels[levelNumber(id) - 1].name,
-      body = document.createElement("div");
-    body.append(
-      journey(
-        stop,
-        {
-          shut: !ready || (!endless && !canSwitch()),
-          notes: [
-            !ready
-              ? "3’ten sonra"
-              : run && started(run)
-                ? "Devam et · " + (run.stage + 1) + ". hafta"
-                : "",
-            ready &&
-              (best
-                ? "Rekor " + best.total.toLocaleString("tr-TR")
-                : "Ne kadar dayanırsın?"),
-          ],
-          maps:
-            ready &&
-            canSwitch() &&
-            (!run || started(run) || save.keep || save.last) &&
-            maps().length &&
-            (() => follow(chooseMap)),
-        },
-        (id) =>
-          follow(() =>
-            id !== "endless" && stop({ id }).done
-              ? chooseLevel(id)
-              : id === "endless" && endless && !(s.completed && canSwitch())
-                ? back()
-                : enter(id),
-          ),
-      ),
+  // The eight levels as one way. A new or half finished one opens at once. A finished
+  // one is only marked, and the answers for it wait at the bottom, so nothing moves.
+  function chooseLevel(from, picked) {
+    const info = document.createElement("div"),
+      pick = (id) => {
+        if (!stop({ id }).done) return follow(() => enter(id));
+        const level = levels[levelNumber(id) - 1],
+          { state, notes } = stop(level),
+          // A reason to come back, told from the saved network and never required.
+          extra = mastery(state ?? createState(level)),
+          title = document.createElement("b"),
+          [again, look] = get("actions").querySelectorAll("button");
+        title.textContent =
+          levelNumber(id) + ". " + level.name + " · " + notes[0];
+        info.replaceChildren(
+          title,
+          !extra
+            ? ""
+            : state?.completed && extra.met
+              ? "✓ Ustalık · " + extra.success
+              : "İsteğe bağlı · " + extra.goal,
+        );
+        route.querySelectorAll("button").forEach((el, i) => {
+          el.ariaPressed = String(levels[i] === level);
+        });
+        again.onclick = () => follow(() => enter(id));
+        again.disabled = false;
+        look.onclick = () =>
+          follow(() => (id === s.levelId ? review(true) : open(id, true)));
+        look.disabled = !state?.completed;
+      },
+      route = journey(stop, pick);
+    info.className = "chosen";
+    info.setAttribute("role", "status");
+    info.append(
+      canSwitch()
+        ? "Oynamak istediğin bölüme dokun."
+        : "Kayıt kapalıyken bölüm değiştiremezsin.",
     );
-    body.querySelector(".current")?.setAttribute("aria-current", "step");
-    if (!canSwitch()) body.append("Kayıt kapalıyken bölüm değiştiremezsin.");
-    if (level) {
-      const { state } = stop(level),
-        mine = picked === s.levelId,
-        // A reason to come back, told from the saved network and never required.
-        extra = mastery(state ?? createState(level)),
-        met = state?.completed && extra?.met;
-      if (extra) {
-        const box = document.createElement("div");
-        box.className = "mastery" + (met ? " met" : "");
-        box.textContent = met
-          ? "✓ Ustalık · " + extra.success
-          : "İsteğe bağlı · " + extra.goal;
-        body.prepend(box);
-      }
-      body.querySelectorAll(".levels button").forEach((el, i) => {
-        el.classList.toggle("picked", levels[i] === level);
-      });
-      modal(
-        label(picked),
-        body,
-        [
-          ...(state?.completed
-            ? [["Ağı incele", () => (mine ? review() : open(picked, true))]]
-            : []),
-          ["Yeniden oyna", () => enter(picked)],
-          ["Geri", () => chooseLevel()],
-        ],
-        "choose",
-      );
-      return;
-    }
     modal(
       "Bölümler",
-      body,
+      route,
       [
-        ...(canSwitch() || on === s.levelId
-          ? [["Devam et · " + label(on), () => enter(on)]]
-          : []),
-        ["Kapat", back],
+        ["Yeniden oyna", null, true],
+        ["Ağı incele", null, true],
+        ["Geri", from],
       ],
       "choose",
     );
+    escape = from;
+    get("actions").prepend(info);
+    more();
+    const here = route.querySelector(".current");
+    here?.setAttribute("aria-current", "step");
+    (here ?? dialog).focus();
+    if (picked) pick(picked);
+  }
+  // A title with a second line under it, for a button or a card.
+  function lines(title, ...notes) {
+    const box = document.createElement("span"),
+      head = document.createElement("b");
+    head.textContent = title;
+    box.append(
+      head,
+      ...notes.filter(Boolean).map((text) => {
+        const note = document.createElement("small");
+        note.textContent = text;
+        return note;
+      }),
+    );
+    return box;
+  }
+  // The settings stay in the same corner of every menu.
+  function gear(from) {
+    const btn = document.createElement("button");
+    btn.className = "gear";
+    btn.ariaLabel = "Ayarlar";
+    btn.innerHTML = svg("gear");
+    btn.onclick = () => follow(() => preferences(from));
+    dialog.append(btn);
+  }
+  // Where the game would go on, in words.
+  function whereabouts(id) {
+    const state = id === s.levelId ? s : save.stateOf(id),
+      half = state && !state.completed && started(state),
+      level = levels[levelNumber(id) - 1];
+    if (!level)
+      return (
+        "Sonsuz Ağ" +
+        (half
+          ? " · " +
+            (state.stage + 1) +
+            ". hafta · " +
+            state.total.toLocaleString("tr-TR") +
+            " paket"
+          : "")
+      );
+    return (
+      levelNumber(id) +
+      ". " +
+      level.name +
+      (half
+        ? " · Aşama " +
+          (state.stage + 1) +
+          "/3 · " +
+          state.stageDelivered +
+          "/" +
+          level.stages[state.stage].target +
+          " paket"
+        : save.bestOf(id)
+          ? ""
+          : " · Yeni bölüm")
+    );
+  }
+  // The one screen everything starts from, over the board that waits behind it.
+  function home() {
+    const away = peek(),
+      id = onwardLevel(),
+      done = levels.map((l) => stop(l)).filter((l) => l.best),
+      clean = !done.length && !started(s) && !away,
+      logo = document.querySelector(".brand img").cloneNode(),
+      note = document.createElement("small"),
+      body = document.createElement("div");
+    logo.decoding = "sync";
+    note.textContent =
+      save.status === "backup" ? "Yedekten kurtarıldı" : versionLabel;
+    body.append(logo, note);
+    modal(
+      "Griduza",
+      body,
+      [
+        clean
+          ? ["Oyna", proceed]
+          : away?.last
+            ? [lines("Devam et", "Üç Mevsim · " + away.text), () => cross(true)]
+            : [lines("Devam et", whereabouts(id)), () => enter(id)],
+        [
+          lines(
+            "Bölümler",
+            done.length &&
+              done.length +
+                "/" +
+                levels.length +
+                " · " +
+                done.reduce((n, l) => n + l.stars, 0) +
+                " ★",
+          ),
+          () => chooseLevel(home),
+        ],
+        ["Diğer modlar", modes],
+      ],
+      "home",
+    );
+    gear(home);
+    dialog.focus();
+  }
+  // The two games beside the campaign: what each is about and where it stands.
+  function modes() {
+    const body = document.createElement("div"),
+      away = peek(),
+      run = running(),
+      best = save.bestOf("endless"),
+      card = (picture, answer, go, ...text) => {
+        const btn = document.createElement("button"),
+          act = document.createElement("em");
+        btn.innerHTML = picture;
+        act.textContent = answer;
+        btn.append(lines(...text), act);
+        btn.disabled = !go;
+        btn.onclick = () => follow(go);
+        body.append(btn);
+      };
+    body.className = "modes";
+    card(
+      silhouette(region(away?.state.way), away?.state),
+      away ? "Devam et" : "Oyna",
+      () => cross(true),
+      "Üç Mevsim",
+      "Bir bölgeyi ilkbahardan sonbahara büyüt.",
+      away && away.text,
+    );
+    const open = save.unlocked("endless");
+    card(
+      '<svg viewBox="0 0 48 24" aria-hidden="true"><path fill="none" stroke="#19ceb4" stroke-width="5" d="M24 12C16 0 6 3 6 12s10 12 18 0 18-9 18 0-10 12-18 0z"/></svg>',
+      !open ? "Kilitli" : run && started(run) ? "Devam et" : "Oyna",
+      open && (endless || canSwitch()) && (() => enter("endless")),
+      "Sonsuz Ağ",
+      "Her hafta büyüyen ağı ayakta tut.",
+      !open
+        ? "Açmak için 3. bölümü bitir: " + levels[2].name
+        : [
+            run && started(run) && run.stage + 1 + ". hafta",
+            best && "Rekor " + best.total.toLocaleString("tr-TR"),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+    );
+    modal("Diğer modlar", body, [["Geri", home]], "choose");
+    escape = home;
+  }
+  // The name of a map that has just opened. It never takes a tap.
+  function arrive() {
+    const box = lines(
+      endless || seasons
+        ? s.level.name
+        : levelNumber(s.levelId) + ". " + s.level.name,
+      endless
+        ? "Her şehir kendi renginden paket ister"
+        : seasons
+          ? s.level.stages[0].name
+          : parts[levelNumber(s.levelId) - 1] +
+            " · ★★★ en çok " +
+            starLimit(s.level, 3) +
+            " kredi",
+    );
+    box.className = "arrival";
+    get("markers").append(box);
+    const gone = () => box.remove();
+    document.addEventListener("pointerdown", gone, { signal, once: true });
+    setTimeout(gone, 2800);
+  }
+  // Goes on with the open game. The first time after it was opened that starts the
+  // flow, later it only comes back to the speed the player had.
+  function proceed() {
+    if (!untouched) return resume();
+    untouched = false;
+    if (started(s) && s.edges.length && !s.choosing && !s.completed)
+      send({ type: "SET_SPEED", speed: 1 });
+    else guide();
   }
   function toggle(k) {
     settings[k] = !settings[k];
@@ -6984,7 +7141,7 @@ export function createUI(s, view, send, signal, save, swap) {
     const stage = s.stage + Number(!!s.notice),
       line = !!ui.pending();
     modal(
-      "Ağ planı · " + (s.stage + 1) + ". aşama",
+      "Aşama planı · " + (s.stage + 1) + "/" + s.level.stages.length,
       body,
       [
         ...(line ? [["Bu hatla dene", () => showTrial(stage, true)]] : []),
@@ -7231,20 +7388,14 @@ export function createUI(s, view, send, signal, save, swap) {
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);
   }
-  function welcome() {
-    if (s.completed) {
-      const look = history.state?.look;
-      history.replaceState(null, "");
-      if (look) review();
-      else finish();
-      return;
-    }
+  function welcome({ look, go, home: menu }) {
+    if (look) return review(true);
     if (save.status === "broken") {
       modal(
         "Kayıt okunamadı",
         "Yedek de açılamadı. Yeni kayıt oluşturursan eski ilerleme silinecek.",
         [
-          ["Kaydetmeden oyna", () => guide()],
+          ["Kaydetmeden oyna", proceed],
           [
             "Yeni kayıt oluştur",
             () => {
@@ -7256,69 +7407,22 @@ export function createUI(s, view, send, signal, save, swap) {
       );
       return;
     }
-    if (["future", "unavailable"].includes(save.status)) {
+    if (!go && ["future", "unavailable"].includes(save.status)) {
       modal(
         "Kayıt kapalı",
         save.status === "future"
           ? "Kayıt daha yeni bir sürüme ait. Üzerine yazılmayacak."
           : "Bu tarayıcıda ilerlemen saklanamıyor.",
-        [["Kaydetmeden oyna", () => guide()]],
+        [["Kaydetmeden oyna", proceed]],
       );
       return;
     }
+    if (menu || !(go || seasons)) return home();
+    if (s.completed) return finish();
     if (seasons && s.notice) return seasons.pause();
-    if (seasons && !started(s)) return seasons.start();
-    if (save.status === "backup" || started(s))
-      modal(
-        save.status === "backup"
-          ? "Yedekten kurtarıldı"
-          : "Kaldığın yerden devam et",
-        s.level.name +
-          (endless
-            ? " · " + (s.stage + 1) + ". hafta\n"
-            : " · Aşama " + (s.stage + 1) + " / 3\n") +
-          (endless ? s.total : s.stageDelivered) +
-          " paket teslim edildi · " +
-          s.credits +
-          " kredi",
-        [
-          [
-            "Devam et",
-            () => {
-              if (s.edges.length && !s.choosing)
-                send({ type: "SET_SPEED", speed: 1 });
-              else guide();
-            },
-          ],
-          ["Baştan oyna", confirmReset],
-          ...(seasons ? [] : [["Üç Mevsim · yeni", () => seasonsIn(settings)]]),
-        ],
-      );
-    else if (intro && !save.best)
-      modal("Griduza’ya hoş geldin", welcomeContent(), [
-        ["Başla", () => guide()],
-        ["Üç Mevsim · yeni", () => seasonsIn(settings)],
-      ]);
-    else if (s.level.brief)
-      modal(
-        (endless ? "" : levelNumber(s.levelId) + ". ") + s.level.name,
-        endless
-          ? s.level.brief
-          : briefing(
-              s,
-              save.best && {
-                spent: save.best.spent,
-                stars: earned(s.level, save.best),
-              },
-              levelNumber(s.levelId),
-            ),
-        [
-          ["Başla", () => guide()],
-          ["Bölümler", () => chooseLevel()],
-          ["Üç Mevsim · yeni", () => seasonsIn(settings)],
-        ],
-        endless ? "" : "briefing",
-      );
+    if (!go && started(s)) return handlers.menu();
+    proceed();
+    if (!started(s)) arrive();
   }
   function confirmReset() {
     if (seasons) return seasons.sure();
@@ -7330,13 +7434,14 @@ export function createUI(s, view, send, signal, save, swap) {
   dialog.addEventListener(
     "cancel",
     (e) => {
-      if (s.completed || s.choosing) e.preventDefault();
-      else resume();
+      if (escape || s.completed || s.choosing) e.preventDefault();
+      if (escape) follow(escape);
+      else if (!s.completed && !s.choosing) resume();
     },
     { signal },
   );
 
-  function about() {
+  function about(from) {
     const body = document.createElement("div"),
       tabs = document.createElement("div"),
       panel = document.createElement("div");
@@ -7361,7 +7466,8 @@ export function createUI(s, view, send, signal, save, swap) {
     }
     show(tabs.firstChild, aboutContent);
     body.append(tabs, panel);
-    modal("Hakkında", body, [["Menüye dön", handlers.menu]], "info");
+    modal("Hakkında", body, [["Geri", from]], "info");
+    escape = from;
   }
 
   // Erasing needs a long press, so a stray tap cannot lose progress.
@@ -7433,7 +7539,7 @@ export function createUI(s, view, send, signal, save, swap) {
     btn.oncontextmenu = (e) => e.preventDefault();
     return btn;
   }
-  function preferences() {
+  function preferences(from) {
     const rows = document.createElement("div");
     for (const [key, name] of [
       ["sound", "Ses efektleri"],
@@ -7459,8 +7565,18 @@ export function createUI(s, view, send, signal, save, swap) {
     }
     // Inside the region its own menu starts it over.
     if (!seasons) rows.append(eraseButton());
-    modal("Ayarlar", rows, [["Menüye dön", handlers.menu]], "settings");
+    modal(
+      "Ayarlar",
+      rows,
+      [
+        ["Geri", from],
+        ["Hakkında", () => about(() => preferences(from))],
+      ],
+      "settings",
+    );
+    escape = from;
   }
+  const leave = () => cross(false);
   const handlers = {
     help,
     leave: leaveTrial,
@@ -7478,39 +7594,40 @@ export function createUI(s, view, send, signal, save, swap) {
     },
     undo: () => send({ type: "UNDO" }),
     menu: () => {
-      if (seasons) return seasons.menu();
-      const body = document.createElement("div");
-      if (s.trial) {
+      const body = document.createElement("div"),
+        { menu } = handlers;
+      if (s.trial)
         modal(
-          "Deneme · " + version,
+          "Deneme",
           "Bu hafta kaydedilmez. Gerçek sonucun ve rekorun duruyor.",
           [
             ["Devam et", resume],
             ["Sonuca dön", leaveTrial],
-            ["Ayarlar", preferences],
-            ["Hakkında", about],
           ],
           "menu",
         );
-        return;
+      else {
+        if (!canSwitch()) body.append("Kayıt kapalı");
+        else if (endless && s.tick) body.append(keepButton(mapOf(s)));
+        modal(
+          s.level.name,
+          body,
+          [
+            ["Devam et", proceed],
+            ...(seasons
+              ? seasons.ways()
+              : !endless
+                ? [["Bölümler", () => chooseLevel(menu)]]
+                : canSwitch() && maps().length
+                  ? [["Haritalar", () => chooseMap(menu)]]
+                  : []),
+            ["Ana menü", seasons ? leave : home],
+            ["Yeniden başlat", confirmReset],
+          ],
+          "menu",
+        );
       }
-      body.append(
-        canSwitch() ? "İlerlemen bu tarayıcıda saklanır." : "Kayıt kapalı",
-      );
-      if (endless && s.tick && canSwitch()) body.append(keepButton(mapOf(s)));
-      modal(
-        s.level.name + " · " + version,
-        body,
-        [
-          ["Devam et", resume],
-          ["Bölümler", () => chooseLevel()],
-          ["Üç Mevsim · yeni", () => seasonsIn(settings)],
-          ["Ayarlar", preferences],
-          ["Hakkında", about],
-          ["Yeniden başlat", confirmReset],
-        ],
-        "menu",
-      );
+      gear(menu);
     },
   };
   get("confirm").addEventListener(
@@ -7528,7 +7645,7 @@ export function createUI(s, view, send, signal, save, swap) {
         start: first,
         back: stepBack,
       } = suggestion;
-      if (suggestion.result) return finish();
+      if (suggestion.result) return browsing ? chooseLevel(home) : finish();
       if (stepBack && performance.now() - onward.at < 700) return;
       // First the place, then the same button opens what can be done there.
       if (city && city === away?.id) {
@@ -7731,7 +7848,7 @@ export function createUI(s, view, send, signal, save, swap) {
       mark,
       update,
       follow,
-      preferences,
+      leave,
       pin: () => pin(),
       grew: (stage) => ui.grew(stage),
       next(way) {

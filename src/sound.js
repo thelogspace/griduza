@@ -39,7 +39,8 @@ const sounds = {
     [2800, 0.16, 0.12, "sine", 0.005, 0.8],
   ],
 };
-export function createSound(settings) {
+export function createSound() {
+  const sound = { settings: {}, wake, play, stop };
   let audio = null,
     hiss = null;
   // What is still sounding is given up with the context, so nothing piles up
@@ -49,7 +50,7 @@ export function createSound(settings) {
     audio = null;
   }
   function wake() {
-    if (!settings.sound || !window.AudioContext) return;
+    if (!sound.settings.sound || !window.AudioContext) return;
     try {
       audio ??= new AudioContext();
       if (audio.state === "suspended") audio.resume().catch(() => {});
@@ -83,7 +84,7 @@ export function createSound(settings) {
   }
   function play(kind) {
     if (!audio) return;
-    if (!settings.sound) return stop();
+    if (!sound.settings.sound) return stop();
     if (audio.state !== "running") return;
     if (kind === "coast") return wave();
     for (const [hz, wait, length, type, level, to] of sounds[kind]) {
@@ -100,5 +101,5 @@ export function createSound(settings) {
       osc.stop(at + length);
     }
   }
-  return { wake, play, stop };
+  return sound;
 }

@@ -5,7 +5,6 @@ test.use({
   isMobile: true,
   deviceScaleFactor: 2,
 });
-const enter = "Üç Mevsim · yeni";
 const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) =>
@@ -21,14 +20,17 @@ async function open(page) {
   return errors;
 }
 async function go(page) {
-  await act(page, enter).tap();
-  await expect(page.locator("dialog h2")).toHaveText("Aynı Şehir, Üç Mevsim");
+  await act(page, "Diğer modlar").tap();
+  await page.locator(".modes").getByText("Üç Mevsim").tap();
+  await expect(page.locator("dialog")).toBeHidden();
   await ready(page);
   await expect(page.locator("#purpose")).toContainText("Dar geçidi");
   await expect(page.locator("#label-c2")).not.toContainText("2.");
 }
 // Names go along with the board. A tap waits until this one stands still.
 async function tap(page, id) {
+  // Right after a window the same spot answers nobody, as for a second fast tap.
+  await page.waitForTimeout(350);
   let b, was;
   do {
     was = b;
@@ -63,23 +65,25 @@ test("both ways through the seasons end and stand side by side", async ({
     dialog = page.locator("dialog"),
     main = () => page.evaluate(() => localStorage.getItem("griduza.intro"));
   // A game of the first level is under way and has to stay as it is.
-  await act(page, "Başla").tap();
+  await act(page, "Oyna").tap();
   await tap(page, "p");
   await tap(page, "h");
   await page.locator("#confirm").tap();
   await expect(page.locator("#credits")).toHaveText("114");
   await page.locator("#menu").tap();
+  await act(page, "Ana menü").tap();
   await go(page);
   const kept = await main();
-  await act(page, "Başla").tap();
   // The west road leaves the pass free for the coast.
   await tap(page, "p1");
   await tap(page, "c1");
   await expect(page.locator("#instruction")).toContainText(
-    "dar geçidi doldurur",
+    /\d+ kredin kalır, dar geçit dolar/,
   );
   await page.locator("#other").tap();
-  await expect(page.locator("#instruction")).toContainText("dar geçit boş");
+  await expect(page.locator("#instruction")).toContainText(
+    /\d+ kredin kalır, dar geçit boş/,
+  );
   await page.locator("#confirm").tap();
   await until(page, "Yaz geliyor");
   const before = await credits(page);
@@ -119,8 +123,9 @@ test("both ways through the seasons end and stand side by side", async ({
   await expect(page.locator("dialog h2")).toHaveText("İlk ağım · Kıyı");
   await act(page, "Sonuca dön").tap();
   expect(await main()).toBe(kept);
-  await act(page, "Oyuna dön").tap();
-  await expect(dialog).toContainText("Kaldığın yerden devam et");
+  await act(page, "Ana menü").tap();
+  await expect(act(page, "Devam et")).toBeVisible();
+  await expect(dialog).toContainText("1. İlk Hat · Aşama 1/3");
   await expect(page.locator("#credits")).toHaveText("114");
   expect(errors).toEqual([]);
 });
@@ -132,27 +137,26 @@ test("the back button, the sound and a full reset fit both games", async ({
     dialog = page.locator("dialog"),
     sound = dialog.locator("label").filter({ hasText: "Ses" }).locator("input"),
     keys = () => page.evaluate(() => Object.keys(localStorage).sort());
-  await act(page, "Başla").tap();
+  await act(page, "Oyna").tap();
   await page.locator("#menu").tap();
-  await act(page, "Ayarlar").tap();
+  await page.getByLabel("Ayarlar").tap();
   await sound.uncheck();
-  await act(page, "Menüye dön").tap();
+  await act(page, "Geri").tap();
+  await act(page, "Ana menü").tap();
   await go(page);
-  await act(page, "Başla").tap();
   await build(page, "p1", "c1");
   await page.locator("#menu").tap();
-  await act(page, "Ayarlar").tap();
+  await page.getByLabel("Ayarlar").tap();
   await expect(sound).not.toBeChecked();
   // Its own menu starts the region over, so nothing here can erase the levels.
   await expect(dialog).not.toContainText("Verileri sıfırla");
+  // The way back leads to the first screen, which remembers what was played last.
   await page.goBack();
-  await expect(dialog).toContainText("hoş geldin");
-  await ready(page);
-  await act(page, enter).tap();
-  await expect(dialog).toContainText("Kaldığın yerden devam et");
+  await expect(dialog).toContainText("Üç Mevsim · İlkbahar · 1/3");
+  await act(page, "Devam et").tap();
   await expect(page.locator("#credits")).toHaveText("36");
   await page.goBack();
-  await expect(dialog).toContainText("hoş geldin");
+  await expect(dialog).toContainText("Üç Mevsim · İlkbahar · 1/3");
   await ready(page);
   expect((await keys()).join()).toContain("griduza.mevsim");
   await page.evaluate(async () => {

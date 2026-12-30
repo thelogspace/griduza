@@ -72,14 +72,19 @@ export const region = (way = "coast") => ({
 });
 export const fund = 20;
 export const reward = 20;
-// The address decides which of the two games is open. It is read once: on the way
-// out the address has changed already while this page still writes its save.
-const open = typeof location !== "undefined" && location.hash === "#mevsim";
+// The address decides which of the two games is open. It is only read when a game
+// starts: on the way out it has changed already while the old one still writes.
+export const address = "#mevsim";
+const asked = () =>
+  typeof location !== "undefined" && location.hash === address;
+let open = asked();
 export const here = () => open;
+export const moved = () => open !== asked();
+export const arrive = () => (open = asked());
 export const saveKey = "griduza.mevsim";
 export const runsKey = saveKey + ".yol";
-// Sound and guide go along between the two games, for this one step.
-export const luggage = "griduza.ayar";
+// Says that the seasons were really played after the campaign.
+export const lastKey = "griduza.son";
 // The one question of each season, over the board.
 export const purposes = {
   spring: ["Dar geçidi bugün kullanacak mısın, yaza mı bırakacaksın?"],

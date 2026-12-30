@@ -1,6 +1,17 @@
 import { levels } from "./levels.js";
 // The eight levels as one route in three regions, and how each of them looks.
 const regions = ["Öğrenme", "Büyüme", "Yeniden tasarım"];
+// The part of the country each level plays in.
+export const places = [
+  "Trakya",
+  "Ege",
+  "Akdeniz",
+  "İç Anadolu",
+  "Doğu Anadolu",
+  "Karadeniz",
+  "Marmara",
+  "Avrupa",
+];
 const lakes = ["far-point", "rewire"];
 // A level seen from above, drawn from its own data and, where one is saved, from the
 // lines that really stand there. Nothing is made up for a level without a network.
@@ -67,8 +78,8 @@ export function tour(id, stop, pick) {
   return box;
 }
 // `stop` tells how a level stands: its state word, the lines under its name, whether
-// it can be picked and its saved network. `last` is the endless map.
-export function journey(stop, last, pick) {
+// it can be picked and its saved network.
+export function journey(stop, pick) {
   const route = document.createElement("div");
   route.className = "levels";
   const button = (name, notes, style, number) => {
@@ -115,14 +126,5 @@ export function journey(stop, last, pick) {
     btn.disabled = shut;
     btn.onclick = () => pick(level.id);
   }
-  const btn = button("Sonsuz Ağ", last.notes, "endless");
-  btn.insertAdjacentHTML(
-    "afterbegin",
-    '<svg viewBox="0 0 48 24" aria-hidden="true"><path fill="none" stroke="#19ceb4" stroke-width="5" d="M24 12C16 0 6 3 6 12s10 12 18 0 18-9 18 0-10 12-18 0z"/></svg>',
-  );
-  btn.disabled = last.shut;
-  btn.onclick = () => pick("endless");
-  // Other maps are a second question. The stop itself goes on with the game.
-  if (last.maps) button("Haritalar", [], "maps-open").onclick = last.maps;
   return route;
 }

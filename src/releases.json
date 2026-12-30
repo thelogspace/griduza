@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.1.10",
+    "title": "Tek ekrandan oyna",
+    "items": [
+      "Oyun tek ana ekranla açılıyor. Oyna ilk haritaya, Devam et kaldığın ağa götürür. Araya giren başlangıç pencereleri kalktı.",
+      "Bölüm değiştirirken ekran artık yenilenmiyor. Bitmiş bir bölüme dokununca liste yerinde kalır, Yeniden oyna ve Ağı incele altta çıkar.",
+      "Üç Mevsim ve Sonsuz Ağ “Diğer modlar” altında. Her ağ kendi kaydında durur, çıkınca ana ekrana dönersin.",
+      "Fabrikanın adından başlayıp dönerek çizdiğin hat ilk dönüşünü koruyor.",
+      "Üç Mevsim’de ilk hattı seçerken kalan kredin ve dar geçidin durumu birlikte yazıyor. Küçük ekranda yardım ve ortalama düğmeleri açıkta."
+    ]
+  },
+  {
     "version": "1.1.0",
     "title": "Aynı şehir, üç mevsim",
     "items": [
