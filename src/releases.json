@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.11",
+    "title": "Sona hazırlan, geçidi aç",
+    "items": [
+      "Kısa Yol ve Çift Talep kolaylaştı. İlk aklına gelen ağ artık çıkmaza girmiyor. Üç yıldız için iki farklı yol duruyor.",
+      "Dağ Yolu ve Geçit Hakkı’na dağ geçidi geldi. Bir kez ödeyip açarsan oyunun sonuna kadar açık kalır. Bedava uzun yol da var.",
+      "Son aşama artık kendini belli ediyor: Son sevkiyat, kalan süre çubuğu ve son saniyeler.",
+      "Kaçırdığın hedefte artık zafer sesi ve kutlama yok. En çok eksik kalan şehir haritada gösteriliyor.",
+      "Kazandığın ağı izleyebilir, Serbest dene ile sonucuna dokunmadan değiştirebilirsin.",
+      "Aktarma Limanı’nda yoğunluk daha erken başlıyor, karşılık vermek için daha çok zamanın var.",
+      "Süreli bölümlerde fabrikaların ışıkları ne kadar ürettiğini gösteriyor. Şehir büyümeden önce uyarı geliyor."
+    ]
+  },
+  {
     "version": "1.5.10",
     "title": "Önce gör, sonra karar ver",
     "items": [

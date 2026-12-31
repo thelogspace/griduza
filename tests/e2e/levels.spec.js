@@ -352,7 +352,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await expect(dialog).toContainText("%100 karşılandı");
   await page.getByText("Haritaya dön").tap();
   await page.locator("#play").tap();
-  await expect(page.locator("#stage")).toHaveText("Aşama 3/3", {
+  await expect(page.locator("#stage")).toHaveText("Son sevkiyat", {
     timeout: 20000,
   });
   expect(errors).toEqual([]);
@@ -633,7 +633,7 @@ for (const [name, swap, total, stars, spent] of [
     for (const id of ["h2", "c2", "c2"]) await tap(page, id);
     await expect(credits).toHaveText("92");
     await page.locator("#play").tap();
-    await expect(page.locator("#stage")).toHaveText("Aşama 3/3", {
+    await expect(page.locator("#stage")).toHaveText("Son sevkiyat", {
       timeout: 45000,
     });
     await tap(page, "h2");
@@ -685,7 +685,7 @@ for (const [name, swap, total, stars, spent] of [
       "Ek hedef · İzmir’e yalnızca fabrikadan hat çiz.",
     );
     // The finished network can be looked at. Nothing there can be paid or taken back.
-    await page.getByText("Haritaya bak").tap();
+    await page.getByText("Ağı izle").tap();
     await expect(dialog).toBeHidden();
     for (const id of ["build", "remove", "undo", "play"])
       await expect(page.locator("#" + id)).toBeDisabled();

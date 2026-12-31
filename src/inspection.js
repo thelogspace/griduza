@@ -2548,6 +2548,13 @@ export function createInspection(
         s.edges.filter((o) => behind.includes(node(o.to))).map((o) => o.id),
       );
     }
+    // What comes over the port and what leaves it, with one tap on it.
+    else if (s.level.ferry && n.type === "H" && !s.completed)
+      view.trace(
+        s.edges
+          .filter((o) => o.from === n.id || o.to === n.id)
+          .map((o) => o.id),
+      );
     if (s.level.timed) return showTimed(n);
     if (endless && n.type === "C" && n.active) {
       inspectCity(n);

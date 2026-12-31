@@ -343,6 +343,24 @@ export function timedTip(s, idle) {
       next: more[0]?.id,
     };
   }
+  // The last seconds before a stage that asks for more belong to getting ready for it.
+  const after = stages[s.stage + 1],
+    grows =
+      after &&
+      stages[s.stage].ticks - s.stageTicks <= 12 &&
+      s.nodes.filter(
+        (n) => n.type === "C" && n.active && after.demand[n.id] > n.demand,
+      );
+  if (grows?.length && s.speed)
+    return {
+      title:
+        "Az sonra " +
+        grows
+          .map((n) => name(n.id) + " " + n.demand + "→" + after.demand[n.id])
+          .join(", "),
+      text: "Şehir daha çok isteyecek. Duraklatıp hattını şimdi hazırlayabilirsin.",
+      next: grows[0].id,
+    };
   if (
     hub &&
     spare > 0 &&

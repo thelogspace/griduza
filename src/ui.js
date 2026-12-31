@@ -671,13 +671,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     away = null;
   function findLost(width, top, bottom) {
     const list =
-        endless &&
-        !dialog.open &&
-        !s.choosing &&
-        !selection.source &&
-        !selection.command
-          ? waiting(s)
-          : [],
+        dialog.open || s.choosing || selection.source || selection.command
+          ? []
+          : endless
+            ? waiting(s)
+            : // In the campaign a city that goes short out of sight is named as well.
+              s.nodes
+                .filter((n) => n.unmet > 0 && s.tick > 5 && !s.completed)
+                .map(({ id }) => ({ id, critical: true })),
       hidden = (c) => {
         const n = c && node(c.id),
           [x, y] = n ? view.project(n.x, n.y) : [];
@@ -693,7 +694,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       update();
     }
     const text = lost
-      ? "! " + name(lost.id) + " ≈" + patienceOf(low) + " sn"
+      ? "! " +
+        name(lost.id) +
+        (endless ? " ≈" + patienceOf(low) + " sn" : " eksik")
       : "";
     if (get("fit").dataset.city === text) return;
     get("fit").dataset.city = text;
@@ -1481,8 +1484,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ? "Son aşama"
             : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
-      if (lastCall(s, s.speed || rate))
-        set("goal", "Son saniyeler · hedef %" + s.level.pass);
+      if (lastCall(s, s.speed || rate)) set("goal", "Son saniyeler!");
       // The countdown is text. The bar and the percentage describe deliveries.
       const delivered = s.tick ? met(s) : 0;
       set("progress", periodText(s, delivered, s.speed || rate));

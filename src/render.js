@@ -1459,6 +1459,18 @@ export function createView(
             for (const y of [0.34, 0.44, 0.54]) face(y, 0.48, 0.03, navy, 0.59);
           }
           face(0.66, 0.66, 0.07, t === "P" ? brick : mint, 0.59);
+        } else if (t === "P" && s.level.timed) {
+          // One lamp for each cube a turn, dark where the machine rests.
+          const all = Math.max(...s.level.stages.map((a) => rateOf(a, n)));
+          for (let i = 0; i < all; i++)
+            face(
+              0.5,
+              0.13,
+              0.2,
+              i < n.rate ? lamp : 0x3a4656,
+              0.56,
+              (i - (all - 1) / 2) * 0.22,
+            );
         } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
         else face(0.42, 0.7, 0.12, glass, 0.55);
       }
@@ -1548,8 +1560,9 @@ export function createView(
           );
       } else if (n.type === "H") {
         const shown = Math.ceil((8 * n.stock) / n.cap);
-        // At night the windows tell from afar how full the store is.
-        if (s.level.land?.at(-1) === "lamps")
+        // At night, and in a port, the windows tell from afar how full the store is.
+        // They turn red when nothing more fits in.
+        if (s.level.land?.at(-1) === "lamps" || s.level.ferry)
           for (let i = 0; i < 5; i++)
             for (const across of [0, 1])
               add(
@@ -1560,7 +1573,11 @@ export function createView(
                 across ? 0.17 : 0.05,
                 0.24,
                 across ? 0.05 : 0.17,
-                5 * n.stock > i * n.cap ? 0xffe27a : 0x2b4763,
+                5 * n.stock <= i * n.cap
+                  ? 0x2b4763
+                  : n.stock === n.cap
+                    ? 0xff7043
+                    : 0xffe27a,
               );
         for (let i = 0; i < shown; i++)
           add(
@@ -1879,17 +1896,26 @@ export function createView(
   let growing = null,
     // The bridges of a line that was just built come up once.
     rising = null;
+  const special = {
+    "tight-network": "p1",
+    "two-metros": "p3",
+    "one-port": "p3",
+  }[s.levelId];
+  // Lit rails, so a line is easy to follow on the dark ground of level 26.
+  const night = s.level.land?.at(-1) === "lamps" ? 0x7ff0e2 : undefined;
   function lines() {
     belt.count = 0;
     findBridges();
     for (const e of s.edges) {
-      const tint = s.level.endless ? tones[kindOfEdge(e)].wall : undefined,
+      const tint = s.level.endless ? tones[kindOfEdge(e)].wall : night,
         half = growing?.id === e.id;
       // Level 4 asks which factory feeds whom, so the lines of the first one are
       // orange like its roof and have ties across.
+      // So are those of the factory that is moved in level 25, and of the one behind the
+      // mountains in 28, next to what comes over the port.
       const first =
-        s.levelId === "tight-network" &&
-        upstream(s, e.from).some((n) => n.id === "p1");
+        !!special &&
+        [node(e.from), ...upstream(s, e.from)].some((n) => n.id === special);
       network(
         e.path,
         false,
