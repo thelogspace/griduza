@@ -1863,7 +1863,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "Merkezleri fabrikalara bağla. Viyana ve Londra için de yol bırak.";
     // The first question stands until something was built or the time runs.
     if (s.level.timed && !(teaching && !s.spent && !s.tick))
-      purpose = fault ? "" : nextPeriod(s);
+      purpose = s.completed ? "" : nextPeriod(s);
     if (s.trial?.free)
       purpose = "Burada yaptıkların sonucunu ve yıldızını değiştirmez.";
     // Before paying, show what this line does to the stars.

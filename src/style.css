@@ -215,7 +215,7 @@ small {
 }
 .counted #goal,
 .counted #progress,
-.counted:not(.trying) #stage {
+.counted #stage {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
