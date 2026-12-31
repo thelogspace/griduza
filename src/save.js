@@ -17,6 +17,7 @@ import { rules } from "./config.js";
 import { levels } from "./levels.js";
 import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
+import { former } from "./short.js";
 // Which of the two games is saved, set again each time a save is opened.
 // Opens every level for trying them. Not part of the save, so no star comes from it.
 const openKey = "griduza.open";
@@ -156,6 +157,7 @@ function decodeState(level, saved) {
       s.carry < rules.tickMs,
   );
   check(typeof s.choosing === "boolean");
+  check(!s.gate || (s.gate === true && level.gate));
   check(
     level.endless
       ? s.stageTicks <= rules.weekTicks
@@ -191,6 +193,7 @@ function decodeState(level, saved) {
   board.edges = [];
   board.credits = s.grant + s.earned;
   board.gifts = s.gifts;
+  board.gate = !!s.gate;
   check(Array.isArray(s.nodes) && s.nodes.length >= board.nodes.length);
   for (const n of s.nodes.slice(board.nodes.length)) {
     check(n.built === true && /^b[1-9]\d?$/.test(n.id));
@@ -205,7 +208,7 @@ function decodeState(level, saved) {
     addHub(board, n, n.id);
   }
   check(hubsLeft(board) >= 0);
-  let cost = 0;
+  let cost = s.gate ? level.gate.price : 0;
   for (const [i, n] of board.nodes.entries()) {
     const saved = s.nodes[i],
       demand = stage.demand[n.id] ?? 0;
@@ -289,7 +292,16 @@ function decodeState(level, saved) {
   );
   // Only a week that is counted from its first turn can be compared later.
   const got = level.endless && !s.stageTicks ? {} : undefined;
-  return { ...s, weeks, got, trial: undefined, level, speed: 0, undo: null };
+  return {
+    ...s,
+    gate: board.gate,
+    weeks,
+    got,
+    trial: undefined,
+    level,
+    speed: 0,
+    undo: null,
+  };
 }
 function decodeBest(best) {
   if (!best) return null;
@@ -305,15 +317,17 @@ const find = (id, seed, version, way) =>
           seed ?? randomSeed(),
           [1, 2].includes(version) ? version : undefined,
         )
-      : former(
+      : begun(
           levels.find((l) => l.id === id),
           version,
         );
 // A map that was drawn again keeps its old shape for a game that was begun on it.
-const former = (level, version) =>
-  version && level?.old?.version === version
-    ? { ...level, ...level.old, now: level }
+const begun = (level, version) => {
+  const map = version && level && former(level, version);
+  return map && map !== level && map.version === version
+    ? { ...map, now: level }
     : level;
+};
 // The first level stays at the root because older saves and the Android store expect it there.
 // Every other level lives in "levels", keyed by id.
 function decode(raw) {

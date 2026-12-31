@@ -105,6 +105,7 @@ import {
   ahead as nextPeriod,
   brings,
   secondsLeft,
+  lastCall,
   standing as periodText,
 } from "./timed.js";
 import { boatSigns } from "./ferry.js";
@@ -732,6 +733,30 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       from.map((v, i) => v + (to[i] - v) * t + "px").join() +
       ")";
   }
+  // The price over a shut gate. It never takes a tap, and goes when the gate opens.
+  let toll = null;
+  function gateSign() {
+    if (s.gate) {
+      toll?.remove();
+      toll = null;
+      return [];
+    }
+    if (!toll) {
+      toll = element("span", "Geçit · " + s.level.gate.price, "trip toll");
+      get("markers").append(toll);
+    }
+    const [[x, a]] = s.level.gate.cells,
+      [, b] = s.level.gate.cells.at(-1),
+      [u, v] = view.project(x, (a + b) / 2, 2.1);
+    toll.style.transform =
+      "translate(" +
+      Math.round(u) +
+      "px," +
+      Math.round(v) +
+      "px) translate(-50%,-100%)";
+    return [[u, v - toll.offsetHeight / 2, toll.offsetWidth / 2]];
+  }
+  signal.addEventListener("abort", () => toll?.remove());
   function position() {
     if (dialog.open && (panel.anchor || panel.keep.length)) pin(panel.anchor);
     if (lifted !== lift) {
@@ -752,6 +777,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : bottom;
     if (s.level.ferry)
       taken.push(...boatSigns(s, view, get("markers"), panel.boats));
+    if (s.level.gate) taken.push(...gateSign());
     // The order of two cities is asked for over the board.
     if (looking && !get("via").hidden) {
       const r = get("via").getBoundingClientRect();
@@ -1343,6 +1369,26 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   function updateProgress() {
     const a = s.level.stages[s.stage];
+    // The last stage says so, and the bar shows where the last ten turns begin.
+    const last =
+        !endless &&
+        !seasons &&
+        s.stage === s.level.stages.length - 1 &&
+        !s.trial,
+      wish = s.nodes.reduce((v, n) => v + n.demand, 0),
+      left = a.target - s.stageDelivered,
+      meter = get("fill").parentElement;
+    meter.style.setProperty(
+      "--mark",
+      last && !s.level.timed ? 100 - (1000 * wish) / a.target + "%" : "-9px",
+    );
+    meter.style.setProperty(
+      "--gone",
+      s.level.timed && !s.trial?.free && !s.completed
+        ? 1 - s.stageTicks / a.ticks
+        : 0,
+    );
+    document.body.classList.toggle("lastcall", lastCall(s, s.speed || rate));
     // The plan button says when it can try the offered line.
     const tryLine = !intro && !endless && !!ui.ready?.(),
       plan = get("plan");
@@ -1355,7 +1401,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "stage",
       tryLine
         ? "Hattı dene"
-        : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
+        : last
+          ? "Son sevkiyat"
+          : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
     );
     const needsRatio =
       !endless &&
@@ -1369,6 +1417,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? a.target + " paket teslim et"
         : "Şehre " + a.target + " paket ulaştır",
     );
+    if (last && left > 0 && left <= 10 * wish && s.tick)
+      set("goal", "Son " + left + " paket");
     set("progress", s.stageDelivered + " / " + a.target);
     set("credits", String(s.credits));
     get("fill").style.width =
@@ -1376,7 +1426,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (needsRatio) {
       const percent = Math.floor(100 * s.ratio);
       set("goal", "Teslimatı %" + a.min + " yap");
-      set("progress", "Şu an %" + percent);
+      const wait = s.nodes.find((n) => n.unmet > 0);
+      set(
+        "progress",
+        (wait ? name(wait.id) + " eksik · " : "Şu an ") + "%" + percent,
+      );
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
     const trying = !!s.trial;
@@ -1423,13 +1477,25 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "stage",
         s.trial
           ? "Deneme"
-          : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
+          : last
+            ? "Son aşama"
+            : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
+      if (lastCall(s, s.speed || rate))
+        set("goal", "Son saniyeler · hedef %" + s.level.pass);
       // The countdown is text. The bar and the percentage describe deliveries.
       const delivered = s.tick ? met(s) : 0;
       set("progress", periodText(s, delivered, s.speed || rate));
       get("fill").style.width = delivered + "%";
       get("fill").classList.toggle("behind", delivered < s.level.pass);
+    }
+    if (s.trial?.free) {
+      const now = Math.floor(100 * (s.ratio ?? 0));
+      set("goal", "Serbest deneme");
+      set("stage", "Kaydedilmez");
+      set("progress", "Son 10 turda teslimat %" + now);
+      get("fill").style.width = now + "%";
+      get("fill").classList.remove("behind");
     }
     get("undo").disabled = !s.undo || !!s.speed;
     for (const m of ["build", "remove"]) {
@@ -1705,8 +1771,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // The first question stands until something was built or the time runs.
     if (s.level.timed && !(teaching && !s.spent && !s.tick))
       purpose = nextPeriod(s);
+    if (s.trial?.free)
+      purpose = "Burada yaptıkların sonucunu ve yıldızını değiştirmez.";
     // Before paying, show what this line does to the stars.
-    if (selection.target && selection.result.ok && !endless && !intro)
+    else if (selection.target && selection.result.ok && !endless && !intro)
       purpose = budget(s, selection.result.cost);
     if (teaching && intro && s.edges.some((e) => e.to === "h"))
       purpose =
@@ -1866,7 +1934,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                                   (suggestion.cost
                                     ? suggestion.cost + " kredi"
                                     : hubPrice())
-                              : "Hat kur · " + suggestion.cost + " kredi",
+                              : (selection.result?.toll
+                                  ? "Geçidi aç · "
+                                  : "Hat kur · ") +
+                                suggestion.cost +
+                                " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
       ghost = isHub(suggestion.confirm) && suggestion.confirm,
@@ -1999,6 +2071,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     } else if (pass) {
       set("via", pass.on ? "Otomatik yol" : "Buradan geçir");
       get("via").ariaPressed = String(pass.on);
+    }
+    if (canFree()) {
+      get("via").hidden = false;
+      get("via").classList.remove("better", "aside");
+      set("via", "Serbest dene");
+      get("via").ariaPressed = null;
     }
     get("swap").hidden = !!feedback || dialog.open || !whole();
     get("skip").hidden = !teaching || canCancel || !get("confirm").hidden;
@@ -2141,6 +2219,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         !news && endless && (low ? !low.critical : cause),
       );
       el.classList.toggle("first", !news && n.id === first);
+      // The ring of its patience, only while the loss is really near.
+      el.classList.toggle("waits", !news && endless && !!low?.critical);
+      if (low?.critical)
+        el.style.setProperty(
+          "--waits",
+          Math.max(0, Math.round((100 * low.left) / rules.weekTicks)),
+        );
       el.classList.toggle("gain", change > 0);
       el.classList.toggle("lose", change < 0);
       el.classList.toggle("calmer", calmer && !cause);
@@ -2432,14 +2517,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     weekStart.stage + Number(weekStart.choosing) === s.stage;
   // The lost week or period once more with the usual rules. The finished game waits
   // beside it.
-  function again(start) {
+  function again(start, how) {
     real ??= { state: { ...s }, outcome, start };
     const { state } = real;
     save.hold(state, s);
     clear();
     swap({
       ...copy(start),
-      trial: { at: state.stageTicks, id: state.lost },
+      trial: how ?? { at: state.stageTicks, id: state.lost },
     });
     // The back button of the phone closes a card or a draft first, then the trial.
     if (window.CloseWatcher) {
@@ -2455,6 +2540,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     guide();
   }
   const retryWeek = () => again(weekStart);
+  // A won network goes on as a copy with its last demand and the credits that are left.
+  const canFree = () =>
+      !!suggestion?.result &&
+      !endless &&
+      !seasons &&
+      !s.trial &&
+      !dialog.open &&
+      passed(s),
+    playFree = () => {
+      const place = view.place();
+      again({ ...s, completed: false, notice: 0 }, { free: true });
+      view.back(place);
+    };
   function leaveTrial() {
     if (!real) return;
     const { state, outcome: told } = real;
@@ -3259,6 +3357,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function explainPlace([x, y]) {
     // The question for a building waits. A refused cell has no price to show.
     if (weighing?.asks && !aiming) return;
+    const { gate } = s.level;
+    if (gate?.cells.some((p) => String(p) === x + "," + y)) {
+      for (const p of gate.cells)
+        view.play("tile" + p, "glow", undefined, 70 * gate.cells.indexOf(p));
+      return message(
+        s.gate
+          ? "Bir hat geçebilir. Hattı silsen de geçit açık kalır."
+          : "İki yamacı kısa yoldan bağlar. Açması " +
+              gate.price +
+              " kredi, bir kez ödenir. Uzun yollar bedava.",
+        "Dağ geçidi · " + (s.gate ? "açık" : "kapalı"),
+      );
+    }
     const placing = ui.mode === "hub" || !!weighing,
       { reasonKey } = validateCommand(board(), settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
@@ -3643,13 +3754,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // The network as it stood at the end. The game refuses every command by now, so
   // a tap only tells about a building or a line, and one button leads back.
-  function review(listed) {
+  function review(listed, calm) {
     browsing = listed === true;
     told = true;
     ui.mode = "inspect";
-    view.fit();
+    if (!calm) view.fit();
     guide();
   }
+  ui.watching = () => told && s.completed && !s.lost && !dialog.open;
   // A finished network with one decision taken the other way. Only a copy is counted:
   // the save, the credits, the stars and what stands on the board never change. A tap
   // on another city tries that one, a tap on a way shows that network.
@@ -3959,7 +4071,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ));
     const actions = [
       ["Baştan dene", reset],
-      ["Haritaya bak", review],
+      ["Ağı izle", () => review(false, true)],
     ];
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
@@ -4726,6 +4838,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   get("via").addEventListener(
     "click",
     () => {
+      if (canFree()) return playFree();
       if (looking) return turnOrder();
       if (pair) {
         pair.ahead = !pair.ahead;

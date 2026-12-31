@@ -12,7 +12,7 @@ import {
 import { levels } from "../../src/levels.js";
 import { earned, priced } from "../../src/review.js";
 import { openSave } from "../../src/save.js";
-import { shorten, unfold } from "../../src/short.js";
+import { former, shorten, unfold } from "../../src/short.js";
 import { old } from "../fixtures/oldmaps.js";
 // Levels 2 to 4 since 1.5.10. The lines of every stage, with corner points only.
 const level = (id) => levels.find((l) => l.id === id);
@@ -129,17 +129,19 @@ describe.each(Object.keys(plans))("%s", (id) => {
     expect(starsFor(level(id), paid(s)), String(paid(s))).toBe(2);
   });
 });
-it("stops the network that only follows the first line in sight", () => {
-  // Level 2: the line of İzmir stands in the pass of Aydın.
-  let s = play("short-path", slips["short-path"].slice(0, 2));
-  expect(route(s, "h2", "c3").length).toBeGreaterThan(30);
-  // Level 3: both exits of the hub are taken, and the factory has no way to Hatay.
-  s = play("double-demand", slips["double-demand"].slice(0, 2));
-  expect(s.edges.filter((e) => e.from === "h1")).toHaveLength(2);
-  expect(route(s, "p1", "c3")).toEqual([]);
+it("lets the first line in sight end levels 2 and 3, for fewer stars, but not 4", () => {
+  // Nobody is stuck here since 1.5.11: Aydın and Hatay have a second, dearer way.
+  for (const [id, last] of [
+    ["short-path", "p1 c3"],
+    ["double-demand", "p1 c3"],
+  ]) {
+    const s = play(id, [["p1 h1", "h1 c1"], ["h1 c2", "+h1"], [last]]);
+    expect(s.completed, id).toBe(true);
+    expect(starsFor(level(id), paid(s)), id + paid(s)).toBeLessThan(3);
+  }
   // Level 4: the first factory cannot feed two growing cities, and a bigger hub does
   // not change that.
-  s = createState(level("tight-network"));
+  const s = createState(level("tight-network"));
   act(s, slips["tight-network"][0]);
   expect(run(s)).toBe(true);
   next(s);
@@ -160,7 +162,7 @@ it("goes on with a game begun on the former map and starts anew on the new one",
     const rest = structuredClone(level(map.id));
     expect(rest.now).toBeUndefined();
     // What stands in the file is the former map, cell by cell.
-    const kept = { ...rest, ...level(map.id).old };
+    const kept = { ...rest, ...former(level(map.id), map.version) };
     for (const k of ["version", "obstacles", "nodes", "stages", "starBudget"])
       expect(kept[k], map.id + k).toEqual(map[k]);
     const s = createState(map),
@@ -204,6 +206,35 @@ it("goes on with a game begun on the former map and starts anew on the new one",
         map: level(map.id).version,
       }),
     ).toBe(3);
+  }
+});
+it("knows every former map of a level that was drawn again more than once", () => {
+  for (const id of ["short-path", "double-demand"]) {
+    const now = level(id),
+      [last, first] = [now.old.version, now.old.old.version];
+    expect([last, first]).toEqual([now.version - 1, now.version - 2]);
+    const s = createState(former(now, last)),
+      data = new Map(),
+      storage = {
+        getItem: (k) => data.get(k) ?? null,
+        setItem: (k, v) => data.set(k, v),
+      };
+    act(s, ["p1 h1"]);
+    const save = openSave(null, storage);
+    save.best = { stars: 1, spent: 40 };
+    save.write(save.state);
+    const raw = JSON.parse(data.get("griduza.intro"));
+    raw.active = id;
+    raw.levels[id] = { state: { ...s, level: undefined }, best: null };
+    data.set("griduza.intro", JSON.stringify(raw));
+    const { state } = openSave(null, storage);
+    expect(state).toMatchObject({ levelVersion: last, spent: s.spent });
+    expect(state.level.obstacles).toEqual(now.old.obstacles);
+    expect(state.level.now).toBe(now);
+    // A result knows the map it was won on. Without one it is from the first.
+    for (const map of [now.version, last])
+      expect(priced(now, { map })).toBe(map === now.version);
+    expect(former(now).version).toBe(first);
   }
 });
 it("reads every map back from the short form of the build", () => {

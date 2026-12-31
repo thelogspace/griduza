@@ -7,6 +7,7 @@ import {
   hubsLeft,
   nextTurns,
   rateOf,
+  failed,
   passed,
   validateCommand,
 } from "./game.js";
@@ -14,6 +15,8 @@ import { createPainter, createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { narrows, nodeName, refusal } from "./guide.js";
+import { gaps } from "./loss.js";
+import { lastCall } from "./timed.js";
 import { openSave } from "./save.js";
 import { createSound } from "./sound.js";
 import { address, arrive, here, lastKey, moved } from "./region.js";
@@ -413,15 +416,25 @@ function play(arrival = {}) {
         if (wait.signal.aborted) return;
         wait.abort();
         document.body.classList.remove("closing");
-        if (s.completed) ui.finish();
+        if (!s.completed) return;
+        ui.finish();
+        // A finger that was still busy on the board must not press a button here.
+        const { style } = document.querySelector("dialog");
+        style.pointerEvents = "none";
+        setTimeout(() => (style.pointerEvents = ""), 350);
       },
-      city = s.nodes.find((n) => n.id === s.lost);
+      // The city that waited too long, or the one that went short the most.
+      gap = !s.lost && failed(s) && gaps(s)[0],
+      city = s.nodes.find((n) => n.id === (s.lost ?? (gap && gap.id)));
     signal.addEventListener("abort", () => wait.abort(), on);
     if (city) {
       document.body.classList.add("closing");
       view.play(city.id, "invalid");
       ui.float(
-        nodeName(s, city.id) + " artık bekleyemedi",
+        nodeName(s, city.id) +
+          (gap
+            ? " · " + (gap.need - gap.got) + " paket eksik kaldı"
+            : " artık bekleyemedi"),
         [city.x, city.y],
         "lost",
       );
@@ -453,7 +466,8 @@ function play(arrival = {}) {
     time = 0,
     dirty = 0,
     checkpoint = 0;
-  let lastPulse = -Infinity,
+  let called = false,
+    lastPulse = -Infinity,
     chimed = 0;
   // The first cube that something new really moves. A hub that turns cubes around
   // says more than a factory that loads, so only the stronger one is shown.
@@ -506,6 +520,9 @@ function play(arrival = {}) {
       choosing = s.choosing,
       delivered = s.total,
       { credits } = s;
+    // The last cubes of a finished network keep moving while it is looked at.
+    const watched = ui.watching() && !still();
+    if (watched) time += dt;
     if (s.speed) {
       if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
       const tick = s.tick;
@@ -636,7 +653,12 @@ function play(arrival = {}) {
           "good",
         );
       }
-      if (s.lost) effect("loss");
+      if (failed(s)) {
+        // What was still being celebrated ends here as well.
+        document.body.classList.remove("celebrate");
+        document.querySelectorAll(".bonus").forEach((el) => el.remove());
+        effect("loss");
+      }
       // A week that was only tried has nothing to celebrate.
       else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
         effect(s.completed ? "win" : "credit");
@@ -673,7 +695,11 @@ function play(arrival = {}) {
       if (!done && s.completed) close();
     }
     ui.position();
-    view.draw(time, dt, reduced.matches || save.settings.reduced);
+    // One short sign that the last seconds have begun, not one for each of them.
+    const call = lastCall(s, s.speed || 1);
+    if (call && !called && s.speed) effect("hub");
+    called = call;
+    view.draw(time, dt, still(), watched);
   }
   document.addEventListener(
     "visibilitychange",

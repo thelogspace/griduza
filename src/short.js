@@ -68,3 +68,11 @@ export function unfold(level) {
   if (level.old) unfold(level.old);
   return level;
 }
+// A map that was drawn again names in "old" what was different before, and that one may
+// have an older one in turn. This is the map of that version. A result without a version
+// is from before they were written down, so it belongs to the oldest.
+export function former(level, version) {
+  if (!level.old || level.version === version) return level;
+  const { old, ...map } = level;
+  return former({ ...map, ...old }, version);
+}

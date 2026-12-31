@@ -1034,7 +1034,64 @@ export function createView(
           ? hubState(n)
           : (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)),
       )
-      .join("");
+      .join("") + Number(!!s.gate);
+  // A stone arch at both mouths of the mountain gate. Shut it has a barrier and dark
+  // lamps. Paid for, the barriers stand upright and the lamps are lit.
+  function portal({ cells }) {
+    const [[x, a]] = cells,
+      b = cells.at(-1)[1],
+      open = !!s.gate,
+      stone = 0xd9cdb8;
+    fx.group("gate", "rock", x, (a + b) / 2, 1.5);
+    for (const [z, out] of [
+      [a - 0.42, -1],
+      [b + 0.42, 1],
+    ]) {
+      for (const side of [-1, 1]) {
+        add(blocks, x + side * 0.5, 0.72, z, 0.26, 1.44, 0.36, stone);
+        add(blocks, x + side * 0.5, 0.14, z, 0.36, 0.28, 0.46, 0xa79a86);
+        add(
+          parts,
+          x + side * 0.5,
+          0.98,
+          z + out * 0.2,
+          0.17,
+          0.26,
+          0.1,
+          open ? lamp : 0x55606b,
+        );
+      }
+      add(blocks, x, 1.52, z, 1.32, 0.28, 0.42, stone);
+      add(blocks, x, 1.72, z, 1.44, 0.14, 0.52, 0xd9573a);
+      add(blocks, x, 1.86, z, 0.96, 0.14, 0.36, 0xd9573a);
+      if (open)
+        for (let k = 0; k < 4; k++)
+          add(
+            parts,
+            x - 0.33,
+            0.36 + 0.19 * k,
+            z + out * 0.1,
+            0.08,
+            0.19,
+            0.08,
+            k % 2 ? white : 0xe0442c,
+          );
+      else {
+        for (let k = 0; k < 5; k++)
+          add(
+            parts,
+            x - 0.32 + 0.16 * k,
+            0.46,
+            z + out * 0.12,
+            0.16,
+            0.13,
+            0.08,
+            k % 2 ? white : 0xe0442c,
+          );
+        add(parts, x, 0.52, z - out * 0.06, 0.74, 0.96, 0.05, 0x3c4650);
+      }
+    }
+  }
   // How many halls stand on the roof of a common factory, by what it can make.
   const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
   function factory({ box, side }, tone, rate) {
@@ -1419,6 +1476,7 @@ export function createView(
       }
       tops.set(n.id, peak);
     }
+    if (s.level.gate) portal(s.level.gate);
     fx.end();
   }
   // A city that got less in one of the last turns shows a nest for every cube it
@@ -2226,12 +2284,19 @@ export function createView(
   }
   // Face the camera. The shared cargo clock stops on pause and reduced motion.
   const rotor = mill ? batch(1, 5) : null;
-  function draw(time, dt, reduce) {
+  function draw(time, dt, reduce, live) {
     if (flash && (flash.left -= dt) <= 0) {
       flash = null;
       rebuild(shown);
     }
-    if (!fx.frame(dt, reduce) && !needsFrame && !s.speed && !growing && !rising)
+    if (
+      !fx.frame(dt, reduce) &&
+      !needsFrame &&
+      !s.speed &&
+      !live &&
+      !growing &&
+      !rising
+    )
       return;
     needsFrame = false;
     if (growing) {

@@ -188,6 +188,36 @@ small {
 #fill.behind {
   background: linear-gradient(#ffc24d, #ff9f1a);
 }
+/* Where the last ten turns begin, and under the words what is left of a stage by the
+   clock. */
+.meter:before,
+.meter:after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: 0;
+}
+.meter:before {
+  left: var(--mark, -9px);
+  width: 2px;
+  top: 0;
+  background: #1f3a5a80;
+}
+.meter:after {
+  left: 0;
+  width: 100%;
+  height: 3px;
+  background: #1f5b8f;
+  transform: scaleX(var(--gone, 0));
+  transform-origin: left;
+}
+.lastcall .meter:after {
+  height: 5px;
+  background: #d4452b;
+}
+.lastcall:not(.reduced) .task {
+  animation: pop 0.5s;
+}
 .meter span {
   position: absolute;
   inset: 0;
@@ -248,6 +278,11 @@ canvas {
   color: #0d4f70;
   font-size: 12px;
   white-space: nowrap;
+}
+.trip.toll {
+  background: #fff3d6;
+  border-color: #d9573a;
+  color: #7a2a16;
 }
 .trip.short {
   outline: 3px solid #e59a1c;
@@ -328,6 +363,14 @@ dialog.gift #actions {
 }
 .label.first {
   outline: 2px solid white;
+}
+/* How much of its patience is left: the ring closes, and opens again when cubes come. */
+.label.waits:before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: conic-gradient(white calc(var(--waits) * 1%), #ffffff40 0);
 }
 .label.first,
 .label.alert {

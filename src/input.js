@@ -5,6 +5,8 @@
   bridgeCells,
   bridgesLeft,
   cell,
+  gated,
+  opens,
   route,
   through,
   unhook,
@@ -530,7 +532,9 @@ export function bindInput(canvas, s, view, ui, signal) {
   // `drawn` are two ways one stroke can mean.
   function suggest(target, short, kept, drawn = kept?.drawn) {
     pass = null;
-    const first = drawn?.[0] ?? route(s, source.id, target.id, ui.bridging),
+    // Where other lines have closed every free way, only the gate is left.
+    const free = drawn?.[0] ?? route(s, source.id, target.id, ui.bridging),
+      first = free.length ? free : gated(s, source.id, target.id),
       other = !drawn && twice && rival(target),
       second =
         drawn?.[1] ?? (!other && alternative(s, source.id, target.id, first));
@@ -545,8 +549,28 @@ export function bindInput(canvas, s, view, ui, signal) {
       later: [],
       gate: [],
     };
+    const toll = s.level.gate?.price,
+      cost = (path) => rules.step * (path.length - 1);
     // Once for the offer, not on every frame.
-    if (drawn?.[1])
+    if (first.length && offer.paths.some((p) => opens(s, p)))
+      offer.after = offer.traced = offer.paths.map((path, i) => {
+        const other = offer.paths[1 - i];
+        return opens(s, path)
+          ? "Hat " +
+              cost(path) +
+              " + açma " +
+              toll +
+              " kredi. Geçit bu oyunda açık kalır." +
+              (other ? " Bedava yol " + cost(other) + "." : "")
+          : "Bedava yol. Geçidi açarsan " +
+              cost(other) +
+              " + " +
+              toll +
+              " = " +
+              (cost(other) + toll) +
+              " kredi.";
+      });
+    else if (drawn?.[1])
       offer.after = offer.traced = drawn.map(
         (_, i) =>
           "Çizimin iki yola da uyuyor. Diğeri " +
@@ -1109,6 +1133,22 @@ export function bindInput(canvas, s, view, ui, signal) {
             )
             .at(-1) ??
           (n || ui.canPlace(loc) ? undefined : nearestEdge(p, 14)));
+    // The gate is small and stands between buildings, so it is asked for first.
+    const { gate: portal } = s.level;
+    if (
+      portal &&
+      !drag &&
+      !source &&
+      !edge &&
+      ui.mode === "build" &&
+      !named(p) &&
+      portal.cells.some(([x, y]) => distance(p, view.project(x, y, 0.7)) < 20)
+    ) {
+      start = goal = null;
+      clear();
+      ui.explainPlace(portal.cells[0]);
+      return;
+    }
     // The first line may begin at the city: by a tap, or drawn back to its source.
     if (goal && !drag && n && n.type !== "C") {
       const city = goal;
@@ -1148,6 +1188,19 @@ export function bindInput(canvas, s, view, ui, signal) {
           start = null;
           drag = false;
           suggest(n);
+          return;
+        }
+        // A stroke through the gate is never a purchase by itself. Both ways are shown.
+        if (opens(s, c.path)) {
+          const free = route(s, c.from, c.to);
+          start = null;
+          drag = false;
+          suggest(
+            n,
+            false,
+            null,
+            [c.path, free].filter((p) => p.length),
+          );
           return;
         }
         // Without a right to cross, the way round is shown at once. Nothing is paid.

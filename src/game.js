@@ -90,10 +90,16 @@ export const under = (s, { x, y }) =>
       inner(e).includes(x + "," + y) &&
       ![e.from, e.to].some((id) => node(s, id).store),
   );
+// A gate in the mountains stays shut until a line is paid for that goes through it. It
+// is then open for the whole game, even without that line.
+export const shut = (s) => (s.level.gate && !s.gate ? s.level.gate.cells : []);
+export const opens = (s, path) =>
+  shut(s).some((p) => path.some((q) => same(p, q)));
 function blocked(s) {
   return new Set(
     [
       ...s.level.obstacles,
+      ...shut(s),
       ...s.nodes.map(cell),
       ...s.edges.flatMap((e) => e.path.slice(1, -1)),
     ].map(String),
@@ -127,6 +133,7 @@ export function createState(level, grant = level.grant ?? r.grant) {
     edges: [],
     nextId: 1,
     undo: null,
+    gate: false,
     // The network changed after the last tick.
     edited: false,
     completed: false,
@@ -153,7 +160,8 @@ export function createState(level, grant = level.grant ?? r.grant) {
     !Number.isInteger(grant) ||
     grant < 0 ||
     new Set(nodes.map((n) => n.id)).size !== nodes.length ||
-    blocked(s).size !== nodes.length + level.obstacles.length ||
+    blocked(s).size !==
+      nodes.length + level.obstacles.length + shut(s).length ||
     !level.obstacles.every((p) => inside(s, p)) ||
     !nodes.every((n) => inside(s, cell(n)) && n.id && n.cap > 0) ||
     !level.stages.length ||
@@ -423,6 +431,9 @@ export function alternative(s, from, to, first) {
       road = search({ ...s, level }, from, to, new Map());
     if (road.length) return road;
   }
+  // Before a shut gate the other way is the one that opens it.
+  const short = shut(s).length ? gated(s, from, to) : [];
+  if (short.length && !opens(s, first)) return short;
   const path = search(s, to, from, new Map()).reverse();
   if (
     path.length === first.length &&
@@ -431,11 +442,23 @@ export function alternative(s, from, to, first) {
   )
     return path;
 }
+// The way that pays for the gate, or nothing where it leads elsewhere.
+export function gated(s, from, to) {
+  const path = search({ ...s, gate: true }, from, to, new Map());
+  return opens(s, path) &&
+    validateCommand(
+      { ...s, credits: Infinity },
+      { type: "BUILD_EDGE", from, to, path },
+    ).ok
+    ? path
+    : [];
+}
 // A line through one cell that the player picked: two searches that join there. The
 // first half closes its cells for the second one, so both orders are tried. The
 // whole line has to pass the usual check. Nothing here does not prove that no such
 // line exists.
 export function through(s, from, to, [x, y]) {
+  if (opens(s, [[x, y]])) s = { ...s, gate: true };
   const here = String([x, y]);
   if (
     s.nodes.some((n) => String(cell(n)) === here) ||
@@ -514,6 +537,7 @@ function search(s, from, to, cross) {
     q = [{ path: [at(cell(a))], dir: -1, turns: 0, bridges: 0 }],
     seen = [];
   for (const n of s.nodes) wall.add(at(cell(n)));
+  for (const p of shut(s)) wall.add(at(p));
   for (const e of s.edges) for (const p of e.path.slice(1, -1)) wall.add(at(p));
   for (const [p, axis] of cross) over.set(at(p.split(",").map(Number)), axis);
   for (let i = 0; i < q.length; i++) {
@@ -693,7 +717,8 @@ export function validateCommand(s, c) {
     !same(path.at(-1), cell(b))
   )
     return invalid("path");
-  const wall = blocked(s),
+  const pays = opens(s, path),
+    wall = blocked(pays ? { ...s, gate: true } : s),
     cross = crossings(s),
     left = bridgesLeft(s);
   let last,
@@ -719,9 +744,14 @@ export function validateCommand(s, c) {
     if (last && dir !== last && ++turns > r.maxTurns) return invalid("turns");
     last = dir;
   }
-  const cost = (path.length - 1) * r.step;
+  const toll = pays ? s.level.gate.price : 0,
+    cost = (path.length - 1) * r.step + toll;
   if (cost > s.credits) return invalid("funds");
-  return bridges ? { ...valid(cost), bridges } : valid(cost);
+  return {
+    ...valid(cost),
+    ...(bridges && { bridges }),
+    ...(toll && { toll }),
+  };
 }
 // Two of the three gifts are offered each week. The seed decides which.
 export function offers(s) {
@@ -753,6 +783,7 @@ export function applyCommand(s, c) {
     s.edges = u.edges;
     s.nodes = u.nodes;
     s.nextId = u.nextId;
+    s.gate = u.gate;
     s.credits += u.cost;
     s.spent -= u.cost;
     if (u.hub) {
@@ -767,7 +798,7 @@ export function applyCommand(s, c) {
     const { edges, nodes, nextId, edited } = s,
       // Every step since the clock last ran can be taken back, one after another.
       back = s.level.endless ? null : s.undo,
-      u = { edges, nodes, nextId, edited, cost, back };
+      u = { edges, nodes, nextId, edited, gate: s.gate, cost, back };
     s.undo = u;
     s.edited = true;
     reasons.delete(s);
@@ -781,7 +812,9 @@ export function applyCommand(s, c) {
         u.hub = { ...hub };
         hub.stock = 0;
       }
-      addEdge(s, c, cost);
+      // The gate is not a part of the line, so selling the line pays nothing for it.
+      if (result.toll) s.gate = true;
+      addEdge(s, c, cost - (result.toll ?? 0));
       // Only the tutorial starts by itself after the first line.
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
     } else if (c.type === "DELETE_EDGE")
@@ -1048,6 +1081,8 @@ export function tick(s) {
     del = sum("delivered"),
     a = s.level.stages[s.stage];
   s.ratio = dem ? del / dem : null;
+  // The won network goes on for as long as the player likes. Nothing is counted.
+  if (s.trial?.free) return { state: s, events, produced, delivered };
   if (s.level.endless || s.level.timed) {
     (s.level.timed ? endPeriod : endWeek)(s, events);
     return { state: s, events, produced, delivered };
@@ -1106,6 +1141,8 @@ export function share(s) {
   return Math.floor((100 * of("got")) / of("need"));
 }
 export const passed = (s) => !s.level.timed || share(s) >= s.level.pass;
+// Over, and not won. A timed level ends either way, so "completed" alone says nothing.
+export const failed = (s) => !!s.lost || (s.completed && !passed(s));
 // The rest of a timed level on a copy, with these commands first.
 export function playOut(s, commands = []) {
   const run = structuredClone(s);

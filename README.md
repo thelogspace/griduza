@@ -30,6 +30,6 @@ Windows tarayıcı testleri kurulu Chrome'u kullanır. Linux üzerinde önce `pn
 
 Her oynanabilir sürüm bir adım ilerler. İlk Hat 0.0.1, rehber ve kayıt 0.0.2, dokunma efektleri 0.0.3 olarak etiketlendi. İlk iki sürümün eski Git kayıtlarında sırasıyla 0.1.0 ve 0.2.0 yazabilir. Önceki commitler değiştirilmedi.
 
-Her 30 adımda son sayı sıfırlanır ve orta sayı artar. Orta sayı 10 olunca ilk sayı artar. Örneğin 0.0.29 → 0.1.0 ve 0.9.29 → 1.0.0. Bir sonraki yayını hazırlamak için `pnpm release:next "Başlık" "Birinci değişiklik" "İkinci değişiklik"` komutu sürüm numarasını ve oyun içi notları birlikte günceller. Ardından `pnpm format` ve `pnpm check` çalıştırılır.
+1.5.11’den beri son sayı 99’a kadar ilerler, sonra sıfırlanır ve orta sayı artar. Örneğin 1.5.29 → 1.5.30 ve 1.5.99 → 1.6.0. Daha eski sürümlerde son sayı 29’da sıfırlanıyordu. Araç 1.9.99’da durur, çünkü 2.0.0 için ayrı bir karar gerekir. Bir sonraki yayını hazırlamak için `pnpm release:next "Başlık" "Birinci değişiklik" "İkinci değişiklik"` komutu sürüm numarasını ve oyun içi notları birlikte günceller. Ardından `pnpm format` ve `pnpm check` çalıştırılır.
 
 `main` dalına gönderilen her sürüm otomatik derlenir ve `gh-pages` dalından yayımlanır. O dalı elle düzenleme.

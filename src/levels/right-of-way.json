@@ -1,19 +1,19 @@
 {
   "id": "right-of-way",
-  "version": 1,
+  "version": 2,
   "name": "Geçit Hakkı",
   "place": "Kaçkar Vadileri",
   "timed": true,
   "architecture": "terrace",
   "land": ["#7fc3a0", "#71b492", "#b4e2b0", "#3f7465", "#d4ecf0", "mill"],
   "peaks": "snow",
-  "decision": "Önce Yusufeli, sonra Artvin büyüyecek. Geçit kimin olsun?",
+  "decision": "Geçidi açacak mısın, dağın yanından mı dolaşacaksın?",
   "tip": "Hattı silince kredisinin dörtte üçü geri gelir. Şehre dokun, ne zaman daha çok isteyeceğini gör.",
   "size": 19,
   "grant": 110,
   "pass": 95,
-  "goldBudget": 84,
-  "starBudget": 66,
+  "goldBudget": 98,
+  "starBudget": 80,
   "water": 5,
   "obstacles": [
     [9, 11],
@@ -52,74 +52,95 @@
     [4, 3],
     [14, 2],
     [2, 15],
-    [16, 15]
+    [16, 15],
+    [2, 9],
+    [2, 10],
+    [2, 11],
+    [2, 12],
+    [2, 13],
+    [16, 9],
+    [16, 10],
+    [16, 11],
+    [16, 12],
+    [16, 13]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 8,
-      "y": 3,
-      "name": "Rize fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 9,
-      "y": 17,
-      "name": "Çoruh fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 4,
-      "y": 12,
-      "name": "Yusufeli"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 14,
-      "y": 12,
-      "name": "Artvin"
-    }
+    { "id": "p1", "type": "P", "x": 8, "y": 3, "name": "Rize fabrikası" },
+    { "id": "p2", "type": "P", "x": 9, "y": 17, "name": "Çoruh fabrikası" },
+    { "id": "c1", "type": "C", "x": 4, "y": 12, "name": "Yusufeli" },
+    { "id": "c2", "type": "C", "x": 14, "y": 12, "name": "Artvin" }
   ],
   "stages": [
     {
       "name": "Batı vadisi",
       "ticks": 40,
-      "rate": {
-        "p1": 3,
-        "p2": 2
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "rate": { "p1": 3, "p2": 2 },
+      "demand": { "c1": 2, "c2": 1 }
     },
     {
       "name": "Doğu vadisi",
       "ticks": 50,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 1, "c2": 2 }
     },
     {
       "name": "Son yolculuk",
       "ticks": 20,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 2, "c2": 1 }
     }
-  ]
+  ],
+  "gate": {
+    "cells": [
+      [9, 7],
+      [9, 8]
+    ],
+    "price": 20
+  },
+  "old": {
+    "version": 1,
+    "goldBudget": 84,
+    "starBudget": 66,
+    "obstacles": [
+      [9, 11],
+      [9, 12],
+      [9, 13],
+      [9, 14],
+      [9, 15],
+      [2, 7],
+      [3, 7],
+      [4, 7],
+      [5, 7],
+      [6, 7],
+      [7, 7],
+      [8, 7],
+      [2, 8],
+      [3, 8],
+      [4, 8],
+      [5, 8],
+      [6, 8],
+      [7, 8],
+      [8, 8],
+      [10, 7],
+      [11, 7],
+      [12, 7],
+      [13, 7],
+      [14, 7],
+      [15, 7],
+      [16, 7],
+      [10, 8],
+      [11, 8],
+      [12, 8],
+      [13, 8],
+      [14, 8],
+      [15, 8],
+      [16, 8],
+      [4, 3],
+      [14, 2],
+      [2, 15],
+      [16, 15]
+    ],
+    "gate": null,
+    "decision": "Önce Yusufeli, sonra Artvin büyüyecek. Geçit kimin olsun?"
+  }
 }

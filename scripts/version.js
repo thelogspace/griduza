@@ -1,15 +1,14 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
+// Since 1.5.11 the last number runs to 99. A new first number is a decision of its own.
 export function nextVersion(version) {
-  if (!/^\d+\.[0-9]\.([0-9]|[12][0-9])$/.test(version))
+  if (!/^(0|[1-9]\d*)\.\d\.(\d|[1-9]\d)$/.test(version))
     throw Error("Geçersiz sürüm");
   let [major, minor, patch] = version.split(".").map(Number);
-  if (++patch === 30) {
+  if (++patch === 100) {
     patch = 0;
-    if (++minor === 10) {
-      minor = 0;
-      major++;
-    }
+    if (++minor === 10)
+      throw Error(major + 1 + ".0.0 için ayrı bir karar gerekiyor");
   }
   return [major, minor, patch].join(".");
 }

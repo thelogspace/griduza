@@ -7,6 +7,7 @@ import {
   output,
   playOut,
   rateOf,
+  passed,
   sails,
   share,
   sums,
@@ -126,6 +127,33 @@ export function ahead(s) {
     "."
   );
 }
+// The last five real seconds of a timed level.
+export const lastCall = (s, speed) =>
+  !!s.level.timed &&
+  !s.completed &&
+  !s.trial?.free &&
+  s.stage === s.level.stages.length - 1 &&
+  s.stageTicks > 0 &&
+  (s.level.stages[s.stage].ticks - s.stageTicks) * rules.tickMs - s.carry <=
+    5000 * speed;
+// Where the network as it stands leads to. Counted again after a change and every
+// five turns, because it plays the rest of the level.
+let guess = {};
+function heading(s) {
+  const key = [
+    s.levelId,
+    s.nextId,
+    s.spent,
+    s.edges.length,
+    s.stage,
+    Math.floor(s.tick / 5),
+  ].join();
+  if (guess.key !== key) {
+    const end = playOut(s);
+    guess = { key, share: share(end), ok: passed(end) };
+  }
+  return guess;
+}
 // How much longer this stage lasts, and how much of all wishes has been met.
 // Real seconds: at double speed a stage is over in half the time.
 export const secondsLeft = (s, ticks, speed) =>
@@ -197,7 +225,9 @@ export function timedTip(s, idle) {
         (n.rate || n.demand) +
         " paket " +
         (n.type === "P" ? "üretiyor" : "istiyor") +
-        ". Oyun durdu, hat çizebilirsin.",
+        (s.stage === stages.length - 1
+          ? ". Son aşama: süre bitince toplam %" + s.level.pass + " aranır."
+          : ". Oyun durdu, hat çizebilirsin."),
       next: n.id,
     };
   }
@@ -281,6 +311,7 @@ export function timedTip(s, idle) {
   // it runs.
   if (!s.stageTicks && s.stage > 0) {
     const was = stages[s.stage - 1],
+      last = s.stage === stages.length - 1,
       more = s.nodes.filter(
         (n) => n.type === "C" && n.demand > was.demand[n.id],
       ),
@@ -289,7 +320,7 @@ export function timedTip(s, idle) {
       ),
       [one] = more;
     return {
-      title: "Yeni aşama · Oyun durdu",
+      title: (last ? "Son aşama" : "Yeni aşama") + " · Oyun durdu",
       text: [
         more.length > 1
           ? "Artık her tur " +
@@ -302,10 +333,13 @@ export function timedTip(s, idle) {
               : "Şehirler daha az paket istiyor.",
         slow.length
           ? slow.map((n) => name(n.id)).join(" ve ") + " yavaşladı."
-          : "Hazırsan Başlat’a dokun.",
+          : last
+            ? ""
+            : "Hazırsan Başlat’a dokun.",
+        last && "Süre bitince toplam %" + s.level.pass + " aranır.",
       ]
-        .join(" ")
-        .trim(),
+        .filter(Boolean)
+        .join(" "),
       next: more[0]?.id,
     };
   }
@@ -320,21 +354,37 @@ export function timedTip(s, idle) {
       text: "Fabrika dolunca durur. Bir depo daha kurabilirsin.",
       next: hub.id,
     };
+  // Every city is served now, but what was missed before still counts.
+  if (s.speed && !s.trial?.free && !passed(s)) {
+    const end = heading(s);
+    return {
+      title: "Şimdi yetişiyor · önceki açık kaldı",
+      text: end.ok
+        ? "Böyle giderse açık kapanır. Sonuç %" + end.share + " olur."
+        : "Ağ böyle kalırsa sonuç %" +
+          end.share +
+          ", hedef %" +
+          s.level.pass +
+          ".",
+    };
+  }
   return {
     title: "Şehirler paketlerini alıyor",
-    text: hub
-      ? "Saklanan paket: " +
-        s.nodes
-          .filter((n) => n.type === "H")
-          .map((n) => name(n.id) + " " + n.stock + "/" + n.cap)
-          .join(" · ")
-      : !s.speed
-        ? "Hazırsan Başlat’a dokun."
-        : stages[s.stage + 1]
-          ? "Sıradaki aşamaya hazırlanmak için Duraklat’a dokunabilirsin."
-          : share(s) >= s.level.pass
-            ? "Böyle giderse hedefe ulaşacaksın."
-            : "Teslimat henüz hedefin altında.",
+    text: s.trial?.free
+      ? "Serbest deneme. Ağını istediğin gibi değiştir."
+      : hub
+        ? "Saklanan paket: " +
+          s.nodes
+            .filter((n) => n.type === "H")
+            .map((n) => name(n.id) + " " + n.stock + "/" + n.cap)
+            .join(" · ")
+        : !s.speed
+          ? "Hazırsan Başlat’a dokun."
+          : stages[s.stage + 1]
+            ? "Sıradaki aşamaya hazırlanmak için Duraklat’a dokunabilirsin."
+            : share(s) >= s.level.pass
+              ? "Böyle giderse hedefe ulaşacaksın."
+              : "Teslimat henüz hedefin altında.",
   };
 }
 // What these lines carry in a turn, over the last turns since each was built. One

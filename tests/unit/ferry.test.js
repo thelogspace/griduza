@@ -179,7 +179,7 @@ it("remembers only the ferry city's own missed deliveries between trips", () => 
   run(s, 45);
   line(s, "c2", false);
   run(s, 1);
-  expect(timedTip(s).title).toBe("Şehirler paketlerini alıyor");
+  expect(timedTip(s).title).toBe("Şimdi yetişiyor · önceki açık kaldı");
   run(s, 29);
   expect(timedTip(s).text).toContain("Vapur bu şehre yetmiyor");
   expect(timedTip(s).next).toBe("c1");
