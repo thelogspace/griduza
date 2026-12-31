@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.4.29",
+    "title": "İlk hat tek hareketle",
+    "items": [
+      "Oyunun ilk cümlesi de hattı parmağını sürükleyerek çizebileceğini söylüyor."
+    ]
+  },
+  {
     "version": "1.4.28",
     "title": "Yalnız yapabileceğin öneriliyor",
     "items": [

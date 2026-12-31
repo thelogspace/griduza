@@ -260,7 +260,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     return enabled && intro
       ? step(
           "Edirne ilk paketlerini bekliyor",
-          "Fabrikaya veya Edirne’ye dokunup hattı başlat.",
+          "Parmağını fabrikadan Edirne’ye sürükle ya da sırayla ikisine dokun.",
           "p",
           "Önce bacalı sarı fabrikaya, sonra turkuaz merkeze dokun.",
         )
