@@ -38,7 +38,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ### 31 Aralık 2026 · Codex · 1.5.10 planı
 
-02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.
+Genişletilmiş paket geçerli. Yatırımın etkisini haritada göster, 12/18/30/32 senaryolarını ve bölge geçişlerini geliştir. 02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.
 
 ### 31 Aralık 2026 · Claude · 1.5.0: aynı haritada başka bir yol
 

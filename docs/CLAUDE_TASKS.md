@@ -6,25 +6,27 @@ Canlı başlangıç 1.5.0 (`c437dc5`). Bu dosya önceki planların yerini alır.
 
 ## Saat planı · 180 dakika
 
-| Geçen süre | İş                                            | Çıkış ölçütü                                         |
-| ---------- | --------------------------------------------- | ---------------------------------------------------- |
-| 0–12 dk    | Başlangıç, eski kayıt, ölçüm ve bütçe         | Çalışan temel HTML, dört karşılaştırma sahnesi       |
-| 12–47 dk   | Oyuncuya haritadan anlatma                    | 01–04’te kısa yönlendirme ve görülebilir sonuç       |
-| 47–97 dk   | 02, 03 ve 04’ü yeniden dengele                | Üç farklı karar, üç yıldız ve kurtarılabilir hatalar |
-| 97–127 dk  | Sakin Hafta                                   | Yeni oyunlarda anlaşılır ve tekrarlanabilir kural    |
-| 127–145 dk | Dokunma, yoğun ekranlar ve kayıt düzeltmeleri | Gerçek sorunlar için önce/sonra kanıtı               |
-| 145–180 dk | Aday, test, yayın ve devir                    | Tek güvenilir sürüm, rapor ve yerel HTML             |
+| Geçen süre | İş                          | Çıkış ölçütü                                |
+| ---------- | --------------------------- | ------------------------------------------- |
+| 0–6 dk     | Başlangıç ve eski kayıt     | Ölçüm sahnelerini kaydet                    |
+| 6–28 dk    | Haritadan anlatım           | Ortak görsel dil ve kısa ipuçları           |
+| 28–65 dk   | 02–04 yeniden tasarım       | Üç ayrı karar ve alternatif ağlar           |
+| 65–88 dk   | Sakin Hafta                 | Yeni oyun ve eski kayıt ayrımı              |
+| 88–113 dk  | Yatırımın etkisini göster   | Dokun, nedeni gör, yatırım yap, sonucu izle |
+| 113–140 dk | Bölge senaryoları           | 12, 18, 30 ve 32’de oynanabilir değişim     |
+| 140–150 dk | Mobil akış ve geri bildirim | Yoğun sahnede okunabilirlik                 |
+| 150–180 dk | Doğrulama ve tek yayın      | 32 bölüm, kayıt, aday, rapor                |
 
 Süreler iş bütçesidir. Hızlı bitirirsen kalan zamanı en zor kararları ve dokunmayı iyileştirmeye ayır. CI süresini garanti etme. Tam tarayıcı turu uzayacaksa adayı erken dondur, kontroller sürerken belgeleri hazırla. Üç saat dolduğunda doğrulanmamış adayı canlıya zorlama. Devam eden kontrol bağlantısını ve sonraki adımı bırak. Kesintide `tmp/uc-saat-1510/durum.md` dosyasına son güvenli noktayı yaz.
 
-## A · 0–12 dk · Başlangıç
+## A · 0–6 dk · Başlangıç
 
 - [ ] `git status -sb`, [güncel devir](README_AI.md), [kod haritası](MAP.md), ilgili yerel GDD ve şartname başlıkları. AGENTS.md ve CLAUDE.md yerel değişikliklerini koru. Gece 1420 dosyasını yeniden uygulama.
 - [ ] 1.5.0’da 02 ilk yol, 03 Mersin açılışı, 04 Konya büyümesi ve 28 liman sıkışması için öncesi görüntüsü al. İlk ekranda aynı anda kaç yönlendirme, sayı grubu ve yanıp sönen hedef olduğu, önizlemede kaç yeri okumak gerektiği kaydedilsin. Geliştirme sırasında aynı ekran ve aşamayı kıyasla.
 - [ ] Eski sürümden 02–04’te yarım ağ, yıldızlı bitiriş, görülmemiş kayıp, 96/96 ve Sonsuz Ağ v1/v2 koşusu ile tekrarı için ayrı test kayıtları ayır. Kişisel kayıtları kullanma.
 - [ ] JS 718.344 / 720.000, gzip 231.158 / 250.000 bayt. İlk iş tekrarlanan yardım metinleri ve aynı davranışı yapan panel dallarını ölç. Yeni kısa metinler eskilerin yerine geçsin. Yerel deneyden yalnız üretimde gereken parçayı taşı. Bütçe çok darsa iki seçeneği tart: kaynakta yinelenenleri birleştirme, üretim derlemesinde mevcut içerik verisinin daha kısa temsili. Ölçmeden altyapı yazma. Üçüncü taraf kütüphaneleri daha fazla kesme, yeni bağımlılık ve sessiz limit artışı yok.
 
-## B · 12–47 dk · Önce göster, oyuncu takılınca açıkla
+## B · 6–28 dk · Önce göster, oyuncu takılınca açıkla
 
 Aşağıdaki bağlantılar tasarım referansı. Rakipleri bu turda kurmak veya tekrar uzun araştırma yapmak gerekmiyor. Ekran veya varlık kopyalama. Her çıkarımı somut bir Griduza sahnesinde uygula.
 
@@ -43,7 +45,7 @@ Aşağıdaki bağlantılar tasarım referansı. Rakipleri bu turda kurmak veya t
 - [ ] **Türkçe.** Bir kısa durum ve bir eylem. Örnekler “Aydın yakında açılacak. Geçit kime kalsın?”, “Mersin bekliyor. Paketler merkezde birikiyor.”, “Konya büyüdü. Yük nerede takılıyor?” Yalnız gerçekle örtüşen cümleyi göster. Bir şehir açılmadıysa bekliyor deme. “Çıkışı boş bırak”, “şunu yükselt” ve kesin çözüm güzergâhını ilk cümlede verme.
 - [ ] **Etkileşim.** Önizleme, fiyat, onay ve vazgeç tek odakta. Kazanç ve masrafı birbirinden ayır. Gereksiz yüzde ve kredi tekrarı kalksın. Yıldız maliyeti ilk bağlantıyı öğrenirken dikkat dağıtmasın. Hedef takip edilirse, kart açılırsa veya tekrar oynanırsa erişilebilir olsun. Ekranın okunabilirliğini 01, 03, 04, 12, 18, 28, 32 ve Sonsuz Ağ’da denetle.
 
-## C · 47–97 dk · Erken kampanyaya gerçek kararlar
+## C · 28–65 dk · Erken kampanyaya gerçek kararlar
 
 Kullanıcı 02–04’ün fazla kolay olduğunu belirtti ve zorluk revizyonuna izin verdi. Eski 66, 82, 108 kredi ilk kıyas değerleri. Önce **normal bitirişin** istediği kararı değiştir. Yıldız eşiğini kısmak, metni gizlemek veya beklemeyi uzatmak tek başına çözüm değildir. 01’i kolay tut. 05’e geçince belirgin gerileme oluşmasın.
 
@@ -55,7 +57,7 @@ Kullanıcı 02–04’ün fazla kolay olduğunu belirtti ve zorluk revizyonuna i
 - [ ] Sorunu önce talep sırası, kaynak dağılımı, koridor veya yatırım bedelinden birini değiştirerek çöz. Birbirinin tekrarı iki aşamayı salt süre uzatmak için ekleme. Sınırlar gerekirse yalnız 02–04’te, yeni çözümlere göre ayarlanabilir. 05–08 yıldız kararları, 06 Samsun ve 08 için 150 kredi aynı kalır. Hedefler için alternatif geçişleri ve sonraki bölüm kilidini koru.
 - [ ] **Kayıt uyumu.** Mevcut yıldız, en iyi sonuç, açılan bölüm, yarım ağ ve görülmemiş sonuç silinmeyecek. Öncelik eski ağı geçerli tutan değişiklikte. Eski koşuyla yeni verinin karıştığı, turların yanlış toplandığı veya sürüm artışıyla ağın silindiği aday yayımlanmaz. Güvenle korunamayan harita değişikliği yerine mevcut koordinatlarda stratejik bir alternatif uygula. Uyuşmayan adayı ayrı yerel HTML’de bırak.
 
-## D · 97–127 dk · Sakin Hafta’yı oyuna al
+## D · 65–88 dk · Sakin Hafta’yı oyuna al
 
 - [ ] Karar kesin. `tmp/Griduza-Sakin-Hafta-3.html` üçüncü prototip, “üçüncü hafta” anlamına gelmez. Yerel `tmp/sakin-hafta` ve son prototipi incele. İlk uygulamayı 9. haftanın sonunda duyur, 10. hafta uygula, 11’de geri döndür. Başlangıç paketinde en fazla bir kez. Ayrı `tmp/Griduza-1.2-hafta.html` ve 17. hafta deneyi canlıya girmeyecek.
 - [ ] Yalnız yeni oyunlarda harita sürümü v3. v1 ve v2’nin eski koşuları ile aynı harita tekrarlarında eski kurallar birebir kalsın. `makeEndless` içindeki `version === 2` büyüme koşuluna dikkat. V3, v2’nin 22. haftadan itibaren haftada bir büyümesini miras almalı. Tohum, açılış sırası ve normal üretim çizelgesini değiştirme.
@@ -64,14 +66,37 @@ Kullanıcı 02–04’ün fazla kolay olduğunu belirtti ve zorluk revizyonuna i
 - [ ] **Tek cümle, tek görsel.** Örneğin “Dubai bu hafta daha az paket istiyor. Gelecek hafta eski yoğunluğuna dönecek.” Yalnız mevcut veriye uyuyorsa kullan. Düşüşü şehirde küçük bir işaretle anlat. Üç haftalık tablo açılışta görünmesin. Ayrıntıya dokununca önce/şimdi/sonra ve hattı yeniden kurma maliyeti görülsün. Oyuncu serbestçe taşır veya korur. Zorunlu karar ekranı yok.
 - [ ] Karşılaştırma için 8919 ve 1000. Önceki örneklerde Dubai hattını taşımak iyi, Tokyo hattını korumak iyi sonuç vermişti. 9–12. haftaları aynı başlangıç ve aynı tercihlerle karşılaştır. Dinamik seçim değişirse yeni şehir ve nedenini açıkla. Biri düşüşe uygun olmayan en az üç ek tohum. 9, 10, 11’de kaydet/aç, hafta denemesi, aynı harita tekrarı, 22 ve 30. hafta kontrolü. Ortak rekor ve 150 tur eşiği aynı. Kaydı veya tekrarı bozan adayı yayımlama. Sorun olursa teknik engeli ve ayrı çalışan HTML’i teslim et, yeniden kullanıcı kararı isteme.
 
-## E · 127–145 dk · Görsel kalite ve kullanıcı sürtünmesi
+## E · 88–113 dk · Yatırımın sonucunu haritada gör
+
+Bu sürümün ayırt edici oyuncu deneyimi. GDD §16 ve önceki gece planındaki oynanış ile kullanım hedeflerini birlikte uygula. Yeni bir menü veya puan sistemi kurma. Önce inspection.js, review.js ve mevcut çizim yollarını kontrol et. Zaten çalışan parçaları birleştir.
+
+- [ ] **İz sürme.** Bekleyen şehre dokununca gerçek akış yönünde onu besleyen hatları belirginleştir. Diğer hatlar okunur kalsın. İlk doğrulanmış darboğazı doğrudan yapıda işaretle. Birden çok kaynağı olan şehirde keyfî bir fabrikayı suçlama. Bağlantı yoksa hayalî rota çizme. Dokunma sona erince veya inşaya geçince vurguyu temizle.
+- [ ] **Bedel ve karşılık.** Mevcut yükseltme kartında seçili işlemin fiyatı, kalan kredi ve doğrudan değişen özellik yan yana görünsün. Örneğin ek kapı çıkışı artırır, depo fazlayı saklar. Üretim yetersizse ek kapıyı çözüm diye öne çıkarma. İki olası yatırımda oyuncu aradaki farkı kart değiştirmeden görebilsin. Onaydan önce para veya simülasyon değişmesin.
+- [ ] **Sonuç.** Onayla birlikte ek kapı gerçekten açılsın veya raflar belirginleşsin. Mevcut ölçüm penceresinde aynı talep sürüyorsa önceki ve sonraki gerçek teslimatı karşılaştır. Eksik kapanınca kuyruk azalsın, şehir canlansın. Kapanmadıysa başarı efekti verme. Talep değiştiyse veya eşzamanlı başka müdahale varsa yatırımın tek başına kazanç sağladığını yazma. Karşılaştırmayı mevcut kartta tut. Yeni kalıcı istatistik veya ikinci simülasyon kurma.
+- [ ] **Akış.** Toplu açılışlarda aynı tip yapıları sabit sırayla yaklaşık 70 ms arayla canlandır, toplam gecikmeyi 300 ms ile sınırla. Ekonomiyi ve dokunmayı geciktirme. Gerçek gelirde tek kısa kredi hareketi kullan, ardışık kazançları birleştir. Azaltılmış harekette sabit durum göster. Geri al, yeniden başlat ve bölüm geçişinde eski efekt kalmasın.
+- [ ] **Kabul.** 03’te yanlış yatırım, 12’de doğru yatırım ve 30’da kendiliğinden azalan talebi ayrı ayrı dene. Oyuncunun nereden nereye bakacağını önce/sonra görseliyle göster. Haritadan çizgi çekme, üzerine dokunma ve iptal etme aynı karede çakışmasın.
+
+## F · 113–140 dk · Bölge başına yeni bir karar
+
+Her sahnede önce mevcut başarılı ağı çalıştır. Aşağıdaki tercih zaten varsa aynı görevi metin değiştirerek tekrar sunma. Oyuncunun daha önce yapamadığı hamleyi veya göremediği sonucu gerçekleştir. Mevcut zaman çizelgesi, yapı ve rota araçlarını kullan. 12 ve 18’de birer işlevsel harita iyileştirmesi, 30 ve 32’de iki farklı baskı akışı teslim et.
+
+- [ ] **12 · Gece Vardiyası.** Şanlıurfa ile Gaziantep artışlarını önce ayrı, sonra kısa süre birlikte hissettir. Merkezin doluluğu gece ışıklarında ayırt edilsin. İlk dalgadan sonra ikinciye hazırlanacak bir aralık bırak. Ek kapı ve bağımsız hatla iki geçişi karşılaştır. İki hamle aynı bedel ve sonuçtaysa çıkış yerini veya talep zamanını düzelt.
+- [ ] **18 · Son Vapur.** Van kıyısında bekleyen yük ve son kalkışa yaklaşan vapur iskele üstünde anlaşılsın. Seferden hemen önce depo hazırlığı ile kesintisiz kıyı yolu farklı avantaj sağlasın. Kalkışı kaçırınca toparlanma fırsatı bırak. Kıyı yolu her koşulda üstünse kıyıdan dolaşmanın mesafesini düzenle. 17’de ilk kez öğrenilen vapur kuralını değiştirme.
+- [ ] **30 · Çifte Yoğunluk.** Toronto ve Chicago’nun çakışan yoğunluğunu kısa bir hazırlık, ortak zirve ve farklı zamanlarda rahatlama şeklinde kur. İlk rahatlayan şehirden diğerine kapasite aktarmayı mümkün kıl. Önceden depolama ile son anda yeniden bağlamayı karşılaştır. Doğru anda müdahale eden oyuncu toparlanabilsin.
+- [ ] **32 · Büyük Ağ.** Gebze’nin hangi şehre hizmet ettiğini haritada görünür kıl. Üç talep değişiminin sonuncusunda birinci kararı yeniden değerlendirecek zaman ver. Kalıcı güçlü omurga ile Gebze bağlantısını değiştirerek oynanan ağın ikisini de dene. Son teslimatta çalışan ağı kısa süre görünür bırak, ardından mevcut sonuç kartına geç. Dokunarak geçilebilir olsun. Ödül ve kayıt bir kez işlensin.
+- [ ] **Bölge ritmi.** 08→09, 16→17 ve 24→25 geçişlerinde bir sonraki haritadaki yeni fırsatı harita üzerinde tek odakla göster. Yeni zorunlu pencere ekleme. 09, 17 ve 25’i dinlenme ve deneme alanı olarak koru. Geri dönen oyuncuya ilk öğretimi zorla tekrarlatma.
+- [ ] **Kanıt.** Her değişen haritada eski ve yeni ağın maliyetini, hangi anda karar gerektiğini, başarısız hamleden dönüşü ve en az bir ★★★ çözümünü raporla. 12/18/30/32 yıldız eşiklerini koru. Eski ilerlemeyi, ek hedefleri, şehir kimliklerini ve kayıtları bozma. Çözümü testte doğrudan durum yazarak üretme. Çalışmayan senaryoda yalnız sorunlu veri değişikliğini geri al, doğrulanmış görsel gelişimi koru ve eksiği belirt.
+
+**Süre yönetimi.** A–G uygulama hedefidir. Ara doğrulamaları değişen mekanikle sınırlı tut. 32 bölüm taramasına son harita verileri hazır olunca başla. Erken bitirirsen 16 ve 24 finallerinde aynı rotanın her dalgayı çözüp çözmediğini kontrol et, varsa en baskın kestirmeyi düzelt ve yeniden doğrula. Süre sıkışırsa önce bu iki ek işi ve dekoratif efektleri bırak. Test süresinden kesme. Raporda oynanış değişikliği, görünürlük düzeltmesi ve gerçekleşmeyen hedefleri ayrı göster.
+
+## G · 140–150 dk · Görsel kalite ve kullanıcı sürtünmesi
 
 - [ ] Oyuncuya önce sorun, sonra eylem, en son sonuç görünsün. Bir merkez dolduğunda yakınındaki gerçek yığılmayı ve çıkışı göster. Sebep fabrikadaysa merkezi suçlama. Başarılı yatırımın etkisi ilk gerçek teslimatta görünür olsun. Gelir yokken altın efekti üretme. Hareket ve sesi gereksiz tekrarlama.
 - [ ] 320 × 568 ve 390 × 844’te etiket üzerinden sürükleme, ekrandan taşan fiyat, geri al, aynı anda büyüyen şehirler, yanlış onay, hızlı ikinci dokunuş, yatay ekran ve seçili bölümün yerinde kalması. Bulduğun hatayı uygula, aynı görüntüde tekrar bak. Gerçek telefon bağlıysa yalnız izole test HTML’i ile 02, 03, 04 ve 10. hafta. Telefon yoksa emülasyonu dürüstçe belirt.
 - [ ] Görülmemiş kayıp kartının iki sekmede açılması, yeniden başlama, denemeden geri çıkış ve ödülün tek kez yazılması. 32’yi beş dokunuşla ilk açan oyuncu kampanyayı kazanmış sayılmaz. 96/96 ve son eksik harita finali korunur.
 - [ ] Yer açmak için metinleri ve karşılaştırmaları sadeleştirirken doğru teşhisi, iptali, hedefi ve kritik bedeli saklama. Otomatik oyuncu ilk hamleyi biliyorsa onun hızını insanın oyunu anladığına kanıt gösterme.
 
-## F · 145–180 dk · Kanıt ve tek yayın
+## H · 150–180 dk · Kanıt ve tek yayın
 
 - [ ] İlk kontrol 02–04 örnekleri, ikinci kontrol v3 geçişleri. Son adayda `pnpm check`, 32 bölüm tek kayıtta 96 yıldız, mevcut 1.5.0 kaydı ve internetsiz HTML. Her düzenlemede tam paketi tekrarlama. Yerel tarayıcı en çok iki çalışan. Kırmızı testi önce tek başına doğrula. Beklentileri yeni gerçek davranışa göre güncelle, başarısız işlevi testten çıkarma.
 - [ ] Gerçek değişikliklere göre 1.5.10 notlarını yaz. Oyunda yalnız son beş sürüm. Develop yeşil olmadan main ve etiket yok. Aynı oyun commit’i, Pages doğrulaması, eski kayıt ve yeni Sakin Hafta kontrolü. Yerel test anahtarları, geçici araçlar, özel belgeler, AGENTS.md ve CLAUDE.md kullanıcı değişiklikleri Git dışında.
