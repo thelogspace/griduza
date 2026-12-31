@@ -702,6 +702,12 @@ for (const [name, swap, total, stars, spent] of [
     await expect(other).toBeHidden();
     // The result to beat, and the next star only while there is one.
     const best = page.locator("#purpose");
+    // With every star earned the other way is followed, until the player leaves it.
+    if (swap) {
+      await expect(best).toContainText("Ek hedef · İzmir henüz bağlı değil.");
+      await page.locator("#plan").tap();
+      await page.getByText("Takibi bırak").tap();
+    }
     await expect(best).toContainText(
       "En iyi sonucun " + stars + " · " + spent + " kredi.",
     );

@@ -3902,12 +3902,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     outcome.closed = !canSwitch();
     const finale = outcome.first && completesCampaign(s.levelId, save),
-      next = finale ? undefined : nextLevel(s.levelId);
-    // How far the region has come, once. With the last missing level the whole campaign.
+      next = finale ? undefined : nextLevel(s.levelId),
+      region = mapsOf(parts[partOf(s.levelId)]),
+      closes =
+        outcome.first &&
+        region.at(-1).id === s.levelId &&
+        region.every((l) => save.bestOf(l.id));
+    // How far the region has come, once. The whole campaign with its last missing level,
+    // or when the last region closes while a skipped map is still open.
     outcome.tour =
       outcome.first &&
       (() =>
-        finale
+        finale || (closes && !next)
           ? campaignTour(stop, (n) =>
               follow(() => chooseLevel(finish, undefined, n)),
             )
@@ -3934,9 +3940,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // The last stop of a region closes the region, the very last one the campaign.
       finale
         ? "Kampanya tamamlandı!"
-        : outcome.first &&
-            mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId &&
-            mapsOf(parts[partOf(s.levelId)]).every((l) => save.bestOf(l.id))
+        : closes
           ? ["İlk", "İkinci", "Üçüncü", "Dördüncü"][partOf(s.levelId)] +
             " bölge tamamlandı"
           : s.level.name + " tamamlandı",
