@@ -17,7 +17,7 @@ import {
 import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
 import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
-import { cause, gaps, reason } from "../../src/loss.js";
+import { cause, gaps, reason, tightest } from "../../src/loss.js";
 import { effect, heldBy, standing } from "../../src/timed.js";
 import { copy, keep, startFor } from "../../src/period.js";
 import third from "./region3.json";
@@ -272,12 +272,30 @@ it("blames the link that was really too narrow", () => {
   expect(gaps(last).length).toBeGreaterThan(2);
   expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
   expect(found("grand-network", "yalın").slice(2, 4)).toEqual(["line", "c1"]);
-  // Where the network of the end would have done no better, nothing is claimed.
+  // The stage with the largest gap had enough on paper: the one before it was short.
   expect(found("night-hub", "kapı").slice(2)).toEqual([
-    undefined,
-    undefined,
-    "",
+    "made",
+    "p1",
+    "Gize fabrikası her tur 2 paket üretti, 4 gerekiyordu. Önceden depo kur ya da başka fabrikadan hat çiz.",
   ]);
+  // A factory next door brings no more than it makes, however wide its line is.
+  const near = play(
+    map("night-hub"),
+    networks["night-hub"]["25 gibi taşı"].steps,
+  );
+  expect(tightest(near, { id: "c2", stage: 1 })).toMatchObject({
+    kind: "made",
+    nodes: ["p1"],
+  });
+  // Nothing goes into the port, so the sign stands there and not at the city.
+  const dry = playOut(ready("harbour", ["h1", "c1"]));
+  expect(cause(dry, gaps(dry)[0])).toMatchObject({
+    kind: "none",
+    nodes: ["h1"],
+  });
+  expect(reason(dry, gaps(dry)[0], cause(dry, gaps(dry)[0]))).toMatch(
+    /binasına hat çizmedin\.$/,
+  );
 });
 it("says before paying what a wider line brings", () => {
   const level = map("one-port"),

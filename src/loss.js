@@ -52,6 +52,9 @@ export function tightest(s, { id, stage }) {
     into = (n) => s.edges.filter((e) => e.to === n.id),
     outOf = (n) => s.edges.filter((e) => e.from === n.id),
     from = (e) => node(s, e.from),
+    // A line brings no more than its factory makes, however wide it is.
+    gives = (e) => (from(e).type === "P" ? rateOf(period, from(e)) : 99),
+    brings = (e) => Math.min(perTurn(s, e), gives(e)),
     // What has to come out of these buildings together. Other ways into the same place
     // take their part first.
     asked = (group) =>
@@ -61,14 +64,20 @@ export function tightest(s, { id, stage }) {
           needs(to) -
             sum(
               into(to).filter((e) => !group.includes(from(e))),
-              (e) => perTurn(s, e),
+              brings,
             ),
         ),
       ),
     needs = (n) => (n.type === "C" ? period.demand[n.id] : asked([n])),
     city = node(s, id),
     links = [];
-  if (!into(city).length) return { kind: "none", nodes: [id], lines: [] };
+  // Without any factory behind it the way is cut where nothing goes in.
+  if (!upstream(s, id).some((n) => n.type === "P"))
+    return {
+      kind: "none",
+      nodes: [(upstream(s, id).find((n) => !into(n).length) ?? city).id],
+      lines: [],
+    };
   for (const n of upstream(s, id)) {
     const lines = into(n),
       makers = lines.map(from).filter((m) => m.type === "P");
@@ -80,13 +89,11 @@ export function tightest(s, { id, stage }) {
         nodes: [n.id],
         lines: outOf(n),
       });
-    // A line brings no more than its factory makes, however wide it is.
-    const gives = (e) => (from(e).type === "P" ? rateOf(period, from(e)) : 99),
-      thin = lines.filter((e) => perTurn(s, e) < gives(e));
+    const thin = lines.filter((e) => perTurn(s, e) < gives(e));
     if (thin.length)
       links.push({
         kind: thin.some((e) => sails(s.level, e.path)) ? "boat" : "line",
-        can: sum(lines, (e) => Math.min(perTurn(s, e), gives(e))),
+        can: sum(lines, brings),
         need: needs(n),
         nodes: [n.id],
         lines: thin,
@@ -126,7 +133,10 @@ export function tightest(s, { id, stage }) {
 }
 // The one thing to look at after a loss, or nothing if it cannot be shown.
 export function cause(s, gap) {
-  const link = tightest(s, gap),
+  // Where this stage had enough on paper, another short one of the same city tells why.
+  const link = [gap, ...gaps(s).filter((g) => g.id === gap.id)]
+      .map((g) => tightest(s, g))
+      .find(Boolean),
     then = link?.kind !== "none" && early(s),
     { got, need } = (then && then.tally[gap.stage][gap.id]) || {};
   return then && (share(then) >= s.level.pass || got >= need)
@@ -150,7 +160,10 @@ export function reason(s, gap, tight) {
     second = nodes[0] && supplier(s, node(s, nodes[0])),
     { ferry } = s.level;
   return {
-    none: () => who + " şehrine hat çizmedin.",
+    none: () =>
+      who +
+      (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına") +
+      " hat çizmedin.",
     late: () =>
       can < s.level.pass
         ? "Hatları daha erken kursaydın " +
