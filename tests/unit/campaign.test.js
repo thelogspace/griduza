@@ -6,13 +6,14 @@ import {
   alternative,
   applyCommand,
   createState,
+  paid,
   passed,
   route,
   sails,
   starsFor,
   tick,
 } from "../../src/game.js";
-import { levels } from "../../src/levels.js";
+import { levels, completesCampaign } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
@@ -163,15 +164,24 @@ it("earns 96 stars in one save from the first level to the last", () => {
     expect(s.credits).toBe(createState(level).credits);
     finish(s);
     expect([level.id, s.completed && passed(s)]).toEqual([level.id, true]);
-    const stars = starsFor(level, s.spent);
+    const spent = paid(s),
+      stars = starsFor(level, spent);
     expect([level.id, stars]).toEqual([level.id, 3]);
     // The next one is closed until this result is kept.
     const next = levels[i + 1];
     if (next) expect(save.unlocked(next.id)).toBe(false);
-    save.best = { stars, spent: s.spent };
+    save.best = { stars, spent };
     expect(next ? save.select(next.id, s) : save.write(s)).toBe(true);
   }
   const end = openSave(null, storage);
   expect(end.status).toBe("loaded");
   expect(levels.reduce((v, l) => v + end.bestOf(l.id).stars, 0)).toBe(96);
 }, 30000);
+
+it("can complete the campaign on an earlier map when it is the last missing win", () => {
+  const missing = levels[3].id,
+    save = { bestOf: (id) => id !== missing };
+  expect(completesCampaign(levels.at(-1).id, save)).toBe(false);
+  expect(completesCampaign(missing, save)).toBe(true);
+  expect(completesCampaign("endless", save)).toBe(false);
+});

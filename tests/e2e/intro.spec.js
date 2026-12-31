@@ -45,6 +45,7 @@ test("touch preview, pause, undo, two connections and first delivery", async ({
   await tap("c1");
   await tap("c1");
   await expect(page.locator("#play")).toHaveText("Başlat");
+  await expect(page.locator("#hint")).toContainText("kendiliğinden");
   await page.locator("#undo").tap();
   await expect(page.locator("#credits")).toHaveText("114");
   await tap("h");

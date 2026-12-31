@@ -145,13 +145,13 @@ export function ahead(s) {
   );
 }
 // How much longer this stage lasts, and how much of all wishes has been met.
-export const standing = (s) =>
+export const standing = (s, delivered = share(s)) =>
   [
     !s.completed &&
       Math.ceil(
         ((s.level.stages[s.stage].ticks - s.stageTicks) * rules.tickMs) / 1000,
       ) + " sn kaldı",
-    s.tick && "Teslimat %" + share(s),
+    s.tick && "Teslimat %" + delivered,
   ]
     .filter(Boolean)
     .join(" · ");

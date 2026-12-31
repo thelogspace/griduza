@@ -112,7 +112,15 @@ function placement(s, mode, selection, left) {
       hub: true,
     };
 }
-export function guidance(s, mode, selection, enabled, idle = false, queue) {
+export function guidance(
+  s,
+  mode,
+  selection,
+  enabled,
+  idle = false,
+  queue,
+  resuming,
+) {
   const { source, target, result, command, focus, choice, tip, after } =
     selection;
 
@@ -436,6 +444,8 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
     }
     return step(title, text, cause.type === "C" ? cause.id : null);
   }
+  if (resuming && !s.speed)
+    return step("Hat kuruldu", "Teslimat birazdan kendiliğinden başlayacak.");
   if (!s.speed)
     return step(
       s.stage === 0 && !s.stageDelivered ? "Başlamaya hazır" : "Teslimat durdu",

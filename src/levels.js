@@ -59,6 +59,10 @@ export const parts = [
 ];
 export const mapsOf = (part) => part.flatMap((section) => section.maps);
 const campaign = parts.flatMap(mapsOf);
+// Free selection lets the player finish the campaign on any map.
+export const completesCampaign = (id, save) =>
+  campaign.some((l) => l.id === id) &&
+  campaign.every((l) => l.id === id || save.bestOf(l.id));
 // The part a level belongs to.
 export const partOf = (id) =>
   Math.max(

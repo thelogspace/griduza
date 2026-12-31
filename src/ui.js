@@ -82,7 +82,14 @@ import {
 } from "./guide.js";
 import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
 import { guidance } from "./hints.js";
-import { levelNumber, mapsOf, nextLevel, partOf, parts } from "./levels.js";
+import {
+  completesCampaign,
+  levelNumber,
+  mapsOf,
+  nextLevel,
+  partOf,
+  parts,
+} from "./levels.js";
 import {
   ahead as nextPeriod,
   brings,
@@ -120,6 +127,7 @@ const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
 export function createUI(s, view, send, signal, save, swap, travel) {
+  get("fill").classList.remove("behind");
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
   const node = (id) => s.nodes.find((n) => n.id === id);
@@ -1396,15 +1404,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           ? "Deneme"
           : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
-      set("progress", periodText(s));
-      get("fill").style.width =
-        (100 * s.stageTicks) / s.level.stages[s.stage].ticks + "%";
+      // The countdown is text. The bar and the percentage describe deliveries.
+      const delivered = s.tick ? met(s) : 0;
+      set("progress", periodText(s, delivered));
+      get("fill").style.width = delivered + "%";
+      get("fill").classList.toggle("behind", delivered < s.level.pass);
     }
-    // Short of the goal, once the first packages had the time to arrive.
-    get("fill").classList.toggle(
-      "behind",
-      !!s.level.timed && s.tick >= 30 && met(s) < s.level.pass,
-    );
     get("undo").disabled = !s.undo || !!s.speed;
     for (const m of ["build", "remove"]) {
       const button = get(m),
@@ -1428,7 +1433,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     return needsRatio;
   }
   function updateAdvice(queue) {
-    suggestion = guidance(s, ui.mode, selection, settings.guide, idle, queue);
+    suggestion = guidance(
+      s,
+      ui.mode,
+      selection,
+      settings.guide,
+      idle,
+      queue,
+      ui.resuming,
+    );
     if (
       ui.bridging &&
       ui.mode === "build" &&
@@ -3878,7 +3891,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       save.write(s);
     }
     outcome.closed = !canSwitch();
-    const next = nextLevel(s.levelId);
+    const finale = outcome.first && completesCampaign(s.levelId, save),
+      next = finale ? undefined : nextLevel(s.levelId);
     // How far the region has come, once. After the last level the whole campaign.
     outcome.tour =
       outcome.first &&
@@ -3898,7 +3912,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     ];
     if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
-    else if (!next && canSwitch())
+    else if (!next && canSwitch() && save.unlocked("endless"))
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);
     // Behind the last level the other maps are the second way on.
     if (canSwitch())
@@ -3908,14 +3922,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ]);
     modal(
       // The last stop of a region closes the region, the very last one the campaign.
-      outcome.first &&
-        !next &&
-        parts.flatMap(mapsOf).every((l) => save.bestOf(l.id))
+      finale
         ? "Kampanya tamamlandı!"
         : outcome.first &&
             mapsOf(parts[partOf(s.levelId)]).at(-1).id === s.levelId &&
             mapsOf(parts[partOf(s.levelId)]).every((l) => save.bestOf(l.id))
-          ? ["İlk", "İkinci", "Üçüncü"][partOf(s.levelId)] + " bölge tamamlandı"
+          ? ["İlk", "İkinci", "Üçüncü", "Dördüncü"][partOf(s.levelId)] +
+            " bölge tamamlandı"
           : s.level.name + " tamamlandı",
       levelResult(s, stars, outcome),
       actions,
@@ -3991,7 +4004,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : s.level.place + " · ★★★ en çok " + starLimit(s.level, 3) + " kredi",
     );
     box.className = "arrival";
-    get("markers").append(box);
+    get("menu").parentElement.append(box);
     const gone = () => box.remove();
     document.addEventListener("pointerdown", gone, { signal, once: true });
     setTimeout(gone, 2800);

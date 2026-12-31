@@ -7,6 +7,7 @@ import {
   hubsLeft,
   nextTurns,
   rateOf,
+  passed,
   validateCommand,
 } from "./game.js";
 import { createPainter, createView } from "./render.js";
@@ -16,7 +17,7 @@ import { narrows, nodeName, refusal } from "./guide.js";
 import { openSave } from "./save.js";
 import { createSound } from "./sound.js";
 import { address, arrive, here, lastKey, moved } from "./region.js";
-import { chart } from "./levels.js";
+import { chart, completesCampaign } from "./levels.js";
 const canvas = document.querySelector("canvas"),
   painter = createPainter(canvas),
   sound = createSound(),
@@ -167,6 +168,7 @@ function play(arrival = {}) {
             at: built ? performance.now() + 2500 : Infinity,
           }
         : null;
+    ui.resuming = !!(onward && built && !s.speed);
     report(c, s.credits - credits, c.path ?? edge?.path, node);
     if (c.type !== "SET_SPEED") {
       // The map no longer shows what the player was following.
@@ -378,6 +380,7 @@ function play(arrival = {}) {
     for (const key of Object.keys(s)) if (!(key in state)) delete s[key];
     Object.assign(s, state);
     invest = pass = second = onward = debut = null;
+    ui.resuming = false;
     maiden.clear();
     document.querySelectorAll(".bonus").forEach((el) => el.remove());
     ui.measured(null);
@@ -425,7 +428,12 @@ function play(arrival = {}) {
     // The first time the campaign ends, its buildings answer one after the other.
     // A tap goes on at once, and without motion there is nothing to wait for.
     const finale =
-      s.completed && s.levelId === "grand-network" && !save.best && !still();
+      s.completed &&
+      !s.trial &&
+      !save.best &&
+      !still() &&
+      passed(s) &&
+      completesCampaign(s.levelId, save);
     if (finale)
       s.nodes.forEach((n, i) => view.play(n.id, "upgrade", undefined, 110 * i));
     setTimeout(show, city ? 1300 : finale ? 1900 : still() ? 0 : 750);

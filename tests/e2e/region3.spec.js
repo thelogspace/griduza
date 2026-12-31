@@ -16,20 +16,21 @@ const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) => page.locator("dialog button").getByText(name);
 // Every level before `id` is finished. `id` stands at this turn, built in these steps.
-async function at(page, id, steps = [], turn = 0) {
+async function at(page, id, steps = [], turn = 0, skip) {
   await page.goto("/");
   await ready(page);
   // No game runs behind this page, so none writes its own state on the way out.
   await page.goto("/icon.svg");
   await page.evaluate(
-    async ({ id, steps, turn }) => {
+    async ({ id, steps, turn, skip }) => {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
         { applyCommand, createState, tick } = await import("/src/game.js");
       while (openSave().state.levelId !== id) {
         const save = openSave(),
           i = levels.findIndex((l) => l.id === save.state.levelId);
-        save.best = { stars: 2, spent: 400 };
+        if (save.state.levelId === skip) save.openAll();
+        else save.best = { stars: 2, spent: 400 };
         if (!save.select(levels[i + 1].id, save.state)) throw Error("select");
       }
       const save = openSave(),
@@ -71,7 +72,7 @@ async function at(page, id, steps = [], turn = 0) {
       until(turn);
       if (!save.write(s)) throw Error("write");
     },
-    { id, steps, turn },
+    { id, steps, turn, skip },
   );
   await page.goto("/");
   await ready(page);
@@ -239,6 +240,20 @@ test("the third region closes and leads on to the first level of the fourth", as
   await expect(page.locator("dialog")).toBeHidden();
   await expect(page.locator("#purpose")).toContainText(/\S+ \S+/);
 });
+test("finishing region four with a skipped map leaves the campaign open", async ({
+  page,
+}) => {
+  await at(
+    page,
+    "grand-network",
+    networks["grand-network"]["vapur + geniş Bursa"].steps,
+    108,
+    "intro",
+  );
+  await finish(page);
+  await expect(page.locator("#title")).toHaveText("Dördüncü bölge tamamlandı");
+  await expect(page.locator(".finale b")).toContainText("31/32");
+});
 test("the campaign ends once with its real numbers, and a replay shows its own", async ({
   page,
 }) => {
@@ -304,6 +319,10 @@ test("a loss leads to its reason on the map and back to the same result", async 
   await expect(dialog.locator(".aim")).toHaveText(
     "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   );
+  expect(await page.locator("#fill").evaluate((el) => el.style.width)).toBe(
+    "60%",
+  );
+  await expect(page.locator("#fill")).toHaveClass(/behind/);
   await expect(dialog).not.toContainText("Vapur");
   for (const text of ["Haritada gör", "Yeniden dene"])
     await expect(act(page, text)).toBeInViewport({ ratio: 1 });

@@ -2898,28 +2898,39 @@ table.runs {
 .modes :disabled em {
   background: #ddd3bf;
 }
-/* The name of a map that has just opened. It never takes a tap. */
+/* Use the logo space without moving the map or covering the first factory. */
+header > .row {
+  position: relative;
+}
+header > .row:has(.arrival) .brand {
+  visibility: hidden;
+}
 .arrival {
   position: absolute;
-  z-index: 4;
-  inset: calc(var(--top) + 12px) auto auto 50%;
-  transform: translateX(-50%);
+  inset: 50% 86px auto 50px;
+  transform: translateY(-50%);
   display: grid;
-  width: max-content;
-  max-width: 92%;
-  padding: 10px 18px;
-  border-radius: 18px;
-  color: white;
   text-align: center;
-  background: #132948e6;
+  line-height: 1.1;
   pointer-events: none;
 }
 .arrival b {
-  font-size: 21px;
+  font-size: clamp(14px, 4vw, 19px);
 }
 .arrival small {
-  font-size: 13px;
-  color: #ffe27a;
+  font-size: clamp(11px, 3vw, 13px);
+  text-wrap: balance;
+  color: #213c64;
+}
+@media (max-height: 480px) {
+  .arrival {
+    inset: 100% auto auto 0;
+    transform: none;
+    width: 138px;
+    padding: 4px;
+    background: var(--paper);
+    border-radius: 10px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.reduced) .arrival {
