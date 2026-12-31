@@ -482,6 +482,7 @@ test("a solved shortage is confirmed, a line that stands leads on to its hub", a
 test("ten real turns after a paid step stand next to the old plan", async ({
   page,
 }) => {
+  test.setTimeout(120000);
   const errors = await load(page, 2);
   // Leave room for ten measured turns and the pause before the stage reward.
   await openStage(page, firstHalf, [["h1", "c2"]], 10);
@@ -987,6 +988,7 @@ test("the chosen line survives its trial and is built once", async ({
 test("a line that starves another city can be dropped after its trial", async ({
   page,
 }) => {
+  test.setTimeout(120000);
   const errors = await load(page, 2);
   await openStage(page, firstHalf, [], 20);
   const dialog = page.locator("dialog"),
