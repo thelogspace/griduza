@@ -562,7 +562,7 @@ function play(arrival = {}) {
             s.edges.some((e) => e.from === n.id && e.flow)
           )
             view.play(n.id, "transfer");
-        if (s.total > delivered)
+        if (s.total > delivered && stage === s.stage)
           for (const n of s.nodes)
             if (n.demand > n.unmet) view.play(n.id, "delivery");
       }
@@ -609,7 +609,8 @@ function play(arrival = {}) {
         }
       }
       // A city that opened later gets its first cubes. Said once, and nothing stops.
-      for (const n of s.total > delivered ? s.nodes : []) {
+      // In the turn that opens it, nothing has come there yet.
+      for (const n of s.total > delivered && stage === s.stage ? s.nodes : []) {
         if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
         greeted.add(n.id);
         if (!delivered || s.level.endless) continue;

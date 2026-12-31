@@ -219,3 +219,34 @@ test("the won network can be watched and changed without touching the result", a
   await ready(page);
   expect(await stored(page)).toBe(before);
 });
+test("a city that has just opened is not said to have been served", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  await at(
+    page,
+    "harbour",
+    [
+      [0, "line", "p1", "h1"],
+      [0, "line", "h1", "c1"],
+    ],
+    42,
+  );
+  await page.evaluate(() => {
+    window.said = [];
+    new MutationObserver((list) => {
+      for (const { addedNodes } of list)
+        for (const el of addedNodes) window.said.push(el.textContent);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await go(page);
+  await expect(page.locator("#step")).toHaveText("Antakya açıldı", {
+    timeout: 40000,
+  });
+  await page.waitForTimeout(500);
+  expect(
+    await page.evaluate(() =>
+      window.said.filter((t) => t?.includes("ilk paketini aldı")),
+    ),
+  ).toEqual([]);
+});

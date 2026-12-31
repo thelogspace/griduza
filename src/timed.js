@@ -361,7 +361,9 @@ export function timedTip(s, idle) {
         grows
           .map((n) => name(n.id) + " " + n.demand + "→" + after.demand[n.id])
           .join(", "),
-      text: "Şehir daha çok isteyecek. Duraklatıp hattını şimdi hazırlayabilirsin.",
+      text:
+        (grows[1] ? "Bu şehirler" : "Bu şehir") +
+        " daha çok paket isteyecek. Duraklatıp şimdi hazırlanabilirsin.",
       next: grows[0].id,
     };
   if (
