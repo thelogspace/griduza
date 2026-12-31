@@ -4746,3 +4746,7 @@ Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayı
 - İlk hat sonrası 2,5 saniyelik otomatik devam doğru anlatılıyor. Süreli bölümlerde çubuk teslimat yüzdesini, yazı süreyi gösteriyor. Bölüm adı dikey ekranda logonun yerinde. Dördüncü bölge eksik kampanyada da doğru adla kapanıyor. Finali son eksik harita tetikler.
 - Gerçek Android Chrome, ayrı yerel HTML. İlk teslimat ve 18, 24, 28, 32 açılışlarında kapatılan etiketler düzeltildi. Bu haritalar telefonda bitirilmedi. 332 birim ve 21 farklı hedefli tarayıcı senaryosu geçti. Tam tarayıcı turu yayın adayına. Yerel aday `tmp/Griduza-Codex-1429.html`.
 - Kampanya testi artık net harcama yerine oyundaki `paid(s)` ile 96/96 doğruluyor. Güncel `tmp/gece-1420/yildiz-kontrol.csv` önceki sekiz eski eşiğin yerine geçer. 15 tam sınırda, 18 bir puan üstte. 28 için 82 kredi %96 örneği var. Gönüllü ve ses dinlemesi bekliyor.
+
+### 31 Aralık 2026 · Codex · 1.5.10 planı
+
+Genişletilmiş paket geçerli. Yatırımın etkisini haritada göster, 12/18/30/32 senaryolarını ve bölge geçişlerini geliştir. 02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.

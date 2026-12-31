@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.10) · Oyun ve etiket `174d7fa`. 02–04 yeni haritalarla gerçek karar istiyor, 12, 18 ve 30 nefes aldırıp zorluyor, yeni Sonsuz Ağ oyunlarında 10. hafta sakin. 32 bölüm, 96 yıldız. **Sıra Codex’te.** [Açık işler](CLAUDE_TASKS.md).
+**1.5.10 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.10) · Oyun ve etiket `174d7fa`. 02–04 yeni haritalarla gerçek karar istiyor, 12, 18 ve 30 nefes aldırıp zorluyor, yeni Sonsuz Ağ oyunlarında 10. hafta sakin. 32 bölüm, 96 yıldız. **Sıra Claude’da.** [1.5.11 · Son sevkiyat ve yaşayan bölgeler](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -20,6 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
+- Kalıcı sürüm kararı 1.5.11’den itibaren alt seri 99 dahil ilerler. 1.5.99 → 1.6.0. 2.0.0 için ayrı karar gerekir. Claude sürüm aracını ve testlerini bu pakette uyarlayacak.
+
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
 - **JS 708.234 / 720.000 bayt**, gzip 231.008 / 250.000. Haritalar derlemede kısa biçimde yazılıyor (`src/short.js`). Kalan yer 11.766 bayt. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
@@ -27,7 +29,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
-- Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
+- Yavaş büyüme canlıda, sürüm 2 ve 3 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
 - Sonsuz Ağ’da kişisel teslimat rekoru ortak kalacak. Kırmızı eşik mevcut bir hafta (150 tur). Oyuncu gözlemi olmadan değiştirme.
 - Üç yıldız sınırları: 02 76, 03 78, 04 100, 05 116, 08 150. 08 için 150 kredi korunur. 09–16’nınkiler 30, 56, 72, 40, 90, 108, 64, 90, 17–24’ünkiler 70, 98, 76, 66, 100, 92, 86, 108, 25–32’ninkiler 80, 96, 88, 116, 86, 90, 72, 96. Yıldız, oyun sürerken ulaşılan en yüksek harcamaya bakar. Son anda satılan hat yıldız kazandırmaz. Geçiş sınırı 10’da %94, 23 ve 30’da %90. Bunlar başlangıç değerleri. Kullanıcı gerekli kampanya düzeltmelerine izin verdi. Değişiklikte önce/sonra kanıtı ve eski kayıt uyumu gerekli.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
@@ -35,6 +37,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 31 Aralık 2026 · Codex · 1.5.11 planı
+
+1.5.10 kod incelemesi. 20 süreli bölümde tamamlanma başarı anlamına gelmiyor. main.js içindeki zafer dalını kontrol et. 23 son aşama 1× hızda iki saniye. Öncelik bitiş sinyali, ağda deneme, dağ geçidi ve bölgeye özgü akış. Oyuncu gözlemi, yatay telefon ve ses kontrolü yeni pakete taşındı. Uygulama Claude’da.
 
 ### 31 Aralık 2026 · Claude · 1.5.10: önce gör, sonra karar ver
 
@@ -47,7 +53,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kırmızı kontrol.** İlk hali `d287edf` develop’ta sekiz testte düştü, yayımlanmadı. Biri gerçek hataydı: 02–04’te sınır gevşemeden önce alınmış ★★, 1.5.0’da ★★★ görünürken yeni sürümde ★★ görünecekti. Eski harcama artık eski haritanın sınırıyla ölçülüyor (`review.js`, `earned`). Rastgele dört eski kayıtta toplam yıldız iki sürümde aynı. İkinci hali `b3ad8fa` yalnız 28’in liman testinde düştü. Oyun hatası bulunmadı. Büyük olasılıkla bina adı dokunulan karenin üstüne geldi, test artık hattın adlardan en uzak karesine dokunuyor. Aynı incelemede ikinci gerçek hata bulundu: “Yeni harita” hâlâ sürüm 2 açıyordu, o oyunlarda Sakin Hafta gelmeyecekti. Artık `endless.js` içindeki `newest` kullanılıyor ve test bunu denetliyor. Kalanlar bilerek değişen yazı ve dalgalardı.
 - **Yapılmadı veya eksik.** 16 ve 24’te tek rota bütün dalgaları çözmediği için onlara dokunulmadı. Aynı yanlış hamleyi sayan ayrı bir yardım yok. İşe yaramayan yatırımdan sonra eksik kalan şehri gösteren eski uyarı bu işi görüyor. Ses dinlenmedi. Telefonda 02, 03, 04, 18 ve 10. hafta denendi, 30 denenemedi. Telefon betiği her dokunuştan ve kayıt silmeden önce sayfanın kendi test adresi olduğunu denetlemeli. İnsan oyuncu denemedi, zorluk ölçümleri otomatik oyuncudan.
 - **Oyuncuya soru:** Mersin beklemeye başladığında sorunun nerede olduğunu nasıl anladın?
-
-### 31 Aralık 2026 · Codex · 1.5.10 planı
-
-Genişletilmiş paket geçerli. Yatırımın etkisini haritada göster, 12/18/30/32 senaryolarını ve bölge geçişlerini geliştir. 02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.
