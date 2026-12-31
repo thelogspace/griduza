@@ -139,10 +139,21 @@ test("a hub without a free way out does not hold the next tap", async ({
   await touch("p2");
   await expect(page.locator("#hint")).toContainText("Spezia fabrikası seçildi");
   // A building is no line to delete, so its card opens and the tool goes back.
-  await page.locator("#remove").tap();
-  await touch("c2");
-  await expect(dialog).toContainText("Torino");
-  await act(page, "Kapat").tap();
+  // The name of the harbour hides a line. It still means the harbour.
+  for (const [id, name, leave] of [
+    ["c2", "Torino", "Kapat"],
+    ["h1", "Cenova Limanı", "Vazgeç"],
+  ]) {
+    await page.locator("#remove").tap();
+    await expect(page.locator("#remove")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await touch(id);
+    await expect(page.locator("#title")).toHaveText(name);
+    await act(page, leave).tap();
+    await expect(dialog).toBeHidden();
+  }
   await expect(page.locator("#build")).toHaveAttribute("aria-pressed", "true");
 });
 test("the card of a city without a line leads to one", async ({ page }) => {

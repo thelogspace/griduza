@@ -1076,7 +1076,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     const edge =
       ui.mode === "remove"
-        ? nearestEdge(p)
+        ? // A name hides the line below it. Only a tap right on the line means it.
+          nearestEdge(p, named(p) ? 8 : 22)
         : // On a bridge the upper line, which is the later one.
           (s.edges
             .filter((e) =>
