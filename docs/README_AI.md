@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.13 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.13) · Oyun ve etiket a48417a. **Sıra Claude’da.** [1.5.14 görevleri](CLAUDE_TASKS.md).
+**1.5.15 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.15) · Oyun ve etiket d0921f8. **Sıra Codex’te.** [1.5.14 görevlerinin durumu](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -27,7 +27,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 709.113 / 720.000 bayt**, gzip 234.544 / 250.000. Kalan yer yaklaşık 10.900 bayt. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 713.655 / 720.000 bayt**, gzip 236.689 / 250.000. Kalan yer yaklaşık 6.300 bayt, sonraki pakette önce yer aç. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -41,24 +41,26 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 31 Aralık 2026 · Codex · 1.5.13 · Gece vardiyası ve hareketli paketler
+### 31 Aralık 2026 · Claude · 1.5.15 · Yeni simgeler
 
-- Bant yükü artık çıkışta büyür ve hedefte küçülür. Hareket halindeki kutular kesintili akışta yolunu tamamlar. Depo ve merkez rafları kademeli dolar. Motor, puan, ödeme ve kayıt biçimi aynı. 12 ve 26 sahne ışığı, çevre, ay, yıldızlar, uzaktaki tepeler ve lamba aydınlığı birlikte değişir. 30 gündüz kalır. 26 sabah aydınlanır.
-- Kanıt. 391 birim testi, biçim, lint ve üretim derlemesi geçti. İlk hat çiziminde 0/80/190 ms anlarında paket genişliği 0,20/0,32/0,34 hücre. 500 ms örneğinde ikinci paket çıktı. Görünüm oyun durumunu değiştirmedi. İki SwiftShader zaman aşımı tek işçiyle geçti. 26 gerçek ağının 45. tur görüntüsü tmp/Griduza-Gece-1.5.13.png. Çevrimdışı oyun tmp/Griduza-1.5.13.html.
-- GitHub develop Check 52989887557 yeşil. Aynı commit main ve v1.5.13, canlı ve HTML ilk teslimat 106 krediyle doğrulandı. Windows Chrome yerelde 184/187. Geçit ve kamera dönüşü tekil tekrar koşularında geçti. 08 Viyana/Roma seçim hatası 1.5.12’de de tekrarlandı. Önce bunu çöz. Cihaz benzetimi kullanıldı, fiziksel telefon denenmedi.
-- 1.5.14 önceliği üretim ağzı, geçici ikinci şerit, şehir kapıları ve vapur. Önceki deneyler tmp/1512/SONUC.md. Bir önceki sürümün teslimlerini tekrarlama.
+- **Kullanıcı isteği:** “Damalı bayrak gibi olan şey hiç açık değil, oraya daha mantıklı bir şey bulalım. Demode grafiklerden modern oyun tarzına geçelim, başka yerlerde de eski şeyler varsa düzeltelim.” İstek geldiğinde 1.5.14 canlıya çıkmıştı, bu yüzden ayrı sürüm oldu.
+- **Bitiş artık kupa.** Yol çubuğunda, sonuçlarda, son vapurda ve metinlerde. Yeni yazılarda “bayrak” deme, “kupa” de.
+- **Kasalar.** Koli görünümü, giden kasada sade çarpı. Şehir sayacı dolu kırmızı rozet. Üç çubuklu simge yerine aşama sayısı (“2/4”), dokununca aşama planı.
+- **Ortak görünüm.** Açılır başlıkların oku tek, soru kartları ve aşama tablosu yuvarlak. Simgeler `src/style.css` başındaki `--crate`, `--gone`, `--cup`, `--down`. Yeni yerde bunları kullan.
+- **Yan düzeltme.** Gece bölümünde kalınca ana ekran da gece, sürüm yazısı okunuyor. 320 genişlikte on kasa tek sırada.
+- **Kanıt.** GitHub develop’da 193 tarayıcı testinin hepsi yeşil. Yerelde dokunulan alanlardan 9 + 43 test geçti, tam yerel koşu yalnız 1.5.14 ile yapıldı. Birim testleri, biçim, lint ve derleme temiz. 1.5.13 kaydı canlıda aynı krediyle açıldı. Çevrimdışı oyun tmp/Griduza-1.5.15.html.
+- **Kısmi.** Telefonda 26 dikey, son aşamaya kadar oynandı ve düzgün göründü. Sonucu görülmeden telefon kullanılmaya başlandı, test durdu. Yatay görünüm yalnız benzetimde. Yazı içindeki ince “→” okları duruyor, yazı tipinde bu harf yok.
+- **Sıradaki karar:** Kullanıcı kupayı ve kolileri beğendi mi? Bölge kartları ve bina simgeleri de aynı dile taşınsın mı?
 
-### 31 Aralık 2026 · Claude · 1.5.12: nerede ne eksik, gözünle gör
+### 31 Aralık 2026 · Claude · 1.5.14 · Fabrikadan kapıya
 
-- **Kasalar (kullanıcı isteği).** Süreli bölümde yüzde ve süre yazısı kalktı. On kasa ve bayrağa giden yol var. Paketsiz kalan şehir kasa kırar, kasa o şehirden uçar, şehir adında kırmızı sayaç durur. Onuncuda oyun hemen biter, yarısında bir kez durur. Zorluk aynı: 20 bölümde izin verilen eksik, eski yüzdeyle aynı sayı (`allowed`, `missed`, `broken`, birim testi). Rakiplerde de kayıp yerel, görünür ve birikerek geliyor (Mini Metro, Mini Motorways).
-- **Neden bitti.** Süreli bölümde ve Sonsuz Ağ’da harita açık kalıyor, sorunlu hat, çıkış, fabrika veya iskelede kırmızı simge duruyor. Pencerede “ne geldi, ne gerekti → ne yapmalı” resimle. “Haritaya bak” deyince işaret kalıyor. Yan ekranda pencere haritanın yanında.
-- **Vapur.** Her küp bir paket, iskelede tek tek biner ve iner. Üstünde yük kadar dolu kutucuk ve kalkış çubuğu, son seferde bayrak (`src/ferry.js`).
-- **Önce hangi şehre.** Ortak çıkışlı süreli bölümlerde hat kartında ücretsiz seçim (`PUT_FIRST`). Seçilen üç paketten ikisini alır. 11’de Elazığ önce 42 → 33 (izin 36), Malatya önce 41. 26’da 21 → 7 veya 31. 12’de zarar veriyor. Varsayılan akış birebir aynı.
-- **Kapılar.** 03 kazanılınca 09 da, 11 açılınca 17 de açılır (`doors`). Kaybetmek bölüm açmaz. Atlanan bölüme yıldız yazılmaz.
-- **Ek hedefler.** 09 ve 16 depodan gönderilen paketi sayıyor, 18’de vapurla gidenin kendi hedefi var. Eski kara hedefi duruyor.
-- **Değişmeyenler, kanıtla.** 16 ve 18’in süre denemeleri hiçbir ağın sonucunu değiştirmedi. 25, 26 ve 28 haritaları aynı. 25’te Yokohama liman görünümü aldı.
-- **Kanıt.** 32/32 bölüm sıfırdan ★★★. 1.5.11’den 20 süreli bölümün yarım, ikinci aşama ve kayıp kayıtları (60) yeni sürümde açıldı ve yeniden yazıldı. Yedek telefonda ayrı HTML ile 17 oynandı, kayıp sahnesine kadar geldi. İlk aday `5d90229` ve `50a8c8d` develop’ta birer testte kırmızıydı: ilki yeni 18 hedefini, ikincisi fare konumunun yuvarlanmasını hesaba katmıyordu.
-- **Yerel testler.** Yayımlanan kod GitHub’da develop ve main’de yeşil. Aynı 186 test burada iki çekirdekle 181 geçti, 5 takıldı. “comparing two lines” ve “level 8 … two cells” 1.5.11 koduyla da burada takılıyor. “level 4 …” ve “level 3 … Adana” tekrarda bazen geçiyor, yavaşlıktan. “a warned hub …” yeni kırmızı işareti sayıyordu, test yayından sonra düzeltildi.
-- **GitHub sorgu sınırı.** Anahtarsız sorgu saatte 60. Sık bakınca doldu, yayın yarım saat gecikti. Çalışan denetime en çok birkaç dakikada bir bak.
-- **Kısmi veya eksik.** Oyuncu gözlemi ve ses dinlemesi yok. Telefon testinde ikinci bölüm (10) açılamadı, sekme arka plana düştü, öncelik düğmesi yalnız bilgisayarda denendi. “Son hamleyi karşılaştır” ayrı araç olmadı, kayıptan sonraki “aşamadan dene” iki sonucu üst üste gösteriyor.
-- **Oyuncuya soru:** Kasa kırıldığında hangi şehre bakacağını hemen buldun mu? Kayıp ekranındaki simgeden ne yapacağını anladın mı?
+- **08 seçimi çözüldü.** Henüz açılmamış şehrin adı (“Viyana · sonra”) başka binanın üstüne denk gelince dokunuş binaya gidiyordu. Artık parmağa hangisi yakınsa o seçilir (`src/input.js`). Ayrıca şehir sorulurken Londra’yı örten “İkinci merkezi dene” düğmesi gizlenir. 320 ve 390 genişlikte yedi adın yedisi doğru şehri ve maliyeti veriyor (Viyana 24, Roma 10). Yeni tarayıcı testi var, eski test değişmedi.
+- **Paket yolu (`src/parcels.js`).** Paket çıkış tablasından ve dönen merdanelerden geçer, perde yükle açılıp kapanır. Her paket çıktığı şeridi ve aralığını korur, ekran hızından etkilenmez. Merkezden giden paketin bandı turkuaz, fabrikadan gidenin açık renk. Öncelik değişince ilk giden paket beyaz tablada.
+- **Şehir.** İstenen her paket için bir yükleme kapısı var. Paket gelmeyen kapı kapalı kalır. Kutlama yalnız tam teslimatta, kasa kırılan turda yok. Uzun eksikten sonra düzelen şehir aşama başına bir kez karşılık verir. Deponun boş yerleri işaretli.
+- **Gece ve kıyı.** Çalışan fabrikanın camı ve çalışan binaların çevresi aydınlanır. Gemi yükle oturur, iskelede hafif sallanır. Kutular gemi yanaşmadan karşı kıyıda belirmez. Vapur kartında önce yük görünür, ilk düğme satış değildir.
+- **Geceyi yeniden dene.** 12 ve 26 kazanılınca aynı gece serbest denenir. Sonuç, eksiği değişen şehri önce ve sonra olarak gösterir. Kayıt ve yıldız değişmez.
+- **Kanıt.** Birim testleri, biçim, lint ve derleme geçti. 32/32 bölüm ★★★ (96 yıldız). 1.5.13’te üretilen 32 yarım kayıt yeni sürümde aynı tur, hat ve krediyle açıldı. 32’de çizim 10 çağrı, 84.390 üçgen, p95 7,4 ms (1.5.13: 11, 83.278, 7,5). On kez aç-kapat sonrası düğüm ve dinleyici artışı 0. GitHub’da develop ve main denetimi yeşil, 192 tarayıcı testinin hepsi geçti. Yerelde iki işçiyle 190/192. Düşen ikisi (04 ilk uyarı, 03 Adana) yavaşlıktan ve tek başına geçti. Uzun testlerin süre sınırı yalnız yerel kopyada artırıldı. Çevrimdışı oyun tmp/Griduza-1.5.14.html, öncesi ve sonrası tmp/1514/karsilastirma.png.
+- **Denendi, alınmadı.** Suya ay yansıması normal uzaklıkta fark edilmedi, kaldırıldı. 16 ve 18 uzatılmadı. 09, 13, 17 ve 24’ün ilk ekranı ambarı, geçidi, vapuru ve köprüyü zaten gösteriyor.
+- **Telefon.** Yedek telefonda ayrı HTML ile 17 (51 kare/sn) ve 10 (55 kare/sn) dokunarak ★★★ bitti. Ağlar önceden kuruluydu, telefonda hat çizilmedi.
+- **Yapılmadı.** Yeni ses eklenmedi, dinleme imkânı yok. Gerçek oyuncu gözlemi yok.
+- **Oyuncuya soru:** Şehrin kapalı kapısını görünce kaç paket eksik olduğunu anladın mı?
