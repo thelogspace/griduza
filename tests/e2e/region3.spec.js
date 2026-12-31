@@ -115,6 +115,49 @@ test("a line can be widened on a small screen with its gain in sight", async ({
   await expect(page.locator("dialog")).toBeHidden();
   await expect(credits).toHaveText(String(before - 28));
 });
+test("a hub without a free way out does not hold the next tap", async ({
+  page,
+}) => {
+  await at(page, "one-port", networks["one-port"].geniş.steps, 20);
+  const dialog = page.locator("dialog"),
+    touch = async (id) => {
+      await page.waitForTimeout(400);
+      const b = await page.locator("#label-" + id).boundingBox();
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    };
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  // A city opens its card, another factory is picked for its own line.
+  await touch("h1");
+  await expect(page.locator("#hint")).toContainText("iki çıkış da dolu");
+  await touch("c1");
+  await expect(dialog).toContainText("Milano");
+  await act(page, "Kapat").tap();
+  await touch("h1");
+  await touch("p3");
+  await expect(page.locator("#hint")).toContainText("Parma fabrikası seçildi");
+  await touch("p2");
+  await expect(page.locator("#hint")).toContainText("Spezia fabrikası seçildi");
+});
+test("the card of a city without a line leads to one", async ({ page }) => {
+  await at(page, "one-port");
+  const credits = page.locator("#credits"),
+    before = await credits.textContent(),
+    touch = async (id) => {
+      await page.waitForTimeout(400);
+      const b = await page.locator("#label-" + id).boundingBox();
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    };
+  await touch("c1");
+  await expect(page.locator("dialog")).toContainText("hattı yok");
+  await act(page, "Hat çiz").tap();
+  await expect(page.locator("#hint")).toContainText("Milano seçildi");
+  await touch("p3");
+  await expect(page.locator("#step")).toContainText("Parma fabrikası → Milano");
+  await expect(credits).toHaveText(before);
+  await page.locator("#confirm").tap();
+  await expect(credits).not.toHaveText(before);
+});
 test("a finger that passes over a city on its way does not draw into it", async ({
   page,
 }) => {

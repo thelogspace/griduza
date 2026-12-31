@@ -321,16 +321,15 @@ test("level 4 leads from the first warning to the next stage", async ({
   // Pausing keeps the diagnosis on the board and in the inspection.
   await page.locator("#play").tap();
   await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
-  await page.locator("#build").tap();
   await tap(page, "c1");
   await expect(dialog).toContainText("! Fabrika 1 üretimi yetmiyor · 2/3");
   await close(page);
+  await tap(page, "h1");
   await tap(page, "h1");
   await expect(dialog).toContainText("yeterince paket gelmiyor");
   await expect(dialog).toContainText("Şimdi etkisi yok");
   await expect(dialog).toContainText("Yükselt · 20 kredi");
   await close(page);
-  await page.locator("#build").tap();
   await tap(page, "p2");
   await tap(page, "c2");
   await page.locator("#confirm").tap();
@@ -456,7 +455,7 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   await expect(page.locator("#play")).toHaveText("Duraklat");
   expect(errors).toEqual([]);
 });
-test("a solved shortage is confirmed, a refused line keeps the selection", async ({
+test("a solved shortage is confirmed, a line that stands leads on to its hub", async ({
   page,
 }) => {
   const errors = await load(page, 2);
@@ -469,15 +468,12 @@ test("a solved shortage is confirmed, a refused line keeps the selection", async
   await page.locator("#confirm").tap();
   await page.getByRole("button", { name: "Yükselt" }).tap();
   await expect(step).not.toHaveText("Sorun çözüldü");
-  // The same line again is refused twice and the producer stays selected.
+  // No second line fits there, so the tap picks the hub to go on from.
   await tap(page, "p1");
-  for (let i = 0; i < 2; i++) {
-    await tap(page, "h1");
-    await expect(page.locator("#instruction")).toHaveText(
-      "Bu hat zaten var. Başka bir yere çiz.",
-    );
-    await expect(page.locator("#label-p1")).toHaveClass(/active/);
-  }
+  await expect(page.locator("#label-p1")).toHaveClass(/active/);
+  await tap(page, "h1");
+  await expect(page.locator("#label-h1")).toHaveClass(/active/);
+  await expect(step).not.toHaveText("Hat kurulamadı");
   await expect(page.locator("#undo")).toBeEnabled();
   await page.locator("#play").tap();
   await expect(step).toHaveText("Sorun çözüldü");
@@ -895,15 +891,23 @@ test("lines one cell apart are marked and need no second lesson", async ({
   expect(errors).toEqual([]);
 });
 
-test("drawing from inspection keeps the selected producer", async ({
+test("the draw button stays on, and drawing from a card keeps the producer", async ({
   page,
 }) => {
   const errors = await load(page, 1);
   await page.locator("#actions .primary").tap();
   const build = page.locator("#build");
   await expect(build).toHaveText("Hat çiz");
+  // It is on from the start. Whoever presses it first learns how to draw.
   await build.tap();
-  await expect(build).toHaveAttribute("aria-pressed", "false");
+  await expect(build).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#instruction")).toHaveText(
+    "Önce fabrikaya ya da merkeze, sonra gideceği yere dokun.",
+  );
+  await page.locator("#remove").tap();
+  await page.locator("#remove").tap();
+  await expect(build).toHaveAttribute("aria-pressed", "true");
+  await tap(page, "p1");
   await tap(page, "p1");
   await page.locator("dialog").getByText("Hat çiz", { exact: true }).tap();
   await expect(page.locator("#label-p1")).toHaveClass(/active/);
@@ -1283,9 +1287,9 @@ test("the plan offers a line trial only for a line that can be built", async ({
   await expect(stage).toHaveText("Aşama 1/3");
   await tap(page, "p1");
   await expect(stage).toHaveText("Aşama 1/3");
-  // A producer takes no line, so this one is refused.
+  // A producer takes no line, so this one is picked instead.
   await tap(page, "p3");
-  await expect(page.locator("#step")).toHaveText("Hat kurulamadı");
+  await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
   await expect(stage).toHaveText("Aşama 1/3");
   await tap(page, "c1");
   await expect(stage).toHaveText("Hattı dene");

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.4.25",
+    "title": "Dokunduğun bina yanıt veriyor",
+    "items": [
+      "“Hat çiz” düğmesi artık çizimi kapatmıyor. Çıkışları dolu bir merkezden sonra dokunduğun bina da “Hat kurulamadı” demiyor, seçilir ya da kartı açılır.",
+      "Süreli bölümde hattı olmayan bir şehre dokununca kartında “Hat çiz” var. Sonra yalnız fabrikaya dokunursun.",
+      "Süreli bölüme başlamadan önce her şehrin üstünde kaç paket istediği, her fabrikanın üstünde kaç paket ürettiği yazar.",
+      "Hattı kurmadan önce kazancı sayıyla okursun: “10 turda Bursa +20 paket. 116 kredin kalır.”",
+      "Merkez kartı hangi parçanın daha çok işe yarayacağını söyler."
+    ]
+  },
+  {
     "version": "1.4.24",
     "title": "Süreli bölümler kendini anlatıyor",
     "items": [

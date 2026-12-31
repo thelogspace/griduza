@@ -96,8 +96,8 @@ function tight(s, n) {
   return rack <= 0 && door <= 0
     ? "Sorun bu merkezde değil."
     : door > rack
-      ? "Az paket gönderebiliyor."
-      : "Depo yeri yetmiyor.";
+      ? "Ek kapı daha çok işe yarar."
+      : "Ek raf daha çok işe yarar.";
 }
 // Why a second door stays shut: the lines out carry no more than the hub sends now.
 function idleDoor(s, n) {

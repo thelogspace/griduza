@@ -5,7 +5,6 @@ import { brings, timedTip } from "./timed.js";
 import {
   producer,
   supplier,
-  buildName,
   flowRatio,
   mostUrgent,
   shortNow,
@@ -240,13 +239,6 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       s.levelId === "rewire"
         ? "Hattın ortasına dokun. Gri hatlar hazır geldi, silince kredi gelmez."
         : "Silmek istediğin hattın ortasına dokun.",
-    );
-  if (mode === "inspect")
-    return step(
-      "İnceleme",
-      "Bir binaya veya hatta dokun. Hat kurmak için “" +
-        buildName(s) +
-        "” düğmesine bas.",
     );
   if (s.notice)
     return step(

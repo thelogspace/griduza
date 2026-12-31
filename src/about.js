@@ -11,10 +11,14 @@ const helpTopics = {
     "Fabrikalar paket üretir, şehirler paket ister. Aralarına hat çiz, paketler şehirlere gitsin.",
   "Bölüm nasıl biter?":
     "Hedef en üstte yazar. “40 paket teslim et” diyorsa o kadar paket ulaştır. “%95 teslimat” diyorsa şehirlerin istediği her 100 paketten en az 95’i yerine ulaşmalı.",
+  "Aşama nedir?":
+    "Bölümler birkaç aşamadan oluşur. Her aşamada şehirlerin istediği paket değişir. Süreli bölümde yeni aşama başlayınca oyun durur. Ağını düzelt, sonra Başlat’a dokun.",
   "Hat nasıl çizilir?":
     "Önce fabrikaya, sonra şehre dokun ya da parmağınla çiz. Fiyatı görürsün, Hat kur’a basınca kurulur. Vazgeçmek için boş bir yere dokun.",
   "Merkez ne işe yarar?":
     "Paketleri toplar, en çok iki hatla dağıtır. Yükseltince her tur iki kat paket gönderir.",
+  "Depo ne işe yarar?":
+    "Fazla paketi saklar. Şehir daha çok isteyince saklanan paketler yola çıkar. Kurulu bir hattın üstüne, yoğunluk gelmeden kur.",
   "Etiketlerdeki renk ve sayılar ne demek?":
     "Kırmızı: şehir eksik paket alıyor. “2/4” dört paket istedi, ikisi geldi demek. Sarı: yakında değişecek. “1→2” şimdi 1, sonra 2 paket demek. Nedenini görmek için etikete dokun.",
   "Yıldız nasıl kazanılır?":

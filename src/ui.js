@@ -1292,9 +1292,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       !suggestion.blockedCity
     )
       suggestion.text =
-        s.credits -
-        selection.result.cost +
-        " kredin kalır. ▲ 10 turda fazladan paket.";
+        "10 turda " +
+        [...changes]
+          .sort((a, b) => b[1] - a[1])
+          .filter((_, i, all) => !i || i === all.length - 1)
+          .map(
+            ([id, more]) =>
+              name(id) + (more > 0 ? " +" : " −") + Math.abs(more),
+          )
+          .join(", ") +
+        " paket. " +
+        (s.credits - selection.result.cost) +
+        " kredin kalır.";
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
@@ -1471,7 +1480,23 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             title: s.stage + 1 + ". hafta bitti",
             text: "Ödülün hazırlanıyor.",
           };
-    if (s.completed)
+    // The moment before the result. What is on the board is not yet over for the player.
+    if (s.completed && !told)
+      suggestion = {
+        title:
+          endless || seasons
+            ? "Oyun bitti"
+            : s.level.timed
+              ? "Süre bitti"
+              : "Bölüm bitti",
+        text:
+          endless || seasons
+            ? "Sonucun hazırlanıyor."
+            : passed(s)
+              ? "Hedefe ulaştın!"
+              : "Teslimat hedefin altında kaldı.",
+      };
+    else if (s.completed)
       suggestion = {
         title: s.trial
           ? "Deneme haritan"
@@ -1967,10 +1992,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         s.nodes.filter((n) => n.type === "P" && n.active).length > 1
           ? fedBy(s, near.id)
           : null;
-    // Before the first turn factories that make different amounts say so.
+    // Before the first turn factories that make different amounts say so. In a timed
+    // level every building does, because that is what the first line depends on.
     const makers = s.nodes.filter((n) => n.type === "P" && n.active),
       unequal =
-        !endless && !s.tick && makers.some((n) => n.rate !== makers[0].rate);
+        !endless && !s.tick && makers.some((n) => n.rate !== makers[0].rate),
+      unplayed = s.level.timed && !s.tick;
     // With many closed cities on the map only the number fits beside a name.
     const few = s.nodes.filter((n) => !n.active).length < 4;
     for (const n of s.nodes) {
@@ -2014,8 +2041,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                 : "") + " · yakında"
           : makes.has(n.id)
             ? " · " + n.rate + "→" + makes.get(n.id)
-            : unequal && n.type === "P" && n.active
-              ? " · " + n.rate + "/tur"
+            : (n.type === "P" && n.active && unequal) ||
+                (unplayed && (n.rate || n.demand))
+              ? " · " + (n.rate || n.demand) + "/tur"
               : calmer
                 ? " ↗"
                 : low?.critical
@@ -2190,7 +2218,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               "store",
               "store",
               "Depo",
-              rules.store.cap + " paket saklar",
+              s.edges.length
+                ? rules.store.cap + " paket saklar"
+                : "Önce hat çiz",
               rules.store.price + " kredi",
             ]
           : ["hub", "hub", "Merkez", "2 şehre dağıtır", hubPrice()],
@@ -2222,7 +2252,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function choose(id) {
     ui.cancel();
     ui.mode = "build";
-    ui.store = id === "store";
+    ui.store = id === "store" && !!s.edges.length;
     if (id === "hub" || ui.store) {
       if (lackOfHub() > 0) return poor();
       ui.mode = "hub";
@@ -2234,6 +2264,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "Köprü kurulu bir hattın üstünden geçer. Hakkın duruyor.",
         "Önce bir hat kur",
       );
+    if (id === "store" && !ui.store)
+      message("Depo kurulu bir hattın üstüne kurulur.", "Önce bir hat kur");
   }
   let nested = false,
     // Where a step back leads from the open window, when that is not the board.
@@ -2242,6 +2274,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     untouched = true,
     // The finished network was opened from the list of levels, to go back there.
     browsing = false,
+    // The result of the finished game was shown.
+    told = false,
     // The building whose decision can be tried again in the finished network.
     retry,
     // What the finished game was compared with the best one before it.
@@ -2314,6 +2348,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function clear() {
     panel.saving = null;
     outcome = null;
+    told = false;
     retry = undefined;
     looking = false;
     seen = order = null;
@@ -3560,6 +3595,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // a tap only tells about a building or a line, and one button leads back.
   function review(listed) {
     browsing = listed === true;
+    told = true;
     ui.mode = "inspect";
     view.fit();
     guide();
@@ -3797,6 +3833,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // An old record keeps its stars and gains one if a limit was raised later.
   function finish() {
     browsing = false;
+    told = true;
     if (seasons) return seasons.finish();
     if (endless) {
       finishEndless();
@@ -4379,6 +4416,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     hubFor,
     showTrial,
     showOther,
+    message,
   });
   ui.inspect = inspect;
   const leave = () => cross(false);
@@ -4598,16 +4636,22 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   );
   handlers.remove = () => {
     ui.bridging = false;
-    ui.mode = ui.mode === "remove" ? "inspect" : "remove";
+    ui.mode = ui.mode === "remove" ? "build" : "remove";
     guide();
   };
   handlers.build = () => {
     ui.bridging = false;
     // Where the player can place hubs, first ask what to build.
     const more = endless || s.level.timed || hubsLeft(s) > 0;
-    if (ui.mode !== "pick" && more) ui.mode = "pick";
-    else ui.mode = ui.mode === "build" ? "inspect" : "build";
+    const again = ui.mode === "build" && !more;
+    ui.mode = more && ui.mode !== "pick" ? "pick" : "build";
     guide();
+    // It is on from the start, so the button says what to do with it.
+    if (again)
+      message(
+        "Önce fabrikaya ya da merkeze, sonra gideceği yere dokun.",
+        "Hat çiz",
+      );
   };
   get("swap").addEventListener("click", swapCities, { signal });
   // It works on the offer that is shown, so nothing is dropped first.

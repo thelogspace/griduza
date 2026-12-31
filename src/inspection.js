@@ -96,6 +96,7 @@ export function createInspection(
     hubFor,
     showTrial,
     showOther,
+    message,
   },
 ) {
   // Only the ticks in which one of these lines already stood count, so a new line
@@ -2449,11 +2450,10 @@ export function createInspection(
     } else {
       line.classList.toggle("lack", !!full(n));
       line.textContent =
-        (full(n) ? "Dolu · " : "") +
-        "her tur " +
+        (full(n) ? "Dolu · her tur " : "Her tur ") +
         (flows ? out(n.id) + "\u00a0/\u00a0" : "en çok ") +
         output(n) +
-        " paket";
+        (flows ? " paket gönderiyor" : " paket gönderir");
     }
     return line;
   }
@@ -2468,12 +2468,31 @@ export function createInspection(
           : follow(() => (line ? inspectLine(line) : showTimed(n, other))),
       part,
     );
+    // The card of a city that waits for a line leads to one.
+    const into = s.edges.filter((e) => e.to === n.id).length,
+      draw = n.type === "C" &&
+        n.active &&
+        !s.completed &&
+        into < 2 && [
+          "Hat çiz",
+          () => {
+            ui.mode = "build";
+            resume();
+            ui.aimAt(n);
+            message(
+              "Şimdi paketin geleceği fabrikaya ya da merkeze dokun.",
+              name(n.id) + " seçildi",
+            );
+          },
+        ],
+      short = draw && (!into || n.unmet > 0);
     modal(
       name(n.id),
       box,
       [
-        ...(action ? [action] : []),
+        ...(action ? [action] : short ? [draw] : []),
         [action ? "Vazgeç" : "Kapat", resume],
+        ...(draw && !short ? [draw] : []),
         ...(n.store
           ? [
               [

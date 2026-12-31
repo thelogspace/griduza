@@ -1124,6 +1124,15 @@ export function bindInput(canvas, s, view, ui, signal) {
             const c = proposal;
             clear();
             ui.command(c);
+          } else if (
+            n.type === "P" ||
+            s.edges.filter((e) => e.from === source.id).length > 1 ||
+            s.edges.some((e) => e.from === source.id && e.to === n.id)
+          ) {
+            // No line can go there from here, so the tap means the other building.
+            clear();
+            if (n.type === "C" || !n.active) ui.inspect(n);
+            else startLine(n);
           } else suggest(n);
         } else {
           // An empty exit goes on with the line, a used one leads to its line.
@@ -1226,6 +1235,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     leave,
     led: ({ path }) => String(path) === ownWay,
     startLine,
+    // The line to this city begins with the next building that is tapped.
+    aimAt: (city) => {
+      clear();
+      goal = city;
+    },
     ready,
     hold,
     pending,
