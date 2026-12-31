@@ -80,7 +80,15 @@ import {
   swing,
   cutOff,
 } from "./guide.js";
-import { earned, firstTry, verdict, mastery, tried, tries } from "./review.js";
+import {
+  earned,
+  firstTry,
+  verdict,
+  mastery,
+  missed,
+  tried,
+  tries,
+} from "./review.js";
 import { guidance } from "./hints.js";
 import {
   completesCampaign,
@@ -93,6 +101,7 @@ import {
 import {
   ahead as nextPeriod,
   brings,
+  secondsLeft,
   standing as periodText,
 } from "./timed.js";
 import { boatSigns } from "./ferry.js";
@@ -564,8 +573,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     waits = null,
     // The two buildings of the last one, to go on from after a step back.
     dropped = null,
-    // The player follows the optional goal of a finished level on the board.
-    tracking = false,
+    // The player follows the optional goal of a finished level on the board. Until
+    // they decide, a map with three stars shows it when the last network missed it.
+    tracking,
+    anew = false,
     // The place of each city in a plan for two lines.
     ranks = new Map(),
     // A city whose new line has just begun to bring something, see count().
@@ -1363,10 +1374,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         !s.completed && !s.trial && !!save.best && s.total > save.best.total;
       if (beats && beating === false && !s.choosing) topped = s.tick + 15;
       beating = beats;
-      const remaining = Math.ceil(
-        ((rules.weekTicks - s.stageTicks) * rules.tickMs - s.carry) /
-          (1000 * (s.speed || rate)),
-      );
       set(
         "stage",
         trying
@@ -1389,7 +1396,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           ? "Hafta bitti · "
           : s.completed
             ? ""
-            : remaining + " sn kaldı · ") +
+            : secondsLeft(s, rules.weekTicks, s.speed || rate) + " · ") +
           (beating ? "★ " : "") +
           s.total.toLocaleString("tr-TR") +
           " paket",
@@ -1406,7 +1413,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       );
       // The countdown is text. The bar and the percentage describe deliveries.
       const delivered = s.tick ? met(s) : 0;
-      set("progress", periodText(s, delivered));
+      set("progress", periodText(s, delivered, s.speed || rate));
       get("fill").style.width = delivered + "%";
       get("fill").classList.toggle("behind", delivered < s.level.pass);
     }
@@ -2376,6 +2383,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     view.fit();
   }
   function reset() {
+    if (s.completed && !s.trial) anew = missed(s);
     rate = 1;
     clear();
     send({ type: "RESET_LEVEL" });
@@ -3884,6 +3892,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       less: record && best ? best.spent - spent : 0,
       first: !best,
       had: best ? best.stars : 0,
+      // Only a network this page has really seen can be called another one.
+      anew,
       last: panel.last?.note,
     };
     if (record) {
@@ -3893,18 +3903,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     outcome.closed = !canSwitch();
     const finale = outcome.first && completesCampaign(s.levelId, save),
       next = finale ? undefined : nextLevel(s.levelId);
-    // How far the region has come, once. After the last level the whole campaign.
+    // How far the region has come, once. With the last missing level the whole campaign.
     outcome.tour =
       outcome.first &&
       (() =>
-        next
-          ? tour(s.levelId, stop, (id) =>
+        finale
+          ? campaignTour(stop, (n) =>
+              follow(() => chooseLevel(finish, undefined, n)),
+            )
+          : tour(s.levelId, stop, (id) =>
               follow(() =>
                 stop({ id }).done ? chooseLevel(finish, id) : enter(id),
               ),
-            )
-          : campaignTour(stop, (n) =>
-              follow(() => chooseLevel(finish, undefined, n)),
             ));
     const actions = [
       ["Baştan dene", reset],
@@ -3958,7 +3968,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
   }
   // The optional goal the player chose to follow, until the level ends.
-  const followed = () => (tracking && !s.completed ? mastery(s) : undefined);
+  const follows = () =>
+    tracking ?? (anew && !!save.best && earned(s.level, save.best) === 3);
+  const followed = () => (follows() && !s.completed ? mastery(s) : undefined);
   view.watch(() => followed()?.cells);
   const {
     canSwitch,
@@ -4083,9 +4095,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           ".",
         btn,
       );
-      btn.textContent = tracking ? "Takibi bırak" : "Haritada takip et";
+      btn.textContent = follows() ? "Takibi bırak" : "Haritada takip et";
       btn.onclick = () => {
-        tracking = !tracking;
+        tracking = !follows();
         dialog.close();
         mark();
         view.rebuild();
@@ -4340,7 +4352,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);
   }
-  function welcome({ look, go, home: menu }) {
+  function welcome({ look, go, home: menu, anew: was }) {
+    anew = !!was;
     if (look) return review(true);
     if (save.status === "broken") {
       modal(

@@ -691,3 +691,226 @@ test("a swipe may end on a name or begin at the city, and is offered unpaid", as
   }
   expect(errors).toEqual([]);
 });
+// Three stars on every level. The last network of this one was built in these steps.
+async function crowned(page, id, steps, missing) {
+  await at(page, id, steps);
+  await page.goto("/icon.svg");
+  await page.evaluate(
+    async ({ id, missing }) => {
+      const { openSave } = await import("/src/save.js"),
+        { levels } = await import("/src/levels.js"),
+        { tick } = await import("/src/game.js"),
+        save = openSave(),
+        s = save.state;
+      while (id !== missing && !s.completed) {
+        s.speed = 1;
+        tick(s);
+      }
+      save.write(s);
+      const data = JSON.parse(localStorage["griduza.intro"]);
+      for (const l of levels) {
+        const best = l.id === missing ? null : { stars: 3, spent: 30 };
+        if (l.id === "intro") data.best = best;
+        else data.levels[l.id] = { state: null, ...data.levels[l.id], best };
+      }
+      localStorage["griduza.intro"] = JSON.stringify(data);
+    },
+    { id, missing },
+  );
+  await page.goto("/");
+  await ready(page);
+}
+const kept = (page, id) =>
+  page.evaluate((id) => {
+    const { state, best } = JSON.parse(localStorage["griduza.intro"]).levels[
+      id
+    ];
+    return { best, lines: state.edges.length, tick: state.tick };
+  }, id);
+for (const [id, name, turns, title] of [
+  ["last-ferry", "17'nin ağı", 109, "18. Son Vapur · Sonuç"],
+  ["one-port", "geniş", 84, "28. Tek Liman · Sonuç"],
+])
+  test(
+    "a loss is still there after the game was closed: " + id,
+    async ({ page }) => {
+      await at(page, id, networks[id][name].steps, turns);
+      await finish(page);
+      const heading = page.locator("#title"),
+        content = page.locator("#content"),
+        on = page.locator("#actions button").first();
+      await expect(heading).toContainText("Olmadı");
+      const told = await content.innerText(),
+        first = await kept(page, id);
+      // Twice, as a look at the result must not use it up.
+      for (let i = 0; i < 2; i++) {
+        await page.reload();
+        await ready(page);
+        await expect(on).toContainText(title);
+        await on.tap();
+        await expect(heading).toContainText("Olmadı");
+        expect(await content.innerText()).toBe(told);
+      }
+      expect(await kept(page, id)).toEqual(first);
+      expect(first.best).toBeNull();
+      // The starts of the periods went with the page, so none is made up.
+      await act(page, "Haritada gör").tap();
+      await expect(act(page, "Buradan dene")).toHaveCount(0);
+      await act(page, "Geri").tap();
+      await act(page, "Bölümler").tap();
+      const next = page.locator(".levels .shut");
+      await expect(next.first()).toBeDisabled();
+      await act(page, "Geri").tap();
+      await act(page, "Yeniden dene").tap();
+      await expect(page.locator("dialog")).toBeHidden();
+      await expect(page.locator("#progress")).not.toContainText("Teslimat");
+    },
+  );
+test("a win whose card was never seen is kept once", async ({ page }) => {
+  await at(page, "last-ferry", networks["last-ferry"]["stok"].steps, 109);
+  // Ends the level in the save alone, like a page closed at the last delivery.
+  await page.goto("/icon.svg");
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js"),
+      { tick } = await import("/src/game.js"),
+      save = openSave();
+    save.state.speed = 1;
+    tick(save.state);
+    save.write(save.state);
+  });
+  await page.goto("/");
+  await ready(page);
+  expect((await kept(page, "last-ferry")).best).toBeNull();
+  const on = page.locator("#actions button").first();
+  await expect(on).toContainText("Son Vapur · Sonuç");
+  await on.tap();
+  await expect(page.locator("#title")).toHaveText("Son Vapur tamamlandı");
+  expect((await kept(page, "last-ferry")).best).toEqual({
+    stars: 3,
+    spent: 92,
+  });
+  await page.reload();
+  await ready(page);
+  await expect(on).toContainText("19. Dağ Yolu");
+});
+test("with every star earned a map offers another way and follows it", async ({
+  page,
+}) => {
+  await crowned(page, "last-ferry", networks["last-ferry"]["stok"].steps);
+  await act(page, "Bölümler").tap();
+  const near = page.locator(".near"),
+    chosen = page.locator(".chosen"),
+    purpose = page.locator("#purpose");
+  await expect(near).toContainText("18 · Son Vapur");
+  await expect(near).toContainText("Van’a vapur kullanmadan ulaş.");
+  await near.tap();
+  await expect(chosen).toContainText("Ek hedef · Van’a vapur kullanmadan ulaş");
+  await act(page, "Yeniden oyna").tap();
+  await expect(purpose).toContainText("Van’a vapur kullanmadan ulaş.");
+  await expect(purpose).toContainText("○ Ek hedef · Van hattı yok.");
+  await expect(page.locator("#label-c1")).toHaveClass(/match/);
+  await page.screenshot({ path: "test-results/other-way.png" });
+  // It can be left, and stays left on the next try.
+  await page.locator("#plan").tap();
+  await page.getByText("Takibi bırak").tap();
+  await expect(purpose).not.toContainText("Ek hedef");
+  await expect(purpose).toContainText("En iyi sonucun ★★★");
+});
+test("the last win that was missing ends the campaign on level 4", async ({
+  page,
+}) => {
+  await crowned(page, "tight-network", [], "tight-network");
+  await page.goto("/icon.svg");
+  // The known network of the level, played up to its last turn.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js"),
+      { advance, applyCommand, createState, tick } =
+        await import("/src/game.js"),
+      steps = [
+        [0, "p1", "h1"],
+        [0, "h1", "c1", [5, 2]],
+        [0, "p1", "c2", [1, 5]],
+        [0, "p2", "h2"],
+        [0, "h2", "c3"],
+        [1, "-p1", "c2"],
+        [1, "p2", "c2", [1, 5]],
+        [2, "h2", "c4"],
+        [2, "+h2"],
+      ],
+      save = openSave(),
+      play = (s, turns) => {
+        const left = [...steps];
+        for (let i = 0; i < turns && !s.completed; i++) {
+          while (left.length && s.stage === left[0][0] && !s.notice) {
+            const [, a, b, corner] = left.shift(),
+              at = (id) => s.nodes.find((n) => n.id === id),
+              bare = a.replace(/^[-+]/, ""),
+              path = [[at(bare).x, at(bare).y]];
+            if (b)
+              for (const [x, y] of [corner, [at(b).x, at(b).y]].filter(Boolean))
+                while (String(path.at(-1)) !== String([x, y])) {
+                  const [u, v] = path.at(-1);
+                  path.push(
+                    u !== x
+                      ? [u + Math.sign(x - u), v]
+                      : [u, v + Math.sign(y - v)],
+                  );
+                }
+            const c = a.startsWith("+")
+              ? { type: "UPGRADE_HUB", id: bare }
+              : a.startsWith("-")
+                ? {
+                    type: "DELETE_EDGE",
+                    id: s.edges.find((e) => e.from === bare && e.to === b).id,
+                  }
+                : { type: "BUILD_EDGE", from: a, to: b, path };
+            s.speed = 0;
+            const r = applyCommand(s, c);
+            if (!r.ok) throw Error([a, b, r.reasonKey].join(" "));
+          }
+          s.speed = 1;
+          if (s.notice) advance(s, 100);
+          else tick(s);
+          turnsPlayed = i + 1;
+        }
+        return s;
+      };
+    let turnsPlayed = 0;
+    play(createState(save.state.level), 3000);
+    const all = turnsPlayed;
+    play(save.state, all - 1);
+    if (save.state.completed || !save.write(save.state)) throw Error("play");
+  });
+  await page.goto("/");
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await finish(page);
+  await expect(page.locator("#title")).toHaveText("Kampanya tamamlandı!");
+  await expect(page.locator(".finale b")).toContainText("32/32 bölüm");
+  await expect(act(page, "Sonraki")).toHaveCount(0);
+});
+test("all levels opened by taps and only the last one won is no campaign", async ({
+  page,
+}) => {
+  const steps = networks["grand-network"]["iki kez taşı"].steps;
+  await page.goto("/icon.svg");
+  await page.evaluate(async () => {
+    localStorage.clear();
+    const { openSave } = await import("/src/save.js"),
+      save = openSave();
+    save.openAll();
+    save.select("grand-network", save.state);
+  });
+  await at(page, "grand-network", steps, 108);
+  await finish(page);
+  await expect(page.locator("#title")).toHaveText("Büyük Ağ tamamlandı");
+  await expect(page.locator(".finale")).toHaveCount(0);
+  await act(page, "Bölümler").tap();
+  await expect(page.locator("dialog")).toContainText("Büyük final · 1/2");
+  // Without the five taps the one that was won stays open, the others do not.
+  await page.evaluate(() => localStorage.removeItem("griduza.open"));
+  await page.reload();
+  await ready(page);
+  await act(page, "Bölümler").tap();
+  await expect(page.locator("dialog")).toContainText("Büyük final · 1/2");
+});

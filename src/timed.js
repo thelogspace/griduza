@@ -145,12 +145,14 @@ export function ahead(s) {
   );
 }
 // How much longer this stage lasts, and how much of all wishes has been met.
-export const standing = (s, delivered = share(s)) =>
+// Real seconds: at double speed a stage is over in half the time.
+export const secondsLeft = (s, ticks, speed) =>
+  Math.ceil(
+    ((ticks - s.stageTicks) * rules.tickMs - s.carry) / (1000 * speed),
+  ) + " sn kaldı";
+export const standing = (s, delivered = share(s), speed = 1) =>
   [
-    !s.completed &&
-      Math.ceil(
-        ((s.level.stages[s.stage].ticks - s.stageTicks) * rules.tickMs) / 1000,
-      ) + " sn kaldı",
+    !s.completed && secondsLeft(s, s.level.stages[s.stage].ticks, speed),
     s.tick && "Teslimat %" + delivered,
   ]
     .filter(Boolean)

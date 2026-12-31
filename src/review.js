@@ -7,6 +7,8 @@ import {
   applyCommand,
   around,
   fair,
+  node,
+  passed,
   route,
   sails,
   validateCommand,
@@ -32,9 +34,43 @@ export const nearStar = (levels, stop) =>
     })
     .filter(({ less }) => less > 0)
     .sort((a, b) => a.less - b.less)[0];
-// Another way to win a level: the lines it has to end with. Each of them must really
-// bring packages: it carried some in the last turns, or its city has no room left.
+// Another way to win a level: the lines it has to end with. A depot on the way belongs
+// to its line. Each of them must really bring packages: it carried some in the last
+// turns, or the place it leads to has no room left. With `only` no other line may
+// come into that city.
 const ways = {
+  "first-wave": {
+    goal: "Elazığ’a iki fabrikadan da hat çek.",
+    success: "Elazığ’a iki fabrikadan paket gönderdin.",
+    lines: [
+      { from: "p1", to: "c2" },
+      { from: "p2", to: "c2" },
+    ],
+  },
+  "last-ferry": {
+    goal: "Van’a vapur kullanmadan ulaş.",
+    success: "Van’a vapur kullanmadan ulaştın.",
+    lines: [{ to: "c1", boat: false, only: true }],
+  },
+  "main-artery": {
+    goal: "Sivas’a hem fabrikadan hem merkezden hat çek.",
+    success: "Sivas’a iki koldan paket gönderdin.",
+    lines: [
+      { from: "p1", to: "c1" },
+      { from: "h1", to: "c1" },
+    ],
+  },
+  bosphorus: {
+    goal: "Avrupa’dan Üsküdar’a vapurla paket gönder.",
+    success: "Üsküdar’a vapurla paket gönderdin.",
+    lines: [{ from: "p1", to: "c2", boat: true }],
+  },
+  // The land way is the cheaper one here, so the boat is the other solution.
+  "grand-network": {
+    goal: "Bandırma’ya yalnızca vapurla ulaş.",
+    success: "Bandırma’ya yalnızca vapurla ulaştın.",
+    lines: [{ to: "c3", boat: true, only: true }],
+  },
   "two-metros": {
     goal: "Kawasaki’yi hem Tokyo’ya hem Yokohama’ya bağla.",
     success: "Kawasaki iki şehre birden paket gönderdi.",
@@ -62,28 +98,45 @@ const ways = {
     ],
   },
 };
+// Every way into a building, from the last real building before it.
+const waysInto = (s, id) =>
+  s.edges
+    .filter((e) => e.to === id)
+    .flatMap((e) =>
+      node(s, e.from).store
+        ? waysInto(s, e.from).map((w) => ({ ...w, legs: [...w.legs, e] }))
+        : { from: e.from, legs: [e] },
+    );
 function byWay(s, { goal, success, lines }) {
   const fed = supplied(s),
-    // A line into a full city rests, it is not unfinished.
-    full = (id) =>
-      s.nodes.some((n) => n.id === id && n.stock + n.demand >= n.cap),
-    found = lines.map(({ from, to, wide }) => {
-      const near = s.edges.filter(
-          (e) => e.to === to && (!from || e.from === from),
-        ),
-        e = near.find((e) => !wide || e.wide);
+    // A line into a full place rests, it is not unfinished.
+    full = ({ stock, demand, cap }) => stock + (demand || 0) >= cap,
+    rests = (e) =>
+      !s.history.some((h) => h.flows[e.id] > 0) &&
+      !(fed.has(e.from) && full(node(s, e.to))),
+    found = lines.map(({ from, to, wide, boat, only }) => {
+      const near = waysInto(s, to).filter((w) => !from || w.from === from),
+        fits = ({ legs }) =>
+          (!wide || legs.some((e) => e.wide)) &&
+          (boat === undefined ||
+            legs.some((e) => sails(s.level, e.path)) === boat),
+        good = only && !near.every(fits) ? [] : near.filter(fits),
+        way = good.find(({ legs }) => !legs.some(rests)) ?? good[0];
       return {
-        e,
+        way,
         to,
         from,
         now: !near.length
           ? "yok"
-          : !e
-            ? "henüz geniş değil"
-            : s.history.some((h) => h.flows[e.id] > 0) ||
-                (fed.has(e.from) && full(to))
-              ? ""
-              : "henüz paket taşımadı",
+          : !way
+            ? wide
+              ? "henüz geniş değil"
+              : boat
+                ? "karadan gidiyor"
+                : "vapurla gidiyor"
+            : way.legs.some(rests)
+              ? "henüz paket taşımadı"
+              : "",
       };
     }),
     miss = found.find(({ now }) => now);
@@ -98,7 +151,9 @@ function byWay(s, { goal, success, lines }) {
         miss.now
       : "Hazır, paket taşıyor",
     nodes: lines.flatMap(({ from, to }) => [from, to]).filter(Boolean),
-    cells: found.flatMap(({ e }) => e?.path.slice(1, -1) ?? []),
+    cells: found.flatMap(({ way }) =>
+      (way?.legs ?? []).flatMap((e) => e.path.slice(1, -1)),
+    ),
   };
 }
 // Optional replay goals depend only on the network at the finish. Before that,
@@ -124,23 +179,6 @@ export function mastery(s) {
       cells: used.length
         ? used[0].path.filter((p) => shore.includes(String(p)))
         : [],
-    };
-  }
-  if (s.levelId === "grand-network") {
-    // The land way is the cheaper one here, so the boat is the other solution.
-    const lines = s.edges.filter((e) => e.to === "c3"),
-      land = lines.filter((e) => !sails(s.level, e.path));
-    return {
-      goal: "Bandırma’ya yalnızca vapurla ulaş.",
-      success: "Bandırma’ya yalnızca vapurla ulaştın.",
-      met: lines.length > 0 && !land.length,
-      now: !lines.length
-        ? "Bandırma henüz bağlı değil"
-        : land.length
-          ? "Bandırma’ya karadan hat geliyor"
-          : "Bandırma’ya vapur gidiyor",
-      nodes: ["c3", ...lines.map((e) => e.from)],
-      cells: lines.flatMap((e) => e.path.slice(1, -1)),
     };
   }
   if (ways[s.levelId]) return byWay(s, ways[s.levelId]);
@@ -184,6 +222,16 @@ export function mastery(s) {
     };
   }
 }
+// The finished network that is known, and that did not take the other way.
+export const missed = (s) =>
+  !!s?.completed && passed(s) && mastery(s)?.met === false;
+// Something else to do on a map with three stars, only where its last network shows
+// that it was not done there.
+export const nextGoal = (levels, stop) =>
+  levels.findIndex((level) => {
+    const { done, open, stars, state } = stop(level);
+    return done && open && stars === 3 && missed(state);
+  });
 // One decision of a finished network, taken the other way on a copy: a city gets
 // another source or another way, a hub gets another way in. Which of them is what
 // the level was about. Both networks start from empty stores and run as long as each

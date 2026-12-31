@@ -81,7 +81,8 @@ export function levelResult(s, stars, outcome) {
     const note = element(
       "div",
       challenge.met
-        ? "✓ Ek hedef · " + challenge.success
+        ? (outcome.anew ? "✓ Bu kez farklı bir yol: " : "✓ Ek hedef · ") +
+            challenge.success
         : "Ek hedef · " + challenge.goal,
       challenge.met ? "mastery met" : "mastery",
     );

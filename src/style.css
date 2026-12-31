@@ -2931,6 +2931,10 @@ header > .row:has(.arrival) .brand {
     background: var(--paper);
     border-radius: 10px;
   }
+  /* Both stand in the same narrow column. The first tap brings the advice. */
+  body:has(.arrival) #hint {
+    visibility: hidden;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   body:not(.reduced) .arrival {

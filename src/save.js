@@ -463,7 +463,11 @@ export function openSave(_first, storage, brought) {
       if (all) return true;
       if (id === "endless") return !!save.bestOf("double-demand");
       const i = levels.findIndex((l) => l.id === id);
-      return i === 0 || (i > 0 && !!save.bestOf(levels[i - 1].id));
+      // A level that was really finished stays open, however it was opened.
+      return (
+        i === 0 ||
+        (i > 0 && !!(save.bestOf(id) ?? save.bestOf(levels[i - 1].id)))
+      );
     },
     // Store the current level, then make another one active. This save is over then,
     // and the next game opens one of its own.

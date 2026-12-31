@@ -9,8 +9,8 @@ import {
   releaseContent,
   versionLabel,
 } from "./about.js";
-import { createState, starLimit, started } from "./game.js";
-import { earned, mastery, nearStar } from "./review.js";
+import { createState, paid, passed, starLimit, started } from "./game.js";
+import { earned, mastery, missed, nearStar, nextGoal } from "./review.js";
 import { levels, levelNumber, partOf } from "./levels.js";
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
@@ -41,7 +41,8 @@ export function createMenu(
   // The next game takes the place of this one without a new page, see main.js. The
   // wish to look at a finished network goes along.
   function open(id, look, map) {
-    if (save.select(id, s, look, map)) travel({ look, go: true });
+    const anew = missed(save.stateOf(id));
+    if (save.select(id, s, look, map)) travel({ look, go: true, anew });
     else
       modal(
         map ? "Harita açılamadı" : "Bölüm açılamadı",
@@ -98,8 +99,16 @@ export function createMenu(
           ],
     };
   }
+  // A game that ended and was closed before its result was seen. Its window comes back
+  // over the last network. Only a win that was not kept yet is written, once.
+  const unseen = () =>
+    s.completed &&
+    (endless
+      ? s.total > (save.best?.total ?? -1)
+      : !passed(s) || !save.best || paid(s) < save.best.spent);
   // The open game first, unless it is an endless map nobody played yet, then any other that was left halfway, then the way on.
   function onwardLevel(progress) {
+    if (unseen()) return s.levelId;
     if (!s.completed && (started(s) || !endless)) return s.levelId;
     return (
       progress.find((l) => l.half)?.id ??
@@ -304,16 +313,24 @@ export function createMenu(
     };
     if (picked) return show(picked);
     // The nearest missing star, only as long as no level is picked.
-    const near = canSwitch() && nearStar(levels, stop);
-    if (!near) return;
-    const btn = element("button");
+    const near = canSwitch() && nearStar(levels, stop),
+      // With every star earned, a map whose last network leaves its goal open.
+      goal =
+        canSwitch() && !near && levels.every((l) => save.bestOf(l.id))
+          ? nextGoal(levels, stop)
+          : -1,
+      level = near?.level ?? levels[goal];
+    if (!level) return;
+    const btn = element("button"),
+      { id } = level;
     btn.className = "near";
     btn.append(
-      element("b", near.number + " · " + near.level.name),
-      "Sonraki yıldız için " + near.less + " kredi az harca.",
+      element("b", levelNumber(id) + " · " + level.name),
+      near
+        ? "Sonraki yıldız için " + near.less + " kredi az harca."
+        : "Farklı bir çözüm · " + mastery(stop(level).state).goal,
     );
     btn.onclick = () => {
-      const { id } = near.level;
       if (partOf(id) !== at) return follow(() => chooseLevel(from, id));
       show(id);
     };
@@ -372,9 +389,11 @@ export function createMenu(
             "/" +
             level.stages[state.stage].target +
             " paket"
-        : save.bestOf(id)
-          ? ""
-          : " · Yeni bölüm")
+        : id === s.levelId && unseen()
+          ? " · Sonuç"
+          : save.bestOf(id)
+            ? ""
+            : " · Yeni bölüm")
     );
   }
   // Five quick taps on the name open every level, five more lock them again.
@@ -415,7 +434,9 @@ export function createMenu(
           ? ["Oyna", proceed]
           : away?.last
             ? [lines("Devam et", "Üç Mevsim · " + away.text), () => cross(true)]
-            : [lines("Devam et", whereabouts(id)), () => enter(id)],
+            : unseen()
+              ? [lines("Devam et", whereabouts(id)), finish]
+              : [lines("Devam et", whereabouts(id)), () => enter(id)],
         [
           lines(
             "Bölümler",

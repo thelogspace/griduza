@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.0",
+    "title": "Aynı haritada yeni bir yol",
+    "items": [
+      "11, 18, 21 ve 24. bölümlerde ek hedef var: ilk çözümünden farklı bir ağ kur. Üç yıldızın varsa baştan başlayınca hedef haritada görünür, “Aşama” düğmesinden kapatabilirsin.",
+      "Bütün yıldızları topladıysan Bölümler, farklı çözebileceğin bir bölüm önerir.",
+      "Kaybettiğin bölümü kapatıp açınca “Devam et” seni sonucuna götürür. Neden kaybettiğini yine okursun.",
+      "Kaybedince yalnız yapabileceğin öneriliyor. Geç kurduğun depo da artık adıyla söyleniyor.",
+      "Süreli bölümde kalan saniye 2× hızda da doğru. Çubuk, paketlerin yüzde kaçının ulaştığını gösteriyor.",
+      "İlk hattından sonra oyun kendiliğinden başlayacağını yazıyor. Bölüm adı açılışta logonun yerinde çıkıyor.",
+      "Kampanya, bütün bölümleri gerçekten bitirdiğinde tamamlanır. Son eksik bölüm hangisiyse final orada."
+    ]
+  },
+  {
     "version": "1.4.29",
     "title": "İlk hat tek hareketle",
     "items": [

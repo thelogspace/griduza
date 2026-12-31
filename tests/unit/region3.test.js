@@ -6,6 +6,7 @@ import {
   paid,
   passed,
   playOut,
+  route,
   share,
   starLimit,
   starsFor,
@@ -15,9 +16,9 @@ import {
 } from "../../src/game.js";
 import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
-import { mastery, nearStar } from "../../src/review.js";
+import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
 import { cause, gaps, reason } from "../../src/loss.js";
-import { effect, heldBy } from "../../src/timed.js";
+import { effect, heldBy, standing } from "../../src/timed.js";
 import { copy, keep, startFor } from "../../src/period.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
@@ -443,4 +444,125 @@ it("takes back every step of a pause, one after another, at the full price", () 
   tick(s);
   s.speed = 0;
   expect(validateCommand(s, { type: "UNDO" }).ok).toBe(false);
+});
+const ready = (id, ...lines) => {
+  const s = createState(map(id));
+  for (const [from, to] of lines)
+    expect(
+      applyCommand(s, {
+        type: "BUILD_EDGE",
+        from,
+        to,
+        path: route(s, from, to),
+      }).ok,
+    ).toBe(true);
+  return s;
+};
+it("asks for another way through four earlier levels", () => {
+  const goals = {
+    "last-ferry": ["kıyı yolu Van", "stok"],
+    "main-artery": ["two branches", "widened"],
+    bosphorus: ["vapur doğu+ikinci", "ikinci+depo"],
+  };
+  for (const [id, names] of Object.entries(goals)) {
+    const [does, not] = names.map((name) =>
+      play(map(id), networks[id][name].steps),
+    );
+    // Both are worth three stars, so the goal is a choice and no better result.
+    for (const s of [does, not])
+      expect([id, passed(s), starsFor(s.level, paid(s))]).toEqual([
+        id,
+        true,
+        3,
+      ]);
+    expect([id, mastery(does).met, mastery(not).met]).toEqual([
+      id,
+      true,
+      false,
+    ]);
+    expect([missed(does), missed(not)]).toEqual([false, true]);
+  }
+  const two = playOut(ready("first-wave", ["p1", "c2"], ["p2", "c2"]));
+  expect([share(two), paid(two), mastery(two).met]).toEqual([99, 72, true]);
+  const one = ready("first-wave", ["p1", "c2"]),
+    [x, y] = one.edges.at(-1).path[8];
+  applyCommand(one, { type: "PLACE_HUB", store: true, x, y });
+  const stored = playOut(one);
+  expect([passed(stored), mastery(stored).met]).toEqual([true, false]);
+  // The depot belongs to the line it stands on, the other factory is missing.
+  expect(mastery(stored).now).toBe("Kayısı fabrikası → Elazığ hattı yok");
+  // Lines alone are no network: nothing has been carried, nothing is connected.
+  expect(
+    mastery(ready("first-wave", ["p1", "c2"], ["p2", "c2"])),
+  ).toMatchObject({
+    met: false,
+    now: "Fırat fabrikası → Elazığ hattı henüz paket taşımadı",
+  });
+  expect(mastery(createState(map("last-ferry")))).toMatchObject({
+    met: false,
+    now: "Van hattı yok",
+  });
+  // A loss, however it was built, is never held against its goal.
+  expect(
+    missed(play(map("last-ferry"), third["last-ferry"]["17'nin ağı"].steps)),
+  ).toBe(false);
+});
+it("offers a goal only where the last network shows that it is open", () => {
+  const saved = {},
+    stop = ({ id }) => saved[id] ?? { done: true, open: true, stars: 3 },
+    put = (id, name, more) =>
+      (saved[id] = {
+        done: true,
+        open: true,
+        stars: 3,
+        state: play(map(id), networks[id][name].steps),
+        ...more,
+      });
+  // Every star is there but no network is known.
+  expect(nextGoal(levels, stop)).toBe(-1);
+  put("bosphorus", "ikinci+depo");
+  put("last-ferry", "stok");
+  expect(levels[nextGoal(levels, stop)].id).toBe("last-ferry");
+  put("last-ferry", "kıyı yolu Van");
+  expect(levels[nextGoal(levels, stop)].id).toBe("bosphorus");
+  put("bosphorus", "ikinci+depo", { done: false });
+  expect(nextGoal(levels, stop)).toBe(-1);
+});
+it("advises after a loss only what can still be done", () => {
+  const why = (s) => {
+    const [gap] = gaps(s);
+    return reason(s, gap, cause(s, gap));
+  };
+  // Both exits of the only factory are taken.
+  const boat = play(map("last-ferry"), third["last-ferry"]["17'nin ağı"].steps);
+  expect(why(boat)).toContain("Karşı kıyıya depo kur ya da karadan git.");
+  const late = play(map("last-ferry"), third["last-ferry"]["stok geç"].steps);
+  expect(why(late)).toContain("Depoyu en başta kursaydın");
+  // A second line from the same factory brings nothing more, and that is said.
+  expect(why(playOut(ready("harvest", ["p1", "c1"])))).toContain(
+    "Değirmen her tur 1 paket üretti, 2 gerekiyordu.",
+  );
+});
+it("counts the seconds a stage really lasts at both speeds", () => {
+  const s = createState(map("last-ferry"));
+  expect(standing(s)).toBe("8 sn kaldı");
+  expect(standing(s, 0, 2)).toBe("4 sn kaldı");
+  s.speed = 1;
+  for (let i = 0; i < 20; i++) tick(s);
+  expect(standing(s, 50, 1)).toBe("4 sn kaldı · Teslimat %50");
+  expect(standing(s, 50, 2)).toBe("2 sn kaldı · Teslimat %50");
+});
+it("keeps a level that was won open without the five taps", () => {
+  const data = store(),
+    save = openSave(null, data);
+  save.openAll();
+  expect(save.select("last-ferry", save.state)).toBe(true);
+  const own = openSave(null, data);
+  own.best = { stars: 1, spent: 200 };
+  own.write(own.state);
+  own.openAll();
+  expect(["first-ferry", "last-ferry"].map(own.unlocked)).toEqual([
+    false,
+    true,
+  ]);
 });

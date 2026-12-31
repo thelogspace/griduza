@@ -12,7 +12,7 @@ import {
   share,
 } from "./game.js";
 import { element } from "./dom.js";
-import { nodeName, upstream } from "./guide.js";
+import { nodeName, supplier, upstream } from "./guide.js";
 // Every city that went short in a period, the largest gap first. Equal ones keep the
 // order of the periods.
 export const gaps = (s) =>
@@ -94,6 +94,24 @@ export function tightest(s, { id, stage }) {
         lines: lines.filter((e) => makers.includes(from(e))),
       });
   }
+  // Two ways from the same factories each look as if the other one could do the rest.
+  const makers = upstream(s, id).filter((n) => n.type === "P"),
+    towns = s.nodes.filter(
+      (n) =>
+        n.type === "C" && upstream(s, n.id).some((m) => makers.includes(m)),
+    );
+  links.unshift({
+    kind: "made",
+    can: sum(makers, (m) => rateOf(period, m)),
+    // What a factory of its own brings there is not counted against these.
+    need: towns.every((n) =>
+      upstream(s, n.id).every((m) => m.type !== "P" || makers.includes(m)),
+    )
+      ? sum(towns, needs)
+      : 0,
+    nodes: makers.map((m) => m.id),
+    lines: s.edges.filter((e) => makers.includes(from(e))),
+  });
   // Of equally tight ones the one closer to the factories holds the others back.
   return links
     .reverse()
@@ -122,6 +140,8 @@ export function reason(s, gap, tight) {
   if (!tight) return "";
   const { kind, can, need, nodes } = tight,
     who = nodes.map((id) => nodeName(s, id)).join(" ve "),
+    // Only what can still be done is advised: every exit may be taken.
+    second = nodes[0] && supplier(s, node(s, nodes[0])),
     { ferry } = s.level;
   return {
     none: () => who + " şehrine hat çizmedin.",
@@ -130,7 +150,9 @@ export function reason(s, gap, tight) {
         ? "Hatları daha erken kursaydın " +
           nodeName(s, gap.id) +
           " bu aşamada bütün paketlerini alırdı."
-        : "Geç kaldın. Bu hatları en başta kursaydın teslimat %" +
+        : "Geç kaldın. " +
+          (nodes.length ? "Depoyu" : "Bu hatları") +
+          " en başta kursaydın teslimat %" +
           can +
           " olurdu.",
     exit: () =>
@@ -161,7 +183,11 @@ export function reason(s, gap, tight) {
       " paket taşıyor. " +
       need +
       " gerekiyordu. " +
-      (s.level.wide ? "Genişlet ya da ikinci hat çiz." : "İkinci hat çiz."),
+      (s.level.wide
+        ? "Genişlet" + (second ? " ya da ikinci hat çiz." : ".")
+        : second
+          ? "İkinci hat çiz."
+          : ""),
     boat: () =>
       "Vapur " +
       ferry.every +
@@ -170,7 +196,10 @@ export function reason(s, gap, tight) {
       " paket getiriyor. " +
       // What comes by land takes its part first.
       Math.round(ferry.every * (need - can) + ferry.load) +
-      " gerekiyordu. Bir hat daha çiz.",
+      " gerekiyordu. " +
+      (second
+        ? "Bir hat daha çiz."
+        : "Karşı kıyıya depo kur ya da karadan git."),
   }[kind]();
 }
 // One city and period: what it got, as a bar.
