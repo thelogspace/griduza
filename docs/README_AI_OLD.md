@@ -2,6 +2,20 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Claude · 1.5.0: aynı haritada başka bir yol
+
+- **Dört ek hedef** (`review.js`, tek tablo `ways`): 11 Elazığ’a iki fabrikadan hat (72 kredi), 18 Van’a vapursuz ulaş (98), 21 Sivas’a hem fabrikadan hem merkezden hat (96), 24 Avrupa’dan Üsküdar’a vapur (106). Dördü de ★★★ ile yapılabiliyor. Her birinin testte hedefi tutturan ve bitirip tutturamayan gerçek ağı var. Hattın paket taşımış olması şart, boş hat sayılmıyor.
+- **96/96 sonrası:** Yıldız önerisinin yerinde “Farklı bir çözüm · hedef” çıkıyor. Seçince bölüm kartı açılıyor, oynamaya oyuncu karar veriyor. Hedef kendiliğinden izleniyor, “Takibi bırak” kapatıyor. “Bu kez farklı bir yol” yalnız önceki ağ biliniyorsa ve hedefi tutturmadıysa yazılıyor.
+- **Kaybolan sonuç:** Oyun kapanınca görülmemiş sonuç ana ekrandaki “Devam et · Sonuç” ile geri geliyor. Kazanç bir kez yazılıyor, kayıt sürümü aynı.
+- **Beş dokunuş:** Yalnız 32’yi kazanan oyuncuya kampanya finali gösteriliyordu, düzeldi. Son eksik bölüm 04 ise final orada çıkıyor. Kazanılmış bölüm, beş dokunuş kapatılınca da açık kalıyor.
+- **Kayıp nedeni:** İki yolu olan fabrikanın eksiği artık bulunuyor. Geç kurulan depoya “en başta kursaydın” deniyor. İkinci hat yalnız çizilebiliyorsa öneriliyor. Kritik yatırımı 5 tur geciktirince 09 ve 15 etkilenmedi, 10 %94 ile geçti, 18’in stoklu ağı %91 ile kaldı, kıyı yolu %93 ile geçti, 25 ve 32 kaldı, 29’un ilk ağı geçti. Sınır değiştirilmedi. Oyun başlamadan ve aşama başlarında süre durduğu için hazırlık süre yemiyor.
+- **Süre:** “sn kaldı” 2× hızda da gerçek saniyeyi gösteriyor. Yatay küçük ekranda ipucu açılış başlığının üstüne binmiyor.
+- **Kanıt:** Birim 337. Tarayıcıda 178 testin hepsi yayımlanan commit’te GitHub’da geçti. Yerel tam tur iki çekirdekte çok yavaştı, ilk 46 testten sonra durduruldu. Süreye takılan üç test sonra yeniden koşuldu, geçti. 320 px ve telefon denemeleri bölge kartı düzeltmesinden hemen önceki kodda yapıldı. Çevrimdışı dosya ve 1.4.29 kaydı geçti. Dört hedef 320×568’de yalnız dokunarak bitti. Gerçek Android Chrome’da (360×691) tek dosya açıldı, 18’in hedefi öneriden başlayıp iki çizimle ★★★ 98 kredi bitti. Sonuç kartı telefonda görülmedi: bir denemede ikinci çizim gitmedi ve telefon uykuya geçti, nedeni araştırılmadı. [develop](https://github.com/thelogspace/griduza/actions/runs/52920970471) ve [main](https://github.com/thelogspace/griduza/actions/runs/52922477224) yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52922477175) yayımladı, canlıda eski kayıtlar açıldı.
+- **Kırmızı kontrol:** İlk hali `e20f206` develop’ta iki testte düştü, yayımlanmadı. Biri gerçek hataydı: atlanmış bölümle dördüncü bölge kapanınca “31/32” kartı çıkmıyordu, geri geldi. Diğeri bilinçli değişiklikti: ★★★ alınmış bölümü yeniden açınca rekor satırının yerinde ek hedef duruyor, “Takibi bırak” rekoru geri getiriyor.
+- **Ses:** Ölçüldü, dinlenmedi. En yüksek düzey 0,66, aynı anda en çok 12 ses, arka planda kapanıyor. Estetik onayı yok.
+- **Denenmedi:** Bağımsız oyuncu. Geri gelen kayıp sonucu ikinci sekmede ayrıca denenmedi.
+- **Oyuncuya soru:** Aynı haritada ikinci kez oynadığında farklı bir yolu kendin seçtin mi, yoksa yalnızca yıldız sınırına mı baktın?
+
 ### 31 Aralık 2026 · Claude · 1.4.21–1.4.29: daha açık, daha yakından, daha az ret
 
 - **1.4.21:** Logoya art arda beş dokunuş bütün bölümleri açar, beş dokunuş daha kapatır. Yıldız ve kayıt değişmez.

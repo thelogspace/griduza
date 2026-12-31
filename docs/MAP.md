@@ -25,6 +25,8 @@ flowchart LR
 
 Ana ekran (`src/menu.js` içinde `home`) → Oyna veya Devam et → Bağla → Sıkışma → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Ana ekrandan Bölümler, Diğer modlar ve Ayarlar açılır. Hakkında ve sürüm notları Ayarlar içindedir. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
 
+- `src/short.js` haritaların derlemedeki kısa yazımıdır, `vite.config.js` yazar, `src/levels.js` açar. Bir bölümün haritası veya aşamaları değişince eskisi JSON içindeki `old` listesinde kalır ve yarım oyun onunla biter. `news` ilk hattan önce haritadaki tek işareti, `serves` bir fabrikanın hangi şehre gittiğini yazdırır.
+- `src/calm.js` Sakin Hafta’yı anlatır: hangi şehir, hangi hat boşta, geri kurma bedeli. Haftayı `src/endless.js` sürüm 3 haritalarda seçer.
 - `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
 - `src/sound.js` çevre ve etkileşim seslerini Web Audio ile üretir. Bölüm geçişinde ses bağlamı korunur, eski bölümün sesleri ayrılır. Sekme gizlenince veya ses kapatılınca bağlam kapanır.
 - `src/cities.js` şehir modellerini çizer. `src/levels/*.json` içindeki `architecture` varsayılan modeli, `landmarks` şehre özgü modeli, `place` bölge adını, `decision` ilk yönlendirmeyi ve `tip` isteğe bağlı ipucunu belirler. Bölüm sırası ve liste başlıkları `src/levels.js` içinde birlikte tanımlıdır. `land` zemin renklerini ve simgesini, `water` ilk kaç engelin su olduğunu, `peaks` dağ görünümünü verir. `peaks: "snow"` karlı ve gri çizer. `ferry` vapur hücrelerini, sefer aralığını ve yükünü, `wide` hat genişletme iznini verir. Yeni bölümü ilgili gruba ekle ve çözümünü bölüm testlerinde doğrula.
