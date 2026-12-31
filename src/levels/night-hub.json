@@ -6,7 +6,7 @@
   "timed": true,
   "architecture": "domes",
   "land": ["#7f93c9", "#7385bd", "#c9b8e8", "#3c4a86", "#c7cdf0", "lamps"],
-  "decision": "Gece iki şehir de iki kat paket isteyecek, fabrika yavaşlayacak. Şimdiden depo kur.",
+  "decision": "Gece şehirler iki kat isteyecek, fabrika yavaşlayacak.",
   "tip": "Merkezden önceki depo iki şehre de yarar. Şehrin kendi hattındaki depo yalnız o şehre yarar.",
   "size": 20,
   "grant": 140,

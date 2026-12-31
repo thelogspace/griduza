@@ -281,7 +281,13 @@ export function forecast(s, skip = []) {
       );
     else if (growsTo(s, n))
       lines.push(
-        nodeName(s, n.id) + " büyüyor: " + n.demand + "→" + growsTo(s, n),
+        nodeName(s, n.id) +
+          (s.level.stages[s.stage].calm === n.id
+            ? " eski yoğunluğuna dönüyor: "
+            : " büyüyor: ") +
+          n.demand +
+          "→" +
+          growsTo(s, n),
       );
   }
   return lines;
@@ -674,20 +680,11 @@ export function outlook(s) {
   if (city)
     return (
       nodeName(s, city.id) +
-      " sonraki aşamada " +
-      s.level.stages[s.stage + 1].demand[city.id] +
-      " paket isteyecek, hattı ise her tur en çok " +
-      narrowNext(s, city) +
-      " taşır."
+      " sonraki aşamada büyüyecek. Şimdiki hattı ona yetmeyecek."
     );
   if (factory)
     return (
-      nodeName(s, factory.id) +
-      " sonraki aşamada da " +
-      factory.rate +
-      " paket üretecek, bağlı şehirler ise " +
-      factory.asked +
-      " isteyecek."
+      nodeName(s, factory.id) + " sonraki aşamada bağlı şehirlere yetmeyecek."
     );
   return growth(s);
 }
@@ -701,9 +698,10 @@ function growth(s) {
     "Sonraki aşamada " +
     s.nodes
       .filter((n) => n.type === "C" && next[n.id] > n.demand)
-      .map((n, i) => nodeName(s, n.id) + (i ? " " : " her tur ") + next[n.id])
-      .join(", ") +
-    " paket isteyecek."
+      .map((n) => nodeName(s, n.id))
+      .join(", ")
+      .replace(/, ([^,]*)$/, " ve $1") +
+    " daha çok paket isteyecek."
   );
 }
 const introNames = { p: "Fabrika", h: "Merkez", c1: "Edirne", c2: "Tekirdağ" };

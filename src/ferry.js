@@ -218,6 +218,12 @@ export function afloat(s, e) {
     landed = s.tick % s.level.ferry.every >= s.level.ferry.every / 2 - 1;
   return (t) => t < first - 1 || (t > last + 0.6 && landed && load(s, e) > 0);
 }
+// No other boat leaves before the end after this one.
+const last = ({ level, stage, stageTicks }, left) => {
+  const rest =
+    level.stages.slice(stage).reduce((v, a) => v + a.ticks, 0) - stageTicks;
+  return level.timed && left <= rest && left + level.ferry.every > rest;
+};
 // The sign over the water. While the game runs it says how full the last boat was, and
 // a bar fills up to the next one. A turn is too short to read its number then. It never
 // takes a tap.
@@ -238,9 +244,11 @@ export function boatSigns(s, view, box, blamed) {
       [u, v] = view.project(x, y, 1.5),
       { every } = s.level.ferry,
       text =
-        (s.speed
-          ? "Vapur " + load(s, e)
-          : left + " tur sonra · " + ready(s, e)) +
+        (last(s, left)
+          ? "Son vapur · " + (s.speed ? load(s, e) : ready(s, e))
+          : s.speed
+            ? "Vapur " + load(s, e)
+            : left + " tur sonra · " + ready(s, e)) +
         "/" +
         s.level.ferry.load;
     el.classList.toggle("short", !!blamed?.includes(e));

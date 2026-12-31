@@ -31,6 +31,7 @@ import doublePeak from "./levels/double-peak.json";
 import lastPrep from "./levels/last-prep.json";
 import grandNetwork from "./levels/grand-network.json";
 import { here, region } from "./region.js";
+import { unfold } from "./short.js";
 // Play order. Finishing a level opens the next one. The list shows one part at a time.
 export const parts = [
   [
@@ -58,7 +59,7 @@ export const parts = [
   ],
 ];
 export const mapsOf = (part) => part.flatMap((section) => section.maps);
-const campaign = parts.flatMap(mapsOf);
+const campaign = parts.flatMap(mapsOf).map(unfold);
 // Free selection lets the player finish the campaign on any map.
 export const completesCampaign = (id, save) =>
   campaign.some((l) => l.id === id) &&

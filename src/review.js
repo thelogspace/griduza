@@ -14,8 +14,14 @@ import {
   validateCommand,
 } from "./game.js";
 import { narrows, nodeName, supplied } from "./guide.js";
+// A price paid on a map that was drawn again since says nothing about the new one. The
+// stars stay.
+export const priced = (level, best) =>
+  !level.old || (best.map ?? level.old.version) === level.version;
 export const earned = (level, best) =>
-  Math.max(best.stars, starsFor(level, best.spent));
+  priced(level, best)
+    ? Math.max(best.stars, starsFor(level, best.spent))
+    : best.stars;
 // The star that is missing by the fewest credits, among finished levels as they stand
 // in the save. A run that is still open, a locked level or a record without its price
 // is no answer. Equal ones keep the order of the levels.
@@ -27,7 +33,11 @@ export const nearStar = (levels, stop) =>
         level,
         number: i + 1,
         less:
-          done && open && stars < 3 && Number.isFinite(best.spent)
+          done &&
+          open &&
+          stars < 3 &&
+          Number.isFinite(best.spent) &&
+          priced(level, best)
             ? best.spent - starLimit(level, stars + 1)
             : 0,
       };
@@ -376,6 +386,7 @@ export function gain(s) {
 // never a payment, so the credits are always "daha az harcadın".
 export function verdict(best, { stars, spent }) {
   if (!best) return "Bu bölümü ilk kez bitirdin!";
+  if (best.redrawn) return "Harita yenilendi. Eski yıldızların duruyor.";
   const gap = Math.abs(best.spent - spent),
     row = (n) => "★".repeat(n);
   if (stars > best.stars || (stars === best.stars && spent < best.spent))

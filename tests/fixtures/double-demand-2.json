@@ -1,0 +1,90 @@
+{
+  "id": "double-demand",
+  "version": 2,
+  "name": "Çift Talep",
+  "place": "Akdeniz",
+  "architecture": "apartments",
+  "decision": "Fabrikadan en çok iki hat çıkar. Mersin sonra açılacak, ona da bir çıkış kalsın.",
+  "tip": "Fabrikadan en çok iki hat çıkar. Birini Mersin için boş bırak.",
+  "landmarks": {
+    "c2": "rows",
+    "c3": "market"
+  },
+  "size": 14,
+  "goldBudget": 90,
+  "starBudget": 82,
+  "obstacles": [
+    [7, 6],
+    [8, 6]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 6
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 5,
+      "y": 6
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 10,
+      "y": 3,
+      "name": "Adana"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 10,
+      "y": 9,
+      "name": "Mersin"
+    },
+    {
+      "id": "c3",
+      "name": "Hatay",
+      "type": "C",
+      "x": 5,
+      "y": 11
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": 2,
+      "demand": {
+        "c1": 1,
+        "c2": 0,
+        "c3": 0
+      },
+      "target": 40,
+      "min": 90
+    },
+    {
+      "name": "Sıkışma",
+      "rate": 3,
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 0
+      },
+      "target": 120,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": 5,
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 1
+      },
+      "target": 160,
+      "min": 95
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "id": "tight-network",
+  "version": 2,
+  "name": "Sıkışan Ağ",
+  "place": "İç Anadolu",
+  "architecture": "workers",
+  "decision": "Konya sonra daha çok paket isteyecek. Ona hangi fabrikadan hat çekeceksin?",
+  "tip": "Şehre dokun, paketlerinin hangi fabrikadan geldiğini gör. Fabrika 1 hızlanmayacak.",
+  "size": 14,
+  "goldBudget": 112,
+  "starBudget": 108,
+  "obstacles": [
+    [7, 7],
+    [8, 7],
+    [9, 7]
+  ],
+  "nodes": [
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 3
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 1,
+      "y": 10
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 5,
+      "y": 3
+    },
+    {
+      "id": "h2",
+      "type": "H",
+      "x": 5,
+      "y": 10
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 11,
+      "y": 2,
+      "name": "Ankara"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 11,
+      "y": 5,
+      "name": "Konya"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 11,
+      "y": 10,
+      "name": "Niğde"
+    },
+    {
+      "id": "c4",
+      "name": "Kayseri",
+      "type": "C",
+      "x": 5,
+      "y": 13
+    }
+  ],
+  "stages": [
+    {
+      "name": "Bağla",
+      "rate": {
+        "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1,
+        "c4": 0
+      },
+      "target": 60,
+      "min": 90
+    },
+    {
+      "name": "Sıkışma",
+      "rate": {
+        "p1": 2,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 2,
+        "c4": 0
+      },
+      "target": 140,
+      "min": 90
+    },
+    {
+      "name": "Genişlet",
+      "rate": {
+        "p1": 2,
+        "p2": 5
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2,
+        "c4": 1
+      },
+      "target": 200,
+      "min": 95
+    }
+  ]
+}

@@ -263,7 +263,7 @@ it("blames the link that was really too narrow", () => {
   // A depot that came too late is told from a depot that is missing.
   const [, , ...late] = found("double-peak", "iki depo geç");
   expect(late.slice(0, 2)).toEqual(["late", "b2"]);
-  expect(late[2]).toContain("en başta kursaydın teslimat %91");
+  expect(late[2]).toContain("en başta kursaydın teslimat %94");
   expect(found("last-ferry", "17'nin ağı").slice(2, 4)).toEqual(["boat", "c1"]);
   // Several cities went short: only the largest gap leads.
   const last = play(map("grand-network"), fourth["grand-network"].yalın.steps),
@@ -384,7 +384,7 @@ it.each([
   // Built before the period, moved in it, and a depot that came too late.
   ["one-port", "geniş", 1],
   ["two-metros", "taşı 56", 1],
-  ["double-peak", "iki depo geç", 1],
+  ["double-peak", "iki depo geç", 2],
   ["bosphorus", "ikinci+depo geç", 2],
 ])("%s goes on from a period exactly as it was: %s", (id, name, stage) => {
   const { s, start, go } = lose(id, name);
@@ -545,12 +545,12 @@ it("advises after a loss only what can still be done", () => {
 });
 it("counts the seconds a stage really lasts at both speeds", () => {
   const s = createState(map("last-ferry"));
-  expect(standing(s)).toBe("8 sn kaldı");
-  expect(standing(s, 0, 2)).toBe("4 sn kaldı");
+  expect(standing(s)).toBe("6 sn kaldı");
+  expect(standing(s, 0, 2)).toBe("3 sn kaldı");
   s.speed = 1;
   for (let i = 0; i < 20; i++) tick(s);
-  expect(standing(s, 50, 1)).toBe("4 sn kaldı · Teslimat %50");
-  expect(standing(s, 50, 2)).toBe("2 sn kaldı · Teslimat %50");
+  expect(standing(s, 50, 1)).toBe("2 sn kaldı · Teslimat %50");
+  expect(standing(s, 50, 2)).toBe("1 sn kaldı · Teslimat %50");
 });
 it("keeps a level that was won open without the five taps", () => {
   const data = store(),

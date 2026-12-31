@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.10",
+    "title": "Önce gör, sonra karar ver",
+    "items": [
+      "Kısa Yol, Çift Talep ve Sıkışan Ağ yenilendi. Her birinde iki farklı ağ üç yıldız getiriyor. Eski yıldızların duruyor, yarım oyunun eski haritasında sürüyor.",
+      "Sonradan açılacak şehirler haritada soluk duruyor. İsimlerin yanındaki gereksiz sayılar kalktı, tam bilgi dokununca açılıyor.",
+      "Bekleyen bir şehre dokununca paketlerin nerede takıldığı binanın üstünde yazıyor.",
+      "Merkezde ek raf ve ek kapının sonucunu yan yana görüyorsun.",
+      "Sonsuz Ağ’a Sakin Hafta geldi: yeni oyunlarda 10. hafta bir şehir daha az paket isteyebilir. Boşa çıkan hattı başka yerde kullanmak senin kararın.",
+      "Gece Vardiyası, Son Vapur ve Çifte Yoğunluk’ta şehirler artık sırayla yoğunlaşıyor. Geç kaldıysan toparlanmak için zamanın var.",
+      "Son vapur iskelede yazıyor. Büyük Ağ’da Gebze fabrikasının hangi şehre çalıştığı görünüyor."
+    ]
+  },
+  {
     "version": "1.5.0",
     "title": "Aynı haritada yeni bir yol",
     "items": [

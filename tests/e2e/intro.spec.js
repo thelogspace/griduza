@@ -128,7 +128,7 @@ test("complete intro with hub upgrade and replay", async ({ page }) => {
   await expect(page.locator("#hint")).toContainText("Merkez yetmiyor", {
     timeout: 45000,
   });
-  await expect(page.locator("#label-h")).toHaveText("Merkez 2/3");
+  await expect(page.locator("#label-h")).toHaveText("Merkez");
   await expect(page.locator("#label-h")).toHaveClass(/alert/);
   await page.screenshot({ path: "test-results/bottleneck.png" });
   // A single tap on a warning opens the pinned choices. A second tap

@@ -1,3 +1,4 @@
+import { shorten } from "./src/short.js";
 // The game shows the last five notes, so the older ones stay out of the bundle.
 const recentNotes = {
   name: "recent-notes",
@@ -6,6 +7,16 @@ const recentNotes = {
   transform: (code, id) =>
     id.endsWith("/src/releases.json")
       ? JSON.stringify(JSON.parse(code).slice(0, 5))
+      : undefined,
+};
+// The maps in a shorter form, see src/short.js.
+const shortMaps = {
+  name: "short-maps",
+  apply: "build",
+  enforce: "pre",
+  transform: (code, id) =>
+    /\/src\/levels\/[\w-]+\.json$/.test(id)
+      ? JSON.stringify(shorten(JSON.parse(code)))
       : undefined,
 };
 // The board uses plain standard and basic materials: no textures, shadows, fog, tones,
@@ -84,7 +95,7 @@ const flatShaders = {
 };
 export default {
   base: "./",
-  plugins: [recentNotes, flatShaders],
+  plugins: [recentNotes, shortMaps, flatShaders],
   build: {
     target: "es2022",
     assetsInlineLimit: 0,

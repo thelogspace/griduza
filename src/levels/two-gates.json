@@ -7,7 +7,7 @@
   "architecture": "plaza",
   "land": ["#efb9b4", "#e5aaa8", "#ffdbd2", "#a9666e", "#a4d8f5", "beacon"],
   "peaks": true,
-  "decision": "Kıyı yolundan tek hat geçer. O yolu Muğla’ya mı verirsin, Fethiye’ye mi?",
+  "decision": "Kıyıdan tek hat geçer. Muğla mı, Fethiye mi?",
   "tip": "Yeni şehir açılınca oyun durur, hat çizmeye vaktin olur. Depo kurarsan son aşamada daha rahat edersin.",
   "size": 22,
   "grant": 110,

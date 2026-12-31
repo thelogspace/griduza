@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { bindInput } from "../../src/input.js";
 import { createState } from "../../src/game.js";
-import level from "../../src/levels/short-path.json";
+import level from "../fixtures/short-path-3.json";
 // A stand-in for the screen: the same tilted board, one name above every building.
 const unit = 18.7,
   mid = (level.size - 1) / 2,

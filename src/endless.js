@@ -25,7 +25,7 @@ export const reachOf = (week) => Math.min(8.5, 5 + week * 0.7);
 export function randomSeed() {
   return 1 + Math.floor(Math.random() * 2147483645);
 }
-export function makeEndless(seed, version = 2) {
+export function makeEndless(seed, version = 3) {
   let value = seed;
   const random = () => (value = (value * 16807) % 2147483647) / 2147483647;
   const pick = (list) => list[Math.floor(random() * list.length)];
@@ -76,7 +76,7 @@ export function makeEndless(seed, version = 2) {
     }
     // Keep the original seeded growth schedule. From week 22, new games
     // spread each week's increases over separate weeks in city order.
-    if (version === 2 && week === 21) planned = { ...demand };
+    if (version >= 2 && week === 21) planned = { ...demand };
     const changes = [];
     for (
       let i = 0;
@@ -117,6 +117,18 @@ export function makeEndless(seed, version = 2) {
       target: 1,
       min: 1,
     });
+  }
+  // The tenth week of a new map is calm for one city: the busiest one that asks for
+  // the same before and after. No random number is drawn, so the map stays the same.
+  if (version >= 3) {
+    const [a, b, c] = stages.slice(8, 11).map((x) => x.demand),
+      [city] = Object.keys(b)
+        .filter((id) => b[id] >= 2 && a[id] === b[id] && c[id] === b[id])
+        .sort((x, y) => b[y] - b[x]);
+    if (city) {
+      b[city]--;
+      stages[9].calm = city;
+    }
   }
   return {
     id: "endless",

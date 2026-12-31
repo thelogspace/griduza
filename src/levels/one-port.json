@@ -8,7 +8,7 @@
   "land": ["#e9c79a", "#dcb786", "#fbe4b8", "#9c6b4a", "#a9dcef", "beacon"],
   "peaks": true,
   "wide": true,
-  "decision": "Paketler tek limandan geçiyor. Hattı genişlet, limana Ek kapı kur ya da Parma’dan yeni hat çek.",
+  "decision": "Bütün paketler tek limandan geçiyor. Nerede sıkışır?",
   "tip": "Vapur hattı genişletilemez. Limana dokun, her tur kaç paket gönderdiğini gör.",
   "size": 21,
   "grant": 170,

@@ -14,9 +14,9 @@ async function load(page, count) {
   page.on("console", (e) => {
     if (e.type() === "error") errors.push(e.text());
   });
-  // The tests of levels 5 and 6 know the cells of the maps from before 1.2.1. The
-  // maps of today are played in variety.spec.js.
-  if ([4, 5].includes(count))
+  // Many tests of levels 2 to 6 know the cells of their former maps by heart. The
+  // maps of today are played in variety.spec.js and early.spec.js.
+  if (count > 0 && count < 6)
     for (const map of old)
       await page.route("**/levels/" + map.id + ".json*", (route) =>
         route.fulfill({
@@ -309,7 +309,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   const step = page.locator("#step"),
     label = page.locator("#label-p1"),
     dialog = page.locator("dialog");
-  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
+  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor");
   await expect(label).toHaveClass(/alert/);
   await expect(page.locator("#label-p2")).not.toHaveClass(/next/);
   // The warning opens the city that goes short, with a way to help it.
@@ -320,7 +320,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await close(page);
   // Pausing keeps the diagnosis on the board and in the inspection.
   await page.locator("#play").tap();
-  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor · 2/3");
+  await expect(step).toHaveText("Fabrika 1 üretimi yetmiyor");
   await tap(page, "c1");
   await expect(dialog).toContainText("! Fabrika 1 üretimi yetmiyor · 2/3");
   await close(page);
@@ -408,7 +408,7 @@ test("level 3 shows what an upgrade changes before it is paid", async ({
   );
   const credits = page.locator("#credits"),
     before = await credits.textContent();
-  await expect(page.locator("#step")).toHaveText("Merkez yetmiyor · 2/3");
+  await expect(page.locator("#step")).toHaveText("Merkez yetmiyor");
   await page.locator("#confirm").tap();
   // The upgrade and the straight line stand side by side, on the smallest phone too.
   const ways = page.locator("dialog .choices");
@@ -1716,7 +1716,7 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await tap(page, "c1");
   const offer1 = dialog.locator(".offer"),
     sign = page.locator(".sign");
-  await expect(sign).toHaveText("Çıkış dolu 2/3");
+  await expect(sign).toHaveText("Çıkış dolu");
   await expect(offer1).toContainText("Kredin 100 → 80");
   await expect(offer1).toContainText("10 turda Adana 10 paket fazla alır");
   await expect(page.locator("#label-c1")).toHaveText("Adana ▲+10");
@@ -2533,16 +2533,16 @@ test("level 8 shows the last city two places at one price would reach", async ({
   await expect(step).toHaveText("İki hat 20 kredi");
   const first = await purpose.textContent();
   expect(first).toContain("Boş çıkışlar: Berlin 8 veya Viyana 16 kredi.");
-  await expect(ahead).toHaveText("Viyana · 3. aşama");
+  await expect(ahead).toHaveText("Viyana · sonra");
   // One exit has two goals. The button shows them in turn and builds nothing.
   const goal = page.locator("#via");
   await goal.tap();
-  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(ahead).toHaveText("Berlin · yakında");
   await expect(goal).toHaveText("3. aşama · Viyana");
   await expect(goal).toBeInViewport({ ratio: 1 });
   await expect(purpose).toHaveText(first);
   await goal.tap();
-  await expect(ahead).toHaveText("Viyana · 3. aşama");
+  await expect(ahead).toHaveText("Viyana · sonra");
   await expect(page.locator("#label-p2")).toBeHidden();
   await expect(page.locator("#label-c3")).toBeHidden();
   await cell("tile8,2");
@@ -3041,21 +3041,21 @@ test("level 8 keeps the picked city of the free exit and lets the hub go anywher
   await tap(page, "c1");
   await ask.tap();
   await tap(page, "p1");
-  await expect(ahead).toHaveText("Viyana · 3. aşama");
+  await expect(ahead).toHaveText("Viyana · sonra");
   // Tap the marked city itself. The two lines of today stay.
   await cell("tile5,5");
-  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(ahead).toHaveText("Berlin · yakında");
   await expect(step).toHaveText("İki hat 20 kredi");
   // The dashed way is only a plan, so its cells stay free for the hub.
   await cell("tile11,4");
   await expect(step).toContainText("İki hat 20 →");
   await cell("tile10,2");
-  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(ahead).toHaveText("Berlin · yakında");
   // Its visible label must not take the tap from the cell behind it.
   await expect(ahead).toBeVisible();
   await cell("tile8,2");
   await expect(step).toHaveText("İki hat 20 kredi, ilk yerle aynı");
-  await expect(ahead).toHaveText("Berlin · 2. aşama");
+  await expect(ahead).toHaveText("Berlin · yakında");
   await expect(page.locator("#credits")).toHaveText("120");
   expect(errors).toEqual([]);
 });
@@ -4844,7 +4844,7 @@ test("level 5 leads the later line to Bitlis with the finger", async ({
   await expect(credits).toHaveText(before);
   expect(await saved(page, "far-point")).toBe(lines);
   await page.locator("#cancel").tap();
-  await expect(page.locator("#label-c2")).toHaveText("Bitlis · 2. aşama");
+  await expect(page.locator("#label-c2")).toHaveText("Bitlis · yakında");
   expect(errors).toEqual([]);
 });
 test("level 6 changes the first source on the map and counts the second again", async ({

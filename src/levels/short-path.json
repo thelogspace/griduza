@@ -1,22 +1,30 @@
 {
   "id": "short-path",
-  "version": 3,
+  "version": 4,
   "name": "Kısa Yol",
   "place": "Ege",
-  "decision": "İzmir’e hat çiz ama Aydın’ın yolunu kapatma. “Diğer yol” sana başka bir yol gösterir.",
+  "decision": "Aydın da açılacak. Orta geçit kime kalsın?",
+  "peaks": true,
   "landmarks": {
     "c1": "garden",
     "c2": "hillside",
     "c3": "plaza"
   },
   "size": 14,
-  "goldBudget": 72,
-  "starBudget": 66,
+  "goldBudget": 84,
+  "starBudget": 76,
   "obstacles": [
-    [5, 6],
-    [6, 6],
-    [7, 6],
-    [8, 6]
+    [8, 0],
+    [8, 2],
+    [8, 3],
+    [8, 4],
+    [8, 6],
+    [8, 7],
+    [8, 8],
+    [8, 10],
+    [8, 11],
+    [8, 12],
+    [8, 13]
   ],
   "nodes": [
     {
@@ -94,5 +102,16 @@
       "target": 140,
       "min": 95
     }
-  ]
+  ],
+  "old": {
+    "version": 3,
+    "goldBudget": 72,
+    "starBudget": 66,
+    "obstacles": [
+      [5, 6],
+      [6, 6],
+      [7, 6],
+      [8, 6]
+    ]
+  }
 }

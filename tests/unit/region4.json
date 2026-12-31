@@ -586,7 +586,7 @@
         [0, "widen", "p2", "c2"]
       ],
       "spent": 72,
-      "got": 84,
+      "got": 88,
       "stars": 3
     },
     "geniş kuzey + yedek": {
@@ -621,7 +621,7 @@
         [45, "line", "p3", "c2", []]
       ],
       "spent": 86,
-      "got": 94,
+      "got": 93,
       "stars": 3
     },
     "iki depo": {
@@ -634,7 +634,7 @@
         [0, "widen", "b2", "c2"]
       ],
       "spent": 104,
-      "got": 91,
+      "got": 94,
       "stars": 2
     },
     "iki depo geç": {
@@ -647,8 +647,40 @@
         [45, "widen", "b2", "c2"]
       ],
       "spent": 104,
-      "got": 83,
+      "got": 86,
       "stars": 2
+    },
+    "yedek taşınır": {
+      "spent": 77,
+      "got": 95,
+      "stars": 3,
+      "steps": [
+        [0, "line", "p1", "c1", []],
+        [0, "line", "p2", "c2", []],
+        [0, "widen", "p2", "c2"],
+        [
+          25,
+          "line",
+          "p3",
+          "c1",
+          [
+            [15, 12],
+            [15, 6],
+            [12, 6]
+          ]
+        ],
+        [60, "cut", "p3", "c1"],
+        [60, "line", "p3", "c2", []]
+      ]
+    },
+    "yalnız iki hat": {
+      "spent": 36,
+      "got": 65,
+      "stars": 3,
+      "steps": [
+        [0, "line", "p1", "c1", []],
+        [0, "line", "p2", "c2", []]
+      ]
     }
   },
   "last-prep": {

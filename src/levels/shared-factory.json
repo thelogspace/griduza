@@ -7,7 +7,7 @@
   "architecture": "cabins",
   "land": ["#9ed3b0", "#8cc7a2", "#d8f2d0", "#4a7f7a", "#bfe3f2", "snow"],
   "peaks": "snow",
-  "decision": "Bergen fabrikasından bir vapur, bir de kara hattı çıkabilir. Karşı kıyıya hangisiyle ulaşırsın?",
+  "decision": "Karşı kıyıya vapurla mı, karadan mı ulaşırsın?",
   "tip": "Aynı fabrikadan çıkan iki hat paketleri paylaşır. Vapur yüklenirken kara hattına az paket kalır.",
   "size": 20,
   "grant": 140,

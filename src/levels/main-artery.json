@@ -7,7 +7,7 @@
   "land": ["#e3d08a", "#d8c47b", "#f7eab0", "#a08646", "#cfe4f2", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Sivas daha çok paket isteyecek. Hattına dokunup genişlet ya da merkezden ikinci hat çek.",
+  "decision": "Sivas büyüyecek. Tek hat ona yeter mi?",
   "size": 19,
   "grant": 110,
   "goldBudget": 118,

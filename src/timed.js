@@ -15,8 +15,7 @@ import {
 import { boatNow } from "./ferry.js";
 import { nodeName } from "./guide.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
-export const swipe =
-  "Parmağını fabrikadan şehre sürükle ya da sırayla ikisine dokun.";
+export const swipe = "Fabrikadan şehre sürükle.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
@@ -85,23 +84,6 @@ export function coming(s, n) {
   });
   return list;
 }
-// What holds this hub back until the end: its room, its way out or neither. Each
-// part is tried on a copy, so the answer never promises more than it brings.
-function tight(s, n) {
-  // What is missing is the reason here, not the credits of this moment.
-  const rich = { ...s, credits: Infinity },
-    got = (commands) =>
-      sum(Object.values(sums(playOut(rich, commands))), "got"),
-    now = got([]),
-    [rack, door] = ["rack", "door"].map(
-      (part) => got([{ type: "FIT_HUB", id: n.id, part }]) - now,
-    );
-  return rack <= 0 && door <= 0
-    ? "Sorun bu merkezde değil."
-    : door > rack
-      ? "Ek kapı daha çok işe yarar."
-      : "Ek raf daha çok işe yarar.";
-}
 // Why a second door stays shut: the lines out carry no more than the hub sends now.
 function idleDoor(s, n) {
   const exits = outOf(s, n.id),
@@ -158,7 +140,7 @@ export const standing = (s, delivered = share(s), speed = 1) =>
     .filter(Boolean)
     .join(" · ");
 // One true sentence about the network, at the building it is about.
-export function timedTip(s) {
+export function timedTip(s, idle) {
   const name = (id) => nodeName(s, id),
     { stages } = s.level,
     made = sum(
@@ -251,12 +233,7 @@ export function timedTip(s) {
       title: "Hazırsan Başlat’a dokun",
       text:
         spare > 0 && room
-          ? "Her tur " +
-            spare +
-            " paket fazla üretiliyor. " +
-            (hub ? "Merkezde " : "Depoda ") +
-            room +
-            " paketlik yer var."
+          ? "Fazla paketler " + (hub ? "merkezde" : "depoda") + " birikecek."
           : "Bir şehre dokunursan ne zaman daha çok paket isteyeceğini görürsün.",
       next: (hub ?? city).id,
     };
@@ -272,29 +249,25 @@ export function timedTip(s) {
       ),
       boat = boatTo(wait);
     return {
-      title:
-        name(wait.id) +
-        (rare(wait) ? "" : " " + wait.unmet + " paket") +
-        " eksik alıyor",
+      title: name(wait.id) + " eksik paket alıyor",
       text: boat
         ? rare(wait)
-          ? "Vapur bu şehre yetmiyor. Bir hat daha çiz."
+          ? "Vapur bu şehre yetmiyor." + (idle ? " Bir hat daha çiz." : "")
           : "Vapur bekleniyor. " + boatNow(s, boat) + "."
         : full
           ? name(full.id) +
-            " her tur en çok " +
-            output(full) +
-            " paket gönderiyor." +
-            (full.store || full.part ? "" : " Ek kapı kurabilirsin.")
+            " daha çok paket gönderemiyor." +
+            (!idle || full.store || full.part ? "" : " Ek kapı kurabilirsin.")
           : from.length
             ? s.level.wide && sum(into, "flow") >= sum(into, "cap")
-              ? "Hattı her tur en çok " +
-                sum(into, "cap") +
-                " paket taşır. " +
-                (into.some((e) => !e.wide) ? "Genişlet ya da i" : "İ") +
-                "kinci hat çiz."
+              ? "Hattı dolu." +
+                (idle
+                  ? (into.some((e) => !e.wide) ? " Genişlet ya da i" : " İ") +
+                    "kinci hat çiz."
+                  : "")
               : "Fabrikasından az paket geliyor." +
-                (s.nodes.some(
+                (idle &&
+                s.nodes.some(
                   (n) =>
                     n.rate && !from.includes(n) && outOf(s, n.id).length < 2,
                 )
@@ -434,34 +407,41 @@ export function timedCard(s, n, act, part = "rack") {
       n.stock +
       "/" +
       n.cap +
-      " paket var." +
-      (fits ? " " + tight(s, n) : ""),
+      " paket var.",
   );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
   const pick = element("div", "", "pick"),
-    c = { type: "FIT_HUB", id: n.id, part },
+    c = (part) => ({ type: "FIT_HUB", id: n.id, part }),
     lack = rules.part.price - s.credits;
   for (const key of ["rack", "door"]) {
     const b = element("button");
-    b.append(element("b", partNames[key]), element("small", uses[key]));
+    // Both results stand side by side, so nobody has to go back and forth.
+    const { more } = effect(s, c(key));
+    b.append(
+      element("b", partNames[key]),
+      element("small", uses[key]),
+      element("small", more > 0 ? "Şehirlere +" + more : "Fark etmez", "more"),
+    );
     b.ariaPressed = String(key === part);
     b.onclick = () => act(null, key);
     pick.append(b);
   }
   box.append(pick);
-  say((part === "door" && idleDoor(s, n)) || brings(s, c), "aim");
+  say((part === "door" && idleDoor(s, n)) || brings(s, c(part)), "aim");
   say(
     "Yalnız birini kurabilirsin." +
-      (lack > 0 ? " " + lack + " kredi eksik." : ""),
+      (lack > 0
+        ? " " + lack + " kredi eksik."
+        : " Kurarsan " + -lack + " kredin kalır."),
   );
   return {
     box,
     action: [
       "Kur · " + rules.part.price + " kredi",
-      () => act(c),
-      !validateCommand(s, c).ok,
+      () => act(c(part)),
+      !validateCommand(s, c(part)).ok,
     ],
   };
 }

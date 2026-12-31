@@ -8,7 +8,7 @@
   "land": ["#f2b77c", "#e8a869", "#ffe0a3", "#8a5a3c", "#ffe3b8", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Haydarabad kısa bir süre 4 paket isteyecek. Hattını genişlet ya da Nagpur’un hattını oraya taşı.",
+  "decision": "Haydarabad kısa bir süre çok paket isteyecek.",
   "tip": "Hattı her taşıyışında kredisinin dörtte biri gider. Genişletmek daha pahalıdır ama kalıcıdır.",
   "size": 22,
   "grant": 150,

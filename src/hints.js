@@ -188,7 +188,8 @@ export function guidance(
               ? "İki yolun fiyatı aynı, geçtikleri yer farklı."
               : choice || exits
                 ? exits
-                : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
+                : // The counter above already shows what is left.
+                  "",
       next: target.id,
       confirm: command,
       cost: result.cost,
@@ -256,7 +257,7 @@ export function guidance(
           ? " " + Math.ceil(s.notice / 1000) + " sn"
           : " Sürdürmek için Başlat’a dokun."),
     );
-  if (s.level.timed) return timedTip(s);
+  if (s.level.timed) return timedTip(s, idle);
   // One hub, or two that are drafted side by side first. A bare cell still does.
   if (left > 0 && !endless && !s.edges.length)
     return {
@@ -268,7 +269,7 @@ export function guidance(
     return enabled && intro
       ? step(
           "Edirne ilk paketlerini bekliyor",
-          "Parmağını fabrikadan Edirne’ye sürükle ya da sırayla ikisine dokun.",
+          "Fabrikadan Edirne’ye sürükle ya da ikisine dokun.",
           "p",
           "Önce bacalı sarı fabrikaya, sonra turkuaz merkeze dokun.",
         )
@@ -424,8 +425,21 @@ export function guidance(
     };
   }
   if (short) {
+    // First what is wrong and where. What helps is told on request, in the card
+    // of the building, or after a long wait.
     const { cause } = short,
-      { title, text } = explain(s, short);
+      told = explain(s, short),
+      title = told.title.split(" · ")[0],
+      text = idle
+        ? told.text
+        : short.shared
+          ? nodeName(s, short.shared.id) +
+            " iki hattan paket alıyor ve deposu dolu."
+          : cause.type === "C"
+            ? "Şehre giden hat dolu."
+            : cause.type === "H" && cause.stock
+              ? "Paketler içeride birikiyor."
+              : "Şehirler daha çok paket istiyor.";
     if (cause.type === "H" && !cause.upgraded)
       return { ...step(title, text, cause.id), upgrade: cause.id };
     // The cause is marked at once. Another producer only after a long wait.

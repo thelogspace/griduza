@@ -1,13 +1,13 @@
 {
   "id": "last-ferry",
-  "version": 1,
+  "version": 2,
   "name": "Son Vapur",
   "place": "Van Gölü",
   "timed": true,
   "architecture": "stones",
   "land": ["#cfd79a", "#c0ca8a", "#ebeeb6", "#7d8a5c", "#b9dcf5", "snow"],
   "peaks": "snow",
-  "decision": "Van’a vapur yakın ama arada bir kalkar. Kıyı yolu uzun ama hiç durmaz. Hangisini seçersin?",
+  "decision": "Vapur yakın ama seyrek. Kıyı uzun ama hiç durmaz.",
   "tip": "Vapur her seferde en çok 8 paket taşır. Van tarafına depo kurarsan fazla paketler orada birikir.",
   "size": 18,
   "grant": 130,
@@ -145,31 +145,80 @@
   ],
   "stages": [
     {
-      "name": "Yaz başı",
-      "ticks": 40,
-      "rate": 3,
+      "name": "Sakin sular",
+      "ticks": 30,
+      "rate": {
+        "p1": 3
+      },
       "demand": {
         "c1": 1,
         "c2": 1
       }
     },
     {
-      "name": "Van büyür",
-      "ticks": 50,
-      "rate": 4,
+      "name": "Van yoğunluğu",
+      "ticks": 30,
+      "rate": {
+        "p1": 4
+      },
       "demand": {
         "c1": 2,
         "c2": 1
       }
     },
     {
-      "name": "Son vapurlar",
-      "ticks": 20,
-      "rate": 4,
+      "name": "Ara sefer",
+      "ticks": 15,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Son vapur",
+      "ticks": 40,
+      "rate": {
+        "p1": 4
+      },
       "demand": {
         "c1": 2,
         "c2": 2
       }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Yaz başı",
+        "ticks": 40,
+        "rate": 3,
+        "demand": {
+          "c1": 1,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Van büyür",
+        "ticks": 50,
+        "rate": 4,
+        "demand": {
+          "c1": 2,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Son vapurlar",
+        "ticks": 20,
+        "rate": 4,
+        "demand": {
+          "c1": 2,
+          "c2": 2
+        }
+      }
+    ]
+  }
 }

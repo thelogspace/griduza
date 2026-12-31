@@ -7,7 +7,7 @@
   "architecture": "terrace",
   "land": ["#7fc3a0", "#71b492", "#b4e2b0", "#3f7465", "#d4ecf0", "mill"],
   "peaks": "snow",
-  "decision": "Geçitten tek hat geçer. Önce Yusufeli, sonra Artvin çok isteyecek. Hattı değiştir ya da depo kur.",
+  "decision": "Önce Yusufeli, sonra Artvin büyüyecek. Geçit kimin olsun?",
   "tip": "Hattı silince kredisinin dörtte üçü geri gelir. Şehre dokun, ne zaman daha çok isteyeceğini gör.",
   "size": 19,
   "grant": 110,

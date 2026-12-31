@@ -25,7 +25,7 @@
         ]
       ],
       "spent": 62,
-      "got": 90,
+      "got": 92,
       "stars": 3
     },
     "stok": {
@@ -54,7 +54,7 @@
         [0, "depot", 15, 9]
       ],
       "spent": 92,
-      "got": 94,
+      "got": 95,
       "stars": 3
     },
     "kıyı yolu Van": {
@@ -85,7 +85,7 @@
         ]
       ],
       "spent": 98,
-      "got": 97,
+      "got": 95,
       "stars": 3
     },
     "stok geç": {
@@ -114,7 +114,7 @@
         [40, "depot", 15, 9]
       ],
       "spent": 92,
-      "got": 90,
+      "got": 93,
       "stars": 3
     }
   },

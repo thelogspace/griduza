@@ -31,6 +31,7 @@ import {
 import {
   bridgeCells,
   kindOf,
+  opensAt,
   opensNext,
   rateOf,
   sails,
@@ -734,55 +735,6 @@ export function createView(
       fx.end();
       continue;
     }
-    if (s.levelId === "short-path") {
-      // One green ridge that parts the plain: two terraces with garden beds and a
-      // small mill at its far end. It fills its own cells and stays low, so the
-      // free ones behind it are seen.
-      const { length } = s.level.obstacles;
-      if (!i) {
-        const center = x + (length - 1) / 2;
-        add(land, center, 0.09, z, length - 0.04, 0.2, 0.95, 0x9c7a45);
-        add(land, center, 0.2, z, length - 0.1, 0.05, 0.89, 0x4fae3f);
-        add(land, center, 0.32, z - 0.17, length - 0.34, 0.24, 0.5, 0xb08a50);
-        add(land, center, 0.45, z - 0.17, length - 0.4, 0.05, 0.44, 0x6fc43a);
-      }
-      fx.group("block" + i, "rock", x, z, 0.5);
-      // The beds on the lower terrace, in the colours of the gardens of İzmir.
-      add(detail, x, 0.25, z + 0.27, 0.8, 0.06, 0.2, 0x8a5a33);
-      for (const [k, dx] of [-0.28, 0, 0.28].entries())
-        add(
-          detail,
-          x + dx,
-          0.33,
-          z + 0.27,
-          0.17,
-          0.13,
-          0.15,
-          [0x3fae4f, 0xffc321, 0xff5c7a][(k + i) % 3],
-        );
-      if (i === length - 1) {
-        add(round, x, 0.68, z - 0.17, 0.36, 0.5, 0.36, white);
-        add(pine, x, 1.04, z - 0.17, 0.52, 0.3, 0.52, 0xe44332);
-        for (const turn of [-1, 1])
-          add(
-            detail,
-            x + 0.2,
-            0.9,
-            z + 0.03,
-            0.66,
-            0.09,
-            0.03,
-            white,
-            Math.PI / 4,
-            (turn * Math.PI) / 4,
-          );
-      } else {
-        add(crown, x - 0.2, 0.56, z - 0.17, 0.36, 0.3, 0.34, 0x369f32);
-        add(crown, x + 0.22, 0.52, z - 0.17, 0.28, 0.22, 0.28, 0x77c832);
-      }
-      fx.end();
-      continue;
-    }
     // Keep the shoreline inside the same blocked cells as the route finder.
     if (s.levelId === "rewire") {
       const length = s.level.obstacles.length;
@@ -1390,9 +1342,11 @@ export function createView(
         tops.delete(n.id);
         // What opens next week stands there in pale colours, so its shape already
         // tells a factory from a city.
-        if (s.choosing && opensNext(s, n)) {
-          const next = s.level.stages[s.stage + 1],
-            tone = tones[n.kind ?? 0];
+        // In the campaign everything that is still to open can be planned for.
+        if (!s.level.endless || (s.choosing && opensNext(s, n))) {
+          const next =
+              s.level.stages[opensAt(s, n) - 1] ?? s.level.stages.at(-1),
+            tone = s.level.endless ? tones[n.kind ?? 0] : null;
           pale = true;
           if (t === "P") factory(cell, tone, rateOf(next, n));
           else city(cell, { ...n, demand: next.demand[n.id] }, tone);
@@ -1536,6 +1490,20 @@ export function createView(
           );
       } else if (n.type === "H") {
         const shown = Math.ceil((8 * n.stock) / n.cap);
+        // At night the windows tell from afar how full the store is.
+        if (s.level.land?.at(-1) === "lamps")
+          for (let i = 0; i < 5; i++)
+            for (const across of [0, 1])
+              add(
+                cargo,
+                n.x + (across ? 0.24 * (i - 2) : 0.72),
+                0.62,
+                n.y + (across ? 0.72 : 0.24 * (i - 2)),
+                across ? 0.17 : 0.05,
+                0.24,
+                across ? 0.05 : 0.17,
+                5 * n.stock > i * n.cap ? 0xffe27a : 0x2b4763,
+              );
         for (let i = 0; i < shown; i++)
           add(
             cargo,

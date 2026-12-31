@@ -6,7 +6,7 @@
   "architecture": "hillside",
   "land": ["#8fcf87", "#80c078", "#bfe89c", "#4d7f5c", "#cfe6f2", "blossom"],
   "peaks": "snow",
-  "decision": "Geçitten tek hat geçer. Gümüşhane şimdi, Bayburt sonra paket isteyecek. Kısa yolu kime verirsin?",
+  "decision": "Geçitten tek hat geçer. Gümüşhane mi, Bayburt mu?",
   "size": 18,
   "grant": 110,
   "goldBudget": 96,

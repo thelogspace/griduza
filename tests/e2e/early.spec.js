@@ -1,0 +1,146 @@
+import { expect, test } from "@playwright/test";
+test.use({
+  viewport: { width: 320, height: 568 },
+  hasTouch: true,
+  isMobile: true,
+  deviceScaleFactor: 2,
+});
+// The maps of today, unlike levels.spec.js, and a new endless game in its calm week.
+async function open(page, build) {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/icon.svg");
+  await page.evaluate(build);
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => window.__stats?.().calls ?? 0))
+    .toBeGreaterThan(0);
+  await page.locator("#actions button").first().tap();
+  return errors;
+}
+const tap = async (page, id) => {
+  const b = await page.locator("#label-" + id).boundingBox();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+};
+const free = async (page, id) => {
+  const [name, bar] = await Promise.all(
+    ["#label-" + id, "#hint"].map((o) => page.locator(o).boundingBox()),
+  );
+  expect(name.y + name.height, id).toBeLessThanOrEqual(bar.y);
+};
+test("the second level shows its passes, the later cities and no price at first", async ({
+  page,
+}) => {
+  const errors = await open(page, async () => {
+      const { openSave } = await import("/src/save.js"),
+        save = openSave();
+      save.settings.reduced = true;
+      save.best = { stars: 1, spent: 40 };
+      if (!save.select("short-path", save.state)) throw Error("select");
+    }),
+    purpose = page.locator("#purpose");
+  await expect(page.locator("#label-c2")).toHaveText("Manisa · yakında");
+  await expect(page.locator("#label-c3")).toHaveText("Aydın · sonra");
+  for (const id of ["c2", "c3"]) await free(page, id);
+  await expect(purpose).toHaveText(
+    "Aydın da açılacak. Orta geçit kime kalsın?",
+  );
+  await expect(page.locator("#label-p1")).toHaveText("Fabrika");
+  // The price in stars is told with the price of the line, and gone with it.
+  for (const id of ["p1", "c1"]) await tap(page, id);
+  await expect(purpose).toContainText("★★★");
+  await expect(page.locator("#confirm")).toContainText("Hat kur");
+  await page.locator("#cancel").tap();
+  await expect(purpose).not.toContainText("★");
+  await expect(page.locator("#credits")).toHaveText("120");
+  expect(errors).toEqual([]);
+});
+test("a calm week is told before it comes, shown in it and gone after", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const errors = await open(page, async () => {
+      const { openSave } = await import("/src/save.js"),
+        { applyCommand, createState, offers, route, tick } =
+          await import("/src/game.js"),
+        { makeEndless } = await import("/src/endless.js");
+      let save = openSave();
+      save.settings.reduced = true;
+      save.best = { stars: 1, spent: 1 };
+      for (const id of ["short-path", "double-demand", "tight-network"]) {
+        save.select(id, save.state);
+        save = openSave();
+        save.best = { stars: 1, spent: 1 };
+      }
+      if (!save.select("endless", save.state)) throw Error("select");
+      save = openSave();
+      const s = createState(makeEndless(8919));
+      s.credits += 900;
+      s.earned += 900;
+      // Every city gets the lines it needs, so the run comes to its ninth week.
+      const cap = (id) =>
+        s.edges.reduce((v, e) => v + (e.to === id ? e.cap : 0), 0);
+      while (!(s.stage === 8 && s.choosing)) {
+        if (s.choosing)
+          applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
+        s.speed = 0;
+        for (const c of s.nodes.filter((n) => n.demand))
+          for (const p of s.nodes.filter((n) => n.rate && n.kind === c.kind)) {
+            const path = cap(c.id) < c.demand && route(s, p.id, c.id);
+            if (path)
+              applyCommand(s, {
+                type: "BUILD_EDGE",
+                from: p.id,
+                to: c.id,
+                path,
+              });
+          }
+        s.speed = 1;
+        for (const n of s.nodes) n.wait = 0;
+        tick(s);
+      }
+      s.speed = 0;
+      s.undo = null;
+      if (!save.write(s)) throw Error("write");
+    }),
+    dialog = page.locator("dialog"),
+    label = page.locator("#label-c3");
+  await expect(dialog).toContainText("9. hafta bitti");
+  await expect(dialog).toContainText(
+    "Dubai gelecek hafta daha az paket isteyecek. Sonra eski yoğunluğuna dönecek.",
+  );
+  await expect(label).toHaveText("Dubai · sakin");
+  await page.locator("#actions button").first().tap();
+  await expect(dialog).toBeHidden();
+  if ((await page.locator("#play").getAttribute("aria-label")) === "Duraklat")
+    await page.locator("#play").tap();
+  await expect(page.locator("#purpose")).toContainText(
+    "Dubai bu hafta daha az paket istiyor.",
+  );
+  await expect(label).toContainText("Dubai · sakin");
+  // After a reload the city asks for the same, not for one less again.
+  const asked = () =>
+    page.evaluate(async () => {
+      const { openSave } = await import("/src/save.js");
+      const { state } = openSave();
+      return [
+        state.stage,
+        state.levelVersion,
+        state.nodes.find((n) => n.id === "c3").demand,
+      ];
+    });
+  await expect.poll(asked).toEqual([9, 3, 2]);
+  await page.reload();
+  await expect
+    .poll(() => page.evaluate(() => window.__stats?.().calls ?? 0))
+    .toBeGreaterThan(0);
+  await page.locator("#actions button").first().tap();
+  if ((await page.locator("#play").getAttribute("aria-label")) === "Duraklat")
+    await page.locator("#play").tap();
+  await tap(page, "c3");
+  await expect(
+    dialog.getByText("Önce 3, bu hafta 2, sonra yine 3"),
+  ).toBeInViewport();
+  expect(await asked()).toEqual([9, 3, 2]);
+  expect(errors).toEqual([]);
+});

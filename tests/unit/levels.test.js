@@ -422,7 +422,7 @@ it("explains a city that is short of production", () => {
     needs: 2,
   });
   // The other producer is only marked after a long wait, and never without the guide.
-  const title = "Fabrika 2 üretimi yetmiyor · 1/2";
+  const title = "Fabrika 2 üretimi yetmiyor";
   const hint = (enabled, idle) => guidance(s, "build", {}, enabled, idle);
   expect(hint(true)).toMatchObject({ title, next: null, after: "p1" });
   expect(hint(true, true)).toMatchObject({ title, next: "p1" });
@@ -699,7 +699,7 @@ it("does not suggest upgrading a hub that already sends all it gets", () => {
     needs: 3,
   });
   const hint = guidance(s, "build", {}, true);
-  expect(hint.title).toBe("Fabrika 1 üretimi yetmiyor · 2/3");
+  expect(hint.title).toBe("Fabrika 1 üretimi yetmiyor");
   expect(hint.upgrade).toBeUndefined();
   // The player may still upgrade. The guide only stops recommending it.
   expect(s.credits).toBeGreaterThanOrEqual(20);
@@ -712,7 +712,7 @@ it("still suggests upgrading a hub that receives more than it can send", () => {
   expect(trial(upgraded(s), 1).percent).toBeGreaterThan(before);
   expect(shortage(s).cause.id).toBe("h1");
   expect(guidance(s, "build", {}, true)).toMatchObject({
-    title: "Merkez yetmiyor · 2/3",
+    title: "Merkez yetmiyor",
     next: "h1",
     upgrade: "h1",
   });
@@ -1348,7 +1348,7 @@ it("announces the next stage from the level data", () => {
   s.speed = 1;
   expect(guidance(s, "build", {}, true)).toMatchObject({
     title: "Aşama tamam · Ödül +20 kredi",
-    text: "Sonraki aşamada Adana her tur 2, Mersin 1 paket isteyecek. 5 sn",
+    text: "Sonraki aşamada Adana ve Mersin daha çok paket isteyecek. 5 sn",
   });
 });
 const link = (s, line) => {

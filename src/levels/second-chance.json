@@ -6,7 +6,7 @@
   "architecture": "hillside",
   "land": ["#cdd08c", "#c0c37c", "#e9e6ac", "#858348", "#ffdcae", "mill"],
   "peaks": true,
-  "decision": "Kuzey geçidinden tek hat geçer. İlk hattın yolu kapatırsa sil, başka yerden çiz.",
+  "decision": "Kuzey geçidinden tek hat geçer. Kime ayırırsın?",
   "size": 20,
   "grant": 110,
   "goldBudget": 125,

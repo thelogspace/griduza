@@ -1,13 +1,13 @@
 {
   "id": "double-peak",
-  "version": 1,
+  "version": 2,
   "name": "Çifte Yoğunluk",
   "place": "Büyük Göller",
   "timed": true,
   "architecture": "skyline",
   "land": ["#a9cfe0", "#97c1d6", "#dcf0f5", "#4b7592", "#cfe9f4", "lamps"],
   "wide": true,
-  "decision": "Toronto ve Chicago bir süre birlikte çok paket isteyecek. O gün gelmeden hat ya da depo kur.",
+  "decision": "Toronto önce rahatlayacak. Onun hattı sonra kime gitsin?",
   "tip": "Depoyu yoğunluktan önce kur. Geç kaldıysan önce en çok eksik alan şehre hat çek.",
   "size": 22,
   "grant": 170,
@@ -140,8 +140,8 @@
   ],
   "stages": [
     {
-      "name": "Sakin hafta",
-      "ticks": 30,
+      "name": "Hazırlık",
+      "ticks": 25,
       "rate": {
         "p1": 3,
         "p2": 3,
@@ -153,8 +153,8 @@
       }
     },
     {
-      "name": "Toronto yoğun",
-      "ticks": 15,
+      "name": "Toronto yoğunluğu",
+      "ticks": 20,
       "rate": {
         "p1": 3,
         "p2": 3,
@@ -166,11 +166,11 @@
       }
     },
     {
-      "name": "İkisi birden",
-      "ticks": 20,
+      "name": "Çifte yoğunluk",
+      "ticks": 15,
       "rate": {
         "p1": 3,
-        "p2": 2,
+        "p2": 3,
         "p3": 1
       },
       "demand": {
@@ -179,8 +179,8 @@
       }
     },
     {
-      "name": "Chicago yoğun",
-      "ticks": 20,
+      "name": "Chicago yoğunluğu",
+      "ticks": 30,
       "rate": {
         "p1": 3,
         "p2": 3,
@@ -191,5 +191,62 @@
         "c2": 4
       }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Sakin hafta",
+        "ticks": 30,
+        "rate": {
+          "p1": 3,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Toronto yoğun",
+        "ticks": 15,
+        "rate": {
+          "p1": 3,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 4,
+          "c2": 1
+        }
+      },
+      {
+        "name": "İkisi birden",
+        "ticks": 20,
+        "rate": {
+          "p1": 3,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 4,
+          "c2": 4
+        }
+      },
+      {
+        "name": "Chicago yoğun",
+        "ticks": 20,
+        "rate": {
+          "p1": 3,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 4
+        }
+      }
+    ]
+  }
 }

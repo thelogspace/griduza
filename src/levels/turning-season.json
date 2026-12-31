@@ -6,7 +6,7 @@
   "timed": true,
   "architecture": "garden",
   "land": ["#a9e2c2", "#99d6b4", "#d4f4da", "#4a9a80", "#c2ecff", "mill"],
-  "decision": "Yazın Dere fabrikası yavaşlayacak, Yayla fabrikası hızlanacak. Şimdiden depo kur ya da ikisini de bağla.",
+  "decision": "Yazın Dere fabrikası yavaşlayacak, Yayla fabrikası hızlanacak.",
   "tip": "Fabrikaya dokun, ne zaman hızlanıp yavaşlayacağını gör. Depoyu yaz gelmeden doldur.",
   "size": 20,
   "grant": 90,

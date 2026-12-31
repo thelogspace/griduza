@@ -6,7 +6,7 @@
   "timed": true,
   "architecture": "vineyard",
   "land": ["#f3cfa2", "#e9c08e", "#ffe6c2", "#b98352", "#bfe6f4", "blossom"],
-  "decision": "Önce Malatya, sonra Elazığ daha çok paket isteyecek. Kısa yolu hangisine verirsin?",
+  "decision": "Önce Malatya, sonra Elazığ büyüyecek. Kısa yol kime kalsın?",
   "tip": "Şehre dokun, ne zaman daha çok paket isteyeceğini gör. Kısa geçitten tek hat geçer.",
   "size": 18,
   "grant": 80,

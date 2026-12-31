@@ -31,7 +31,7 @@ const goodSeed = (x) => integer(x) && x > 0 && x < 2147483647;
 // What a player keeps beside the game must never cost the game itself, so
 // anything that does not read is left out.
 const readMap = (x) =>
-  goodSeed(x?.seed) && [1, 2].includes(x.version)
+  goodSeed(x?.seed) && [1, 2, 3].includes(x.version)
     ? { seed: x.seed, version: x.version }
     : undefined;
 // Totals only grow, and every finished week has one.
@@ -301,8 +301,19 @@ const find = (id, seed, version, way) =>
   id === "seasons" && here()
     ? region(way)
     : id === "endless"
-      ? makeEndless(seed ?? randomSeed(), version === 1 ? 1 : undefined)
-      : levels.find((l) => l.id === id);
+      ? makeEndless(
+          seed ?? randomSeed(),
+          [1, 2].includes(version) ? version : undefined,
+        )
+      : former(
+          levels.find((l) => l.id === id),
+          version,
+        );
+// A map that was drawn again keeps its old shape for a game that was begun on it.
+const former = (level, version) =>
+  version && level?.old?.version === version
+    ? { ...level, ...level.old, now: level }
+    : level;
 // The first level stays at the root because older saves and the Android store expect it there.
 // Every other level lives in "levels", keyed by id.
 function decode(raw) {

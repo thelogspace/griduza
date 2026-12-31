@@ -65,6 +65,7 @@ import {
   swing,
 } from "./guide.js";
 import { boatNow, timetable } from "./ferry.js";
+import { calmDetail, calmNow } from "./calm.js";
 import { effect, heldBy, timedCard } from "./timed.js";
 export function createInspection(
   s,
@@ -500,7 +501,7 @@ export function createInspection(
     return moves(s, n);
   }
   // The reason, in few words beside the building where the cubes get stuck.
-  function tellWhy({ cause, shared, gives, needs }) {
+  function tellWhy({ cause, shared }) {
     const { type, x, y } = shared ?? cause,
       // A narrow way is told on the line itself, not on the city behind it.
       way =
@@ -508,10 +509,7 @@ export function createInspection(
     panel.because = sign(
       shared
         ? "Depo dolu"
-        : { H: "Çıkış dolu ", P: "Üretim yetmiyor ", C: "Hat dolu " }[type] +
-            gives +
-            "/" +
-            needs,
+        : { H: "Çıkış dolu", P: "Üretim yetmiyor", C: "Hat dolu" }[type],
       way ? way[way.length >> 1] : [x, y],
     );
   }
@@ -2248,7 +2246,10 @@ export function createInspection(
     tag.className = "flowing";
     tag.textContent = flowText(n);
     body.append(headline(n), tag, cityFigures(n));
-    const text = [];
+    const text = [],
+      calm = calmNow(s);
+    // Before the figures, so a small phone shows it without scrolling.
+    if (calm?.id === n.id) tag.after(element("p", calmDetail(s, calm)));
     // With a line already, the next one is looked at before it is paid.
     if (feed.length && incoming.length) help = null;
     if (dry) text.push(name(target) + " fabrikaya bağlı değil.");
@@ -2518,6 +2519,23 @@ export function createInspection(
     pin(n);
   }
   function inspect(n, e) {
+    show(n, e);
+    // Whatever the card offers, the board says where the cubes of this city get stuck.
+    const why =
+      n?.unmet > 0 &&
+      !s.edited &&
+      !s.completed &&
+      !panel.because &&
+      shortageOf(s, n);
+    if (!why) return;
+    // The place stays in sight above the card.
+    if (!panel.keep.length) {
+      mark([], [n, why.shared ?? why.cause]);
+      pin(n);
+    }
+    tellWhy(why);
+  }
+  function show(n, e) {
     if (!n) {
       inspectLine(e);
       return;

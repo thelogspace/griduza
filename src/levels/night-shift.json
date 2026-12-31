@@ -1,12 +1,12 @@
 {
   "id": "night-shift",
-  "version": 1,
+  "version": 2,
   "name": "Gece Vardiyası",
   "place": "Güneydoğu",
   "timed": true,
   "architecture": "courtyard",
   "land": ["#8fb0d3", "#81a3c8", "#b7d0ea", "#466a94", "#cdbdf2", "lamps"],
-  "decision": "Şanlıurfa ve Gaziantep daha çok paket isteyecek. Merkez her tur yalnız 2 paket gönderiyor, yetmeyecek.",
+  "decision": "Şanlıurfa ve Gaziantep sırayla büyüyecek, sonunda birlikte.",
   "tip": "Merkeze Ek kapı kur ya da bir şehre fabrikadan ayrı bir hat çek.",
   "size": 18,
   "grant": 90,
@@ -118,7 +118,7 @@
   "stages": [
     {
       "name": "Akşam",
-      "ticks": 40,
+      "ticks": 25,
       "rate": {
         "p1": 4,
         "p2": 1
@@ -129,8 +129,8 @@
       }
     },
     {
-      "name": "Uzak vardiya",
-      "ticks": 40,
+      "name": "Şanlıurfa vardiyası",
+      "ticks": 12,
       "rate": {
         "p1": 2,
         "p2": 1
@@ -141,28 +141,93 @@
       }
     },
     {
-      "name": "Gece yarısı",
+      "name": "Ara",
       "ticks": 20,
       "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Gaziantep vardiyası",
+      "ticks": 35,
+      "rate": {
         "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Ortak vardiya",
+      "ticks": 30,
+      "rate": {
+        "p1": 3,
         "p2": 1
       },
       "demand": {
         "c1": 2,
         "c2": 2
       }
-    },
-    {
-      "name": "Sabaha karşı",
-      "ticks": 40,
-      "rate": {
-        "p1": 2,
-        "p2": 2
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Akşam",
+        "ticks": 40,
+        "rate": {
+          "p1": 4,
+          "p2": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Uzak vardiya",
+        "ticks": 40,
+        "rate": {
+          "p1": 2,
+          "p2": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Gece yarısı",
+        "ticks": 20,
+        "rate": {
+          "p1": 2,
+          "p2": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2
+        }
+      },
+      {
+        "name": "Sabaha karşı",
+        "ticks": 40,
+        "rate": {
+          "p1": 2,
+          "p2": 2
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 2
+        }
+      }
+    ]
+  }
 }

@@ -122,7 +122,7 @@ it("builds a valid map from every seed and repeats it exactly", () => {
 it("slows growth from week 22 only on new maps and keeps saved rules", () => {
   for (const seed of [1, 2]) {
     const old = makeEndless(seed, 1),
-      fresh = makeEndless(seed);
+      fresh = makeEndless(seed, 2);
     expect(fresh.version).toBe(2);
     expect(fresh.nodes).toEqual(old.nodes);
     expect(fresh.obstacles).toEqual(old.obstacles);
@@ -693,7 +693,7 @@ it("plays on when the kept map or the last run does not read", () => {
   for (const bad of [
     { keep: { seed: 0, version: 2 } },
     { keep: { seed: 2147483647, version: 2 } },
-    { keep: { seed: 4, version: 3 } },
+    { keep: { seed: 4, version: 4 } },
     { keep: "x", last: 5 },
     { last: { seed: 4, version: 2, week: 31, total: 5 } },
     { last: { seed: 4, version: 2, week: 3, total: -5 } },
@@ -708,7 +708,7 @@ it("plays on when the kept map or the last run does not read", () => {
   }
 });
 it("shows every known map once and nothing that has not opened yet", () => {
-  const run = createState(makeEndless(3)),
+  const run = createState(makeEndless(3, 2)),
     map = { seed: 3, version: 2 },
     last = { seed: 4, version: 2, week: 6, total: 9 };
   expect(known(run, last, map).map((m) => [m.kind, m.kept])).toEqual([

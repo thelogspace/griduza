@@ -117,7 +117,8 @@ function play(arrival = {}) {
       const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
       if (was && !view.grew(n, stage)) continue;
       view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
-      delay = Math.min(360, delay + (was ? 80 : 110));
+      // All of them are up within a third of a second.
+      delay = Math.min(280, delay + 70);
       if (was && n.type === "C" && !s.level.endless)
         ui.float("Artık " + n.demand + " paket", [n.x, n.y], "grown");
       // One sound for the whole group, with the first building.
@@ -326,9 +327,18 @@ function play(arrival = {}) {
         "−" + -change + " kredi",
         ["UPGRADE_HUB", "PLACE_HUB", "FIT_HUB"].includes(c.type) ? null : cell,
       );
-    else if (change > 0)
-      ui.float("Geri gelen +" + change + " kredi", cell, "good");
+    else if (change > 0) {
+      // Several lines taken away in a row are one sum, not a pile of notes.
+      const again = performance.now() - returned.at < 1500;
+      returned = {
+        at: performance.now(),
+        sum: change + (again ? returned.sum : 0),
+      };
+      if (again) ui.float();
+      ui.float("Geri gelen +" + returned.sum + " kredi", cell, "good");
+    }
   }
+  let returned = { at: -Infinity };
   // The balance changes once in the simulation. This coin only celebrates it.
   function celebrateCredit() {
     if (still()) return;
@@ -338,6 +348,7 @@ function play(arrival = {}) {
       dx = origin.left + origin.width / 2 - to.left - to.width / 2,
       dy = origin.top + origin.height / 2 - to.top - to.height / 2;
     // One coin, because three of them read as an amount of three.
+    document.querySelector(".bonus")?.remove();
     const coin = counter.cloneNode(false);
     coin.className = "bonus";
     coin.ariaHidden = "true";

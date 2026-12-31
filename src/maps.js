@@ -4,8 +4,7 @@ import { makeEndless } from "./endless.js";
 import { mapOf, sameMap } from "./save.js";
 // Endless maps the player can come back to. A map is only its seed and its rules, so
 // everything here is read from the same level the game would build.
-export const levelOf = ({ seed, version }) =>
-  makeEndless(seed, version === 1 ? 1 : undefined);
+export const levelOf = ({ seed, version }) => makeEndless(seed, version);
 export const codeOf = (map) => map.seed.toString(36).toUpperCase();
 // The three maps worth a place, each of them once: the running game, the last
 // finished one and the one that was kept.

@@ -4,7 +4,7 @@
   "name": "Ağ Ustası",
   "place": "Avrupa",
   "architecture": "skyline",
-  "decision": "Merkez kurmak için boş bir kareye dokun. Kurmadan önce maliyetini görürsün.",
+  "decision": "Merkezi nereye kurarsan hatlar kısalır?",
   "landmarks": {
     "c1": "spire"
   },

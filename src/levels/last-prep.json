@@ -8,7 +8,7 @@
   "land": ["#c8d884", "#b8ca72", "#eef0a6", "#748a44", "#bfe6f0", "beacon"],
   "peaks": true,
   "wide": true,
-  "decision": "İki fabrikan var. Hattı genişlet, depo kur ya da iki fabrikayı Kimberley’de birleştir.",
+  "decision": "İki fabrikan var. Ayrı mı çalışsınlar, birlikte mi?",
   "tip": "Üç yolla da bitirebilirsin. Merkez her tur 2 paket gönderir, genişletilen hat iki kat taşır.",
   "size": 20,
   "grant": 160,

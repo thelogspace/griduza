@@ -3,6 +3,7 @@ import { campaignTour, tour } from "./journey.js";
 import { race } from "./maps.js";
 import { copy, keep, periodResult, startFor } from "./period.js";
 import { mapOf, sameMap } from "./save.js";
+import { calmNow, calmText } from "./calm.js";
 import {
   levelResult,
   endlessResult,
@@ -14,6 +15,7 @@ import {
   applyCommand,
   bridgeCells,
   bridgesLeft,
+  createState,
   diagnosis,
   fair,
   hubsLeft,
@@ -86,6 +88,7 @@ import {
   verdict,
   mastery,
   missed,
+  priced,
   tried,
   tries,
 } from "./review.js";
@@ -824,8 +827,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           (marks.size > 0 && n.active && base < panelTop),
         limit = abovePanel
           ? Math.min(bottom, panelTop)
-          : // A name that is part of the plan never slips under the bar.
-            (selection.later?.id === n.id || planned(n.id)) &&
+          : // A name of the campaign or of the plan never slips under the bar.
+            (!endless || selection.later?.id === n.id || planned(n.id)) &&
               hint.left < x + half &&
               hint.right > x - half
             ? Math.min(bottom, hint.top)
@@ -1116,6 +1119,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         cell,
       ),
     );
+    // What a new region brings, at its place on the map. Only until the first line of
+    // the first game, and never as a window.
+    if (
+      s.level.news &&
+      !save.best &&
+      !started(s) &&
+      !s.tick &&
+      !selection.source &&
+      !selection.command
+    )
+      sign(...s.level.news);
   }
   // The lines through a cell, the lower one first.
   const edgesAt = (cell) =>
@@ -1651,6 +1665,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         };
     }
   }
+  // The first tries of the early levels are about the lines. The price of a star
+  // waits for a followed goal, a second try or a line that is about to be paid.
+  const quiet = () =>
+    ["intro", "short-path", "double-demand", "tight-network"].includes(
+      s.levelId,
+    ) &&
+    !save.best &&
+    !followed();
   function updatePurpose(teaching, needsRatio) {
     let purpose = teaching
       ? seasons
@@ -1658,7 +1680,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         : "Ne kadar az kredi harcarsan o kadar çok yıldız alırsın."
       : needsRatio
         ? "Paket sayısı tamam. Şimdi şehirler istedikleri paketleri düzenli almalı."
-        : budget(s);
+        : quiet() && !(selection.target && selection.result.ok)
+          ? "Bütün şehirlere düzenli paket ulaştır."
+          : budget(s);
     // Where to put a hub is no longer the question once one stands.
     if (teaching && !(s.levelId === "master" && s.nodes.some((n) => n.built)))
       purpose = s.level.decision ?? purpose;
@@ -1706,11 +1730,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     )
       purpose = teaching
         ? "Aynı renkteki fabrika ve şehri bağla. Hiçbir şehri uzun süre bekletme."
-        : "Merkez hakkın " +
-          hubsLeft(s) +
-          " · Köprü hakkın " +
-          bridgesLeft(s) +
-          (hubsLeft(s) > 0 ? "" : "\nEk merkez " + rules.hubPrice + " kredi.");
+        : calmNow(s) && !s.choosing && !suggestion.hub
+          ? calmText(s, calmNow(s))
+          : "Merkez hakkın " +
+            hubsLeft(s) +
+            " · Köprü hakkın " +
+            bridgesLeft(s) +
+            (hubsLeft(s) > 0
+              ? ""
+              : "\nEk merkez " + rules.hubPrice + " kredi.");
     else if (suggestion.move)
       purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
     else if (s.level.timed && suggestion.hub)
@@ -2012,13 +2040,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         s.nodes.filter((n) => n.type === "P" && n.active).length > 1
           ? fedBy(s, near.id)
           : null;
-    // Before the first turn factories that make different amounts say so. In a timed
-    // level every building does, because that is what the first line depends on.
-    const makers = s.nodes.filter((n) => n.type === "P" && n.active),
-      unequal =
-        !endless && !s.tick && makers.some((n) => n.rate !== makers[0].rate),
-      unplayed = s.level.timed && !s.tick;
-    // With many closed cities on the map only the number fits beside a name.
+    const calm = calmNow(s),
+      served = s.edges.filter((e) => e.from === s.level.serves);
+    // With many closed cities on the map only the next ones are named.
     const few = s.nodes.filter((n) => !n.active).length < 4;
     for (const n of s.nodes) {
       const el = labels.get(n.id),
@@ -2049,28 +2073,26 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       const text =
         (rank ? rank + ". " : "") +
         name(n.id) +
+        (calm?.id === n.id ? " · sakin" : "") +
+        // The factory that is moved from city to city says whom it serves now.
+        (n.id === s.level.serves && served.length === 1
+          ? " → " + name(served[0].to)
+          : "") +
         (news
           ? n.active
-            ? " " +
-              n.demand +
-              "→" +
-              growsTo(s, n) +
-              (room ? " · hat " + room : "")
+            ? " " + n.demand + "→" + growsTo(s, n) + (room ? " · hat dar" : "")
             : (n.type === "C" && s.choosing && looking
                 ? " 0→" + s.level.stages[s.stage + 1].demand[n.id]
                 : "") + " · yakında"
           : makes.has(n.id)
             ? " · " + n.rate + "→" + makes.get(n.id)
-            : (n.type === "P" && n.active && unequal) ||
-                (unplayed && (n.rate || n.demand))
-              ? " · " + (n.rate || n.demand) + "/tur"
-              : calmer
-                ? " ↗"
-                : low?.critical
-                  ? " ≈" + patienceOf(low) + " sn"
-                  : low && low.gives !== null
-                    ? " " + flowRatio(low.gives, n.demand)
-                    : "") +
+            : calmer
+              ? " ↗"
+              : low?.critical
+                ? " ≈" + patienceOf(low) + " sn"
+                : low && low.gives !== null
+                  ? " " + flowRatio(low.gives, n.demand)
+                  : "") +
         (panel.takes.has(n.id)
           ? " · " + panel.takes.get(n.id)
           : n.id === safeCity && !panel.keep.length
@@ -2086,11 +2108,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                   ? n.active
                     ? " · sonra eksik"
                     : " · hat kalmaz"
-                  : news || makes.has(n.id) || (endless && n.type === "C")
-                    ? ""
-                    : cause
-                      ? " " + short.gives + "/" + short.needs
-                      : "") +
+                  : "") +
         (planned && !ranks.has(n.id) && !planned.includes(null)
           ? " · " + planned.join("+") + " kredi"
           : laterCost
@@ -2105,7 +2123,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                     ? s.way
                       ? " · güz"
                       : " · sonra"
-                    : " · " + opensAt(s, n) + (ahead || few ? ". aşama" : "."));
+                    : opensNext(s, n)
+                      ? " · yakında"
+                      : " · sonra");
       if (el.textContent !== text) el.textContent = text;
 
       el.classList.toggle(
@@ -2166,6 +2186,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                   !matched.includes(n) &&
                   n.id !== suggestion.next
                 : !opensNext(s, n) &&
+                  (endless || !few) &&
                   !planned &&
                   !ahead &&
                   n.id !== suggestion.next &&
@@ -2386,6 +2407,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (s.completed && !s.trial) anew = missed(s);
     rate = 1;
     clear();
+    // The map was drawn again since this game began: the next one starts there.
+    if (s.level.now) {
+      Object.assign(s, createState(s.level.now));
+      return travel({ go: true });
+    }
     send({ type: "RESET_LEVEL" });
     starts = [];
     markWeek();
@@ -3310,6 +3336,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? main.title + "." + (main.limit ? " " + main.limit : "")
         : (news[0] ?? "Gelecek hafta yeni bir şey yok."),
     );
+    const calm = calmNow(s);
+    if (calm) add(body, "div", calmText(s, calm));
     // The rest of the coming week by name, so the map holds no surprise.
     const others = forecast(s, [main?.id, ...cities]),
       // Which gift makes which of the two lines possible at all.
@@ -3880,16 +3908,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const best = save.best && {
       ...save.best,
       stars: earned(s.level, save.best),
+      redrawn: !priced(s.level, save.best),
     };
     const record =
       !best ||
+      (best.redrawn && !s.level.now) ||
       stars > best.stars ||
-      (stars === best.stars && spent < best.spent);
+      (stars === best.stars && !best.redrawn && spent < best.spent);
     // Written once, so coming back to this window does not change the words.
     outcome ??= {
       text: verdict(best, { stars, spent }),
-      record: !!best && record,
-      less: record && best ? best.spent - spent : 0,
+      record: !!best && record && !best.redrawn,
+      less: record && best && !best.redrawn ? best.spent - spent : 0,
       first: !best,
       had: best ? best.stars : 0,
       // Only a network this page has really seen can be called another one.
@@ -3897,7 +3927,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       last: panel.last?.note,
     };
     if (record) {
-      save.best = { stars, spent };
+      save.best = {
+        // The stars of the former map are not taken away by a dearer first try here.
+        stars: Math.max(stars, best ? best.stars : 0),
+        spent,
+        ...(s.level.old && { map: s.level.version }),
+      };
       save.write(s);
     }
     outcome.closed = !canSwitch();
@@ -3959,9 +3994,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     return (
       "En iyi sonucun " +
       "★".repeat(stars) +
-      " · " +
-      best.spent +
-      " kredi." +
+      (priced(s.level, best)
+        ? " · " + best.spent + " kredi."
+        : ". Bu harita yeni.") +
       (stars < 3
         ? " " +
           "★".repeat(stars + 1) +
