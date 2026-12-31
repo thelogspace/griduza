@@ -263,6 +263,12 @@ u {
   flex: 0 1 19px;
   height: 19px;
 }
+@media (max-width: 340px) {
+  .crates u {
+    flex-basis: 16px;
+    height: 16px;
+  }
+}
 .trouble .crates u {
   flex: none;
   width: 19px;

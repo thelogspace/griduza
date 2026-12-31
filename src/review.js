@@ -230,12 +230,16 @@ export function mastery(s) {
     waysInto(s, "c1").some((w) => w.legs.some((e) => sails(s.level, e.path)))
   ) {
     const way = byWay(s, boatOnly),
-      short = s.tally[1].c1?.short ?? 0;
-    return {
-      ...way,
-      met: way.met && s.stage > 1 && short <= 2,
-      now: way.met ? "Van yoğunluğunda " + short + " tur eksik" : way.now,
-    };
+      short = s.tally[1].c1?.short ?? 0,
+      met = way.met && s.stage > 1 && short <= 2;
+    // A finished boat network that missed it is offered the other way, which is also
+    // what the empty map asks for on the next try.
+    if (met || !s.completed)
+      return {
+        ...way,
+        met,
+        now: way.met ? "Van yoğunluğunda " + short + " tur eksik" : way.now,
+      };
   }
   if (ways[s.levelId]) return byWay(s, ways[s.levelId]);
   // One city that may only be fed by a factory, or only by a hub.

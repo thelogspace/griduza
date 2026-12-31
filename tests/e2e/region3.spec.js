@@ -820,7 +820,7 @@ test("a win whose card was never seen is kept once", async ({ page }) => {
 test("with every star earned a map offers another way and follows it", async ({
   page,
 }) => {
-  await crowned(page, "last-ferry", networks["last-ferry"]["stok"].steps);
+  await crowned(page, "last-ferry", networks["last-ferry"]["stok geç"].steps);
   await act(page, "Bölümler").tap();
   const near = page.locator(".near"),
     chosen = page.locator(".chosen"),
@@ -937,4 +937,37 @@ test("all levels opened by taps and only the last one won is no campaign", async
   await ready(page);
   await act(page, "Bölümler").tap();
   await expect(page.locator("dialog")).toContainText("Büyük final · 1/2");
+});
+test("a line can be put first and taken back on its card", async ({ page }) => {
+  await at(page, "first-wave", [
+    [
+      0,
+      "line",
+      "p1",
+      "c2",
+      [
+        [6, 5],
+        [6, 9],
+      ],
+    ],
+  ]);
+  const path = await page.evaluate(
+    () =>
+      JSON.parse(localStorage["griduza.intro"])
+        .levels["first-wave"].state.edges.filter((e) => e.from === "p1")
+        .at(-1).path,
+  );
+  const card = async () => {
+    const [x, y] = await page.evaluate(
+      (key) => window.__stats().spots[key],
+      "tile" + path[path.length >> 1],
+    );
+    await page.touchscreen.tap(x, y);
+  };
+  await card();
+  await act(page, /^Önce .* ücretsiz$/).tap();
+  await expect(page.locator(".prior")).toHaveText("1");
+  await card();
+  await act(page, "Sırayla gönder").tap();
+  await expect(page.locator(".prior")).toHaveCount(0);
 });
