@@ -3,13 +3,13 @@
 import { rules } from "./config.js";
 import { element } from "./dom.js";
 import {
+  allowed,
+  missed,
   node,
   output,
   playOut,
   rateOf,
-  passed,
   sails,
-  share,
   sums,
   validateCommand,
 } from "./game.js";
@@ -37,8 +37,6 @@ export function effect(s, command) {
     changed = Object.keys(b).filter((id) => b[id].got !== (a[id]?.got ?? 0));
   return {
     more: sum(Object.values(b), "got") - sum(Object.values(a), "got"),
-    was: share(now),
-    will: share(then),
     text: changed.length
       ? told(s, a, b, changed)
       : idle[command.type]
@@ -49,6 +47,7 @@ export function effect(s, command) {
 // What is in vain, where a step would bring nothing.
 const idle = {
   WIDEN_LINE: "Genişletmek şu an",
+  PUT_FIRST: "Sırayı değiştirmek",
   FIT_HUB: "Şu an",
   PLACE_HUB: "Burada depo şu an",
 };
@@ -104,7 +103,7 @@ export function ahead(s) {
   const { stages } = s.level,
     now = stages[s.stage],
     next = stages[s.stage + 1];
-  if (!next) return "Son aşama. Teslimat en az %" + s.level.pass + " olmalı.";
+  if (!next) return "Son aşama. Kasalar bitmeden bayrağa ulaş.";
   const amount = (a, n) => (n.type === "P" ? rateOf(a, n) : a.demand[n.id]),
     who = (type, test) =>
       s.nodes
@@ -139,37 +138,20 @@ export const lastCall = (s, speed) =>
   s.stageTicks > 0 &&
   (s.level.stages[s.stage].ticks - s.stageTicks) * rules.tickMs - s.carry <=
     5000 * speed;
-// Where the network as it stands leads to. Counted again after a change and every
-// five turns, because it plays the rest of the level.
-let guess = {};
-function heading(s) {
-  const key = [
-    s.levelId,
-    s.nextId,
-    s.spent,
-    s.edges.length,
-    s.stage,
-    Math.floor(s.tick / 5),
-  ].join();
-  if (guess.key !== key) {
-    const end = playOut(s);
-    guess = { key, share: share(end), ok: passed(end) };
-  }
-  return guess;
-}
-// How much longer this stage lasts, and how much of all wishes has been met.
+// How much longer this stage lasts, and how many packages are missing of those that
+// may. The bar and the crates show it, these words are for a screen reader.
 // Real seconds: at double speed a stage is over in half the time.
 export const secondsLeft = (s, ticks, speed) =>
   Math.ceil(
     ((ticks - s.stageTicks) * rules.tickMs - s.carry) / (1000 * speed),
   ) + " sn kaldı";
-export const standing = (s, delivered = share(s), speed = 1) =>
-  [
-    !s.completed && secondsLeft(s, s.level.stages[s.stage].ticks, speed),
-    s.tick && "Teslimat %" + delivered,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+export const standing = (s, speed = 1) =>
+  (s.completed
+    ? ""
+    : secondsLeft(s, s.level.stages[s.stage].ticks, speed) + " · ") +
+  missed(s) +
+  " paket eksik, sınır " +
+  allowed(s);
 // One true sentence about the network, at the building it is about.
 export function timedTip(s, idle) {
   const name = (id) => nodeName(s, id),
@@ -228,9 +210,7 @@ export function timedTip(s, idle) {
         (n.rate || n.demand) +
         " paket " +
         (n.type === "P" ? "üretiyor" : "istiyor") +
-        (s.stage === stages.length - 1
-          ? ". Son aşama: süre bitince toplam %" + s.level.pass + " aranır."
-          : ". Oyun durdu, hat çizebilirsin."),
+        ". Oyun durdu, hat çizebilirsin.",
       next: n.id,
     };
   }
@@ -256,10 +236,7 @@ export function timedTip(s, idle) {
     if (s.levelId === "harvest" && !s.spent)
       return {
         title: "Bu bölüm süreli",
-        text:
-          "Süre bitince istenen paketlerin en az %" +
-          s.level.pass +
-          " kadarı ulaşmış olmalı.",
+        text: "Bir şehir paketsiz kalırsa yukarıdaki kasalar kırılır. Kasalar bitmeden bayrağa ulaş.",
         next: (hub ?? city).id,
       };
     return {
@@ -336,10 +313,7 @@ export function timedTip(s, idle) {
               : "Şehirler daha az paket istiyor.",
         slow.length
           ? slow.map((n) => name(n.id)).join(" ve ") + " yavaşladı."
-          : last
-            ? ""
-            : "Hazırsan Başlat’a dokun.",
-        last && "Süre bitince toplam %" + s.level.pass + " aranır.",
+          : "Hazırsan Başlat’a dokun.",
       ]
         .filter(Boolean)
         .join(" "),
@@ -377,20 +351,6 @@ export function timedTip(s, idle) {
       text: "Fabrika dolunca durur. Bir depo daha kurabilirsin.",
       next: hub.id,
     };
-  // Every city is served now, but what was missed before still counts.
-  if (s.speed && !s.trial?.free && !passed(s)) {
-    const end = heading(s);
-    return {
-      title: "Şimdi yetişiyor · önceki açık kaldı",
-      text: end.ok
-        ? "Böyle giderse açık kapanır. Sonuç %" + end.share + " olur."
-        : "Ağ böyle kalırsa sonuç %" +
-          end.share +
-          ", hedef %" +
-          s.level.pass +
-          ".",
-    };
-  }
   return {
     title: "Şehirler paketlerini alıyor",
     text: s.trial?.free
@@ -405,9 +365,7 @@ export function timedTip(s, idle) {
           ? "Hazırsan Başlat’a dokun."
           : stages[s.stage + 1]
             ? "Sıradaki aşamaya hazırlanmak için Duraklat’a dokunabilirsin."
-            : share(s) >= s.level.pass
-              ? "Böyle giderse hedefe ulaşacaksın."
-              : "Teslimat henüz hedefin altında.",
+            : "Bayrağa az kaldı.",
   };
 }
 // What these lines carry in a turn, over the last turns since each was built. One

@@ -34,6 +34,7 @@ import {
   opensAt,
   opensNext,
   rateOf,
+  passed,
   sails,
   validateCommand,
 } from "./game.js";
@@ -1524,7 +1525,7 @@ export function createView(
         lately.set(n.id, [...(lately.get(n.id) ?? []), n.unmet].slice(-5));
   }
   const nests = (n) =>
-    s.level.endless || s.completed || !n.demand
+    s.level.endless || (s.completed && passed(s)) || !n.demand
       ? 0
       : !n.stock && !s.edges.some((e) => e.to === n.id)
         ? n.demand
@@ -1547,7 +1548,17 @@ export function createView(
       const empty = nests(n);
       for (let i = 0; empty && i < n.demand; i++) {
         const [x, y, z] = nest(n, i, n.demand);
-        add(cargo, x, y, z, 0.62, 0.12, 0.62, navy);
+        // A place that stays empty is red, so it is seen from afar.
+        add(
+          cargo,
+          x,
+          y,
+          z,
+          0.62,
+          0.12,
+          0.62,
+          i < n.demand - empty ? navy : 0xe2371f,
+        );
         if (i < n.demand - empty)
           add(cargo, x, y + 0.24, z, 0.42, 0.36, 0.42, 0xffbb00);
         else add(cargo, x, y + 0.04, z, 0.42, 0.1, 0.42, white);

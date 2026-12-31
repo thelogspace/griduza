@@ -9,7 +9,7 @@ import {
 } from "../../src/game.js";
 import { changeFeed, cutPlans, nextFeeds, pairPlan } from "../../src/guide.js";
 import { firstTry, gain, mastery, tries } from "../../src/review.js";
-import { levels } from "../../src/levels.js";
+import { completesCampaign, keyTo, levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 import { useOldMaps } from "../fixtures/oldmaps.js";
 useOldMaps(levels);
@@ -44,6 +44,68 @@ it("opens levels one by one", () => {
   save.best = { stars: 1, spent: 70 };
   expect(save.unlocked("short-path")).toBe(true);
   expect(save.unlocked("double-demand")).toBe(false);
+});
+it("lets the way fork after level 3 and as soon as level 11 is open", () => {
+  const storage = memory(),
+    best = { stars: 1, spent: 90 },
+    open = (save) =>
+      [...levels.map((l) => l.id), "endless"]
+        .filter(save.unlocked)
+        .map((id) => levels.findIndex((l) => l.id === id) + 1),
+    // Only a won level is written down, the others are looked at from a new page.
+    after = (...won) => {
+      const save = openSave(null, storage),
+        raw = JSON.parse(storage.getItem(key));
+      raw.best = best;
+      raw.levels = Object.fromEntries(
+        won.map((n) => [levels[n - 1].id, { state: null, best }]),
+      );
+      storage.setItem(key, JSON.stringify(raw));
+      expect(save.status).not.toBe("broken");
+      return openSave(null, storage);
+    };
+  const first = openSave(null, storage);
+  first.write(first.state);
+  expect(open(after())).toEqual([1, 2]);
+  expect(open(after(2))).toEqual([1, 2, 3]);
+  // Level 3 opens 4, 9 and the endless mode, and nothing between them.
+  expect(open(after(2, 3))).toEqual([1, 2, 3, 4, 9, 0]);
+  expect(open(after(2, 3, 9))).toEqual([1, 2, 3, 4, 9, 10, 0]);
+  expect(open(after(2, 3, 9, 10))).toEqual([1, 2, 3, 4, 9, 10, 11, 17, 0]);
+  // Whoever finished 11 or 16 before keeps the third region.
+  expect(open(after(2, 3, 11))).toEqual([1, 2, 3, 4, 9, 11, 12, 17, 0]);
+  expect(after(2, 3, 16).unlocked("first-ferry")).toBe(true);
+  // 19 opens nothing but 20.
+  expect(after(2, 3, 9, 10, 17, 18, 19).unlocked("two-metros")).toBe(false);
+  // The skipped levels have no record, and one of them can be the last.
+  const skipped = after(2, 3, 9);
+  expect(skipped.bestOf("far-point")).toBe(null);
+  const all = levels.map((_, i) => i + 1).slice(1);
+  expect(
+    completesCampaign("far-point", after(...all.filter((n) => n !== 5))),
+  ).toBe(true);
+  expect(
+    completesCampaign("grand-network", after(...all.filter((n) => n !== 5))),
+  ).toBe(false);
+  expect(keyTo("harvest")).toBe("3. bölümü bitir");
+  expect(keyTo("first-ferry")).toBe("11. bölüm açılınca");
+  expect(keyTo("two-metros")).toBe("24. bölümü bitir");
+});
+it("does not open a region for a level that was lost", () => {
+  const storage = memory(),
+    save = finishIntro(storage);
+  save.select("short-path", save.state);
+  const second = openSave(null, storage);
+  second.best = { stars: 1, spent: 90 };
+  second.select("double-demand", second.state);
+  const third = openSave(null, storage);
+  for (let i = 0; i < 300; i++) {
+    third.state.speed = 1;
+    tick(third.state);
+  }
+  third.write(third.state);
+  expect(openSave(null, storage).unlocked("harvest")).toBe(false);
+  expect(openSave(null, storage).select("harvest", third.state)).toBe(false);
 });
 it("opens every level for a try and locks them again without a star", () => {
   const storage = memory();

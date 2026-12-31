@@ -1,6 +1,8 @@
 import { element } from "./dom.js";
 import { rules } from "./config.js";
-import { paid, share, starLimit } from "./game.js";
+import { silhouette } from "./journey.js";
+import { levels } from "./levels.js";
+import { broken, crates, paid, starLimit } from "./game.js";
 import { gain, longWay, mastery, spending } from "./review.js";
 import { lossCause, lossReason, nodeName } from "./guide.js";
 
@@ -47,11 +49,28 @@ export function levelResult(s, stars, outcome) {
     figures([
       ["Paket", s.total, "adet"],
       s.level.timed
-        ? ["Teslimat", "%" + share(s), "toplam"]
+        ? ["Kalan kasa", crates - broken(s) + "/" + crates, "kırılmadan"]
         : ["Teslimat", "%" + Math.floor(100 * s.ratio), "son 10 tur"],
       ["Harcama", paid(s), "kredi"],
     ]),
   );
+  // Another region that this win has opened: its first map, and the way there.
+  if (outcome.gate) {
+    const { id, go } = outcome.gate,
+      level = levels.find((l) => l.id === id),
+      btn = element("button", null, "opened");
+    btn.innerHTML = silhouette(level);
+    btn.append(
+      element(
+        "span",
+        outcome.opens
+          .map((k) => levels.find((l) => l.id === k)?.name ?? "Sonsuz Ağ")
+          .join(" ve ") + " açıldı",
+      ),
+    );
+    btn.onclick = go;
+    result.append(btn);
+  }
   // At the very end the eight stops come first, elsewhere the numbers do.
   const way = outcome.tour && outcome.tour();
   if (way) {

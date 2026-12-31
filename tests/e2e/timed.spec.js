@@ -90,6 +90,11 @@ test("a save of eight levels opens level 9, keeps its depot half way and leads t
   await expect(credits(page)).toHaveText("30");
   await expect(page.locator("#stage")).toContainText("2/3");
   await play(page);
+  // With half of the crates gone the game stops once, so there is time to help.
+  await expect(page.locator("#play")).toHaveText("Başlat", { timeout: 60000 });
+  await expect(page.locator("#crates .lost")).toHaveCount(5);
+  await expect(page.locator(".sign.cause")).toHaveCount(1);
+  await play(page);
   // The clock waits at every new stage.
   await expect(page.locator("#stage")).toContainText("Son aşama", {
     timeout: 60000,

@@ -195,6 +195,9 @@ export function createState(level, grant = level.grant ?? r.grant) {
 }
 // A second lane costs what the way itself costs, also on a line that came for free.
 export const widening = (e) => (e.path.length - 1) * r.step;
+// The other lines that leave the same building.
+export const siblings = (s, { id, from }) =>
+  s.edges.filter((e) => e.from === from && e.id !== id);
 const widened = (e) => ({
   ...e,
   wide: true,
@@ -672,6 +675,13 @@ export function validateCommand(s, c) {
       );
     return built.ok ? { ...built, cost: built.cost - refund } : built;
   }
+  // Which of the lines out of one building goes first. It costs nothing.
+  if (c.type === "PUT_FIRST") {
+    const e = s.edges.find((e) => e.id === c.id);
+    return e && s.level.timed && siblings(s, e).length
+      ? valid(0)
+      : invalid("edge");
+  }
   if (c.type === "WIDEN_LINE") {
     const e = s.edges.find((e) => e.id === c.id);
     if (
@@ -844,10 +854,11 @@ export function applyCommand(s, c) {
           k = path.findIndex((p) => same(p, [c.x, c.y]));
         s.edges = s.edges.filter((e) => e !== line);
         for (const part of [
-          { from, to: id, path: path.slice(0, k + 1) },
+          { from, to: id, path: path.slice(0, k + 1), first: line.first },
           { from: id, to, path: path.slice(k) },
         ]) {
           addEdge(s, part, free ? 0 : widening(part));
+          if (part.first) s.edges.at(-1).first = true;
           if (wide)
             s.edges = [...s.edges.slice(0, -1), widened(s.edges.at(-1))];
         }
@@ -858,7 +869,18 @@ export function applyCommand(s, c) {
       );
     else if (c.type === "WIDEN_LINE")
       s.edges = s.edges.map((e) => (e.id === c.id ? widened(e) : e));
-    else if (c.type === "REMOVE_HUB")
+    else if (c.type === "PUT_FIRST") {
+      const { from, first } = s.edges.find((e) => e.id === c.id);
+      s.nodes = s.nodes.map(({ ahead, ...n }) =>
+        n.id === from || ahead === undefined ? n : { ...n, ahead },
+      );
+      s.edges = s.edges.map((e) => {
+        if (e.from !== from) return e;
+        const rest = { ...e, first: true };
+        if (e.id !== c.id || first) delete rest.first;
+        return rest;
+      });
+    } else if (c.type === "REMOVE_HUB")
       s.nodes = s.nodes.filter((n) => n.id !== c.id);
     else {
       const h = node(s, c.id);
@@ -1024,9 +1046,17 @@ export function tick(s) {
     let limit = n.type === "H" ? output(n) : n.stock;
     while (limit && n.stock) {
       const eligible = (e) => e.flow < e.cap && incoming[e.to] < space[e.to];
-      const e =
-        edges.find((e) => e.id > n.rr && eligible(e)) ?? edges.find(eligible);
+      // The line that the player put first takes two packages of three while others
+      // wait as well, so no city starves. Without one they simply take turns.
+      const ahead =
+          (n.ahead ?? 0) < 2 && edges.find((e) => e.first && eligible(e)),
+        e =
+          ahead ||
+          (edges.find((e) => e.id > n.rr && eligible(e)) ??
+            edges.find(eligible));
       if (!e) break;
+      if (ahead) n.ahead = (n.ahead ?? 0) + 1;
+      else delete n.ahead;
       n.rr = e.id;
       n.stock--;
       limit--;
@@ -1115,8 +1145,17 @@ function endPeriod(s, events) {
     c.need += n.demand;
     c.short += Number(n.unmet > 0);
   }
-  if (++s.stageTicks < s.level.stages[s.stage].ticks) return;
-  if (s.stage === s.level.stages.length - 1) {
+  s.stageTicks++;
+  // Nothing that comes later could make up for what is missing by now, so the level
+  // ends here, at the city it is about. A copy that only looks ahead goes on.
+  const lost = !s.whole && !passed(s);
+  // Half of the crates are gone: the game stops once, with time to help the city.
+  if (!lost && !s.whole && !s.warned && 2 * broken(s) >= crates) {
+    s.warned = true;
+    s.speed = 0;
+  }
+  if (!lost && s.stageTicks < s.level.stages[s.stage].ticks) return;
+  if (lost || s.stage === s.level.stages.length - 1) {
     s.completed = true;
     s.speed = 0;
     events.push("complete");
@@ -1140,12 +1179,38 @@ export function share(s) {
     of = (k) => all.reduce((v, c) => v + c[k], 0);
   return Math.floor((100 * of("got")) / of("need"));
 }
-export const passed = (s) => !s.level.timed || share(s) >= s.level.pass;
+// How many packages may be missing over the whole level. It is the same target the
+// other way round: with one more the share of the end can not be reached any more.
+const allowances = new WeakMap();
+export function allowed({ level }) {
+  if (!allowances.has(level))
+    allowances.set(
+      level,
+      Math.floor(
+        (level.stages.reduce(
+          (v, a) =>
+            v + a.ticks * Object.values(a.demand).reduce((x, y) => x + y, 0),
+          0,
+        ) *
+          (100 - level.pass)) /
+          100,
+      ),
+    );
+  return allowances.get(level);
+}
+export const missed = (s) =>
+  Object.values(sums(s)).reduce((v, c) => v + c.need - c.got, 0);
+export const passed = (s) => !s.level.timed || missed(s) <= allowed(s);
+// The allowance as ten crates. All ten are broken exactly when the level is lost.
+export const crates = 10;
+export const broken = (s, lack = missed(s)) =>
+  Math.min(crates, Math.floor((crates * lack) / (allowed(s) + 1)));
 // Over, and not won. A timed level ends either way, so "completed" alone says nothing.
 export const failed = (s) => !!s.lost || (s.completed && !passed(s));
 // The rest of a timed level on a copy, with these commands first.
 export function playOut(s, commands = []) {
   const run = structuredClone(s);
+  run.whole = true;
   // A free try has no end of its own. Its next turns are looked at instead.
   if (run.trial?.free) {
     run.trial = null;

@@ -36,6 +36,8 @@ async function at(page, id, steps = [], turn = 0, skip) {
       const save = openSave(),
         s = save.state,
         until = (t) => {
+          // The pause and the end of a net that loses come after the page opens.
+          s.warned = s.whole = true;
           while (s.tick < t) {
             s.speed = 1;
             tick(s);
@@ -70,6 +72,7 @@ async function at(page, id, steps = [], turn = 0, skip) {
         if (!applyCommand(s, c).ok) throw Error([kind, a, b].join(" "));
       }
       until(turn);
+      delete s.whole;
       if (!save.write(s)) throw Error("write");
     },
     { id, steps, turn, skip },
@@ -97,7 +100,9 @@ test("a boat says on the board when it sails and what waits for it", async ({
   await expect(sign).toHaveCount(1);
   if ((await page.locator("#play").textContent()) === "Duraklat")
     await page.locator("#play").tap();
-  await expect(sign).toHaveText(/^\d tur sonra · \d\/8$/);
+  // A place for every package the boat takes, and the words for a screen reader.
+  await expect(sign.locator("u")).toHaveCount(8);
+  await expect(sign).toHaveAttribute("aria-label", /\d\/8 paket$/);
 });
 test("a line can be widened on a small screen with its gain in sight", async ({
   page,
@@ -301,7 +306,7 @@ test("the boat says why it does not grow where other lines do", async ({
   );
   await expect(page.locator("dialog")).toContainText("Vapur hattı genişlemez");
 });
-test("a loss leads to its reason on the map and back to the same result", async ({
+test("a loss shows its place on the map, and every short city its own", async ({
   page,
 }) => {
   test.setTimeout(60000);
@@ -311,25 +316,22 @@ test("a loss leads to its reason on the map and back to the same result", async 
     saved = () =>
       page.evaluate(() => JSON.stringify(Object.entries(localStorage)));
   await finish(page);
-  await expect(title).toHaveText("Olmadı: %60 teslim ettin, hedef %94", {
-    timeout: 30000,
-  });
-  // One city, one period and one reason. The other cities wait behind them.
-  await expect(dialog.locator(".result:visible")).toHaveText(["Milano30 / 90"]);
-  await expect(dialog.locator(".aim")).toHaveText(
+  await expect(title).toHaveText("Milano paketsiz kaldı", { timeout: 30000 });
+  // All crates are broken, and the sign stands at the port that held Milan back.
+  await expect(page.locator("#crates .lost")).toHaveCount(10);
+  await expect(page.locator(".sign.cause .exit")).toHaveCount(1);
+  // Two places for what leaves the port, two red ones for what was missing.
+  await expect(dialog.locator(".trouble")).toHaveAttribute(
+    "aria-label",
     "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   );
-  expect(await page.locator("#fill").evaluate((el) => el.style.width)).toBe(
-    "60%",
-  );
-  await expect(page.locator("#fill")).toHaveClass(/behind/);
-  await expect(dialog).not.toContainText("Vapur");
-  for (const text of ["Haritada gör", "Yeniden dene"])
+  await expect(dialog.locator(".trouble u")).toHaveCount(4);
+  await expect(dialog.locator(".trouble u.lost")).toHaveCount(2);
+  await expect(dialog.locator(".help")).toHaveText("Ek kapı");
+  for (const text of ["Baştan dene", "Haritaya bak"])
     await expect(act(page, text)).toBeInViewport({ ratio: 1 });
   const credits = await page.locator("#credits").textContent(),
     before = await saved();
-  await act(page, "Haritada gör").tap();
-  await expect(title).toHaveText("Milano · 30 / 90");
   // The port and the city stand above the card, with the lines between them.
   const top = (await dialog.boundingBox()).y;
   for (const id of ["h1", "c1"]) {
@@ -338,15 +340,13 @@ test("a loss leads to its reason on the map and back to the same result", async 
   }
   await expect(page.locator("#label-h1")).toHaveClass(/match/);
   expect(await page.evaluate(() => window.__stats().traced)).toBe(2);
-  await page.waitForTimeout(400);
-  await act(page, "Geri").tap();
-  await expect(title).toHaveText("Olmadı: %60 teslim ettin, hedef %94");
   // Looking built nothing and wrote nothing.
   expect(await saved()).toBe(before);
   await expect(page.locator("#credits")).toHaveText(credits);
   await page.waitForTimeout(400);
-  await act(page, "Yeniden dene").tap();
+  await act(page, "Baştan dene").tap();
   await expect(dialog).toBeHidden();
+  await expect(page.locator(".sign.cause")).toHaveCount(0);
   await expect(page.locator("#credits")).toHaveText("170");
 });
 test("a cell comes as near on the biggest map as on the smallest, up to its corners", async ({
@@ -418,20 +418,18 @@ test("a lost period is played again with one other decision", async ({
   const dialog = page.locator("dialog"),
     title = page.locator("#title"),
     credits = page.locator("#credits"),
-    lost = "Olmadı: %60 teslim ettin, hedef %94";
+    lost = "Milano paketsiz kaldı";
   await rush(page);
   await expect(title).toHaveText(lost, { timeout: 50000 });
   await page.waitForTimeout(400);
   const before = await stored(page),
     text = await dialog.textContent();
-  await act(page, "Haritada gör").tap();
-  await expect(dialog).toContainText("2. aşama başlarken 54 kredin vardı.");
-  await expect(act(page, "Buradan dene")).toBeInViewport({ ratio: 1 });
-  await page.waitForTimeout(400);
-  await act(page, "Buradan dene").tap();
+  await expect(act(page, "2. aşamadan dene")).toBeInViewport({ ratio: 1 });
+  await act(page, "2. aşamadan dene").tap();
   await expect(dialog).toBeHidden();
   await expect(page.locator("#hint")).toContainText("Kaydın değişmez");
-  await expect(page.locator("#goal")).toHaveText("Hedef: %94 teslimat");
+  // The crate that broke in the first stage stays broken.
+  await expect(page.locator("#crates .lost")).toHaveCount(1);
   await expect(page.locator("#play")).toHaveText("Başlat");
   await expect(credits).toHaveText("54");
   await expect(page.locator("#undo")).toBeDisabled();
@@ -449,9 +447,16 @@ test("a lost period is played again with one other decision", async ({
   await act(page, "Kur · 12 kredi").tap();
   await expect(credits).toHaveText("42");
   await rush(page);
-  await expect(title).toHaveText("Teslimat 31 puan arttı", { timeout: 50000 });
-  await expect(dialog.locator(".figures dd")).toHaveText(["%60", "%91", "%94"]);
-  await expect(dialog).toContainText("12 kredi fazla harcadın");
+  await expect(title).toHaveText("Bu kez daha uzağa gittin", {
+    timeout: 50000,
+  });
+  // Both ways to the flag, one above the other.
+  const ways = dialog.locator(".course .meter > div");
+  await expect(ways).toHaveCount(2);
+  const [was, now] = await ways.evaluateAll((all) =>
+    all.map((el) => parseFloat(el.style.width)),
+  );
+  expect(now).toBeGreaterThan(was);
   for (const name of ["Yeni bir deneme", "Sonuca dön", "Haritaya bak"])
     await expect(act(page, name)).toBeInViewport({ ratio: 1 });
   expect(await stored(page)).toBe(before);
@@ -464,9 +469,8 @@ test("a lost period is played again with one other decision", async ({
   expect(await dialog.textContent()).toBe(text);
   expect(await stored(page)).toBe(before);
   // A trial is gone with the page, and so are the starts it could begin from.
-  await act(page, "Haritada gör").tap();
   await page.waitForTimeout(400);
-  await act(page, "Buradan dene").tap();
+  await act(page, "2. aşamadan dene").tap();
   await page.reload();
   await ready(page);
   expect(await stored(page)).toBe(before);
@@ -480,21 +484,17 @@ test("a trial that meets the last target gives no star and no finale", async ({
   const dialog = page.locator("dialog"),
     title = page.locator("#title");
   await rush(page);
-  await expect(title).toHaveText("Olmadı: %94 teslim ettin, hedef %95", {
-    timeout: 40000,
-  });
+  await expect(title).toHaveText(/ paketsiz kaldı$/, { timeout: 40000 });
   await page.waitForTimeout(400);
   const before = await stored(page);
-  await act(page, "Haritada gör").tap();
-  await page.waitForTimeout(400);
-  await act(page, "Buradan dene").tap();
+  await act(page, "aşamadan dene").tap();
   await page.waitForTimeout(400);
   const line = await page.evaluate(() => window.__stats().spots["tile8,5"]);
   await page.touchscreen.tap(...line);
   await act(page, "Hattı genişlet").tap();
   await rush(page);
-  await expect(title).toHaveText("Bu ağ hedefi karşıladı", { timeout: 40000 });
-  await expect(dialog).toContainText("Denemede yıldız verilmez.");
+  await expect(title).toHaveText("Bu ağ bayrağa ulaştı", { timeout: 40000 });
+  await expect(dialog).toContainText("Kaydın değişmedi.");
   await expect(dialog.locator(".rating, .tour")).toHaveCount(0);
   await expect(act(page, "Baştan oyna")).toBeInViewport({ ratio: 1 });
   expect(await stored(page)).toBe(before);
@@ -764,7 +764,7 @@ for (const [id, name, turns, title] of [
       const heading = page.locator("#title"),
         content = page.locator("#content"),
         on = page.locator("#actions button").first();
-      await expect(heading).toContainText("Olmadı");
+      await expect(heading).toContainText("paketsiz kaldı");
       const told = await content.innerText(),
         first = await kept(page, id);
       // Twice, as a look at the result must not use it up.
@@ -773,22 +773,20 @@ for (const [id, name, turns, title] of [
         await ready(page);
         await expect(on).toContainText(title);
         await on.tap();
-        await expect(heading).toContainText("Olmadı");
+        await expect(heading).toContainText("paketsiz kaldı");
         expect(await content.innerText()).toBe(told);
       }
       expect(await kept(page, id)).toEqual(first);
       expect(first.best).toBeNull();
       // The starts of the periods went with the page, so none is made up.
-      await act(page, "Haritada gör").tap();
-      await expect(act(page, "Buradan dene")).toHaveCount(0);
-      await act(page, "Geri").tap();
+      await expect(act(page, "aşamadan dene")).toHaveCount(0);
       await act(page, "Bölümler").tap();
       const next = page.locator(".levels .shut");
       await expect(next.first()).toBeDisabled();
       await act(page, "Geri").tap();
-      await act(page, "Yeniden dene").tap();
+      await act(page, "Baştan dene").tap();
       await expect(page.locator("dialog")).toBeHidden();
-      await expect(page.locator("#progress")).not.toContainText("Teslimat");
+      await expect(page.locator("#crates .lost")).toHaveCount(0);
     },
   );
 test("a win whose card was never seen is kept once", async ({ page }) => {

@@ -15,7 +15,7 @@ import { createPainter, createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
 import { narrows, nodeName, refusal } from "./guide.js";
-import { gaps } from "./loss.js";
+import { worst } from "./loss.js";
 import { lastCall } from "./timed.js";
 import { openSave } from "./save.js";
 import { createSound } from "./sound.js";
@@ -424,20 +424,19 @@ function play(arrival = {}) {
         setTimeout(() => (style.pointerEvents = ""), 350);
       },
       // The city that waited too long, or the one that went short the most.
-      gap = !s.lost && failed(s) && gaps(s)[0],
+      gap = !s.lost && failed(s) && worst(s),
       city = s.nodes.find((n) => n.id === (s.lost ?? (gap && gap.id)));
     signal.addEventListener("abort", () => wait.abort(), on);
     if (city) {
       document.body.classList.add("closing");
       view.play(city.id, "invalid");
-      ui.float(
-        nodeName(s, city.id) +
-          (gap
-            ? " · " + (gap.need - gap.got) + " paket eksik kaldı"
-            : " artık bekleyemedi"),
-        [city.x, city.y],
-        "lost",
-      );
+      // Of a timed level the last crate that breaks says it.
+      if (s.lost)
+        ui.float(
+          nodeName(s, city.id) + " artık bekleyemedi",
+          [city.x, city.y],
+          "lost",
+        );
     }
     document.addEventListener(
       "pointerdown",

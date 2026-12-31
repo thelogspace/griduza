@@ -58,6 +58,8 @@ const command = (s, [, kind, a, b, bends]) =>
 // A step waits for its turn, or for its stage where nothing runs out of time.
 function play(level, steps) {
   const s = createState(level);
+  // Every network is held against the whole level, also the ones that lose early.
+  s.whole = true;
   for (const step of steps) {
     while (level.timed ? s.tick < step[0] : s.stage < step[0]) {
       s.speed = 1;
@@ -171,7 +173,7 @@ it("keeps both parts of a wide line wide when a depot is put on it, also after a
   );
   expect(again.credits).toBe(s.credits);
 });
-it("opens level 17 for a player who had finished the last level of 1.3.0", () => {
+it("keeps level 17 open for a player who had finished the last level of 1.3.0", () => {
   const data = store();
   let save = openSave(null, data);
   for (let i = 0; levels[i].id !== "two-gates"; i++) {
@@ -179,7 +181,6 @@ it("opens level 17 for a player who had finished the last level of 1.3.0", () =>
     save.select(levels[i + 1].id, save.state);
     save = openSave(null, data);
   }
-  expect(save.unlocked("first-ferry")).toBe(false);
   save.best = { stars: 1, spent: 100 };
   save.write({ ...save.state });
   save = openSave(null, data);
@@ -285,7 +286,7 @@ it("says before paying what a wider line brings", () => {
     applyCommand(s, command(s, step));
   const e = edge(s, "h1", "c1"),
     wide = { type: "WIDEN_LINE", id: e.id };
-  expect(effect(s, wide)).toMatchObject({ more: 0, was: 60, will: 60 });
+  expect(effect(s, wide)).toMatchObject({ more: 0 });
   // The door is offered for what it brings on its own, and only while it is free.
   const { hub, more } = heldBy(s, e),
     door = { type: "FIT_HUB", id: "h1", part: "door" };
@@ -293,11 +294,11 @@ it("says before paying what a wider line brings", () => {
   expect(more).toBe(playOut(s, [door]).total - playOut(s).total);
   // The answer does not hide behind an empty purse.
   s.credits = 0;
-  expect(effect(s, wide)).toMatchObject({ more: 0, was: 60 });
+  expect(effect(s, wide)).toMatchObject({ more: 0 });
   s.credits = 100;
   applyCommand(s, door);
   expect(heldBy(s, e)).toBeUndefined();
-  expect(effect(s, wide).will).toBeGreaterThan(effect(s, wide).was);
+  expect(effect(s, wide).more).toBeGreaterThan(0);
 });
 it("asks for another way through four levels of the last region", () => {
   const goals = {
@@ -545,12 +546,13 @@ it("advises after a loss only what can still be done", () => {
 });
 it("counts the seconds a stage really lasts at both speeds", () => {
   const s = createState(map("last-ferry"));
-  expect(standing(s)).toBe("6 sn kaldı");
-  expect(standing(s, 0, 2)).toBe("3 sn kaldı");
+  expect(standing(s)).toBe("6 sn kaldı · 0 paket eksik, sınır 23");
+  expect(standing(s, 2)).toMatch(/^3 sn kaldı/);
+  s.whole = true;
   s.speed = 1;
   for (let i = 0; i < 20; i++) tick(s);
-  expect(standing(s, 50, 1)).toBe("2 sn kaldı · Teslimat %50");
-  expect(standing(s, 50, 2)).toBe("1 sn kaldı · Teslimat %50");
+  expect(standing(s, 1)).toMatch(/^2 sn kaldı/);
+  expect(standing(s, 2)).toMatch(/^1 sn kaldı/);
 });
 it("keeps a level that was won open without the five taps", () => {
   const data = store(),

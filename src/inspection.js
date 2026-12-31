@@ -11,6 +11,7 @@ import {
   route,
   sails,
   shortageOf,
+  siblings,
   paid,
   starsFor,
   trial,
@@ -66,7 +67,7 @@ import {
 } from "./guide.js";
 import { boatNow, timetable } from "./ferry.js";
 import { calmDetail, calmNow } from "./calm.js";
-import { effect, heldBy, timedCard } from "./timed.js";
+import { brings, effect, heldBy, timedCard } from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -2168,6 +2169,26 @@ export function createInspection(
           send({ type: "WIDEN_LINE", id: e.id });
         },
         lack > 0,
+      ]);
+    }
+    // Lines out of one building take turns, unless one of them goes first. What that
+    // brings and takes is counted on a copy, like every other price here.
+    if (s.level.timed && !s.completed && siblings(s, e).length) {
+      const turn = { type: "PUT_FIRST", id: e.id };
+      body.prepend(
+        element(
+          "p",
+          e.first ? "Bu hat önce yükleniyor." : brings(s, turn),
+          "aim",
+        ),
+      );
+      // Never the sale first.
+      actions.splice(room ? -1 : 0, 0, [
+        e.first ? "Sırayla gönder" : "Önce " + name(e.to) + "\u00a0· ücretsiz",
+        () => {
+          ui.mode = "build";
+          send(turn);
+        },
       ]);
     }
     // The other way to bring more, first where a wider line would not help.

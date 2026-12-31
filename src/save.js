@@ -4,6 +4,7 @@ import {
   rackOf,
   sums,
   vacant,
+  passed,
   hubsLeft,
   isActive,
   createState,
@@ -14,7 +15,7 @@ import {
   widening,
 } from "./game.js";
 import { rules } from "./config.js";
-import { levels } from "./levels.js";
+import { doors, levels } from "./levels.js";
 import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
 import { former } from "./short.js";
@@ -73,6 +74,10 @@ const cells = (e) => " " + e.path.join(" ") + " ";
 function checkPeriods(level, s) {
   const { tally, stage, stageTicks } = s,
     { ticks } = level.stages[stage],
+    // A lost level may end in the middle of a stage.
+    ended = passed({ ...s, level })
+      ? stage === level.stages.length - 1 && stageTicks === ticks
+      : stageTicks <= ticks,
     all = (list, k) => list.reduce((v, c) => v + c[k], 0);
   check(
     Array.isArray(tally) &&
@@ -93,7 +98,7 @@ function checkPeriods(level, s) {
       ),
   );
   check(
-    (s.completed ? stageTicks === ticks : stageTicks < ticks) &&
+    (s.completed ? ended : stageTicks < ticks) &&
       s.tick === all(level.stages.slice(0, stage), "ticks") + stageTicks &&
       s.total === all(Object.values(sums(s)), "got"),
   );
@@ -148,7 +153,10 @@ function decodeState(level, saved) {
     typeof s.edited === "boolean" &&
       typeof s.completed === "boolean" &&
       typeof s.bottleneck === "boolean" &&
-      (!s.completed || s.lost || s.stage === level.stages.length - 1),
+      (!s.completed ||
+        s.lost ||
+        level.timed ||
+        s.stage === level.stages.length - 1),
   );
   check(
     [s.notice, s.elapsed, s.carry].every((x) => Number.isFinite(x) && x >= 0) &&
@@ -244,6 +252,7 @@ function decodeState(level, saved) {
         n.cap + (saved.upgraded ? rules.upgradeCap : 0) + rackOf(saved) &&
         integer(saved.stock) &&
         integer(saved.wait) &&
+        [undefined, 0, 1, 2].includes(saved.ahead) &&
         saved.stock <= saved.cap &&
         integer(saved.rr),
     );
@@ -265,6 +274,12 @@ function decodeState(level, saved) {
           level.endless ||
           (level.wide && !sails(level, edge.path))) &&
         edge.cost === (free ? 0 : result.cost) + lane &&
+        // One line of each building may go first, in the timed levels.
+        (edge.first === undefined ||
+          (edge.first === true &&
+            level.timed &&
+            s.edges.filter((e) => e.first && e.from === edge.from).length ===
+              1)) &&
         integer(edge.id) &&
         edge.id > id &&
         edge.id < s.nextId,
@@ -486,12 +501,13 @@ export function openSave(_first, storage, brought) {
     },
     unlocked(id) {
       if (all) return true;
-      if (id === "endless") return !!save.bestOf("double-demand");
-      const i = levels.findIndex((l) => l.id === id);
+      const { won, open } = doors[id] ?? {},
+        i = levels.findIndex((l) => l.id === id);
       // A level that was really finished stays open, however it was opened.
       return (
         i === 0 ||
-        (i > 0 && !!(save.bestOf(id) ?? save.bestOf(levels[i - 1].id)))
+        [id, won, levels[i - 1]?.id].some(save.bestOf) ||
+        (!!open && save.unlocked(open))
       );
     },
     // Store the current level, then make another one active. This save is over then,

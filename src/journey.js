@@ -1,5 +1,28 @@
 import { element } from "./dom.js";
 import { mapsOf, partOf, parts } from "./levels.js";
+// What each region is about: a picture of what stands there and the question it asks.
+const gists = [
+  [
+    // A line through a narrow gap.
+    '<path class="land" d="M2 25h18V7h8v18h18"/><path class="rock" d="M16 4h5v10h-5zM27 14h5v11h-5z"/><path class="line" d="M6 18h17V9h18"/>',
+    "Yol dar. Hangi hat nereden geçsin?",
+  ],
+  [
+    // A mill and a store.
+    '<path class="rock" d="M11 11l3 14H6l3-14z"/><path class="line" d="M10 11l-7-6M10 11l7-6M10 11l-7 6M10 11l7 6"/><path class="land" d="M24 13l10-7 10 7v12H24z"/><path class="box" d="M28 18h5v6h-5zM35 18h5v6h-5z"/>',
+    "Bollukta depola, kalabalıkta gönder.",
+  ],
+  [
+    // Two shores and a boat.
+    '<path class="land" d="M1 6h9v18H1zM38 6h9v18h-9z"/><path class="water" d="M10 21h28"/><path class="rock" d="M15 15h19l-3 6H18z"/><path class="box" d="M19 9h5v6h-5zM25 9h5v6h-5z"/>',
+    "Köprü mü sürekli taşısın, vapur mu topluca?",
+  ],
+  [
+    // Towers around one factory.
+    '<path class="land" d="M3 9h8v16H3zM12 4h7v21h-7zM36 7h9v18h-9z"/><path class="box" d="M23 14h9v11h-9z"/><path class="line" d="M23 19h-4M32 19h4"/>',
+    "Aynı fabrika iki metropole nasıl yeter?",
+  ],
+];
 // How many of the closed cells are water. They come first in the list.
 const water = (level) =>
   level.water ?? (["far-point", "rewire"].includes(level.id) ? 99 : 0);
@@ -127,6 +150,11 @@ export function journey(stop, pick, at, go) {
   tabs.className = "parts";
   for (const n of parts.keys()) {
     const tab = element("button", n + 1 + ". bölge");
+    tab.insertAdjacentHTML(
+      "afterbegin",
+      '<svg viewBox="0 0 48 28" aria-hidden="true">' + gists[n][0] + "</svg>",
+    );
+    tab.classList.toggle("shut", !stop(mapsOf(parts[n])[0]).open);
     tab.ariaPressed = String(n === at);
     if (n !== at) tab.onclick = () => go(n);
     tabs.append(tab);
@@ -162,6 +190,6 @@ export function journey(stop, pick, at, go) {
     }
   }
   const box = element("div");
-  box.append(tabs, route);
+  box.append(tabs, element("p", gists[at][1], "gist"), route);
   return box;
 }

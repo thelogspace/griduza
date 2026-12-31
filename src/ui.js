@@ -24,7 +24,6 @@ import {
   opensAt,
   opensNext,
   passed,
-  share as met,
   rateOf,
   recovered,
   route,
@@ -79,6 +78,7 @@ import {
   refusal,
   reroute,
   upcoming,
+  supplier,
   swing,
   cutOff,
 } from "./guide.js";
@@ -95,6 +95,8 @@ import {
 import { guidance } from "./hints.js";
 import {
   completesCampaign,
+  doors,
+  levels,
   levelNumber,
   mapsOf,
   nextLevel,
@@ -109,7 +111,19 @@ import {
   standing as periodText,
 } from "./timed.js";
 import { boatSigns } from "./ferry.js";
-import { cause, gaps, lossCard, reason } from "./loss.js";
+import { cause, gaps, reason, worst } from "./loss.js";
+import {
+  brokenAt,
+  course,
+  createCrates,
+  createCulprit,
+  firstSigns,
+  icon,
+  placeOf,
+  progress,
+  row as crateRow,
+  timeline,
+} from "./crates.js";
 import { createSeasons } from "./seasons.js";
 import { createMenu } from "./menu.js";
 import { createInspection } from "./inspection.js";
@@ -140,13 +154,18 @@ const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
 export function createUI(s, view, send, signal, save, swap, travel) {
-  get("fill").classList.remove("behind");
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
   const node = (id) => s.nodes.find((n) => n.id === id);
   let seasons = null;
   const intro = s.levelId === "intro",
-    endless = !!s.level.endless;
+    endless = !!s.level.endless,
+    showCrates = createCrates(
+      s,
+      view,
+      () => settings.reduced || document.hidden || dialog.open,
+    ),
+    culprit = createCulprit(s);
   document.querySelector("canvas").ariaLabel = s.level.name + " oyun alanı";
   const dialog = document.querySelector("dialog");
   if (!intro && !endless) {
@@ -526,6 +545,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // on each of them does.
     routes: null,
     feeds: null,
+    // The place a loss is explained at.
+    stuck: null,
     ways: {},
     // The other way the player looked at before deleting a line.
     onward: null,
@@ -632,7 +653,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     drawn = !!preview;
     shown = preview?.path.slice(1, -1) ?? [];
     if (preview?.later) shown.push(...preview.later.slice(1, -1));
-    panel.feeds = null;
+    panel.feeds = panel.stuck = null;
     // Back at once, so a tap right after closing meets the board where it is.
     const back = view.framePlan() || lifted !== 0;
     lift = lifted = 0;
@@ -791,6 +812,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         panel.keep.length && dialog.open && !beside()
           ? dialog.getBoundingClientRect().top
           : bottom;
+    firstSigns(s, view, get("markers"));
     if (s.level.ferry)
       taken.push(...boatSigns(s, view, get("markers"), panel.boats));
     if (s.level.gate || s.level.passes?.length === 1) taken.push(...gateSign());
@@ -801,12 +823,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         taken.push([r.left + r.width / 2, y - top, r.width / 2]);
     }
     // Names make room for the signs of an offered bridge.
-    for (const { el, cell, hub } of signs) {
+    for (const { el, cell, hub, side } of signs) {
       const half = el.offsetWidth / 2,
         h = el.offsetHeight,
         [middle, roof] = view.project(...cell, hub ? 0.4 : 1),
-        x = hub ? clamp(middle, half + 5, width - half - 5) : middle;
-      let y = roof - (hub ? 5 : 0);
+        // A reason stands beside its building, so the roof and the name stay free.
+        x = hub
+          ? clamp(middle, half + 5, width - half - 5)
+          : middle + (side ? Math.min(view.scale() * 0.8, 30) : 0);
+      let y = side ? view.project(...cell)[1] + h * 0.45 : roof - (hub ? 5 : 0);
       if (hub) {
         const [u, v] = view.project(...hub, 0.5);
         if (Math.abs(u - x) < half + 12 && v < y + 8 && v > y - h - 14)
@@ -1179,6 +1204,49 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       e.path.slice(1, -1).some((q) => String(q) === String(cell)),
     );
   // A sign of a place for a hub leads back to it, and stays off the shown one.
+  // What holds a short city back, as a picture at the very place, while it lasts.
+  let stuck = null;
+  function showCulprit() {
+    const now =
+      !endless && !intro && !s.completed && !s.choosing ? culprit() : null;
+    markPlace(
+      panel.stuck ??
+        (dialog.open ||
+        selection.source ||
+        selection.command ||
+        ui.mode !== "build"
+          ? null
+          : now),
+    );
+    // While it runs the board speaks for itself. The words are there when it rests.
+    document.body.classList.toggle(
+      "quiet",
+      !!s.level.timed &&
+        (!!s.speed || s.completed) &&
+        !s.trial?.free &&
+        !selection.source &&
+        !selection.command &&
+        ui.mode === "build",
+    );
+  }
+  function markPlace(link) {
+    const key = link ? link.kind + link.cell : "";
+    // The signs of a drawn line are taken away all together.
+    if (stuck && !stuck.el.isConnected) stuck = null;
+    if ((stuck?.key ?? "") === key) return;
+    if (stuck) {
+      stuck.el.remove();
+      signs = signs.filter((o) => o !== stuck);
+      stuck = null;
+    }
+    if (!link?.cell) return;
+    stuck = sign("", link.cell);
+    stuck.key = key;
+    stuck.side = !["line", "boat"].includes(link.kind);
+    stuck.el.classList.add("cause");
+    stuck.el.append(icon(link.kind));
+    position();
+  }
   function sign(text, cell, hub) {
     const el = element("span");
     el.className = "sign" + (hub ? " place" : "");
@@ -1382,6 +1450,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
+    showCulprit();
   }
   function updateProgress() {
     const a = s.level.stages[s.stage];
@@ -1397,12 +1466,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     meter.style.setProperty(
       "--mark",
       last && !s.level.timed ? 100 - (1000 * wish) / a.target + "%" : "-9px",
-    );
-    meter.style.setProperty(
-      "--gone",
-      s.level.timed && !s.trial?.free && !s.completed
-        ? 1 - s.stageTicks / a.ticks
-        : 0,
     );
     document.body.classList.toggle("lastcall", lastCall(s, s.speed || rate));
     // The plan button says when it can try the offered line.
@@ -1488,7 +1551,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       get("fill").style.width = (100 * s.stageTicks) / rules.weekTicks + "%";
     }
     if (s.level.timed) {
-      set("goal", "Hedef: %" + s.level.pass + " teslimat");
+      set("goal", "Kasalar bitmeden bayrağa ulaş");
       set(
         "stage",
         s.trial
@@ -1498,19 +1561,24 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
       if (lastCall(s, s.speed || rate)) set("goal", "Son saniyeler!");
-      // The countdown is text. The bar and the percentage describe deliveries.
-      const delivered = s.tick ? met(s) : 0;
-      set("progress", periodText(s, delivered, s.speed || rate));
-      get("fill").style.width = delivered + "%";
-      get("fill").classList.toggle("behind", delivered < s.level.pass);
+      // The bar is the way to the flag, the crates are what may still go missing.
+      set("progress", periodText(s, s.speed || rate));
+      get("fill").style.width = progress(s) + "%";
     }
+    const counted = s.level.timed && !s.trial?.free,
+      way = counted ? timeline(s.level) : "";
+    document.body.classList.toggle("counted", !!counted);
+    if (meter.dataset.way !== way) {
+      meter.dataset.way = way;
+      meter.style.background = way;
+    }
+    if (counted) showCrates();
     if (s.trial?.free) {
       const now = Math.floor(100 * (s.ratio ?? 0));
       set("goal", "Serbest deneme");
       set("stage", "Kaydedilmez");
       set("progress", "Son 10 turda teslimat %" + now);
       get("fill").style.width = now + "%";
-      get("fill").classList.remove("behind");
     }
     get("undo").disabled = !s.undo || !!s.speed;
     for (const m of ["build", "remove"]) {
@@ -1602,14 +1670,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           endless || seasons
             ? "Oyun bitti"
             : s.level.timed
-              ? "Süre bitti"
+              ? passed(s)
+                ? "Bayrağa ulaştın"
+                : "Kasalar bitti"
               : "Bölüm bitti",
         text:
           endless || seasons
             ? "Sonucun hazırlanıyor."
             : passed(s)
               ? "Hedefe ulaştın!"
-              : "Teslimat hedefin altında kaldı.",
+              : "Sonucun hazırlanıyor.",
       };
     else if (s.completed)
       suggestion = {
@@ -2219,7 +2289,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                     : opensNext(s, n)
                       ? " · yakında"
                       : " · sonra");
-      if (el.textContent !== text) el.textContent = text;
+      // The crates that broke because of this city.
+      const lost =
+        s.level.timed && n.type === "C" && !s.trial?.free
+          ? brokenAt(s, n.id)
+          : 0;
+      if (el.textContent !== text || Number(el.dataset.lost ?? 0) !== lost) {
+        el.textContent = text;
+        el.dataset.lost = lost;
+        if (lost) {
+          const mark = element("u", null, "lost");
+          mark.dataset.count = lost;
+          el.append(mark);
+        }
+      }
 
       el.classList.toggle(
         "alert",
@@ -3958,59 +4041,97 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
     get("actions").firstChild.focus({ preventScroll: true });
   }
-  // The place of the largest gap on the board as it stood at the end. Looking builds
-  // nothing and stores nothing, and the same result stands behind it.
-  function showGap(gap, link) {
-    const start = startFor(starts, gap),
-      body = element("div"),
-      city = node(gap.id),
-      place = view.place(),
-      // The player's own zoom is there again behind the result.
-      back = () => {
-        view.back(place);
-        finish();
-      },
-      blamed = (link?.nodes ?? []).map(node),
-      lines = link?.lines ?? s.edges.filter((e) => e.to === gap.id);
-    view.fit();
-    // Without a sure reason only what was seen is told.
-    body.append(
-      element(
-        "p",
-        reason(s, gap, link) ||
-          gap.stage +
-            1 +
-            ". aşamada " +
-            (gap.need - gap.got) +
-            " paket eksik kaldı.",
-      ),
-    );
-    if (start)
-      body.append(
-        element(
-          "small",
-          start.stage +
-            1 +
-            ". aşama başlarken " +
-            start.credits +
-            " kredin vardı.",
-        ),
+  // Why it ended, on the board itself: the city that went short, its way lit up and
+  // the sign at the place that held it back. Under it the same as a picture: what
+  // could pass there, what was asked for, and what helps. Nothing is built or stored.
+  function showLoss(gap = worst(s)) {
+    const link = cause(s, gap),
+      { kind, can, need, nodes: at = [] } = link ?? {},
+      start = startFor(starts, gap),
+      body = element("div", null, "scene"),
+      blamed = at.map(node),
+      lines = link?.lines.length
+        ? link.lines
+        : s.edges.filter((e) => e.to === gap.id),
+      words = reason(s, gap, link),
+      // Every other city with broken crates tells its own reason when it is tapped.
+      others = s.nodes.filter(
+        (n) => n.id !== gap.id && n.type === "C" && brokenAt(s, n.id),
       );
+    if (link) {
+      const line = element("div", null, "trouble");
+      line.role = "img";
+      line.ariaLabel = words;
+      line.append(icon(kind));
+      if (kind === "none") line.append(crateRow(0, period(gap)));
+      else if (kind !== "late")
+        line.append(crateRow(Math.floor(can), Math.ceil(need)));
+      const helps = remedies(link);
+      if (helps.length) line.append(element("b", "→", "leads"));
+      for (const [shape, label] of helps) {
+        const way = icon(shape);
+        way.classList.add("help");
+        way.append(element("small", label));
+        line.append(way);
+      }
+      body.append(line);
+    }
+    body.append(course(s));
+    view.fit();
     modal(
-      name(gap.id) + " · " + gap.got + " / " + gap.need,
+      name(gap.id) + " paketsiz kaldı",
       body,
       [
-        ...(start ? [["Buradan dene", () => again(start)]] : []),
-        ["Geri", back],
-        ...(start ? [] : [["Yeniden dene", reset]]),
+        ...(start
+          ? [[start.stage + 1 + ". aşamadan dene", () => again(start)]]
+          : []),
+        ["Baştan dene", reset],
+        ...(canSwitch() ? [["Bölümler", () => chooseLevel(finish)]] : []),
         ["Haritaya bak", review],
       ],
-      "gap inspect",
+      "gap inspect ending loss",
     );
-    escape = back;
-    mark([], [city, ...blamed], null, blamed);
-    if (link?.kind === "boat") panel.boats = lines;
+    mark([], [node(gap.id), ...blamed, ...others], null, [
+      node(gap.id),
+      ...blamed,
+    ]);
+    if (kind === "boat") panel.boats = lines;
+    panel.feeds = {
+      makers: others,
+      branch: (o) =>
+        follow(() => showLoss(gaps(s).find((other) => other.id === o.id))),
+    };
     view.trace(lines.map((e) => e.id));
+    panel.stuck = link && { kind, cell: placeOf(s, link) };
+    showCulprit();
+  }
+  const period = ({ id, stage }) => s.level.stages[stage].demand[id];
+  // What can still be done about it, as pictures. Every exit may be taken.
+  function remedies({ kind, nodes: [id], lines }) {
+    const at = node(id),
+      more = at && supplier(s, at);
+    return {
+      none: () => [["second", "Hat çiz"]],
+      late: () => [["late", "Daha erken"]],
+      exit: () => [
+        at.part || at.store
+          ? ["second", "Fabrikadan hat"]
+          : ["door", "Ek kapı"],
+      ],
+      made: () => [
+        ["depot", "Önceden depo"],
+        ["second", "Başka fabrika"],
+      ],
+      line: () => [
+        ...(s.level.wide && lines.some((e) => !e.wide)
+          ? [["wide", "Genişlet"]]
+          : []),
+        ...(more ? [["second", "İkinci hat"]] : []),
+      ],
+      boat: () => [
+        more ? ["second", "Bir hat daha"] : ["depot", "Karşıya depo"],
+      ],
+    }[kind]();
   }
   // An old record keeps its stars and gains one if a limit was raised later.
   function finish() {
@@ -4022,19 +4143,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       return;
     }
     if (s.trial) return finishPeriod();
-    if (!passed(s)) {
-      const [gap] = gaps(s),
-        link = cause(s, gap);
-      return modal(
-        "Olmadı: %" + met(s) + " teslim ettin, hedef\u00a0%" + s.level.pass,
-        lossCard(s, reason(s, gap, link)),
-        [
-          ["Haritada gör", () => showGap(gap, link)],
-          ["Yeniden dene", reset],
-          ...(canSwitch() ? [["Bölümler", () => chooseLevel(finish)]] : []),
-        ],
-      );
-    }
+    if (!passed(s)) return showLoss();
     const spent = paid(s),
       stars = starsFor(s.level, spent);
     const best = save.best && {
@@ -4058,6 +4167,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       anew,
       last: panel.last?.note,
     };
+    // What this first win opens beside the next level, told once.
+    const shut = Object.keys(doors).filter((id) => !save.unlocked(id));
     if (record) {
       save.best = {
         // The stars of the former map are not taken away by a dearer first try here.
@@ -4068,6 +4179,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       save.write(s);
     }
     outcome.closed = !canSwitch();
+    outcome.opens ??= shut.filter(
+      (id) => save.unlocked(id) && id !== nextLevel(s.levelId)?.id,
+    );
+    outcome.gate = outcome.opens[0] &&
+      canSwitch() && {
+        id: outcome.opens[0],
+        go: () => follow(() => chooseLevel(finish, outcome.opens[0])),
+      };
     const finale = outcome.first && completesCampaign(s.levelId, save),
       next = finale ? undefined : nextLevel(s.levelId),
       region = mapsOf(parts[partOf(s.levelId)]),
@@ -4093,7 +4212,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ["Baştan dene", reset],
       ["Ağı izle", () => review(false, true)],
     ];
-    if (next && save.unlocked(next.id) && canSwitch())
+    // Behind the very last map a part that was skipped comes first.
+    const missing =
+      !next &&
+      !finale &&
+      levels.find((l) => !save.bestOf(l.id) && save.unlocked(l.id));
+    if (missing && canSwitch())
+      actions.unshift(["Eksik bölüm: " + missing.name, () => open(missing.id)]);
+    else if (next && save.unlocked(next.id) && canSwitch())
       actions.unshift(["Sonraki: " + next.name, () => open(next.id)]);
     else if (!next && canSwitch() && save.unlocked("endless"))
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);

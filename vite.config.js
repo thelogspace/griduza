@@ -63,6 +63,21 @@ function dropIdle(code, id) {
   }
   return code;
 }
+// GLSL reads the same without the spaces around its signs. Lines with # keep theirs.
+const shaderText = /^(?:(?:const|var) \w+|\s*\w+:) ?= ?"(?:[^"\\]|\\.)*";$/gm,
+  tight = (code) =>
+    code.replace(/"(.*)"/, (_, text) =>
+      JSON.stringify(
+        JSON.parse('"' + text + '"')
+          .split("\n")
+          .map((line) =>
+            line[0] === "#"
+              ? line
+              : line.replace(/ *([=+\-*/<>(){},;?:&|!]+) */g, "$1"),
+          )
+          .join("\n"),
+      ),
+    );
 // The shaders of three.js keep their indents and empty lines as text.
 const flatShaders = {
   name: "flat-shaders",
@@ -71,6 +86,8 @@ const flatShaders = {
     id.includes("/three/build/")
       ? {
           code: dropIdle(code, id)
+            // Nothing in the game is written to or read from a scene file.
+            .replace(/^\t(?:static )?(?:to|from)JSON\([\s\S]*?^\t\}\n/gm, "")
             .replace(
               /^(var lights_(?:physical_(?:pars_)?fragment|fragment_begin|pars_begin) = )(".*");$/gm,
               (_, prefix, source) => prefix + trimLights(source) + ";",
@@ -88,7 +105,8 @@ const flatShaders = {
               ),
               "$1$2",
             )
-            .replace(/(\n|\\n)(?:\s|\\n|\\t)+/g, "$1"),
+            .replace(/(\n|\\n)(?:\s|\\n|\\t)+/g, "$1")
+            .replace(shaderText, tight),
           map: null,
         }
       : undefined,

@@ -1,8 +1,8 @@
 // The last starts of a timed level's periods, to take one decision again after a loss.
 // They are real copies from this session, taken before the first step of their period.
-import { playOut, rateOf, route, share, sums, passed } from "./game.js";
+import { missed, playOut, rateOf, route, sums, passed } from "./game.js";
 import { element } from "./dom.js";
-import { figures } from "./results.js";
+import { course } from "./crates.js";
 export const copy = ({ level, ...state }) => ({
   ...structuredClone({ ...state, undo: null, speed: 0 }),
   level,
@@ -38,6 +38,7 @@ function worth(s) {
       const [x, y] = path[path.length >> 1];
       return [
         { type: "WIDEN_LINE", id },
+        { type: "PUT_FIRST", id },
         { type: "PLACE_HUB", store: true, x, y },
       ];
     }),
@@ -61,44 +62,26 @@ export const startFor = (starts, gap) =>
   [gap.stage - 1, gap.stage]
     .map((stage) => starts.find((s) => s.stage === stage))
     .find((s) => s && worth(s));
-// The whole level both times, so the same turns are held against each other.
+// Both runs as they went: how far each came and the crates it had left.
 export function periodResult(s, real) {
-  const body = document.createDocumentFragment(),
-    [was, now] = [share(real), share(s)],
-    more = got(s) - got(real),
-    paid = s.spent - real.spent,
-    size = Math.abs(now - was);
-  body.append(
-    figures([
-      ["Önceki", "%" + was],
-      ["Deneme", "%" + now],
-      ["Hedef", "%" + s.level.pass],
-    ]),
-    element(
-      "p",
-      (more
-        ? Math.abs(more) +
-          " paket daha " +
-          (more > 0 ? "fazla" : "az") +
-          " ulaştı"
-        : "Aynı sayıda paket ulaştı") +
-        (paid
-          ? ", " +
-            Math.abs(paid) +
-            " kredi " +
-            (paid > 0 ? "fazla" : "az") +
-            " harcadın."
-          : "."),
-    ),
-    element("p", "Denemede yıldız verilmez. Kaydın değişmedi.", "aside"),
-  );
+  const body = element("div", null, "scene"),
+    further = s.tick - real.tick,
+    less = missed(real) - missed(s);
+  for (const [name, run] of [
+    ["Önceki", real],
+    ["Deneme", s],
+  ])
+    body.append(element("small", name), course(run));
+  body.append(element("p", "Kaydın değişmedi.", "aside"));
   return {
     title: passed(s)
-      ? "Bu ağ hedefi karşıladı"
-      : size
-        ? "Teslimat " + size + " puan " + (now > was ? "arttı" : "azaldı")
-        : more
-          ? Math.abs(more) + " paket " + (more > 0 ? "arttı" : "azaldı")
+      ? "Bu ağ bayrağa ulaştı"
+      : further
+        ? further > 0
+          ? "Bu kez daha uzağa gittin"
+          : "Bu kez daha erken bitti"
+        : less > 0
+          ? "Bu kez daha az paket eksik"
           : "Sonuç değişmedi",
     body,
   };

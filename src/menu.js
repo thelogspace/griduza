@@ -18,7 +18,15 @@ import {
   nextGoal,
   priced,
 } from "./review.js";
-import { levels, levelNumber, partOf } from "./levels.js";
+import {
+  doors,
+  keyTo,
+  levels,
+  levelNumber,
+  mapsOf,
+  partOf,
+  parts,
+} from "./levels.js";
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
 export function createMenu(
@@ -94,7 +102,7 @@ export function createMenu(
       // The way that this game has just opened.
       fresh: current && isFirst(),
       notes: !open
-        ? ["Kilitli"]
+        ? [doors[id] ? keyTo(id) : "Kilitli"]
         : [
             best &&
               "★".repeat(stars) +
@@ -295,7 +303,7 @@ export function createMenu(
       canSwitch()
         ? route.querySelector("[data-id]:enabled")
           ? "Oynamak istediğin bölüme dokun."
-          : "Önceki bölge bitince açılır."
+          : "Açmak için " + keyTo(mapsOf(parts[at])[0].id) + "."
         : "Kayıt kapalıyken bölüm değiştiremezsin.",
     );
     modal(
@@ -502,7 +510,7 @@ export function createMenu(
       "Sonsuz Ağ",
       "Şehirler her hafta büyür. Hiçbirini çok bekletme.",
       !open
-        ? "Açmak için 3. bölümü bitir: " + levels[2].name
+        ? "Açmak için " + keyTo("endless") + ": " + levels[2].name
         : [
             run && started(run) && run.stage + 1 + ". hafta",
             best && "Rekor " + best.total.toLocaleString("tr-TR"),

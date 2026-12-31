@@ -13,7 +13,7 @@ import {
   starsFor,
   tick,
 } from "../../src/game.js";
-import { levels, completesCampaign } from "../../src/levels.js";
+import { completesCampaign, doors, levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
@@ -165,7 +165,8 @@ it("earns 96 stars in one save from the first level to the last", () => {
     expect([level.id, stars]).toEqual([level.id, 3]);
     // The next one is closed until this result is kept.
     const next = levels[i + 1];
-    if (next) expect(save.unlocked(next.id)).toBe(false);
+    // The two regions that open early are open by now.
+    if (next) expect(save.unlocked(next.id)).toBe(next.id in doors);
     save.best = { stars, spent };
     expect(next ? save.select(next.id, s) : save.write(s)).toBe(true);
   }

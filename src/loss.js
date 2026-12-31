@@ -10,8 +10,8 @@ import {
   rateOf,
   sails,
   share,
+  sums,
 } from "./game.js";
-import { element } from "./dom.js";
 import { nodeName, supplier, upstream } from "./guide.js";
 // Every city that went short in a period, the largest gap first. Equal ones keep the
 // order of the periods.
@@ -33,7 +33,13 @@ const perTurn = (s, e) =>
 // The same level with the network of the end standing from the first turn.
 export function early(s) {
   const run = createState(s.level, s.grant);
-  run.nodes = s.nodes.map((n) => ({ ...n, stock: 0, rr: 0, wait: 0 }));
+  run.nodes = s.nodes.map((n) => ({
+    ...n,
+    stock: 0,
+    rr: 0,
+    wait: 0,
+    ahead: 0,
+  }));
   run.edges = s.edges.map((e) => ({ ...e, flow: 0 }));
   begin(run);
   return playOut(run);
@@ -202,31 +208,11 @@ export function reason(s, gap, tight) {
         : "Karşı kıyıya depo kur ya da karadan git."),
   }[kind]();
 }
-// One city and period: what it got, as a bar.
-function row(s, { id, stage, got, need }, named) {
-  const line = element("div", null, "result short"),
-    meter = element("span");
-  meter.style.setProperty("--filled", (100 * got) / need + "%");
-  line.append(nodeName(s, id), meter, got + " / " + need);
-  if (!named) return [line];
-  return [element("p", stage + 1 + ". aşama"), line];
-}
-// The result after a loss: the largest gap and its reason, the others on request.
-export function lossCard(s, why) {
-  const box = element("div", null, "timed"),
-    [worst, ...others] = gaps(s);
-  box.append(
-    element("p", "En çok eksik kalan şehir · " + (worst.stage + 1) + ". aşama"),
-    ...row(s, worst),
-  );
-  if (why) box.append(element("p", why, "aim"));
-  if (others.length) {
-    const more = element("details");
-    more.append(
-      element("summary", "Eksik kalan diğer şehirler"),
-      ...others.flatMap((gap) => row(s, gap, true)),
+// The city that lost the most crates, in the stage in which it went short the most.
+export function worst(s) {
+  const lack = ({ need, got }) => need - got,
+    [id] = Object.entries(sums(s)).reduce((a, b) =>
+      lack(b[1]) > lack(a[1]) ? b : a,
     );
-    box.append(more);
-  }
-  return box;
+  return gaps(s).find((g) => g.id === id);
 }

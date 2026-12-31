@@ -53,6 +53,7 @@ async function at(page, id, steps, turn) {
         return [x, y];
       };
       const go = (t) => {
+        s.warned = s.whole = true;
         while (s.level.timed ? s.tick < t : s.stage < t) {
           s.speed = 1;
           if (s.notice) advance(s, Math.min(100, s.notice));
@@ -84,6 +85,7 @@ async function at(page, id, steps, turn) {
         if (!applyCommand(s, c).ok) throw Error([kind, a, b].join(" "));
       }
       go(turn);
+      delete s.whole;
       const data = JSON.parse(localStorage.getItem("griduza.intro")),
         i = levels.findIndex((l) => l.id === id);
       data.best = { stars: 2, spent: 60 };
@@ -111,10 +113,8 @@ test("a lost timed level is not celebrated", async ({ page }) => {
   await at(page, "grand-network", nets["bir kez taşı"].steps, 96);
   await go(page);
   await expect(page.locator("#goal")).toHaveText(/^Son saniyeler/);
-  await expect(page.locator(".float.lost")).toContainText("paket eksik kaldı", {
-    timeout: 40000,
-  });
-  await expect(title).toHaveText("Olmadı: %94 teslim ettin, hedef %95");
+  await expect(title).toHaveText(/ paketsiz kaldı$/, { timeout: 40000 });
+  await expect(page.locator("#crates .lost")).toHaveCount(10);
   expect(await page.evaluate(() => [window.wins, window.parties])).toEqual([
     0, 0,
   ]);

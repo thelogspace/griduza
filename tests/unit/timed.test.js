@@ -1,12 +1,19 @@
 import { expect, it } from "vitest";
 import {
   advance,
+  allowed,
   applyCommand,
+  broken,
+  crates,
   createState,
+  failed,
+  missed,
   passed,
+  playOut,
   route,
   share,
   starsFor,
+  sums,
   tick,
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
@@ -38,6 +45,7 @@ const level = (id) => levels.find((l) => l.id === id),
 function play(id, plan, each = () => {}) {
   let s = createState(level(id)),
     ready = -1;
+  s.whole = true;
   while (!s.completed) {
     if (ready !== s.stage)
       for (const c of plan[(ready = s.stage)] ?? [])
@@ -210,6 +218,7 @@ it("tells the turn and the size of the next change from the rules", () => {
     [40, 2],
   ]);
   s.speed = 1;
+  s.whole = true;
   for (let i = 0; i < 25; i++) tick(s);
   expect(coming(s, at("c1"))[1]).toEqual([15, 2]);
   const dry = createState(level("turning-season"));
@@ -320,6 +329,7 @@ it("takes a depot back with its way, its load and its price", () => {
 it("waits at the start of every new stage", () => {
   const s = createState(level("plain")),
     seen = [];
+  s.whole = true;
   while (!s.completed) {
     s.speed = 1;
     while (s.speed) advance(s, 100);
@@ -328,6 +338,108 @@ it("waits at the start of every new stage", () => {
   expect(seen.slice(0, -1)).toEqual(
     s.level.stages.slice(1).map((_, i) => [i + 1, 0]),
   );
+});
+it.each(levels.filter((l) => l.timed))(
+  "ends $id at the turn it can not be won any more, and never before",
+  (map) => {
+    const s = createState(map),
+      all = createState(map);
+    all.whole = true;
+    while (!s.completed) {
+      s.speed = all.speed = 1;
+      tick(s);
+      tick(all);
+      expect(passed(s)).toBe(!s.completed);
+      expect(broken(s) === crates).toBe(s.completed);
+      expect(missed(s)).toBe(missed(all));
+    }
+    expect(missed(s)).toBeGreaterThan(allowed(s));
+    expect(failed(s)).toBe(true);
+    while (!all.completed) {
+      all.speed = 1;
+      tick(all);
+    }
+    expect(share(all)).toBeLessThan(map.pass);
+    // The allowance is the old target, counted from the other side.
+    const need = map.stages.reduce(
+      (v, a) =>
+        v + a.ticks * Object.values(a.demand).reduce((x, y) => x + y, 0),
+      0,
+    );
+    expect(Math.floor((100 * (need - allowed(s))) / need)).toBe(map.pass);
+    expect(Math.floor((100 * (need - allowed(s) - 1)) / need)).toBeLessThan(
+      map.pass,
+    );
+  },
+);
+it("stops once when half of the crates are gone, and never for a look ahead", () => {
+  const s = createState(level("first-ferry")),
+    stops = [];
+  while (!s.completed) {
+    s.speed = 1;
+    while (s.speed) advance(s, 100);
+    if (!s.completed) stops.push(broken(s) >= crates / 2);
+  }
+  expect(stops).toEqual([true]);
+  expect(playOut(createState(s.level)).tick).toBe(
+    s.level.stages.reduce((v, a) => v + a.ticks, 0),
+  );
+});
+it("sends first where the player says, without starving the other city", () => {
+  const start = () => {
+      const s = createState(level("first-wave"));
+      s.whole = true;
+      applyCommand(s, line("p1", "c2")(s));
+      return s;
+    },
+    first = (s, to) =>
+      applyCommand(s, {
+        type: "PUT_FIRST",
+        id: s.edges.find((e) => e.from === "p1" && e.to === to).id,
+      }),
+    lack = (s) =>
+      Object.fromEntries(
+        Object.entries(sums(playOut(s))).map(([id, c]) => [id, c.need - c.got]),
+      ),
+    even = start(),
+    price = even.credits,
+    was = lack(even);
+  // The same lines and the same credits: one order wins the level, two lose it.
+  expect(passed(playOut(even))).toBe(false);
+  expect(first(even, "c2")).toEqual({ ok: true, cost: 0 });
+  expect(even.credits).toBe(price);
+  expect(passed(playOut(even))).toBe(true);
+  expect(lack(even).c2).toBeLessThan(was.c2);
+  expect(lack(even).c1).toBeGreaterThan(was.c1);
+  expect(brings(start(), { type: "PUT_FIRST", id: even.edges.at(-1).id })).toBe(
+    "Bölüm sonuna kadar Malatya −8, Elazığ +17 paket.",
+  );
+  // Another choice takes its place, the same one again ends it, undo goes back.
+  first(even, "c1");
+  expect(even.edges.filter((e) => e.first).map((e) => e.to)).toEqual(["c1"]);
+  expect(passed(playOut(even))).toBe(false);
+  first(even, "c1");
+  expect(even.edges.some((e) => "first" in e)).toBe(false);
+  expect(lack(even)).toEqual(was);
+  applyCommand(even, { type: "UNDO" });
+  expect(even.edges.filter((e) => e.first)).toHaveLength(1);
+  // It stays with the line in a save, and goes with it when the line is sold.
+  const { id } = even.edges.find((e) => e.first);
+  for (let i = 0; i < 9; i++) {
+    even.speed = 1;
+    tick(even);
+  }
+  even.speed = 0;
+  const back = openSave(null, stored("first-wave", even));
+  expect(back.status).toBe("loaded");
+  expect(lack({ ...back.state, whole: true })).toEqual(lack(even));
+  applyCommand(even, { type: "DELETE_EDGE", id });
+  expect(even.edges.some((e) => e.first)).toBe(false);
+  // Only where a building has two lines, and only in a timed level.
+  expect(first(even, "c2").ok).toBe(false);
+  const wrong = structuredClone(back.state);
+  wrong.edges.forEach((e) => (e.first = true));
+  expect(openSave(null, stored("first-wave", wrong)).status).toBe("broken");
 });
 it("promises for a depot what it really brings", () => {
   const s = createState(level("harvest")),

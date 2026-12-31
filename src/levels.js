@@ -70,6 +70,21 @@ export const partOf = (id) =>
     0,
     parts.findIndex((part) => mapsOf(part).some((l) => l.id === id)),
   );
+// Two regions and the endless mode open before the way leads there: this level has to
+// be won, or only has to be open. Nothing in between counts as won by it.
+export const doors = {
+  harvest: { won: "double-demand" },
+  "first-ferry": { open: "first-wave" },
+  endless: { won: "double-demand" },
+};
+// What opens a closed level, in words.
+export function keyTo(id) {
+  const { won, open } = doors[id] ?? {},
+    number = (id) => campaign.findIndex((l) => l.id === id) + 1;
+  return open
+    ? number(open) + ". bölüm açılınca"
+    : (won ? number(won) : number(id) - 1) + ". bölümü bitir";
+}
 // The region has its own address, its own save and only one map.
 export let levels;
 export const chart = () => (levels = here() ? [region()] : campaign);

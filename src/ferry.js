@@ -140,25 +140,35 @@ const load = (s, e) => {
   const ago = s.tick % s.level.ferry.every;
   return s.history.at(-1 - ago)?.flows[e.id] ?? 0;
 };
+// One trip: over with the load, unload, back empty, load again. Shares of the timetable.
+const legs = [0.36, 0.56, 0.82, 1],
+  ease = (t) => t * t * (3 - 2 * t);
 // Every boat on its way, or at its pier while no line uses it. The time is the turn of
 // the game, so a boat stands still with the pause and never runs ahead of the rule.
+// Every cube is one package: it hops over the rail when it is loaded or unloaded.
 export function boats(s, add, mesh, part, reduce) {
-  const { every } = s.level.ferry;
+  const { every, load: room } = s.level.ferry;
   for (const lane of lanes(s.level)) {
     const e = s.edges.find((e) => sails({ ferry: { cells: lane } }, e.path)),
       way = e && key(e.path.find((p) => lane.some((q) => key(p) === key(q)))),
       cells = way && way !== key(lane[0]) ? [...lane].reverse() : lane,
       full = e ? load(s, e) : 0,
-      phase = (s.tick % every) + (reduce ? 0 : part),
-      half = every / 2,
-      // Over with the load in the first half, back empty in the second.
-      t =
-        !e || !s.tick || (reduce && phase)
-          ? 0
-          : phase < half
-            ? phase / half
-            : 2 - phase / half,
-      at = (reduce && full ? 1 : t * t * (3 - 2 * t)) * (cells.length - 1),
+      waits = e ? ready(s, e) : 0,
+      phase = ((s.tick % every) + (reduce ? 0 : part)) / every,
+      [there, empty, back] = legs,
+      // Without a load it stays at its pier.
+      t = !full
+        ? 0
+        : reduce
+          ? Number(!phase)
+          : phase < there
+            ? ease(phase / there)
+            : phase < empty
+              ? 1
+              : phase < back
+                ? ease(1 - (phase - empty) / (back - empty))
+                : 0,
+      at = t * (cells.length - 1),
       i = Math.min(cells.length - 2, Math.floor(at)),
       [a, b] =
         cells.length > 1 ? [cells[i], cells[i + 1]] : [cells[0], cells[0]],
@@ -175,38 +185,62 @@ export function boats(s, add, mesh, part, reduce) {
           h,
           along ? d : w,
           tint,
-        );
-    box(0, 0.2, 0, 1.2, 0.3, 0.6, 0xe44332);
-    box(0, 0.38, 0, 1.28, 0.07, 0.68, 0xffffff);
-    box(-0.4, 0.58, 0, 0.3, 0.38, 0.5, 0xffffff);
-    box(-0.4, 0.64, 0, 0.32, 0.12, 0.52, 0x2f7fe0);
-    box(-0.4, 0.9, 0, 0.15, 0.28, 0.15, 0x183457);
-    const cubes = phase < half ? Math.ceil(full / 2) : 0;
-    for (let k = 0; k < cubes; k++)
-      box(
-        -0.04 + 0.3 * (k >> 1),
-        0.44,
-        k % 2 ? 0.16 : -0.16,
-        0.26,
-        0.26,
-        0.26,
-        0xffbb00,
-      );
+        ),
+      cube = ([u, v, w]) => add(mesh, u, v, w, 0.24, 0.24, 0.24, 0xffbb00),
+      deck = (k) => {
+        const l = -0.24 + 0.27 * ((k >> 1) % 4),
+          o = k % 2 ? 0.16 : -0.16;
+        return [
+          x + (along ? l : o),
+          0.55 + 0.26 * (k >> 3),
+          z + (along ? o : l),
+        ];
+      };
+    box(0, 0.2, 0, 1.44, 0.3, 0.72, 0xe44332);
+    box(0, 0.38, 0, 1.52, 0.07, 0.8, 0xffffff);
+    // One marked place for every package that fits.
+    for (let k = 0; k < Math.min(8, room); k++) {
+      const [u, , w] = deck(k);
+      add(mesh, u, 0.42, w, 0.22, 0.03, 0.22, 0x8fb6c9);
+    }
+    box(-0.55, 0.6, 0, 0.28, 0.4, 0.56, 0xffffff);
+    box(-0.55, 0.66, 0, 0.3, 0.12, 0.58, 0x2f7fe0);
+    box(-0.55, 0.92, 0, 0.15, 0.28, 0.15, 0x183457);
     if (!e) continue;
-    // What waits for the next trip stands on the pier.
-    const from = e.path[e.path.findIndex((p) => key(p) === key(cells[0])) - 1];
-    if (from)
-      for (let k = 0; k < Math.ceil(ready(s, e) / 2); k++)
-        add(
-          mesh,
-          from[0] + (k % 2 ? 0.17 : -0.17),
-          0.32 + 0.3 * (k >> 1),
-          from[1] + 0.02,
-          0.27,
-          0.27,
-          0.27,
-          0xffbb00,
+    const first = e.path.findIndex((p) => key(p) === key(cells[0])),
+      pier = (p, k) =>
+        p && [
+          p[0] + (k % 2 ? 0.17 : -0.17),
+          0.32 + 0.28 * ((k >> 1) % 4),
+          p[1] + (k >> 3 ? 0.3 : 0.02),
+        ],
+      from = e.path[first - 1],
+      to = e.path[first + cells.length],
+      // How many of `n` have gone over the rail, and how far the next one is.
+      over = (n, since, until) =>
+        n * Math.max(0, Math.min(1, (phase - since) / (until - since))),
+      hop = (k, done, start, end) => {
+        const f = Math.max(0, Math.min(1, done - k));
+        if (!start || !end)
+          return cube(f < 1 ? (start ?? end) : (end ?? start));
+        cube(
+          start.map(
+            (v, j) =>
+              v +
+              (end[j] - v) * f +
+              (j === 1 ? 0.7 * Math.sin(Math.PI * f) : 0),
+          ),
         );
+      };
+    // The load of this trip. What has landed goes on along the line.
+    if (full && phase < empty && (!reduce || !phase)) {
+      const done = reduce ? 0 : over(full, there, empty);
+      for (let k = Math.floor(done); k < full; k++)
+        hop(k, done, deck(k), pier(to, k));
+    }
+    // What waits for the next trip goes on board just before it leaves.
+    const boarded = reduce || (full && phase < back) ? 0 : over(waits, back, 1);
+    for (let k = 0; k < waits; k++) hop(k, boarded, pier(from, k), deck(k));
   }
 }
 // Where a cube may be on this line now: up to the pier, and beyond it only after the
@@ -224,9 +258,9 @@ const last = ({ level, stage, stageTicks }, left) => {
     level.stages.slice(stage).reduce((v, a) => v + a.ticks, 0) - stageTicks;
   return level.timed && left <= rest && left + level.ferry.every > rest;
 };
-// The sign over the water. While the game runs it says how full the last boat was, and
-// a bar fills up to the next one. A turn is too short to read its number then. It never
-// takes a tap.
+// The sign over the water: a place for every package the boat takes, filled by those
+// that are on board or wait for it, and a bar that fills up to the next trip. The last
+// one carries the flag. It never takes a tap.
 export function boatSigns(s, view, box, blamed) {
   const used = s.edges.filter((e) => sails(s.level, e.path)),
     signs = [...box.querySelectorAll(".trip:not(.toll)")],
@@ -236,23 +270,32 @@ export function boatSigns(s, view, box, blamed) {
     if (!el) {
       el = document.createElement("span");
       el.className = "trip";
+      el.role = "img";
       box.append(el);
     }
     const left = nextTrip(s),
       cells = e.path.filter((p) => sails(s.level, [p])),
       [x, y] = cells[cells.length >> 1],
-      [u, v] = view.project(x, y, 1.5),
-      { every } = s.level.ferry,
-      text =
-        (last(s, left)
-          ? "Son vapur · " + (s.speed ? load(s, e) : ready(s, e))
-          : s.speed
-            ? "Vapur " + load(s, e)
-            : left + " tur sonra · " + ready(s, e)) +
+      [u, v] = view.project(x, y, 2.7),
+      { every, load: room } = s.level.ferry,
+      out = !!load(s, e) && (s.tick % every) / every < legs[1],
+      count = out ? load(s, e) : ready(s, e),
+      words =
+        (last(s, left) ? "Son vapur. " : "") +
+        (out ? "Yolda " : left + " tur sonra kalkar, ") +
+        count +
         "/" +
-        s.level.ferry.load;
+        room +
+        " paket";
     el.classList.toggle("short", !!blamed?.includes(e));
-    if (el.textContent !== text) el.textContent = text;
+    el.classList.toggle("final", !!last(s, left));
+    if (el.ariaLabel !== words) {
+      el.ariaLabel = words;
+      while (el.children.length < room) el.append(document.createElement("u"));
+      [...el.children].forEach((c, k) =>
+        c.classList.toggle("lost", k >= count),
+      );
+    }
     el.style.setProperty("--t", (100 * (every - left + 1)) / every + "%");
     el.style.transform =
       "translate(" +
