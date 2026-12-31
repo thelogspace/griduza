@@ -25,7 +25,9 @@ export const reachOf = (week) => Math.min(8.5, 5 + week * 0.7);
 export function randomSeed() {
   return 1 + Math.floor(Math.random() * 2147483645);
 }
-export function makeEndless(seed, version = 3) {
+// The rules a new map is made by. Older games keep the ones they began with.
+export const newest = 3;
+export function makeEndless(seed, version = newest) {
   let value = seed;
   const random = () => (value = (value * 16807) % 2147483647) / 2147483647;
   const pick = (list) => list[Math.floor(random() * list.length)];

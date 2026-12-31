@@ -514,15 +514,32 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     before = Number(await credits.textContent());
-  // The camera may still be on its way on a slow computer.
-  let spot, was;
+  // The camera comes to rest first.
+  let was, now;
   do {
-    was = String(spot);
+    was = now;
     await page.waitForTimeout(500);
-    spot = await page.evaluate(() =>
-      window.__stats().spots["tile13,12"].map(Math.round),
-    );
-  } while (String(spot) !== was);
+    now = await page.evaluate(() => String(window.__stats().spots.c1));
+  } while (now !== was);
+  // The cell of the line that lies farthest from every name. Where the names go is up
+  // to the moment, and a tap on one of them picks the building.
+  const spot = await page.evaluate(() => {
+    const names = [...document.querySelectorAll("#markers > *")].map((el) =>
+        el.getBoundingClientRect(),
+      ),
+      room = ([x, y]) =>
+        Math.min(
+          ...names.map((r) =>
+            Math.hypot(
+              Math.max(r.left - x, 0, x - r.right),
+              Math.max(r.top - y, 0, y - r.bottom),
+            ),
+          ),
+        );
+    return [6, 7, 8, 9, 10, 11]
+      .map((y) => window.__stats().spots["tile15," + y])
+      .sort((a, b) => room(b) - room(a))[0];
+  });
   await page.touchscreen.tap(...spot);
   await expect(dialog).toContainText("Cenova Limanı → Milano");
   await expect(dialog.locator(".offer.held")).toContainText(

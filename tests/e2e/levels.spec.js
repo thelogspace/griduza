@@ -5321,6 +5321,8 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   expect("Harita " + fresh.seed.toString(36).toUpperCase()).toBe(picked);
   expect(fresh).toMatchObject({
     active: "endless",
+    // A new map is made by the newest rules, whatever the one before it was.
+    version: 3,
     week: 1,
     credits: 120,
     tick: 0,

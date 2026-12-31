@@ -2,7 +2,7 @@ import { element } from "./dom.js";
 import { journey, silhouette } from "./journey.js";
 import { clues, codeOf, known, outline } from "./maps.js";
 import { sameMap } from "./save.js";
-import { randomSeed } from "./endless.js";
+import { newest, randomSeed } from "./endless.js";
 import {
   aboutContent,
   helpContent,
@@ -144,7 +144,7 @@ export function createMenu(
   const maps = () => known(running(), save.last, save.keep);
   // One new map for as long as the page is open, so a look never changes it.
   let newMap;
-  const freshMap = () => (newMap ??= { seed: randomSeed(), version: 2 });
+  const freshMap = () => (newMap ??= { seed: randomSeed(), version: newest });
   // Only the map is kept. The game saves itself as always.
   function keepButton(map) {
     const btn = element("button"),
