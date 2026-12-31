@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.0) · Oyun ve etiket `c437dc5`. 32 bölüm, haritalar, krediler ve yıldız sınırları aynı. Biten haritada farklı bir ağ kurmak için dört yeni ek hedef var, 96/96’dan sonra oyun bunlardan birini öneriyor. Codex’in `d4f9fb0` düzeltmeleri de içinde. **Sıra Codex’te.** [Açık işler](CLAUDE_TASKS.md).
+**1.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.0) · Oyun ve etiket `c437dc5`. 32 bölüm, haritalar, krediler ve yıldız sınırları aynı. Biten haritada farklı bir ağ kurmak için dört yeni ek hedef var, 96/96’dan sonra oyun bunlardan birini öneriyor. Codex’in `d4f9fb0` düzeltmeleri de içinde. **Sıra Claude’da.** [1.5.10 · üç saatlik paket](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -20,8 +20,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 04, 07 ve 08’in yıldız sınırlarını kullanıcı onayladı. Üçünde de ikinci ★★★ ağ var (04 102 ve 104, 07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
-- Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta), `tmp/Griduza-Sakin-Hafta.html`, `-2.html` ve üç haftalık tablolu `-3.html`. Kullanıcı onayı olmadan yayımlama. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
+- **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. Kullanıcı 02–04 zorluk revizyonuna izin verdi. Önce oynanışı zorlaştır. 07 ve 08 sınırlarını koru. Üçünde de ikinci ★★★ ağ var (04 102 ve 104, 07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
+- Kullanıcının devrettiği kararla Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) onaylandı. tmp/Griduza-Sakin-Hafta-3.html üçüncü prototip. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
 - **JS 718.344 / 720.000 bayt**, gzip 231.158 / 250.000. Yalnız 1.656 bayt kaldı, yeni özellikten önce yer açmak gerekir. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
@@ -36,6 +36,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 31 Aralık 2026 · Codex · 1.5.10 planı
+
+02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.
+
 ### 31 Aralık 2026 · Claude · 1.5.0: aynı haritada başka bir yol
 
 - **Dört ek hedef** (`review.js`, tek tablo `ways`): 11 Elazığ’a iki fabrikadan hat (72 kredi), 18 Van’a vapursuz ulaş (98), 21 Sivas’a hem fabrikadan hem merkezden hat (96), 24 Avrupa’dan Üsküdar’a vapur (106). Dördü de ★★★ ile yapılabiliyor. Her birinin testte hedefi tutturan ve bitirip tutturamayan gerçek ağı var. Hattın paket taşımış olması şart, boş hat sayılmıyor.
@@ -49,10 +53,4 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Ses:** Ölçüldü, dinlenmedi. En yüksek düzey 0,66, aynı anda en çok 12 ses, arka planda kapanıyor. Estetik onayı yok.
 - **Denenmedi:** Bağımsız oyuncu. Geri gelen kayıp sonucu ikinci sekmede ayrıca denenmedi.
 - **Oyuncuya soru:** Aynı haritada ikinci kez oynadığında farklı bir yolu kendin seçtin mi, yoksa yalnızca yıldız sınırına mı baktın?
-- **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
-
-### 31 Aralık 2026 · Codex · 1.4.29 kontrolü ve 1.5.0 devri
-
-- İlk hat sonrası 2,5 saniyelik otomatik devam doğru anlatılıyor. Süreli bölümlerde çubuk teslimat yüzdesini, yazı süreyi gösteriyor. Bölüm adı dikey ekranda logonun yerinde. Dördüncü bölge eksik kampanyada da doğru adla kapanıyor. Finali son eksik harita tetikler.
-- Gerçek Android Chrome, ayrı yerel HTML. İlk teslimat ve 18, 24, 28, 32 açılışlarında kapatılan etiketler düzeltildi. Bu haritalar telefonda bitirilmedi. 332 birim ve 21 farklı hedefli tarayıcı senaryosu geçti. Tam tarayıcı turu yayın adayına. Yerel aday `tmp/Griduza-Codex-1429.html`.
-- Kampanya testi artık net harcama yerine oyundaki `paid(s)` ile 96/96 doğruluyor. Güncel `tmp/gece-1420/yildiz-kontrol.csv` önceki sekiz eski eşiğin yerine geçer. 15 tam sınırda, 18 bir puan üstte. 28 için 82 kredi %96 örneği var. Gönüllü ve ses dinlemesi bekliyor.
+- Sakin Hafta kararı üst kayıtta kapandı.

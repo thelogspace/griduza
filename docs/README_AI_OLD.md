@@ -4726,3 +4726,9 @@ Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayı
 - **Yerel çıktılar:** `tmp/gece-1420/SABAH.md` ilk sayfa. Tablolar, zorluk grafiği, sürtünme, rakipler ve 64 satırlık oyuncu formu aynı klasörde. Sakin Hafta 3 aynı otomatik ölçümde 141 haritanın 36’sında taşımayı iyi, 40’ında kötü gösterdi.
 - **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Rakipler oynanmadı, yalnız kaynaklardan okundu.
 - **Oyuncuya tek soru:** Aynı dönemi tekrar oynayınca neyi değiştirdin ve işe yaradığını nasıl anladın?
+
+### 31 Aralık 2026 · Codex · 1.4.29 kontrolü ve 1.5.0 devri
+
+- İlk hat sonrası 2,5 saniyelik otomatik devam doğru anlatılıyor. Süreli bölümlerde çubuk teslimat yüzdesini, yazı süreyi gösteriyor. Bölüm adı dikey ekranda logonun yerinde. Dördüncü bölge eksik kampanyada da doğru adla kapanıyor. Finali son eksik harita tetikler.
+- Gerçek Android Chrome, ayrı yerel HTML. İlk teslimat ve 18, 24, 28, 32 açılışlarında kapatılan etiketler düzeltildi. Bu haritalar telefonda bitirilmedi. 332 birim ve 21 farklı hedefli tarayıcı senaryosu geçti. Tam tarayıcı turu yayın adayına. Yerel aday `tmp/Griduza-Codex-1429.html`.
+- Kampanya testi artık net harcama yerine oyundaki `paid(s)` ile 96/96 doğruluyor. Güncel `tmp/gece-1420/yildiz-kontrol.csv` önceki sekiz eski eşiğin yerine geçer. 15 tam sınırda, 18 bir puan üstte. 28 için 82 kredi %96 örneği var. Gönüllü ve ses dinlemesi bekliyor.
