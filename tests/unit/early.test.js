@@ -123,10 +123,13 @@ describe.each(Object.keys(plans))("%s", (id) => {
     });
     expect(new Set(nets).size).toBe(2);
   });
-  it("lets the player come back from the first line in sight, for a star", () => {
+  it("lets the player come back from the first line in sight", () => {
     const s = play(id, slips[id]);
     expect(s.completed).toBe(true);
-    expect(starsFor(level(id), paid(s)), String(paid(s))).toBe(2);
+    // Level 2 is where players learn, so a mended mistake costs no star there.
+    expect(starsFor(level(id), paid(s)), String(paid(s))).toBe(
+      id === "short-path" ? 3 : 2,
+    );
   });
 });
 it("lets the first line in sight end levels 2 and 3, for fewer stars, but not 4", () => {

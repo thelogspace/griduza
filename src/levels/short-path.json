@@ -7,8 +7,8 @@
   "peaks": true,
   "landmarks": { "c1": "garden", "c2": "hillside", "c3": "plaza" },
   "size": 14,
-  "goldBudget": 84,
-  "starBudget": 76,
+  "goldBudget": 104,
+  "starBudget": 90,
   "obstacles": [
     [8, 0],
     [8, 2],
@@ -53,6 +53,8 @@
   ],
   "old": {
     "version": 4,
+    "goldBudget": 84,
+    "starBudget": 76,
     "obstacles": [
       [8, 0],
       [8, 2],

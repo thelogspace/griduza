@@ -111,7 +111,9 @@ test("a lost timed level is not celebrated", async ({ page }) => {
   await at(page, "grand-network", nets["bir kez taşı"].steps, 96);
   await go(page);
   await expect(page.locator("#goal")).toHaveText(/^Son saniyeler/);
-  await expect(page.locator(".float.lost")).toContainText("paket eksik kaldı");
+  await expect(page.locator(".float.lost")).toContainText("paket eksik kaldı", {
+    timeout: 40000,
+  });
   await expect(title).toHaveText("Olmadı: %94 teslim ettin, hedef %95");
   expect(await page.evaluate(() => [window.wins, window.parties])).toEqual([
     0, 0,

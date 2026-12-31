@@ -7,7 +7,7 @@
   "decision": "Hatay da açılacak. Adana’ya hattı nereden çekeceksin?",
   "landmarks": { "c2": "rows", "c3": "market" },
   "size": 14,
-  "goldBudget": 84,
+  "goldBudget": 96,
   "starBudget": 78,
   "obstacles": [
     [4, 2],
@@ -51,6 +51,8 @@
   ],
   "old": {
     "version": 3,
+    "goldBudget": 84,
+    "starBudget": 78,
     "obstacles": [
       [4, 2],
       [4, 3],

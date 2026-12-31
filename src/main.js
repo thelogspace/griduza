@@ -460,6 +460,13 @@ function play(arrival = {}) {
       completesCampaign(s.levelId, save);
     if (finale)
       s.nodes.forEach((n, i) => view.play(n.id, "upgrade", undefined, 110 * i));
+    // After any other win its cities answer, all within a third of a second.
+    else if (!failed(s) && !still())
+      s.nodes
+        .filter((n) => n.demand)
+        .forEach((n, i) =>
+          view.play(n.id, "city", undefined, Math.min(280, 70 * i)),
+        );
     setTimeout(show, city ? 1300 : finale ? 1900 : still() ? 0 : 750);
   }
   let last = performance.now(),
