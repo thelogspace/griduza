@@ -10,6 +10,12 @@
   "decision": "Köprüden tek hat geçer. Hangi şehre verirsin?",
   "tip": "Hatlar genişletilebilir, vapur genişletilemez. Son aşamadan önce batıya depo kur ya da doğudan ikinci hat çek.",
   "size": 22,
+  "passes": [
+    [
+      [10, 7],
+      [12, 7]
+    ]
+  ],
   "grant": 170,
   "pass": 95,
   "goldBudget": 168,

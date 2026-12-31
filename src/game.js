@@ -1146,6 +1146,11 @@ export const failed = (s) => !!s.lost || (s.completed && !passed(s));
 // The rest of a timed level on a copy, with these commands first.
 export function playOut(s, commands = []) {
   const run = structuredClone(s);
+  // A free try has no end of its own. Its next turns are looked at instead.
+  if (run.trial?.free) {
+    run.trial = null;
+    run.tally = run.tally.map(() => ({}));
+  }
   for (const c of commands) if (!applyCommand(run, c).ok) return;
   while (!run.completed) {
     run.speed = 1;

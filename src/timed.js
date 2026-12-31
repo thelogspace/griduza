@@ -18,6 +18,8 @@ import { nodeName } from "./guide.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
 export const swipe = "Fabrikadan şehre sürükle.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
+const until = (s) =>
+  s.trial?.free ? "Sonraki 20 turda" : "Bölüm sonuna kadar";
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
   door: "her tur +" + rules.part.door + " paket",
@@ -41,7 +43,7 @@ export function effect(s, command) {
       ? told(s, a, b, changed)
       : idle[command.type]
         ? idle[command.type] + " fazladan paket getirmez."
-        : "Bölüm sonuna kadar hiçbir şehre fazladan paket gitmez.",
+        : until(s) + " hiçbir şehre fazladan paket gitmez.",
   };
 }
 // What is in vain, where a step would bring nothing.
@@ -61,7 +63,8 @@ export function heldBy(s, e) {
 }
 function told(s, a, b, changed) {
   return (
-    "Bölüm sonuna kadar " +
+    until(s) +
+    " " +
     changed
       .map((id) => {
         const more = b[id].got - (a[id]?.got ?? 0);

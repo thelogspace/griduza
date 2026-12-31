@@ -229,7 +229,7 @@ const last = ({ level, stage, stageTicks }, left) => {
 // takes a tap.
 export function boatSigns(s, view, box, blamed) {
   const used = s.edges.filter((e) => sails(s.level, e.path)),
-    signs = [...box.querySelectorAll(".trip")],
+    signs = [...box.querySelectorAll(".trip:not(.toll)")],
     taken = [];
   for (const [i, e] of used.entries()) {
     let el = signs[i];

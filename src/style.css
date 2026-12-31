@@ -365,10 +365,11 @@ dialog.gift #actions {
   outline: 2px solid white;
 }
 /* How much of its patience is left: the ring closes, and opens again when cubes come. */
-.label.waits:before {
+.label.alert.waits:before {
   content: "";
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
+  border: 0;
   border-radius: 50%;
   background: conic-gradient(white calc(var(--waits) * 1%), #ffffff40 0);
 }

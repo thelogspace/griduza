@@ -6,6 +6,7 @@ import {
   gated,
   opens,
   paid,
+  playOut,
   route,
   through,
   tick,
@@ -128,5 +129,22 @@ it("goes on with a game from before the gate, on the map it was begun on", () =>
       expect(earned(now, { stars: 1, spent })).toBe(
         spent === was.starBudget ? 3 : 2,
       );
+  }
+});
+it("looks a few turns ahead in a free try, which has no end", () => {
+  for (const level of levels.filter((l) => l.timed)) {
+    const s = createState(level),
+      last = level.stages.length - 1;
+    s.stage = last;
+    s.stageTicks = level.stages[last].ticks - 20;
+    s.trial = { free: true };
+    const from = s.tick,
+      run = playOut(s);
+    expect([level.id, run.completed, run.tick - from]).toEqual([
+      level.id,
+      true,
+      20,
+    ]);
+    expect(s.trial.free).toBe(true);
   }
 });

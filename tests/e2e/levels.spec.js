@@ -561,7 +561,7 @@ test("the end of a level keeps the result of the last paid step", async ({
   if ((await page.locator("#play").textContent()) === "Başlat")
     await page.locator("#play").tap();
   // Every turn of the last ten falls short, so ten good ones must follow.
-  await expect(page.locator("#progress")).toHaveText("Şu an %80", {
+  await expect(page.locator("#progress")).toHaveText(/ eksik · %80$/, {
     timeout: 45000,
   });
   await expect(page.locator("#step")).toContainText("yetmiyor");

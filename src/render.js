@@ -1034,7 +1034,12 @@ export function createView(
           ? hubState(n)
           : (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)),
       )
-      .join("") + Number(!!s.gate);
+      .join("") +
+    Number(!!s.gate) +
+    (s.level.passes ?? []).map((m) => Number(crossed(m)));
+  // Whether a line runs through this narrow way.
+  const crossed = (mouths) =>
+    s.edges.some((e) => e.path.some((p) => String(p) === String(mouths[0])));
   // A stone arch at both mouths of the mountain gate. Shut it has a barrier and dark
   // lamps. Paid for, the barriers stand upright and the lamps are lit.
   function portal({ cells }) {
@@ -1091,6 +1096,19 @@ export function createView(
         add(parts, x, 0.52, z - out * 0.06, 0.74, 0.96, 0.05, 0x3c4650);
       }
     }
+  }
+  // Two posts at both mouths of a narrow way. Their lamps are lit while a line uses it.
+  function posts(mouths) {
+    const on = crossed(mouths);
+    for (const [k, [x, z]] of mouths.entries())
+      for (const side of [-0.5, 0.5]) {
+        const at = x + (k ? 0.4 : -0.4);
+        fx.group("pass" + x + "," + z, "rock", at, z, 0.9);
+        add(blocks, at, 0.38, z + side, 0.2, 0.76, 0.2, 0xd9cdb8);
+        add(blocks, at, 0.8, z + side, 0.32, 0.12, 0.32, 0xd9573a);
+        add(parts, at, 0.94, z + side, 0.17, 0.18, 0.17, on ? lamp : 0x55606b);
+        fx.end();
+      }
   }
   // How many halls stand on the roof of a common factory, by what it can make.
   const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
@@ -1490,6 +1508,7 @@ export function createView(
     }
     if (s.level.gate) portal(s.level.gate);
     fx.end();
+    s.level.passes?.forEach(posts);
   }
   // A city that got less in one of the last turns shows a nest for every cube it
   // asks for, filled as far as cubes came. It goes once all of them come.

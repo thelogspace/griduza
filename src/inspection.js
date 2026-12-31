@@ -1154,7 +1154,11 @@ export function createInspection(
       held = more > 0 ? null : heldBy(s, e);
     // Where nothing more arrives, more room is not worth the first line.
     if (more) row("Her tur taşıdığı", e.cap + " → " + 2 * e.cap + " paket");
-    if (will !== was) row("Bölüm sonunda teslimat", "%" + was + " → %" + will);
+    if (will !== was)
+      row(
+        s.trial?.free ? "20 turda teslimat" : "Bölüm sonunda teslimat",
+        "%" + was + " → %" + will,
+      );
     if (more <= 0) box.classList.add(more ? "loss" : "flat");
     if (held) box.classList.add("held");
     box.append(

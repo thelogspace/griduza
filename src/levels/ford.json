@@ -7,6 +7,16 @@
   "land": ["#a6de8c", "#96d17e", "#cdf2a6", "#4f9a6c", "#8fdff2", "beacon"],
   "decision": "Karşıya iki dar geçit var. İkinciyi ne zaman kullanırsın?",
   "size": 16,
+  "passes": [
+    [
+      [7, 4],
+      [8, 4]
+    ],
+    [
+      [6, 11],
+      [7, 11]
+    ]
+  ],
   "grant": 110,
   "goldBudget": 105,
   "starBudget": 90,

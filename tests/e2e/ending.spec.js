@@ -128,6 +128,20 @@ test("a won timed level is celebrated once", async ({ page }) => {
   expect(await page.evaluate(() => [window.wins, window.parties])).toEqual([
     1, 1,
   ]);
+  // A free try of a timed level never ends, so nothing may wait for its end.
+  const kept = await stored(page);
+  await act(page, "Ağı izle").tap();
+  await page.locator("#via").tap();
+  await expect(page.locator("#goal")).toHaveText("Serbest deneme");
+  await page.locator("#remove").tap();
+  await page.touchscreen.tap(
+    ...(await page.evaluate(() => window.__stats().spots.c1)),
+  );
+  const cut = page.locator("dialog button").getByText(/^Sil ·/);
+  await expect(page.locator("dialog")).toContainText("sonraki 20 turda");
+  await cut.tap();
+  await expect(page.locator("#undo")).toBeEnabled();
+  expect(await stored(page)).toBe(kept);
 });
 test("the won network can be watched and changed without touching the result", async ({
   page,

@@ -666,7 +666,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // The city with the least time left, while the player has moved it out of sight.
   // Nothing moves by itself, and not at all while a line or a place is chosen.
-  let lost = null,
+  let before = null,
+    lost = null,
     // The first city to help when it is out of sight, critical or not.
     away = null;
   function findLost(width, top, bottom) {
@@ -738,19 +739,31 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // The price over a shut gate. It never takes a tap, and goes when the gate opens.
   let toll = null;
+  // The place the line over the only bridge goes to.
+  function bridgeUser(cell) {
+    const e = s.edges.find((e) =>
+        e.path.some((p) => String(p) === String(cell)),
+      ),
+      to = e && s.nodes.find((n) => n.id === e.to);
+    return to ? name(to.id) : "boş";
+  }
   function gateSign() {
+    const { gate, passes } = s.level,
+      cells = gate?.cells ?? passes[0],
+      text = gate ? "Geçit · " + gate.price : "Köprü · " + bridgeUser(cells[0]);
     if (s.gate) {
       toll?.remove();
       toll = null;
       return [];
     }
     if (!toll) {
-      toll = element("span", "Geçit · " + s.level.gate.price, "trip toll");
+      toll = element("span", text, "trip toll");
       get("markers").append(toll);
     }
-    const [[x, a]] = s.level.gate.cells,
-      [, b] = s.level.gate.cells.at(-1),
-      [u, v] = view.project(x, (a + b) / 2, 2.1);
+    if (toll.textContent !== text) toll.textContent = text;
+    const [x, a] = cells[0],
+      [w, b] = cells.at(-1),
+      [u, v] = view.project((x + w) / 2, (a + b) / 2, gate ? 2.1 : 1);
     toll.style.transform =
       "translate(" +
       Math.round(u) +
@@ -780,7 +793,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : bottom;
     if (s.level.ferry)
       taken.push(...boatSigns(s, view, get("markers"), panel.boats));
-    if (s.level.gate) taken.push(...gateSign());
+    if (s.level.gate || s.level.passes?.length === 1) taken.push(...gateSign());
     // The order of two cities is asked for over the board.
     if (looking && !get("via").hidden) {
       const r = get("via").getBoundingClientRect();
@@ -2477,6 +2490,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     panel.saving = null;
     outcome = null;
     told = false;
+    before = null;
     retry = undefined;
     looking = false;
     seen = order = null;
@@ -2552,7 +2566,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       passed(s),
     playFree = () => {
       const place = view.place();
-      again({ ...s, completed: false, notice: 0 }, { free: true });
+      // In a timed level the next twenty turns show what a change is worth.
+      const stageTicks = s.level.timed
+        ? s.level.stages[s.stage].ticks - 20
+        : s.stageTicks;
+      again({ ...s, completed: false, notice: 0, stageTicks }, { free: true });
       view.back(place);
     };
   function leaveTrial() {
@@ -2622,7 +2640,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       (loss
         ? loss.includes("hiçbir")
           ? "\nYerine hat çizmesen de sonuç aynı kalır."
-          : "\nYerine hat çizmezsen b" + loss.slice(1)
+          : "\nYerine hat çizmezsen " + loss[0].toLowerCase() + loss.slice(1)
         : cities.length
           ? "\nHiç paket alamayacak: " + cities.join(", ")
           : "");
@@ -4611,7 +4629,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     },
     // A city about to be lost out of sight comes first, then the whole map.
     fit: () => {
-      if (!lost) return view.fit();
+      // The second tap goes back to where the player was looking before.
+      if (!lost) {
+        if (!before) return view.fit();
+        view.back(before);
+        before = null;
+        return;
+      }
+      before = view.place();
       view.show([lost.x, lost.y]);
       view.play(lost.id);
     },
