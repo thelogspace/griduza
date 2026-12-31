@@ -376,11 +376,17 @@ test("a cell comes as near on the biggest map as on the smallest, up to its corn
     [x, y] = (await spots())["tile5,5"];
   await page.mouse.move(x, y);
   await nearer();
-  const near = await spots();
+  const near = await spots(),
+    // The browser reports the pointer in whole pixels, so the zoom is around those.
+    grown = (await cell()) / far,
+    stays = (v) => Math.floor(v) + (v % 1) * grown;
   expect(await cell()).toBeCloseTo(small, 0);
   expect(small).toBeGreaterThan(far * 3);
   expect(
-    Math.hypot(near["tile5,5"][0] - x, near["tile5,5"][1] - y),
+    Math.hypot(
+      near["tile5,5"][0] - stays(x + 1e-6),
+      near["tile5,5"][1] - stays(y + 1e-6),
+    ),
   ).toBeLessThan(2);
   await page.screenshot({ path: "test-results/near-32.png" });
   for (let i = 0; i < 6; i++) {

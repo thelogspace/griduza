@@ -545,7 +545,13 @@ function play(arrival = {}) {
         invest.turns++;
         // A level that ends sooner is compared over the turns it really had.
         const over = invest.turns === 10 || s.completed;
-        if (over && invest.turns > 4 && invest.before[invest.turns])
+        // After a loss only its reason is shown.
+        if (
+          over &&
+          invest.turns > 4 &&
+          invest.before[invest.turns] &&
+          !(s.completed && failed(s))
+        )
           ui.measured({ ...invest, before: invest.before[invest.turns] });
         if (over) invest = null;
       }

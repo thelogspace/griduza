@@ -5497,6 +5497,9 @@ test("a lost week is tried another way and the real result stays", async ({
   await act("Devam et").tap();
   await lose();
   await expect(dialog).toContainText("Oyun bitti");
+  // Why, as a picture and at the place itself. The map stays in sight behind it.
+  await expect(dialog.locator(".trouble .why.none")).toBeInViewport();
+  await expect(page.locator("#markers .cause .none")).toBeInViewport();
   await expect(act("Haftayı dene · 2. hafta")).toBeInViewport({ ratio: 1 });
   await expect(act("Aynı haritada baştan")).toBeInViewport({ ratio: 1 });
   await expect(act("Ana menü")).toBeInViewport({ ratio: 1 });

@@ -81,6 +81,8 @@ import {
   supplier,
   swing,
   cutOff,
+  lossCause,
+  lossScene,
 } from "./guide.js";
 import {
   earned,
@@ -1205,16 +1207,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
   // A sign of a place for a hub leads back to it, and stays off the shown one.
   // What holds a short city back, as a picture at the very place, while it lasts.
-  let stuck = null;
+  // After a loss it stays on the map that is looked at.
+  let stuck = null,
+    fault = null;
   function showCulprit() {
+    if (!s.completed) fault = null;
     const now =
-      !endless && !intro && !s.completed && !s.choosing ? culprit() : null;
+      fault ??
+      (!endless && !intro && !s.completed && !s.choosing ? culprit() : null);
     markPlace(
       panel.stuck ??
         (dialog.open ||
         selection.source ||
         selection.command ||
-        ui.mode !== "build"
+        (ui.mode !== "build" && !fault)
           ? null
           : now),
     );
@@ -1685,7 +1691,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion = {
         title: s.trial
           ? "Deneme haritan"
-          : endless
+          : endless || !passed(s)
             ? "Son haritan"
             : "Bitirdiğin harita",
         text: "Bir binaya veya hatta dokun, son durumunu gör.",
@@ -1857,7 +1863,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "Merkezleri fabrikalara bağla. Viyana ve Londra için de yol bırak.";
     // The first question stands until something was built or the time runs.
     if (s.level.timed && !(teaching && !s.spent && !s.tick))
-      purpose = nextPeriod(s);
+      purpose = fault ? "" : nextPeriod(s);
     if (s.trial?.free)
       purpose = "Burada yaptıkların sonucunu ve yıldızını değiştirmez.";
     // Before paying, show what this line does to the stars.
@@ -2771,7 +2777,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   const beside = () =>
     innerHeight <= 480 &&
     innerWidth > innerHeight &&
-    (["plans", "gift"].some((c) => dialog.classList.contains(c)) ||
+    (["plans", "gift", "loss"].some((c) => dialog.classList.contains(c)) ||
       !!dialog.querySelector(".totals"));
   function dock() {
     dialog.classList.toggle("beside", beside());
@@ -4026,9 +4032,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ["Aynı haritada baştan", reset],
       ["Yeni harita", () => open("endless", false, freshMap())],
     ];
+    const why = s.lost && lossScene(s),
+      keep = keepButton(mapOf(s)),
+      body = endlessResult(s, outcome, keep);
+    if (why) {
+      body.prepend(trouble(why, why.helps, lossCause(s)));
+      view.fit();
+    }
     modal(
-      s.lost ? "Oyun bitti" : "Bütün haftaları tamamladın!",
-      endlessResult(s, outcome, keepButton(mapOf(s))),
+      s.lost ? "Oyun bitti: " + name(s.lost) : "Bütün haftaları tamamladın!",
+      body,
       [
         // The one decision comes before a whole new game, when it can be tried.
         ...(canRetry()
@@ -4039,9 +4052,36 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ["Haritaya bak", review],
         ["Ana menü", home],
       ],
-      s.lost ? "ending loss" : "ending",
+      s.lost ? "gap inspect ending loss" : "ending",
     );
     get("actions").firstChild.focus({ preventScroll: true });
+    if (!why) return;
+    if (!outcome.closed) get("actions").append(keep);
+    blame(why, node(s.lost));
+  }
+  // The reason as a picture: its sign, what came of what was asked for, what helps.
+  function trouble({ kind, gives, needs }, helps, words) {
+    const line = element("div", null, "trouble");
+    line.role = "img";
+    line.ariaLabel = words;
+    line.append(icon(kind));
+    if (needs) line.append(crateRow(Math.floor(gives), Math.ceil(needs)));
+    if (helps.length) line.append(element("b", "→", "leads"));
+    for (const [shape, label] of helps) {
+      const way = icon(shape);
+      way.classList.add("help");
+      way.append(element("small", label));
+      line.append(way);
+    }
+    return line;
+  }
+  // The city, its lines and the sign at the place that held it back.
+  function blame({ kind, nodes, lines }, city, others = []) {
+    const places = [city, ...nodes.map(node)];
+    mark([], [...places, ...others], null, places);
+    view.trace(lines.map((e) => e.id));
+    panel.stuck = fault = { kind, cell: placeOf(s, { kind, nodes, lines }) };
+    showCulprit();
   }
   // Why it ended, on the board itself: the city that went short, its way lit up and
   // the sign at the place that held it back. Under it the same as a picture: what
@@ -4060,24 +4100,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       others = s.nodes.filter(
         (n) => n.id !== gap.id && n.type === "C" && brokenAt(s, n.id),
       );
-    if (link) {
-      const line = element("div", null, "trouble");
-      line.role = "img";
-      line.ariaLabel = words;
-      line.append(icon(kind));
-      if (kind === "none") line.append(crateRow(0, period(gap)));
-      else if (kind !== "late")
-        line.append(crateRow(Math.floor(can), Math.ceil(need)));
-      const helps = remedies(link);
-      if (helps.length) line.append(element("b", "→", "leads"));
-      for (const [shape, label] of helps) {
-        const way = icon(shape);
-        way.classList.add("help");
-        way.append(element("small", label));
-        line.append(way);
-      }
-      body.append(line);
-    }
+    if (link)
+      body.append(
+        trouble(
+          {
+            kind,
+            gives: kind === "none" ? 0 : can,
+            needs: kind === "none" ? period(gap) : kind === "late" ? 0 : need,
+          },
+          remedies(link),
+          words,
+        ),
+      );
     body.append(course(s));
     view.fit();
     modal(
@@ -4104,7 +4138,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         follow(() => showLoss(gaps(s).find((other) => other.id === o.id))),
     };
     view.trace(lines.map((e) => e.id));
-    panel.stuck = link && { kind, cell: placeOf(s, link) };
+    panel.stuck = fault = link && { kind, cell: placeOf(s, link) };
     showCulprit();
   }
   const period = ({ id, stage }) => s.level.stages[stage].demand[id];

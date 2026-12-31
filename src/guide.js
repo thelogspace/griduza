@@ -2258,7 +2258,7 @@ export function lossReason(s) {
     name = nodeName(s, city.id);
   if (!supplied(s).has(city.id))
     return (
-      "Oyun bittiğunda " +
+      "Oyun bittiğinde " +
       name +
       " bir fabrikaya bağlı değildi.\nBir dahaki sefere ona daha erken " +
       kindNames[city.kind].toLowerCase() +
@@ -2285,6 +2285,50 @@ export function lossReason(s) {
     "\nBir dahaki sefere " +
     advice(s, city, short)
   );
+}
+// The same as a picture: what kind of trouble, at which place, and what helps.
+export function lossScene(s) {
+  const city = s.nodes.find((n) => n.id === s.lost),
+    lines = s.edges.filter((e) => e.to === city.id);
+  if (!supplied(s).has(city.id))
+    return {
+      kind: "none",
+      nodes: [city.id],
+      lines,
+      gives: 0,
+      needs: city.demand,
+      helps: [["second", "Hat çiz"]],
+    };
+  const short = shortageOf(s, city);
+  if (!short)
+    return {
+      kind: "late",
+      nodes: [city.id],
+      lines,
+      helps: [["late", "Daha erken"]],
+    };
+  const { cause, gives, needs } = short;
+  return {
+    kind: { H: "exit", P: "made", C: "line" }[cause.type],
+    nodes: [cause.id],
+    lines,
+    gives,
+    needs,
+    helps: {
+      H: [
+        cause.upgraded
+          ? ["second", "Başka merkez"]
+          : ["door", "Merkezi yükselt"],
+      ],
+      P: [["second", "Başka fabrika"]],
+      C: [
+        ...(lines.some((e) => !e.wide) && enoughMade(s, city)
+          ? [["wide", "Genişlet"]]
+          : []),
+        ...(lines.length < 2 ? [["second", "İkinci hat"]] : []),
+      ],
+    }[cause.type],
+  };
 }
 // The same in one sentence without numbers, for a trial that has its own.
 export function lossCause(s) {

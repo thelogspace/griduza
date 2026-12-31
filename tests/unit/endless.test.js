@@ -21,6 +21,7 @@ import {
   giftOpens,
   giftPlan,
   lossCause,
+  lossScene,
   lossReason,
   mostUrgent,
   needs,
@@ -344,6 +345,11 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("Tokyo");
   s.lost = "c1";
   expect(lossReason(s)).toContain("Gelen hatlar her tur en çok");
+  // The picture tells the same: the full line, less than was asked for, a way out.
+  const seen = lossScene(s);
+  expect(seen).toMatchObject({ kind: "line", nodes: ["c1"] });
+  expect(seen.gives).toBeLessThan(seen.needs);
+  expect(seen.helps.length).toBeGreaterThan(0);
   expect(lossReason(s).match(/Bir dahaki sefere/g)).toHaveLength(1);
   // With a line deleted, its cubes are unknown, so no sum is claimed.
   s.speed = 0;
@@ -352,6 +358,11 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("paket geldi");
   s.lost = "c10";
   expect(lossReason(s)).toContain("bir fabrikaya bağlı değildi");
+  expect(lossScene(s)).toMatchObject({
+    kind: "none",
+    nodes: ["c10"],
+    gives: 0,
+  });
   s.lost = "c1";
   s.history = [];
   expect(lossReason(s)).not.toContain("son 0 turda");

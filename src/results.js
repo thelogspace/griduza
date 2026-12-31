@@ -178,13 +178,6 @@ export function endlessResult(s, { best, closed, last, prev }, keep) {
       ...(best ? [[record ? "Önceki rekor" : "Rekor", best.total]] : []),
     ]),
   );
-  if (s.lost) {
-    const [reason, ...advice] = lossReason(s).split("\n");
-    result.append(
-      element("div", reason),
-      element("div", advice.join("\n"), "goal"),
-    );
-  }
   if (prev)
     result.append(
       element(
@@ -197,10 +190,16 @@ export function endlessResult(s, { best, closed, last, prev }, keep) {
         "versus",
       ),
     );
-  if (!closed) result.append(keep);
-  if (last) {
+  if (!closed && !s.lost) result.append(keep);
+  // The board and the picture say why it ended. The words are for whoever wants them.
+  const words = s.lost ? lossReason(s).split("\n") : [];
+  if (last) words.push(last);
+  if (words.length) {
     const details = element("details");
-    details.append(element("summary", "Ayrıntılar"), element("div", last));
+    details.append(
+      element("summary", s.lost ? "Neden bitti?" : "Ayrıntılar"),
+      ...words.map((text) => element("div", text)),
+    );
     result.append(details);
   }
   return result;

@@ -2941,6 +2941,33 @@ dialog.dock.feed {
 .keep small {
   font-size: 12px;
 }
+@media (min-height: 691px) {
+  dialog.loss:has(#actions .keep) {
+    max-height: 60dvh;
+  }
+}
+/* Held sideways the reason stands beside the map that shows it. */
+dialog.loss.beside {
+  inset: var(--y) 10px auto auto;
+  margin: 0;
+}
+body:has(dialog.loss[open]) #hint {
+  visibility: hidden;
+}
+.loss.beside #actions {
+  gap: 6px;
+}
+.loss.beside #actions button {
+  min-height: 44px;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+#actions .keep {
+  margin: 0;
+}
+#actions .keep small {
+  display: none;
+}
 .keep[aria-pressed="true"] {
   border-color: var(--mint);
   background: #dcfaf1;
