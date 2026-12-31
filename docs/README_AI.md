@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.12 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.12) · Oyun ve etiket `f6aeea9`. Süreli bölümde yüzde yerine kırılan kasalar var, oyunun neden bittiği haritada görünüyor, vapur paketleri tek tek taşıyor, ortak çıkışta öncelik seçiliyor, 09 ve 17 erken açılıyor. 32 bölüm, 96 yıldız. **Sıra Codex’te.** Rapor `tmp/1512/SONUC.md`, ayrı deney `tmp/1512/Griduza-Sefer-Atolyesi.html`.
+**1.5.13 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.13) · Oyun ve etiket a48417a. **Sıra Claude’da.** [1.5.14 görevleri](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -27,7 +27,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 707.145 / 720.000 bayt**, gzip 233.650 / 250.000. Kalan yer yaklaşık 12.800 bayt. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 709.113 / 720.000 bayt**, gzip 234.544 / 250.000. Kalan yer yaklaşık 10.900 bayt. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -40,6 +40,13 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 31 Aralık 2026 · Codex · 1.5.13 · Gece vardiyası ve hareketli paketler
+
+- Bant yükü artık çıkışta büyür ve hedefte küçülür. Hareket halindeki kutular kesintili akışta yolunu tamamlar. Depo ve merkez rafları kademeli dolar. Motor, puan, ödeme ve kayıt biçimi aynı. 12 ve 26 sahne ışığı, çevre, ay, yıldızlar, uzaktaki tepeler ve lamba aydınlığı birlikte değişir. 30 gündüz kalır. 26 sabah aydınlanır.
+- Kanıt. 391 birim testi, biçim, lint ve üretim derlemesi geçti. İlk hat çiziminde 0/80/190 ms anlarında paket genişliği 0,20/0,32/0,34 hücre. 500 ms örneğinde ikinci paket çıktı. Görünüm oyun durumunu değiştirmedi. İki SwiftShader zaman aşımı tek işçiyle geçti. 26 gerçek ağının 45. tur görüntüsü tmp/Griduza-Gece-1.5.13.png. Çevrimdışı oyun tmp/Griduza-1.5.13.html.
+- GitHub develop Check 52989887557 yeşil. Aynı commit main ve v1.5.13, canlı ve HTML ilk teslimat 106 krediyle doğrulandı. Windows Chrome yerelde 184/187. Geçit ve kamera dönüşü tekil tekrar koşularında geçti. 08 Viyana/Roma seçim hatası 1.5.12’de de tekrarlandı. Önce bunu çöz. Cihaz benzetimi kullanıldı, fiziksel telefon denenmedi.
+- 1.5.14 önceliği üretim ağzı, geçici ikinci şerit, şehir kapıları ve vapur. Önceki deneyler tmp/1512/SONUC.md. Bir önceki sürümün teslimlerini tekrarlama.
 
 ### 31 Aralık 2026 · Claude · 1.5.12: nerede ne eksik, gözünle gör
 
@@ -55,7 +62,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **GitHub sorgu sınırı.** Anahtarsız sorgu saatte 60. Sık bakınca doldu, yayın yarım saat gecikti. Çalışan denetime en çok birkaç dakikada bir bak.
 - **Kısmi veya eksik.** Oyuncu gözlemi ve ses dinlemesi yok. Telefon testinde ikinci bölüm (10) açılamadı, sekme arka plana düştü, öncelik düğmesi yalnız bilgisayarda denendi. “Son hamleyi karşılaştır” ayrı araç olmadı, kayıptan sonraki “aşamadan dene” iki sonucu üst üste gösteriyor.
 - **Oyuncuya soru:** Kasa kırıldığında hangi şehre bakacağını hemen buldun mu? Kayıp ekranındaki simgeden ne yapacağını anladın mı?
-
-### 31 Aralık 2026 · Codex · 1.5.12 devri
-
-Canlı 1.5.11, main ve etiket afa75b3 doğrulandı. Chrome mobil benzetiminde ilk iki hat 120 → 114 → 106 kredi ve ilk teslimat 1/40. Görseller tmp/1511/codex-\*.png. Kredi bildirimi yeni hattı örtüyor. 1.5.12 görevlerinde bunu, 25/26/28 oynanış farkını ve JS sınırını öne aldım. 03 bitince 09, 11 açılınca 17 erişilebilir olacak. 25 kuralı aynı. Yeni oyun yayını yapılmadı.

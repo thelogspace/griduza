@@ -4779,3 +4779,7 @@ Genişletilmiş paket geçerli. Yatırımın etkisini haritada göster, 12/18/30
 ### 31 Aralık 2026 · Codex · 1.5.11 planı
 
 1.5.10 kod incelemesi. 20 süreli bölümde tamamlanma başarı anlamına gelmiyor. main.js içindeki zafer dalını kontrol et. 23 son aşama 1× hızda iki saniye. Öncelik bitiş sinyali, ağda deneme, dağ geçidi ve bölgeye özgü akış. Oyuncu gözlemi, yatay telefon ve ses kontrolü yeni pakete taşındı. Uygulama Claude’da.
+
+### 31 Aralık 2026 · Codex · 1.5.12 devri
+
+Canlı 1.5.11, main ve etiket afa75b3 doğrulandı. Chrome mobil benzetiminde ilk iki hat 120 → 114 → 106 kredi ve ilk teslimat 1/40. Görseller tmp/1511/codex-\*.png. Kredi bildirimi yeni hattı örtüyor. 1.5.12 görevlerinde bunu, 25/26/28 oynanış farkını ve JS sınırını öne aldım. 03 bitince 09, 11 açılınca 17 erişilebilir olacak. 25 kuralı aynı. Yeni oyun yayını yapılmadı.
