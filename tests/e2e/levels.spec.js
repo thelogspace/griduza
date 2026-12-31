@@ -327,7 +327,7 @@ test("level 4 leads from the first warning to the next stage", async ({
   await tap(page, "h1");
   await tap(page, "h1");
   await expect(dialog).toContainText("yeterince paket gelmiyor");
-  await expect(dialog).toContainText("Şimdi etkisi yok");
+  await expect(dialog).toContainText("Yükseltmek şimdi işe yaramaz");
   await expect(dialog).toContainText("Yükselt · 20 kredi");
   await close(page);
   await tap(page, "p2");
@@ -905,7 +905,7 @@ test("the draw button stays on, and drawing from a card keeps the producer", asy
     "Önce fabrikaya ya da merkeze, sonra gideceği yere dokun.",
   );
   await page.locator("#remove").tap();
-  await page.locator("#remove").tap();
+  await expect(page.locator("#step")).toHaveText("Silinecek hat yok");
   await expect(build).toHaveAttribute("aria-pressed", "true");
   await tap(page, "p1");
   await tap(page, "p1");
@@ -3191,7 +3191,7 @@ test("a finished level offers another goal and follows it on the board", async (
     dialog = page.locator("dialog");
   await page.getByText("Bölümler", { exact: true }).tap();
   await dialog.locator(".levels button").nth(1).tap();
-  await expect(dialog.locator(".chosen")).toContainText("★☆☆ 74");
+  await expect(dialog.locator(".chosen")).toContainText("74 kredi");
   await expect(dialog.locator(".chosen")).toContainText(goal);
   await expect(page.getByText("Yeniden oyna")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/goal-welcome.png" });

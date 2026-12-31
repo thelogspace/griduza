@@ -268,10 +268,11 @@ function enoughMade(s, n) {
 }
 // What the next week brings, one line for each change. A city that needs its
 // first line comes before a new factory, and both before a city that grows.
-export function forecast(s) {
+export function forecast(s, skip = []) {
   const lines = [],
     order = (n) => (growsTo(s, n) ? 2 : n.type === "P" ? 1 : 0);
   for (const n of [...s.nodes].sort((a, b) => order(a) - order(b))) {
+    if (skip.includes(n.id)) continue;
     const colour = kindNames[n.kind]?.toLowerCase();
     if (opensNext(s, n))
       lines.push(

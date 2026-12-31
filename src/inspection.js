@@ -159,9 +159,7 @@ export function createInspection(
           : joined?.includes(n));
     if (!involved) return "";
     let why =
-      n.type === "H" && joined
-        ? "Merkeze yeterince paket gelmiyor. Yükseltmek şimdi işe yaramaz."
-        : text;
+      n.type === "H" && joined ? "Merkeze yeterince paket gelmiyor." : text;
     // The buttons below already offer the way out, so say what the numbers mean.
     if (n === cause && n.type !== "C" && (spare(s, short) || !n.upgraded))
       why =
@@ -210,7 +208,7 @@ export function createInspection(
         box.append(
           text
             ? "10 turda " + text
-            : "Şimdi etkisi yok. Bu merkez daha fazla paket taşımayacak.",
+            : "Yükseltmek şimdi işe yaramaz. Giden paket artmaz.",
         );
       }
     }
@@ -289,7 +287,7 @@ export function createInspection(
         );
       else
         box.append(
-          "Şimdi etkisi yok. Bu merkez daha fazla paket taşımayacak." +
+          "Yükseltmek şimdi işe yaramaz. Giden paket artmaz." +
             (stage + 1 < s.level.stages.length && compare(stage + 1).total > 0
               ? " Gelecek aşamada işe yarar."
               : ""),
@@ -2442,11 +2440,9 @@ export function createInspection(
       line.textContent =
         (lack
           ? (many ? count + " turda " : "") + lack + " paket eksik · "
-          : !e
-            ? "Şimdilik depodan · "
-            : flows
-              ? "Eksik yok · "
-              : "") + by;
+          : e && flows
+            ? "Eksik yok · "
+            : "") + (lack || e ? by : "Hat yok, şimdilik deposundan alıyor");
     } else {
       line.classList.toggle("lack", !!full(n));
       line.textContent =

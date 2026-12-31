@@ -88,11 +88,8 @@ function draw(byName, corner, to) {
 }
 it("a bend costs the same from the name of a factory and from its roof", () => {
   for (const [corner, to] of [
-    [[10, 7], "c1"],
-    [[13, 13], "c1"],
-    [[6, 0], "c1"],
-    [[0, 2], "h1"],
     [[4, 9], "h2"],
+    [[3, 9], "h2"],
   ]) {
     const [roof, name] = [false, true].map((high) => draw(high, corner, to));
     expect(roof).toContain(String(corner));
@@ -102,6 +99,16 @@ it("a bend costs the same from the name of a factory and from its roof", () => {
   // Without a bend both mean the plain line.
   for (const to of ["h1", "h2", "c1"])
     expect(draw(true, null, to)).toEqual(draw(false, null, to));
+});
+it("a stroke over closed ground or with too many turns shows the open way", () => {
+  const plain = draw(false, null, "c1");
+  for (const corner of [
+    [10, 7],
+    [13, 13],
+    [6, 0],
+  ])
+    for (const high of [false, true])
+      expect(draw(high, corner, "c1").ways[0]).toEqual(plain);
 });
 it("a stroke that fits two ways pays for neither and shows both", () => {
   const roof = draw(false, [2, 2], "c1"),

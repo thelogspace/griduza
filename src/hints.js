@@ -1,7 +1,7 @@
 import { rules } from "./config.js";
 import { boatOffer } from "./ferry.js";
 import { hubsLeft, kindOf, network, opensAt, sails } from "./game.js";
-import { brings, timedTip } from "./timed.js";
+import { brings, swipe, timedTip } from "./timed.js";
 import {
   producer,
   supplier,
@@ -177,7 +177,7 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
           : after
             ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
             : tip
-              ? "Maliyet aynı, bıraktığı geçit farklı."
+              ? "İki yolun fiyatı aynı, geçtikleri yer farklı."
               : choice || exits
                 ? exits
                 : "Kurarsan " + (s.credits - result.cost) + " kredin kalır.",
@@ -268,7 +268,9 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
           "İlk hattını çiz",
           intro
             ? "Fabrikadan şehre uzanan bir yol kur."
-            : "Önce fabrikaya, sonra paket bekleyen şehre dokun.",
+            : s.levelId === "short-path"
+              ? "Önce fabrikaya, sonra paket bekleyen şehre dokun."
+              : swipe,
         );
   // One tap from the hint to the city it is about, once the network has run.
   const look = s.tick ? urgent?.id : null;
@@ -303,9 +305,11 @@ export function guidance(s, mode, selection, enabled, idle = false, queue) {
       ...step(
         name(missing.id) + " paket bekliyor",
         from
-          ? "Şehre dokun, " +
-              kindNames[kindOf(s, missing)].toLowerCase() +
-              " paketin yolunu gör."
+          ? "Önce " +
+              (from.type === "H"
+                ? "merkeze"
+                : kindNames[kindOf(s, missing)].toLowerCase() + " fabrikaya") +
+              ", sonra bu şehre dokun. Hat çizilir."
           : "Boşta " +
               kindNames[kindOf(s, missing)].toLowerCase() +
               " çıkış yok. Önce bir hattı sil.",

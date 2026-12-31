@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.4.26",
+    "title": "Parmağınla çiz",
+    "items": [
+      "En hızlı çizim: parmağını fabrikadan şehre sürükle, bırakınca hat kurulur. Oyun bunu artık ilk hatta söylüyor.",
+      "Parmağın bir engelin üstünden geçse ya da çok kıvrılsa da oyun hattı reddetmez. Açık yolu ve fiyatını gösterir, istersen kurarsın.",
+      "“Sil” açıkken bir binaya dokununca o binanın kartı açılır. Haritada hat yoksa “Sil” bunu hemen söyler.",
+      "Sonsuz Ağ’da alttaki kutu hangi binalara dokunacağını yazar. Hafta sonu penceresi gelecek hafta açılacak fabrikaları ve büyüyecek şehirleri adıyla sayar.",
+      "Merkez kartında birbirini tutmayan iki cümle vardı, düzeltildi. Yükseltme işe yaramayacaksa bunu tek cümleyle okursun.",
+      "Bölüm listesinde üç yıldızı kaçırdığın bölüme dokununca kaç kredi harcadığını ve sınırın kaç olduğunu görürsün.",
+      "Üç Mevsim’in açılış cümlesi dar geçidin kuralını anlatır."
+    ]
+  },
+  {
     "version": "1.4.25",
     "title": "Dokunduğun bina yanıt veriyor",
     "items": [

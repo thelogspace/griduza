@@ -9,7 +9,7 @@ import {
   releaseContent,
   versionLabel,
 } from "./about.js";
-import { createState, started } from "./game.js";
+import { createState, starLimit, started } from "./game.js";
 import { earned, mastery, nearStar } from "./review.js";
 import { levels, levelNumber, partOf } from "./levels.js";
 import { region } from "./region.js";
@@ -231,7 +231,7 @@ export function createMenu(
         const picked = stop({ id });
         if (!picked.done) return follow(() => enter(id));
         const level = levels[levelNumber(id) - 1],
-          { state, notes } = picked,
+          { state, best, stars } = picked,
           // A reason to come back, told from the saved network and never required.
           extra = mastery(state ?? createState(level)),
           title = element("b"),
@@ -239,7 +239,15 @@ export function createMenu(
             .getElementById("actions")
             .querySelectorAll(":scope > button");
         title.textContent =
-          levelNumber(id) + ". " + level.name + " · " + notes[0];
+          levelNumber(id) +
+          ". " +
+          level.name +
+          " · " +
+          best.spent +
+          " kredi" +
+          (stars < 3
+            ? " · ★★★\u00a0için\u00a0en\u00a0çok\u00a0" + starLimit(level)
+            : "");
         info.replaceChildren(
           title,
           !extra

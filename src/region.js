@@ -86,7 +86,9 @@ export const runsKey = saveKey + ".yol";
 export const lastKey = "griduza.son";
 // The one question of each season, over the board.
 export const purposes = {
-  spring: ["Dar geçidi bugün kullanacak mısın, yaza mı bırakacaksın?"],
+  spring: [
+    "Dağdaki dar geçitten tek hat geçer. Şimdi kullanırsan yazın dolu olur.",
+  ],
   coast: [
     "Manavgat’a giden tek kısa yol dar geçitten geçiyor.",
     "Merkez her tur 2 paket gönderiyor. Isparta’ya nasıl paket ulaştırırsın?",

@@ -872,6 +872,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     const here = [dest, target?.id].join();
     if (start.here === here) return;
     start.here = here;
+    start.round = undefined;
     offer = pass = null;
     // The finger only passed over the last building. The line does not go into it.
     if (start.past) trail = start.past;
@@ -919,7 +920,23 @@ export function bindInput(canvas, s, view, ui, signal) {
         return;
       }
     }
-    preview(target, target ? tidy(target) : trail);
+    const path = target ? tidy(target) : trail;
+    // The stroke runs over closed ground, yet the game knows an open way. That one is
+    // shown instead of a refusal. It is not what was drawn, so the lift only asks.
+    start.round = target && roundabout(target, path);
+    preview(target, start.round || path);
+  }
+  function roundabout(target, path) {
+    const c = { type: "BUILD_EDGE", from: source.id, to: target.id },
+      { reasonKey } = validateCommand(s, { ...c, path });
+    // A stroke over a line has an answer of its own, about the right to cross.
+    if (
+      !["blocked", "path", "turns"].includes(reasonKey) ||
+      needsBridge(s, { ...c, path })
+    )
+      return;
+    const open = route(s, source.id, target.id);
+    return validateCommand(s, { ...c, path: open }).ok ? open : undefined;
   }
   // The stroke from the ground of the building round its farthest place.
   function bent(p, to) {
@@ -1089,6 +1106,12 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
         const c = proposal;
+        if (start.round) {
+          start = null;
+          drag = false;
+          suggest(n);
+          return;
+        }
         // Without a right to cross, the way round is shown at once. Nothing is paid.
         if (needsBridge(s, c) && route(s, c.from, c.to).length) {
           start = null;
@@ -1148,7 +1171,12 @@ export function bindInput(canvas, s, view, ui, signal) {
       }
     } else if (ui.mode === "remove") {
       if (edge) ui.remove(edge);
-      else ui.message("Silmek için hattın ortasına dokun.");
+      else if (n) {
+        // A building is not a line. Its card leads to the lines it has.
+        ui.mode = "build";
+        clear();
+        ui.inspect(n);
+      } else ui.message("Silmek için hattın ortasına dokun.");
     } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
     else if (!s.completed && (n || !ui.place(loc))) {
       // The hub that is looked at stays, so one slip costs no plan.

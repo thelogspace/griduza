@@ -138,6 +138,12 @@ test("a hub without a free way out does not hold the next tap", async ({
   await expect(page.locator("#hint")).toContainText("Parma fabrikası seçildi");
   await touch("p2");
   await expect(page.locator("#hint")).toContainText("Spezia fabrikası seçildi");
+  // A building is no line to delete, so its card opens and the tool goes back.
+  await page.locator("#remove").tap();
+  await touch("c2");
+  await expect(dialog).toContainText("Torino");
+  await act(page, "Kapat").tap();
+  await expect(page.locator("#build")).toHaveAttribute("aria-pressed", "true");
 });
 test("the card of a city without a line leads to one", async ({ page }) => {
   await at(page, "one-port");
@@ -600,4 +606,27 @@ test("five taps on the name open every level, five more lock them", async ({
   await five(page.locator(".brand"));
   await expect(page.locator(".chosen")).toContainText("yine sırayla");
   await expect(page.locator('[data-id="last-prep"]')).toBeDisabled();
+});
+test("a swipe across closed ground is answered with the open way, unpaid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await at(page, "harvest");
+  await page.waitForTimeout(900);
+  const { spots } = await page.evaluate(() => window.__stats()),
+    credits = page.locator("#credits"),
+    had = await credits.textContent();
+  // Closed ground lies between the far mill and the hub.
+  await page.mouse.move(...spots.p2);
+  await page.mouse.down();
+  await page.mouse.move(...spots.h1, { steps: 14 });
+  await page.mouse.up();
+  await expect(page.locator("#step")).toContainText("Uzak değirmen → Merkez");
+  // Nothing is paid by the lift. One tap builds it, as after two taps.
+  await expect(credits).toHaveText(had);
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(had - 50));
+  expect(errors).toEqual([]);
 });

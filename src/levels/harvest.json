@@ -6,7 +6,7 @@
   "timed": true,
   "architecture": "market",
   "land": ["#f0d38a", "#e4c57a", "#ffe9b0", "#b98a48", "#ffd9a0", "mill"],
-  "decision": "Konya 1→2: şimdi 1, sonra 2 paket ister. Artan paketi sakla ya da ikinci fabrikayı bağla.",
+  "decision": "Konya şimdi 1, sonra 2 paket isteyecek. Artan paketi sakla ya da ikinci fabrikayı bağla.",
   "tip": "Merkez dolunca fabrika durur. Dolmadan bir depo kur ya da Uzak değirmen’den hat çek.",
   "size": 14,
   "grant": 60,

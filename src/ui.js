@@ -3289,7 +3289,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? main.title + "." + (main.limit ? " " + main.limit : "")
         : (news[0] ?? "Gelecek hafta yeni bir şey yok."),
     );
-    const extraChanges = news.length - cities.length,
+    // The rest of the coming week by name, so the map holds no surprise.
+    const others = forecast(s, [main?.id, ...cities]),
       // Which gift makes which of the two lines possible at all.
       opens = gifts
         .map((gift) => [gift, giftOpens(s, gift, cities)])
@@ -3314,13 +3315,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           opens.join(" "),
       );
     else if (opens.length) add(body, "div", opens.join(" "));
-    if (extraChanges > 0 || critical)
+    if ((main && others.length) || critical)
       add(
         body,
         "small",
         [
           critical && name(critical.id) + " şu an paket bekliyor.",
-          extraChanges > 0 && "Haritada " + extraChanges + " değişim daha var.",
+          main && others.length > 0 && others.join(". ") + ".",
         ]
           .filter(Boolean)
           .join(" "),
@@ -4013,7 +4014,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (seasons && !s.way)
       return modal(
         "Mevsimler",
-        "İlkbahar: Antalya 1 paket/tur.\nYaz: Kıyıyı seçersen Antalya 2, Manavgat 2. İç kesimi seçersen Antalya 1, Isparta 2.\nSonbahar: Üç şehir de açık.",
+        "Her turda istenen paket:\nİlkbahar: Antalya 1.\nYaz: Kıyıyı seçersen Antalya 2, Manavgat 2. İç kesimi seçersen Antalya 1, Isparta 2.\nSonbahar: Üç şehir de açık.",
         [["Kapat", resume]],
       );
     const table = element("table");
@@ -4636,8 +4637,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   );
   handlers.remove = () => {
     ui.bridging = false;
-    ui.mode = ui.mode === "remove" ? "build" : "remove";
+    const none = !s.edges.length;
+    ui.mode = none || ui.mode === "remove" ? "build" : "remove";
     guide();
+    if (none) message("Haritada henüz hat yok.", "Silinecek hat yok");
   };
   handlers.build = () => {
     ui.bridging = false;

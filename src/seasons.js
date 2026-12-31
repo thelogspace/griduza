@@ -155,7 +155,7 @@ export function createSeasons(o) {
       body = part("div", "");
     body.append(
       part("p", "Ağın, paketlerin ve " + s.credits + " kredin sende kalıyor."),
-      part("p", "Yeni istekler: " + news.join(", ") + " paket/tur."),
+      part("p", "Her turda istenen paket: " + news.join(", ") + "."),
       part(
         "p",
         s.way === "coast"

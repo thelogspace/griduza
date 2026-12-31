@@ -24,7 +24,9 @@ async function go(page) {
   await page.locator(".modes").getByText("Üç Mevsim").tap();
   await expect(page.locator("dialog")).toBeHidden();
   await ready(page);
-  await expect(page.locator("#purpose")).toContainText("Dar geçidi");
+  await expect(page.locator("#purpose")).toContainText(
+    "dar geçitten tek hat geçer",
+  );
   await expect(page.locator("#label-c2")).not.toContainText("2.");
 }
 // Names go along with the board. A tap waits until this one stands still.

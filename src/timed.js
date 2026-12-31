@@ -14,6 +14,9 @@ import {
 } from "./game.js";
 import { boatNow } from "./ferry.js";
 import { nodeName } from "./guide.js";
+// The quick way to a line. Level 2 leaves it out: its second road needs two taps.
+export const swipe =
+  "Parmağını fabrikadan şehre sürükle ya da sırayla ikisine dokun.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
@@ -223,7 +226,7 @@ export function timedTip(s) {
     if (!s.edges.length)
       return {
         title: "İlk hattını çiz",
-        text: "Önce fabrikaya, sonra paket bekleyen şehre dokun.",
+        text: swipe,
         next: s.nodes.find((n) => n.rate).id,
       };
     if (bare)
