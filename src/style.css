@@ -2940,6 +2940,13 @@ table.runs {
     opacity: 0;
   }
 }
+/* Letters are largest here, and two lines of advice reach the round buttons. */
+@media (min-width: 420px) and (min-height: 481px) {
+  #help,
+  #fit {
+    bottom: 22px;
+  }
+}
 /* The narrowest phones: the advice takes a line more, so the round buttons give way. */
 @media (max-width: 300px) {
   #hint {

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.4.27",
+    "title": "Parmak nereye değse oluyor",
+    "items": [
+      "Hattı şehrin adında bıraksan da olur. Oyun yolu ve fiyatını gösterir, istersen kurarsın.",
+      "Hattı şehirden fabrikaya doğru da sürükleyebilirsin.",
+      "Binanın adı ile çatısı arasındaki boşluğa dokunmak da o binayı seçer.",
+      "Bir merkez seçiliyken başka merkeze dokunursan o seçilir, “Hat kurulamadı” demez.",
+      "Bilgisayarda ve tablette alttaki kutu artık yuvarlak düğmelerin üstüne binmiyor."
+    ]
+  },
+  {
     "version": "1.4.26",
     "title": "Parmağınla çiz",
     "items": [

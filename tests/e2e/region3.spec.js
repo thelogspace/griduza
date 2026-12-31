@@ -641,3 +641,34 @@ test("a swipe across closed ground is answered with the open way, unpaid", async
   await expect(credits).toHaveText(String(had - 50));
   expect(errors).toEqual([]);
 });
+test("a swipe may end on a name or begin at the city, and is offered unpaid", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await at(page, "two-metros");
+  await page.waitForTimeout(900);
+  const credits = page.locator("#credits"),
+    had = await credits.textContent(),
+    name = async (id, down = 0) => {
+      const b = await page.locator("#label-" + id).boundingBox();
+      return [b.x + b.width / 2, b.y + b.height / 2 + down];
+    },
+    { spots } = await page.evaluate(() => window.__stats());
+  // The strip between a name and its roof belongs to the building as well.
+  for (const [from, to, line] of [
+    [spots.p2, await name("c2"), "Yokosuka fabrikası → Yokohama"],
+    [spots.p2, await name("c1", 17), "Yokosuka fabrikası → Tokyo"],
+    [spots.c2, spots.p2, "Yokosuka fabrikası → Yokohama"],
+  ]) {
+    await page.mouse.move(...from);
+    await page.mouse.down();
+    await page.mouse.move(...to, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.locator("#step")).toContainText(line);
+    await expect(credits).toHaveText(had);
+    await page.locator("#cancel").tap();
+  }
+  expect(errors).toEqual([]);
+});

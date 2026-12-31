@@ -104,6 +104,21 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     return label;
   }
+  // Between a name and its building nothing else is meant, unless a hub can stand on
+  // the cell behind or a line runs there.
+  function below(p) {
+    const tile = view.pick(...p);
+    if (
+      ui.mode !== "build" ||
+      ui.canPlace(tile) ||
+      s.edges.some((e) => e.path.some((q) => String(q) === String(tile)))
+    )
+      return;
+    return s.nodes.find((n) => {
+      const [x, y] = view.project(n.x, n.y, 0.65);
+      return n.active && Math.abs(p[0] - x) < 14 && y > p[1] && y - p[1] < 46;
+    });
+  }
   // Which of two lines the finger means, where they run apart: that path, null on
   // cells that both use, and nothing beside them or on a building or its name.
   function pickWay(p, paths) {
@@ -159,7 +174,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           Math.abs(p[0] - x) < view.scale() * 0.3 && p[1] > roof && p[1] < foot
         );
       });
-    return tower || (closest[1] <= reach ? closest[0] : onTile);
+    return tower || (closest[1] <= reach ? closest[0] : (onTile ?? below(p)));
   }
   // The exit socket of the picked building under the finger. The building itself
   // and its name still open the card.
@@ -1047,6 +1062,15 @@ export function bindInput(canvas, s, view, ui, signal) {
     const p = pos(e),
       n = drag && start.fresh ? drawTarget(p) : hit(p),
       loc = view.pick(...p);
+    // Names float over other cells, so the line does not go into one. Let go on a
+    // name, the building is meant all the same: its line is shown, unpaid.
+    const end = drag && start.fresh && !n && (named(p) ?? below(p));
+    if (end && end !== source && end.type !== "P") {
+      start = null;
+      drag = false;
+      suggest(end);
+      return;
+    }
     // Only a free spot of the board answers. A building or a name acts as always,
     // but the two ends of the line do nothing: a slip there must not pay for it.
     if (pass && !drag) {
@@ -1093,7 +1117,20 @@ export function bindInput(canvas, s, view, ui, signal) {
       startLine(n, city);
       return;
     }
-    if (drag && start.n && n && n.type !== "C" && ui.stray(start.n)) {
+    // Any city can be drawn back to its source, not only the first one.
+    if (
+      drag &&
+      start.n &&
+      n &&
+      n.type !== "C" &&
+      (ui.stray(start.n) ||
+        (ui.mode === "build" &&
+          !start.fresh &&
+          !source &&
+          n.active &&
+          start.n.active &&
+          start.n.type === "C"))
+    ) {
       const city = start.n;
       start = null;
       drag = false;
@@ -1149,9 +1186,14 @@ export function bindInput(canvas, s, view, ui, signal) {
             clear();
             ui.command(c);
           } else if (
-            n.type === "P" ||
             s.edges.filter((e) => e.from === source.id).length > 1 ||
-            s.edges.some((e) => e.from === source.id && e.to === n.id)
+            ["direction", "duplicate"].includes(
+              validateCommand(s, {
+                type: "BUILD_EDGE",
+                from: source.id,
+                to: n.id,
+              }).reasonKey,
+            )
           ) {
             // No line can go there from here, so the tap means the other building.
             clear();
