@@ -3098,6 +3098,36 @@ test("level 8 compares the line to one city from two cells", async ({
   expect(errors).toEqual([]);
 });
 
+for (const [width, height] of [
+  [320, 568],
+  [390, 844],
+])
+  test(
+    "level 8 takes every name for its own city at " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const errors = await load(page, 7);
+      await page.locator("#actions .primary").tap();
+      // The names of later cities stand close to the buildings of today.
+      for (const [id, words] of [
+        ["c1", "Paris hattı 18 kredi"],
+        ["c2", "Berlin hattı 12 kredi"],
+        ["c3", "Roma hattı 10 kredi"],
+        ["c4", "Madrid hattı 16 kredi"],
+        ["c5", "Prag hattı 30 kredi"],
+        ["c6", "Viyana hattı 24 kredi"],
+        ["c7", "Londra hattı 8 kredi"],
+      ]) {
+        await page.touchscreen.tap(...(await still(page, "tile13,9")));
+        await page.locator("#other").tap();
+        await tap(page, id);
+        await expect(page.locator("#step")).toHaveText(words);
+        await page.locator("#cancel").tap();
+      }
+      expect(errors).toEqual([]);
+    },
+  );
+
 test("level 8 weighs both lines of a hub and pays for one thing at a time", async ({
   page,
 }) => {

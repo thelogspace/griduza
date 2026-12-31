@@ -31,6 +31,7 @@ import {
 import {
   bridgeCells,
   kindOf,
+  nights,
   opensAt,
   opensNext,
   rateOf,
@@ -40,7 +41,8 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { reachOf } from "./endless.js";
-import { afloat, boats, bridges as crossingsOf, harbour } from "./ferry.js";
+import { boats, bridges as crossingsOf, harbour } from "./ferry.js";
+import { createTraffic, ease, exitTable, shutter } from "./parcels.js";
 import { fedBy, growsTo, narrows, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
@@ -104,8 +106,8 @@ export function createView(
   const dome = new HemisphereLight(0xfffaff, 0xb5c6fb, 2.1);
   scene.add(sun, dome);
   // The lake in Double Peak also has street lamps, but no night shift.
-  const shift = s.level.id === "night-shift",
-    dusk = shift || s.level.id === "night-hub";
+  const shift = s.level.id === nights[0],
+    dusk = nights.includes(s.level.id);
   let shadeAt;
   function lighting(dt, reduce) {
     const target = !s.stage ? 0.62 : !shift && s.stage === 2 ? 0 : 1;
@@ -730,7 +732,7 @@ export function createView(
   const pools = dusk
     ? batch(
         2,
-        3 * rocks.length,
+        3 * rocks.length + 2 * s.level.nodes.length + 16,
         new MeshBasicMaterial({
           transparent: true,
           depthWrite: false,
@@ -1066,10 +1068,11 @@ export function createView(
       add(crown, x - 0.08, 0.72, z - 0.06, 0.75, 0.31, 0.69, 0xffffff, i * 1.3);
     fx.end();
   }
+  const lamps = pools?.count;
   const blocks = batch(0, 640),
     parts = batch(6, 960),
     belt = batch(6, 2400),
-    cargo = batch(0, 1024),
+    cargo = batch(0, 2048),
     glow = batch(1, 700, flat);
   const city = createCity(s, lit);
   // Lights are on while cubes arrive or are left in store.
@@ -1083,13 +1086,17 @@ export function createView(
     const since = s.tick - litAt.get(n.id);
     return since >= 0 && since < 4 && s.edges.some((e) => e.to === n.id);
   }
+  // After dark the windows of a factory are lit while it makes something.
+  const atWork = (n) => dusk && shadeAt > 0.42 && n.rate > 0 && n.stock < n.cap;
   // Everything a building shows that a tick can change.
   const looks = () =>
     s.nodes
       .map((n) =>
         n.type === "H"
           ? hubState(n)
-          : (n.demand || n.rate) + ":" + Number(n.demand > 0 && lit(n)),
+          : (n.demand || n.rate) +
+            ":" +
+            Number(n.demand > 0 ? lit(n) : atWork(n)),
       )
       .join("") +
     Number(!!s.gate) +
@@ -1169,7 +1176,7 @@ export function createView(
   }
   // How many halls stand on the roof of a common factory, by what it can make.
   const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
-  function factory({ box, side }, tone, rate) {
+  function factory({ box, side }, tone, rate, panes = glass) {
     const roof = tone?.roof ?? 0xffc321,
       open = halls(rate);
     box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
@@ -1177,7 +1184,7 @@ export function createView(
     for (const dx of [-0.36, 0, 0.36]) {
       box(0.79, 0.35, 0.16, 1.12, roof, dx);
       box(0.92, 0.17, 0.16, 1.12, roof, dx - 0.09);
-      side(0.89, 0.02, 0.09, 0.94, glass, dx, 0);
+      side(0.89, 0.02, 0.09, 0.94, panes, dx, 0);
     }
     for (const [dz, h] of [
       [-0.3, 0.98],
@@ -1453,12 +1460,17 @@ export function createView(
   function buildings() {
     seen = looks();
     blocks.count = parts.count = shade.count = 0;
+    if (pools) pools.count = lamps;
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
     for (const n of s.nodes) {
       // Ground shadows never belong to the previous animated building.
       fx.end();
       if (n.active) shadow(n.x, n.y, 1.4 * sizeOf(n));
+      // The light of its windows on the ground, while it works or is served.
+      if (pools && n.active && (n.type === "C" ? lit(n) : atWork(n)))
+        for (const w of [2.1, 2.9])
+          add(pools, n.x, 0.105, n.y, w, 0.01, w, 0xffc752);
       const { x, y: z, type: t } = n,
         cell = at(x, z, sizeOf(n)),
         { box, side } = cell;
@@ -1523,16 +1535,7 @@ export function createView(
           if (n.upgraded)
             for (const along of [-0.14, 0.14])
               face(0.42, 0.22, 0.34, lamp, 0.575, along);
-          // The gate of a city stands open and lit while cubes come, and has a
-          // shutter down while its line brings none.
-          else if (t !== "C") face(0.42, 0.48, 0.34, navy, 0.575);
-          else if (lit(n)) {
-            face(0.42, 0.48, 0.34, lamp, 0.575);
-            face(0.36, 0.2, 0.22, navy, 0.59);
-          } else {
-            face(0.42, 0.48, 0.34, 0x8fa3b5, 0.575);
-            for (const y of [0.34, 0.44, 0.54]) face(y, 0.48, 0.03, navy, 0.59);
-          }
+          else face(0.42, t === "C" ? 0.62 : 0.48, 0.34, navy, 0.56);
           face(0.66, 0.66, 0.07, t === "P" ? brick : mint, 0.59);
         } else if (t === "P" && s.level.timed) {
           // One lamp for each cube a turn, dark where the machine rests.
@@ -1547,11 +1550,10 @@ export function createView(
               (i - (all - 1) / 2) * 0.22,
             );
         } else if (t !== "C") face(0.48, 0.66, 0.13, glass, 0.55);
-        else face(0.42, 0.7, 0.12, glass, 0.55);
       }
       if (t === "P" && s.levelId === "tight-network")
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
-      else if (t === "P") factory(cell, tone, n.rate);
+      else if (t === "P") factory(cell, tone, n.rate, atWork(n) ? lamp : glass);
       else if (n.store) storehouse(cell);
       else if (t === "H") {
         depot(cell, mint, n.upgraded, white, hubState(n));
@@ -1569,23 +1571,62 @@ export function createView(
   }
   // A city that got less in one of the last turns shows a nest for every cube it
   // asks for, filled as far as cubes came. It goes once all of them come.
-  const lately = new Map();
+  const lately = new Map(),
+    // How many turns a city that was served before has gone short since, and where
+    // the end of it was already shown in this stage.
+    sore = new Map(),
+    healed = new Set();
   let counted = -1;
   function lacking() {
     if (counted === s.tick) return;
     // Another game or an undone tick starts anew.
-    if (s.tick < counted) lately.clear();
+    if (s.tick < counted)
+      for (const list of [lately, sore, healed]) list.clear();
     counted = s.tick;
-    for (const n of s.nodes)
-      if (n.demand)
-        lately.set(n.id, [...(lately.get(n.id) ?? []), n.unmet].slice(-5));
+    for (const { id, demand, unmet } of s.nodes) {
+      if (!demand) continue;
+      const list = [...(lately.get(id) ?? []), unmet].slice(-5),
+        key = id + s.stage;
+      lately.set(id, list);
+      if (list.some(Boolean)) {
+        if (litAt.has(id)) sore.set(id, (sore.get(id) ?? 0) + 1);
+        continue;
+      }
+      // Answered once, when all of it has come for five turns again.
+      if (sore.get(id) > 7 && !healed.has(key)) {
+        healed.add(key);
+        fx.play(id, "relief");
+      }
+      sore.delete(id);
+    }
   }
-  const nests = (n) =>
-    s.level.endless || (s.completed && passed(s)) || !n.demand
-      ? 0
-      : !n.stock && !s.edges.some((e) => e.to === n.id)
+  const short = (n) =>
+      !n.stock && !s.edges.some((e) => e.to === n.id)
         ? n.demand
-        : Math.max(0, ...(lately.get(n.id) ?? []));
+        : Math.max(0, ...(lately.get(n.id) ?? [])),
+    nests = (n) =>
+      s.level.endless || (s.completed && passed(s)) || !n.demand ? 0 : short(n);
+  // One loading bay for every package a city asks for in a turn, on both sides that are
+  // seen. As many are open and lit as really get one, the others stay shut.
+  function docks(n, time, reduce) {
+    const got = lit(n) || litAt.has(n.id) ? n.demand - short(n) : 0,
+      open = fill(n, got, time, reduce, bays),
+      each = 0.7 / Math.max(2, n.demand);
+    for (const d of [
+      [1, 0],
+      [0, 1],
+    ])
+      for (let i = 0; i < n.demand; i++)
+        shutter(
+          (...box) => add(cargo, ...box),
+          [n.x, n.y],
+          d,
+          sizeOf(n),
+          Math.min(1, Math.max(0, open - i)),
+          (i - (n.demand - 1) / 2) * each,
+          each - 0.07,
+        );
+  }
   const ready = (n) =>
     n.type === "P" &&
     n.active &&
@@ -1597,10 +1638,11 @@ export function createView(
     const off = 0.42 * (i - (count - 1) / 2);
     return [n.x + off, (tops.get(n.id) ?? 1.6) + 0.6, n.y - off];
   }
-  function orders() {
-    if (s.level.endless) return;
+  function orders(time, reduce) {
     lacking();
     for (const n of s.nodes) {
+      if (n.active && n.demand) docks(n, time, reduce);
+      if (s.level.endless) continue;
       const empty = nests(n);
       for (let i = 0; empty && i < n.demand; i++) {
         const [x, y, z] = nest(n, i, n.demand);
@@ -1628,12 +1670,12 @@ export function createView(
   }
   // Ease the visible stock only. A restock in a single turn fills one shelf at a time.
   const stockLevels = new WeakMap(),
-    departures = new WeakMap();
-  const ease = (t) => t * t * (3 - 2 * t);
-  function fill(n, total, time, reduce) {
-    const before = stockLevels.get(n);
+    bays = new WeakMap(),
+    traffic = createTraffic(s);
+  function fill(n, total, time, reduce, levels = stockLevels) {
+    const before = levels.get(n);
     if (!before || reduce || !s.speed || time < before.start) {
-      stockLevels.set(n, { from: total, to: total, start: time });
+      levels.set(n, { from: total, to: total, start: time });
       return total;
     }
     const value =
@@ -1641,7 +1683,7 @@ export function createView(
       (before.to - before.from) *
         ease(Math.min(1, (time - before.start) / 180));
     if (before.to !== total)
-      stockLevels.set(n, { from: value, to: total, start: time });
+      levels.set(n, { from: value, to: total, start: time });
     return value;
   }
   // Moving goods share one batch with the cubes on the lines: what a hub has in
@@ -1652,6 +1694,18 @@ export function createView(
       if (n.store) {
         // Two rows on the ramp, as many as the depot is full.
         const load = fill(n, Math.ceil((10 * n.stock) / n.cap), time, reduce);
+        // The places of the front row stay marked, so an empty depot looks empty.
+        for (let i = Math.ceil(load); i < 5; i++)
+          add(
+            cargo,
+            n.x - 0.42 + 0.21 * i,
+            0.4,
+            n.y + 0.36,
+            0.17,
+            0.03,
+            0.22,
+            navy,
+          );
         for (let i = 0; i < load; i++)
           add(
             cargo,
@@ -1712,7 +1766,8 @@ export function createView(
         !reduce &&
         n.stock < n.cap
       )
-        for (let i = 0; i < 3; i++) {
+        // More smoke where more is made.
+        for (let i = 0; i < Math.min(3, n.rate); i++) {
           const k = (time * 0.0006 + i / 3) % 1,
             w = (0.12 + 0.2 * k) * (1 - k ** 4);
           add(
@@ -2467,97 +2522,94 @@ export function createView(
     }
     if (seen !== looks()) buildings();
     cargo.count = 0;
+    traffic.step(time, reduce, faded);
     goods(time, reduce);
-    orders();
+    orders(time, reduce);
     for (const e of s.edges) {
       const mine = traced?.has(e.id);
       // Standing cubes and an empty line only tell the direction.
       if (mine && !reduce && (!s.speed || !e.flow))
         for (let i = 1; i < e.path.length - 1; i += 2)
           arrow(cargo, e.path[i], e.path[i + 1], white, 0.75);
-      const dry = sails(s.level, e.path) && afloat(s, e);
-      const moving = !reduce && !dry;
-      if (faded.includes(e.id) || (dry && !s.tick)) {
-        departures.delete(e);
-        continue;
-      }
-      const length = e.path.length - 1;
-      // Space departures by belt length. In-flight parcels finish a short pulse
-      // even if the next turn is idle. No new parcel without actual flow.
-      let parcels = departures.get(e);
-      const capacity = Math.min(4, Math.ceil(length / 1.4)),
-        spacing = length / capacity,
-        pace = Math.max(0.003, length / 1800);
-      if (reduce) departures.delete(e);
-      if (moving) {
-        if (!parcels) departures.set(e, (parcels = []));
-        while (parcels.length && (time - parcels[0]) * pace >= length)
-          parcels.shift();
-        if (
-          e.flow &&
-          (!parcels.length || (time - parcels.at(-1)) * pace >= spacing + 0.5)
-        )
-          parcels.push(time - 0.5 / pace);
-        if (!parcels.length) continue;
-      } else if (!dry && !e.flow) continue;
-      // The second lane stays empty until more is really carried.
-      const lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
-        count = moving ? parcels.length : capacity,
+      if (faded.includes(e.id)) continue;
+      const length = e.path.length - 1,
+        from = node(e.from),
         w = (e.wide ? 0.27 : 0.34) * (mine ? 1.3 : traced ? 0.7 : 1),
+        // What comes straight from a factory has a light band, what a hub or a depot
+        // sent on has one in its own colour.
+        band = from.type === "P" ? 0xfff1a2 : 0x00b8a6,
         place = (t) => {
           const i = Math.min(length - 1, Math.floor(Math.max(0, t))),
             [a, b] = [e.path[i], e.path[i + 1]];
           return [0, 1].map((k) => a[k] + (b[k] - a[k]) * (t - i));
         };
-      for (let j = 0; j < count; j++)
-        for (const lane of lanes) {
-          const t = moving
-            ? (time - parcels[j]) * pace - (lane < 0 ? 0.35 : 0)
-            : (time * 0.003 + (j + (lane < 0 ? 0.5 : 0)) * spacing) % length;
-          if (t < 0) continue;
-          if (under(e, t) || (dry && !dry(t))) continue;
-          let [x, z] = place(t);
-          // Without movement a small arrow says which way the cubes go.
-          if (reduce && lane >= 0) {
-            const i = Math.min(length - 1, Math.floor(t) + 1);
-            arrow(cargo, e.path[i], e.path[i + 1], white, 0.6);
-          }
-          if (lane) {
-            // Beside the middle, and round a corner without a jump.
-            const [a, b] = [place(t - 0.25), place(t + 0.25)];
-            x -= lane * 0.4 * (b[1] - a[1]);
-            z += lane * 0.4 * (b[0] - a[0]);
-          }
-          const amount = moving
-            ? ease(Math.min(1, t / 0.85, (length - t) / 0.72))
-            : 1;
-          if (amount < 0.01) continue;
-          const size = w * amount,
-            y = 0.38 + rise(e, t) - (w - size) / 2;
+      for (const { t, lane, size: amount, hot } of traffic.places(
+        e,
+        time,
+        reduce,
+      )) {
+        if (amount < 0.01 || under(e, t)) continue;
+        let [x, z] = place(t);
+        // Without movement a small arrow says which way the cubes go.
+        if (reduce && lane >= 0) {
+          const i = Math.min(length - 1, Math.floor(t) + 1);
+          arrow(cargo, e.path[i], e.path[i + 1], white, 0.6);
+        }
+        if (lane) {
+          // Beside the middle, and round a corner without a jump.
+          const [a, b] = [place(t - 0.25), place(t + 0.25)];
+          x -= lane * 0.4 * (b[1] - a[1]);
+          z += lane * 0.4 * (b[0] - a[0]);
+        }
+        const size = w * amount * (hot ? 1.25 : 1),
+          y = 0.38 + rise(e, t) - (w - size) / 2;
+        // The first one after a new choice stands on a light plate.
+        if (hot)
+          add(cargo, x, 0.235 + rise(e, t), z, 0.62, 0.05, 0.62, 0xffffff);
+        add(
+          cargo,
+          x,
+          y,
+          z,
+          size,
+          size,
+          size,
+          s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
+        );
+        if (!s.level.endless && amount > 0.05)
           add(
             cargo,
             x,
-            y,
+            y + size * 0.5,
             z,
-            size,
-            size,
-            size,
-            s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
+            size * 0.28,
+            size * 0.05,
+            size * 0.91,
+            band,
           );
-          if (!s.level.endless && !dry && amount > 0.05)
-            add(
-              cargo,
-              x,
-              y + size * 0.5,
-              z,
-              size * 0.28,
-              size * 0.05,
-              size * 0.91,
-              0xfff1a2,
-            );
-        }
+      }
+      const put = (...box) => add(cargo, ...box),
+        [gx, gz] = e.path.at(-1),
+        [hx, hz] = e.path.at(-2);
+      exitTable(
+        put,
+        e,
+        traffic.door(e, time),
+        traffic.lead(e, time),
+        // A bridge that begins at once, and the open bay of a second door, stand there.
+        !from.part && !rise(e, 1),
+      );
+      if (node(e.to).type === "H" && hx + hz > gx + gz)
+        shutter(
+          put,
+          [gx, gz],
+          [hx - gx, hz - gz],
+          BIG,
+          traffic.door(e, time, true).open,
+        );
     }
-    if (s.level.ferry) boats(s, add, cargo, s.carry / rules.tickMs, reduce);
+    if (s.level.ferry)
+      boats(s, add, cargo, s.carry / rules.tickMs, reduce, traffic.under);
     if (growing) {
       // The builder at the end of the finished part.
       const { path } = s.edges.find((e) => e.id === growing.id) ?? {},

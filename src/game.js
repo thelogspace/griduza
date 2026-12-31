@@ -56,6 +56,8 @@ export const opensAt = (s, n) =>
   );
 // A line that crosses water at a pier goes by boat. The boat takes what is ready, up to
 // its load, and only on its own turns. Nothing waits in the boat between two trips.
+// The maps on which the light changes with the stage.
+export const nights = ["night-shift", "night-hub"];
 export const sails = ({ ferry }, path) =>
   !!ferry?.cells.some((p) => path.some((q) => same(p, q)));
 export const capOf = (s, path, to) =>

@@ -286,9 +286,14 @@ export function createFeedback(batch, add, project) {
               : 1 +
                 (kind === "upgrade"
                   ? 0.3
-                  : ["produce", "unload", "load", "turn", "transfer"].includes(
-                        kind,
-                      )
+                  : [
+                        "produce",
+                        "delivery",
+                        "unload",
+                        "load",
+                        "turn",
+                        "transfer",
+                      ].includes(kind)
                     ? 0.055
                     : 0.16) *
                   spring;
@@ -378,18 +383,6 @@ export function createFeedback(batch, add, project) {
           w,
           w,
           0x25fff0,
-        );
-      } else if (kind === "delivery") {
-        add(
-          sparks,
-          g.x,
-          2.3 + 0.35 * t,
-          g.z,
-          0.2 * wave,
-          0.2 * wave,
-          0.2 * wave,
-          0xffe344,
-          t * 3,
         );
       }
     }

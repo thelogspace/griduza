@@ -65,7 +65,8 @@ import {
   upstream,
   swing,
 } from "./guide.js";
-import { boatNow, timetable } from "./ferry.js";
+import { boatNow, ready, timetable } from "./ferry.js";
+import { row as crateRow } from "./crates.js";
 import { calmDetail, calmNow } from "./calm.js";
 import { brings, effect, heldBy, timedCard } from "./timed.js";
 export function createInspection(
@@ -2123,13 +2124,22 @@ export function createInspection(
     );
     span(body, "Taşıdığı", [e]);
     if (why) warning(body, why);
-    if (boat)
+    if (boat) {
+      const { load } = s.level.ferry,
+        waits = crateRow(ready(s, e), load, "berth");
+      waits.role = "img";
+      waits.ariaLabel = boatNow(s, e);
+      // What waits at the pier as a picture, the timetable under it.
+      body.prepend(waits);
       body.append(
         element(
           "p",
           "Vapur " + timetable(s.level) + ".\n" + boatNow(s, e) + ".",
         ),
       );
+      // Never the sale first.
+      if (!s.completed) actions.unshift(actions.pop());
+    }
     // The other lines of this map can grow, so the boat says first why it cannot.
     if (boat && s.level.wide && !s.completed)
       body.prepend(

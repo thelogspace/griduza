@@ -4,6 +4,7 @@ import {
   applyCommand,
   bridgeCells,
   bridgesLeft,
+  broken,
   hubsLeft,
   nextTurns,
   rateOf,
@@ -464,7 +465,8 @@ function play(arrival = {}) {
     // After any other win its cities answer, all within a third of a second.
     else if (!failed(s) && !still())
       s.nodes
-        .filter((n) => n.demand)
+        // Those that got all of the last turn, not one picked by chance.
+        .filter((n) => n.demand && !n.unmet)
         .forEach((n, i) =>
           view.play(n.id, "city", undefined, Math.min(280, 70 * i)),
         );
@@ -533,7 +535,8 @@ function play(arrival = {}) {
     if (watched) time += dt;
     if (s.speed) {
       if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
-      const tick = s.tick;
+      const tick = s.tick,
+        breaks = s.level.timed && broken(s);
       advance(s, dt);
       if ((!notice && s.notice) || (!choosing && s.choosing)) {
         invest = null;
@@ -569,9 +572,11 @@ function play(arrival = {}) {
             s.edges.some((e) => e.from === n.id && e.flow)
           )
             view.play(n.id, "transfer");
-        if (s.total > delivered && stage === s.stage)
+        // A city that got only a part, or a turn that broke a crate, has nothing to
+        // be glad about.
+        if (stage === s.stage && (!s.level.timed || broken(s) === breaks))
           for (const n of s.nodes)
-            if (n.demand > n.unmet) view.play(n.id, "delivery");
+            if (n.demand && !n.unmet) view.play(n.id, "delivery");
       }
       if (stage !== s.stage) {
         ui.began();
@@ -621,7 +626,7 @@ function play(arrival = {}) {
         if (!(n.demand > n.unmet) || greeted.has(n.id)) continue;
         greeted.add(n.id);
         if (!delivered || s.level.endless) continue;
-        view.play(n.id, "delivery");
+        view.play(n.id, "city");
         ui.float(
           nodeName(s, n.id) + " ilk paketini aldı",
           [n.x, n.y],

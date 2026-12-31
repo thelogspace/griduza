@@ -1,6 +1,7 @@
 // Water that is crossed by boat: the short sentences, the piers and the boats. The rule
 // itself is in game.js, the timetable in the level.
 import { nextTrip, node, sails } from "./game.js";
+import { rules } from "./config.js";
 const key = String;
 // The stretches of open water between two piers.
 export function lanes({ ferry }) {
@@ -143,10 +144,23 @@ const load = (s, e) => {
 // One trip: over with the load, unload, back empty, load again. Shares of the timetable.
 const legs = [0.36, 0.56, 0.82, 1],
   ease = (t) => t * t * (3 - 2 * t);
+// What the boat of this line carries, what waits for the next one, and how far this trip
+// is. The parcels on land follow the same clock.
+export function tripOf(s, e) {
+  const { every } = s.level.ferry;
+  return {
+    full: load(s, e),
+    waits: ready(s, e),
+    every,
+    phase: ((s.tick % every) + s.carry / rules.tickMs) / every,
+    arrive: legs[0],
+    empty: legs[1],
+  };
+}
 // Every boat on its way, or at its pier while no line uses it. The time is the turn of
 // the game, so a boat stands still with the pause and never runs ahead of the rule.
 // Every cube is one package: it hops over the rail when it is loaded or unloaded.
-export function boats(s, add, mesh, part, reduce) {
+export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
   const { every, load: room } = s.level.ferry;
   for (const lane of lanes(s.level)) {
     const e = s.edges.find((e) => sails({ ferry: { cells: lane } }, e.path)),
@@ -175,11 +189,23 @@ export function boats(s, add, mesh, part, reduce) {
       x = a[0] + (b[0] - a[0]) * (at - i || 0),
       z = a[1] + (b[1] - a[1]) * (at - i || 0),
       along = a[1] === b[1],
+      // The hull lies deeper with its load and rocks once when it touches the pier.
+      heavy = !full
+        ? 0
+        : phase < there
+          ? full
+          : full * Math.max(0, 1 - (phase - there) / (empty - there)),
+      knock = (phase - (phase < 0.7 ? there : back)) / 0.09,
+      sunk =
+        -0.07 * (heavy / room) -
+        (reduce || !full || knock < 0 || knock > 1
+          ? 0
+          : 0.06 * Math.sin(2 * Math.PI * knock) * (1 - knock)),
       box = (l, y, o, w, h, d, tint) =>
         add(
           mesh,
           x + (along ? l : o),
-          y,
+          y + sunk,
           z + (along ? o : l),
           along ? w : d,
           h,
@@ -192,16 +218,31 @@ export function boats(s, add, mesh, part, reduce) {
           o = k % 2 ? 0.16 : -0.16;
         return [
           x + (along ? l : o),
-          0.55 + 0.26 * (k >> 3),
+          0.55 + sunk + 0.26 * (k >> 3),
           z + (along ? o : l),
         ];
       };
+    // A short wake behind it, only while it really moves.
+    const sailing = t > 0.04 && t < 0.96,
+      ahead = (phase < empty ? 1 : -1) * Math.sign(b[0] - a[0] + b[1] - a[1]);
+    for (let k = 0; !reduce && sailing && k < 3; k++)
+      for (const side of [-1, 1])
+        add(
+          mesh,
+          x + (along ? -ahead * (0.85 + 0.24 * k) : side * (0.2 + 0.11 * k)),
+          0.07,
+          z + (along ? side * (0.2 + 0.11 * k) : -ahead * (0.85 + 0.24 * k)),
+          along ? 0.22 : 0.09 - 0.02 * k,
+          0.02,
+          along ? 0.09 - 0.02 * k : 0.22,
+          0xffffff,
+        );
     box(0, 0.2, 0, 1.44, 0.3, 0.72, 0xe44332);
     box(0, 0.38, 0, 1.52, 0.07, 0.8, 0xffffff);
     // One marked place for every package that fits.
     for (let k = 0; k < Math.min(8, room); k++) {
       const [u, , w] = deck(k);
-      add(mesh, u, 0.42, w, 0.22, 0.03, 0.22, 0x8fb6c9);
+      add(mesh, u, 0.42 + sunk, w, 0.22, 0.03, 0.22, 0x8fb6c9);
     }
     box(-0.55, 0.6, 0, 0.28, 0.4, 0.56, 0xffffff);
     box(-0.55, 0.66, 0, 0.3, 0.12, 0.58, 0x2f7fe0);
@@ -240,7 +281,9 @@ export function boats(s, add, mesh, part, reduce) {
     }
     // What waits for the next trip goes on board just before it leaves.
     const boarded = reduce || (full && phase < back) ? 0 : over(waits, back, 1);
-    for (let k = 0; k < waits; k++) hop(k, boarded, pier(from, k), deck(k));
+    // Those that still roll towards the pier are not there yet.
+    for (let k = 0; k < waits - rolling(e); k++)
+      hop(k, boarded, pier(from, k), deck(k));
   }
 }
 // Where a cube may be on this line now: up to the pier, and beyond it only after the

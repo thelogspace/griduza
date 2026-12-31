@@ -76,7 +76,8 @@ export function bindInput(canvas, s, view, ui, signal) {
   }
   // The building whose name is under the finger. Names can overlap on small
   // screens, so the one centred nearest counts.
-  function named(p) {
+  // `nearer` keeps only a name whose middle is nearer to the finger than that.
+  function named(p, nearer = Infinity) {
     const a = canvas.getBoundingClientRect(),
       q = [p[0] + a.left, p[1] + a.top];
     // While a line is measured, only the question for a city makes names count.
@@ -85,7 +86,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     // and the stage button remain selectable while moving the draft.
     if (weighing === false && ui.canPlace(view.pick(...p))) return;
     let label,
-      near = Infinity;
+      near = nearer;
     for (const n of s.nodes) {
       const el = document.getElementById("label-" + n.id),
         r = el.getBoundingClientRect(),
@@ -144,8 +145,15 @@ export function bindInput(canvas, s, view, ui, signal) {
     const closest = s.nodes
       .map((n) => [n, distance(p, view.project(n.x, n.y, 0.65))])
       .sort((a, b) => a[1] - b[1])[0];
-    // The name of a building that is not open yet must not cover one that is.
-    if (label && (label.active || !closest[0].active || closest[1] > 12))
+    // The name of a building that is not open yet must not cover one that is. Where
+    // it stands right on that one, the nearer of the two is meant.
+    if (
+      label &&
+      (label.active ||
+        !closest[0].active ||
+        closest[1] > 12 ||
+        named(p, closest[1]) === label)
+    )
       return label;
     const tile = String(view.pick(...p)),
       onTile = s.nodes.find((n) => String(cell(n)) === tile),

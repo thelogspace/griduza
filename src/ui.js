@@ -12,6 +12,7 @@ import {
 } from "./results.js";
 import { helpContent, versionLabel, shape } from "./about.js";
 import {
+  nights,
   applyCommand,
   bridgeCells,
   bridgesLeft,
@@ -2130,7 +2131,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         // The coming week can only be set against another plan.
         (!endless || !!kept) &&
         !!s.level.stages[s.stage + Number(!!s.notice) + 1];
-    const twin = !feedback && !goal2 && canPair();
+    // While a city is asked for, nothing may lie over the names.
+    const twin = !feedback && !goal2 && !weighing?.asks && canPair();
     const turns2 = looking && s.choosing && !!seen?.both && !seen.same;
     get("via").hidden =
       !(pass || goal2 || twin || beyond || turns2) || dialog.open;
@@ -3986,10 +3988,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
   }
   function finishPeriod() {
-    const { title, body } = periodResult(s, real.state),
+    const { title, body } = periodResult(s, real.state, name),
       { start } = real;
     modal(title, body, [
-      ...(passed(s)
+      ...(passed(s) && !passed(real.state)
         ? [
             [
               "Baştan oyna",
@@ -4265,6 +4267,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "Bölümler",
         () => chooseLevel(finish),
       ]);
+    // The same night with another decision. Nothing of it is written down.
+    if (nights.includes(s.levelId) && starts[0]?.stage)
+      actions.push(["Geceyi yeniden dene", () => again(starts[0])]);
     modal(
       // The last stop of a region closes the region, the very last one the campaign.
       finale

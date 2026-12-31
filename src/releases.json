@@ -1,5 +1,17 @@
 [
   {
+    "version": "1.5.14",
+    "title": "Fabrikadan kapıya",
+    "items": [
+      "Paket artık fabrikanın kapısından çıkıyor. Kapı yalnız paket geçerken açılıyor, merdaneler o zaman dönüyor. Merkezden ve depodan çıkan paketin bandı turkuaz.",
+      "Şehirlerde istedikleri her paket için bir yükleme kapısı var. Paketi gelen kapı açık ve ışıklı, eksik kalan kapalı.",
+      "Vapur yanaşmadan karşıda paket belirmiyor. İnen paketler şehre yuvarlanıyor, yüklü vapur suya biraz oturuyor.",
+      "Hangi şehre önce göndereceğini seçince o hattan çıkan ilk paket öne çıkıyor.",
+      "Gece çalışan fabrikaların pencereleri ve çevresi aydınlanıyor. Gece Vardiyası ve Gece Merkezi’ni kazanınca geceyi başka bir kararla yeniden deneyebilirsin.",
+      "Grid Ustası’nda küçük ekranda dokunduğun şehir adı artık her zaman o şehri seçiyor."
+    ]
+  },
+  {
     "version": "1.5.13",
     "title": "Gece vardiyası ve hareketli paketler",
     "items": [

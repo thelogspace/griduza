@@ -603,6 +603,86 @@ test("the card of a city leads to its line, and a sale tells what it costs", asy
   await act(page, "Vazgeç").tap();
   await expect(credits).toHaveText(before);
 });
+test("one choice at night saves a city, and the result names it", async ({
+  page,
+}) => {
+  test.setTimeout(150000);
+  await at(page, "night-hub", networks["night-hub"]["kapı"].steps, 39);
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title");
+  await rush(page);
+  await expect(title).toHaveText(/paketsiz kaldı$/, { timeout: 50000 });
+  await page.waitForTimeout(400);
+  const before = await stored(page);
+  await act(page, "2. aşamadan dene").tap();
+  await page.waitForTimeout(500);
+  // The line to İskenderiye goes first now. Its next parcel carries the choice.
+  const spot = await page.evaluate(() => window.__stats().spots["tile14,7"]);
+  await page.touchscreen.tap(...spot);
+  await act(page, "Önce İskenderiye").tap();
+  await expect(page.locator(".prior")).toHaveCount(1);
+  await rush(page);
+  await expect(title).toHaveText("Bu ağ bayrağa ulaştı", { timeout: 50000 });
+  await expect(dialog.locator(".course")).toHaveCount(2);
+  expect(await stored(page)).toBe(before);
+});
+test("a won night can be tried again and writes nothing", async ({ page }) => {
+  test.setTimeout(150000);
+  const net = networks["night-hub"]["kapı + ana depo"].steps;
+  await at(page, "night-hub", net, 39);
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title"),
+    night = act(page, "Geceyi yeniden dene");
+  await rush(page);
+  await expect(title).toHaveText("Gece Merkezi tamamlandı", {
+    timeout: 50000,
+  });
+  await expect(night).toBeInViewport({ ratio: 1 });
+  await page.waitForTimeout(400);
+  const before = await stored(page);
+  await night.tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#hint")).toContainText("Kaydın değişmez");
+  await expect(page.locator("body")).toHaveClass(/after-dark/);
+  // Without its line İskenderiye breaks the crates that are left.
+  const cut = await page.evaluate(() => window.__stats().spots["tile14,7"]);
+  await page.waitForTimeout(400);
+  await page.touchscreen.tap(...cut);
+  await act(page, "Hattı sil").tap();
+  await dialog.getByRole("button", { name: /^Sil( ·|$)/ }).tap();
+  await rush(page);
+  await expect(title).toHaveText("Bu kez daha erken bitti", {
+    timeout: 50000,
+  });
+  // The first result is the one that counts, so it leads.
+  await expect(act(page, "Baştan oyna")).toHaveCount(0);
+  expect(await stored(page)).toBe(before);
+  await act(page, "Sonuca dön").tap();
+  await expect(title).toHaveText("Gece Merkezi tamamlandı");
+});
+test("the card of a boat shows its load first and never leads to a sale", async ({
+  page,
+}) => {
+  await at(page, "last-ferry", networks["last-ferry"]["17'nin ağı"].steps, 7);
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await page.waitForTimeout(500);
+  const wet = JSON.parse(
+      fs.readFileSync(
+        new URL("../../src/levels/last-ferry.json", import.meta.url),
+      ),
+    ).ferry.cells,
+    spots = await page.evaluate(() => window.__stats().spots),
+    card = page.locator(".berth");
+  for (const q of wet) {
+    await page.touchscreen.tap(...spots["tile" + q]);
+    await page.waitForTimeout(300);
+    if (await card.isVisible()) break;
+  }
+  await expect(card.locator("u")).toHaveCount(8);
+  await expect(card).toHaveAttribute("aria-label", /\d\/8 paket bekliyor$/);
+  await expect(page.locator("#actions .primary")).not.toHaveText("Hattı sil");
+});
 test("the nearest missing star is two taps from the level list", async ({
   page,
 }) => {

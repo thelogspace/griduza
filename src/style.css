@@ -328,6 +328,31 @@ u {
     linear-gradient(-45deg, transparent 44%, #d92f17 45% 55%, transparent 56%),
     #ffe9e4;
 }
+/* The places on the boat: what waits for it, and what is still free. */
+.berth {
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.berth .lost {
+  border: 2px dashed #7d9db4;
+  background: none;
+}
+.swing p {
+  margin: 4px 0;
+  font-weight: 700;
+}
+.swing b {
+  padding: 0 7px;
+  border: 2px solid #d92f17;
+  border-radius: 6px;
+  background: #ffe9e4;
+  color: #a71d0c;
+}
+.swing .less {
+  border-color: #1d8a55;
+  background: #dff6e6;
+  color: #125e39;
+}
 .crates .coming {
   animation: pop 0.5s 0.8s;
 }

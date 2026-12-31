@@ -63,26 +63,48 @@ export const startFor = (starts, gap) =>
     .map((stage) => starts.find((s) => s.stage === stage))
     .find((s) => s && worth(s));
 // Both runs as they went: how far each came and the crates it had left.
-export function periodResult(s, real) {
+export function periodResult(s, real, name) {
   const body = element("div", null, "scene"),
     further = s.tick - real.tick,
-    less = missed(real) - missed(s);
-  for (const [name, run] of [
+    less = missed(real) - missed(s),
+    lack = (run, id) => {
+      const { need, got } = sums(run)[id];
+      return need - got;
+    };
+  for (const [words, run] of [
     ["Önceki", real],
     ["Deneme", s],
   ])
-    body.append(element("small", name), course(run));
-  body.append(element("p", "Kaydın değişmedi.", "aside"));
+    body.append(element("small", words), course(run));
+  // Over the same number of turns the cities can be set side by side as well.
+  const cities = element("div", null, "swing");
+  for (const id of further ? [] : Object.keys(sums(s))) {
+    const [then, now] = [lack(real, id), lack(s, id)];
+    if (then === now) continue;
+    const row = element("p", name(id) + " ");
+    row.append(
+      element("b", String(then)),
+      " → ",
+      element("b", String(now), now < then ? "less" : ""),
+    );
+    cities.append(row);
+  }
+  if (cities.children.length)
+    cities.prepend(element("small", "Eksik kalan paket"));
+  body.append(cities, element("p", "Kaydın değişmedi.", "aside"));
   return {
-    title: passed(s)
-      ? "Bu ağ bayrağa ulaştı"
-      : further
-        ? further > 0
-          ? "Bu kez daha uzağa gittin"
-          : "Bu kez daha erken bitti"
-        : less > 0
-          ? "Bu kez daha az paket eksik"
-          : "Sonuç değişmedi",
+    title:
+      passed(s) && !passed(real)
+        ? "Bu ağ bayrağa ulaştı"
+        : further
+          ? further > 0
+            ? "Bu kez daha uzağa gittin"
+            : "Bu kez daha erken bitti"
+          : less > 0
+            ? "Bu kez daha az paket eksik"
+            : less
+              ? "Bu kez daha çok paket eksik"
+              : "Sonuç değişmedi",
     body,
   };
 }
