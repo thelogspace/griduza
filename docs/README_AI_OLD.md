@@ -2,6 +2,19 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Claude · 1.5.14 · Fabrikadan kapıya
+
+- **08 seçimi çözüldü.** Henüz açılmamış şehrin adı (“Viyana · sonra”) başka binanın üstüne denk gelince dokunuş binaya gidiyordu. Artık parmağa hangisi yakınsa o seçilir (`src/input.js`). Ayrıca şehir sorulurken Londra’yı örten “İkinci merkezi dene” düğmesi gizlenir. 320 ve 390 genişlikte yedi adın yedisi doğru şehri ve maliyeti veriyor (Viyana 24, Roma 10). Yeni tarayıcı testi var, eski test değişmedi.
+- **Paket yolu (`src/parcels.js`).** Paket çıkış tablasından ve dönen merdanelerden geçer, perde yükle açılıp kapanır. Her paket çıktığı şeridi ve aralığını korur, ekran hızından etkilenmez. Merkezden giden paketin bandı turkuaz, fabrikadan gidenin açık renk. Öncelik değişince ilk giden paket beyaz tablada.
+- **Şehir.** İstenen her paket için bir yükleme kapısı var. Paket gelmeyen kapı kapalı kalır. Kutlama yalnız tam teslimatta, kasa kırılan turda yok. Uzun eksikten sonra düzelen şehir aşama başına bir kez karşılık verir. Deponun boş yerleri işaretli.
+- **Gece ve kıyı.** Çalışan fabrikanın camı ve çalışan binaların çevresi aydınlanır. Gemi yükle oturur, iskelede hafif sallanır. Kutular gemi yanaşmadan karşı kıyıda belirmez. Vapur kartında önce yük görünür, ilk düğme satış değildir.
+- **Geceyi yeniden dene.** 12 ve 26 kazanılınca aynı gece serbest denenir. Sonuç, eksiği değişen şehri önce ve sonra olarak gösterir. Kayıt ve yıldız değişmez.
+- **Kanıt.** Birim testleri, biçim, lint ve derleme geçti. 32/32 bölüm ★★★ (96 yıldız). 1.5.13’te üretilen 32 yarım kayıt yeni sürümde aynı tur, hat ve krediyle açıldı. 32’de çizim 10 çağrı, 84.390 üçgen, p95 7,4 ms (1.5.13: 11, 83.278, 7,5). On kez aç-kapat sonrası düğüm ve dinleyici artışı 0. GitHub’da develop ve main denetimi yeşil, 192 tarayıcı testinin hepsi geçti. Yerelde iki işçiyle 190/192. Düşen ikisi (04 ilk uyarı, 03 Adana) yavaşlıktan ve tek başına geçti. Uzun testlerin süre sınırı yalnız yerel kopyada artırıldı. Çevrimdışı oyun tmp/Griduza-1.5.14.html, öncesi ve sonrası tmp/1514/karsilastirma.png.
+- **Denendi, alınmadı.** Suya ay yansıması normal uzaklıkta fark edilmedi, kaldırıldı. 16 ve 18 uzatılmadı. 09, 13, 17 ve 24’ün ilk ekranı ambarı, geçidi, vapuru ve köprüyü zaten gösteriyor.
+- **Telefon.** Yedek telefonda ayrı HTML ile 17 (51 kare/sn) ve 10 (55 kare/sn) dokunarak ★★★ bitti. Ağlar önceden kuruluydu, telefonda hat çizilmedi.
+- **Yapılmadı.** Yeni ses eklenmedi, dinleme imkânı yok. Gerçek oyuncu gözlemi yok.
+- **Oyuncuya soru:** Şehrin kapalı kapısını görünce kaç paket eksik olduğunu anladın mı?
+
 ### 31 Aralık 2026 · Codex · 1.5.13 · Gece vardiyası ve hareketli paketler
 
 - Bant yükü artık çıkışta büyür ve hedefte küçülür. Hareket halindeki kutular kesintili akışta yolunu tamamlar. Depo ve merkez rafları kademeli dolar. Motor, puan, ödeme ve kayıt biçimi aynı. 12 ve 26 sahne ışığı, çevre, ay, yıldızlar, uzaktaki tepeler ve lamba aydınlığı birlikte değişir. 30 gündüz kalır. 26 sabah aydınlanır.

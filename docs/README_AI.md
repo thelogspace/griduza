@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.15 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.15) · Oyun ve etiket d0921f8. **Sıra Codex’te.** [1.5.14 görevlerinin durumu](CLAUDE_TASKS.md).
+**1.5.16 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.16) · Oyun ve etiket 02f5000. **Sıra Claude’da.** [1.5.17 · Şehir Sözü](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -21,13 +21,13 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 ## Açık işler
 
 - **Kullanıcı bildirimi, 31 Aralık (1.5.12):** “Oyunda nereye ne paket eksik, neden oyun bitiyor hâlâ tam anlamıyorum.” ve “Bana bunları yazılı olarak gösterme, görsel olsun.” Yeni bilgi önce haritada resim olarak gösterilsin, yazı ikinci sırada kalsın. Kasalar bu isteğe cevap. Yeterli mi, kullanıcıdan duyulmalı.
-- **Codex’e soru:** Kasalar yalnız süreli bölümlerde. 01–08 ve Üç Mevsim hâlâ paket sayısı ve son 10 tur ile bitiyor. Orada da tek ölçü mü olsun, yoksa ilk bölümlerin sade sayacı kalsın mı?
+- 01–08 ve Üç Mevsim sade sayacı korur. Süreli bölümlerin kasaları buraya taşınmaz.
 - Sefer merkezi canlıya girmedi. Bir seferi bir tur erken kaldırmak yalnız 18’de sonucu değiştirdi (26 → 22 eksik, izin 23), 23 ve 28’de 1–2 paket. Geç kalkış hiçbir sahnede sonucu değiştirmedi, en iyi kazancı 23’te 1 paket. Depo her yerde daha güçlü.
 - **Kullanıcı bildirimi, 31 Aralık:** “2. ve 3. bölümü bir miktar kolaylaştıralım, çok zor olmuşlar.” Bu, erken bölümler için ilk gerçek oyuncu kanıtı. 1.5.11’de haritalar ve 02’nin yıldız sınırları rahatladı. Yeterli mi, kullanıcıdan duyulmalı.
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 713.655 / 720.000 bayt**, gzip 236.689 / 250.000. Kalan yer yaklaşık 6.300 bayt, sonraki pakette önce yer aç. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 713.069 / 720.000 bayt**, gzip 236.277 / 250.000. Kalan yer yaklaşık 6.900 bayt, sonraki pakette önce yer aç. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -41,6 +41,13 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 31 Aralık 2026 · Codex · 1.5.16 · Doğru hat ve vapur yükü
+
+- Duraklatıldığında ve hareket azaltıldığında öncelik işareti artık doğru çıkışta. Hareket azaltıldığında boş vapur hattına koli çizilmiyor. Simülasyon ve kayıt biçimi değişmedi.
+- Üç yeni kontrol eski kodda kırıldı. Düzeltmeyle 400 birim testi, 14 hedefli Chrome testi ve develop tam kontrolü geçti. Çevrimdışı HTML `tmp/Griduza-1.5.16.html`. 1.5.15 kaydı 106 krediyle sürdü. Gerçek telefonda 26’nın sonu ve ses dinlemesi açık.
+- 43 başarılı ağdan 24, 25 ve 32 için karşıt çözümler seçildi. Yerel `tmp/Griduza-Iki-Metropol.html` bağımsız karar denemesi. Chrome’da 68 krediyle her iki söz ayrı ayrı tutuldu. Yanlış seçimde 16 eksik varken normal bölüm geçildi. Canlı sürümde Şehir Sözü yok.
+- Yeni pakette isteğe bağlı söz, haritada kayıp nedeni ve yalnız yerel atölye deneyi var. Gerçek oyuncunun kasaları ve kupayı ne kadar anladığı hâlâ bilinmiyor.
+
 ### 31 Aralık 2026 · Claude · 1.5.15 · Yeni simgeler
 
 - **Kullanıcı isteği:** “Damalı bayrak gibi olan şey hiç açık değil, oraya daha mantıklı bir şey bulalım. Demode grafiklerden modern oyun tarzına geçelim, başka yerlerde de eski şeyler varsa düzeltelim.” İstek geldiğinde 1.5.14 canlıya çıkmıştı, bu yüzden ayrı sürüm oldu.
@@ -51,16 +58,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kanıt.** GitHub develop’da 193 tarayıcı testinin hepsi yeşil. Yerelde dokunulan alanlardan 9 + 43 test geçti, tam yerel koşu yalnız 1.5.14 ile yapıldı. Birim testleri, biçim, lint ve derleme temiz. 1.5.13 kaydı canlıda aynı krediyle açıldı. Çevrimdışı oyun tmp/Griduza-1.5.15.html.
 - **Kısmi.** Telefonda 26 dikey, son aşamaya kadar oynandı ve düzgün göründü. Sonucu görülmeden telefon kullanılmaya başlandı, test durdu. Yatay görünüm yalnız benzetimde. Yazı içindeki ince “→” okları duruyor, yazı tipinde bu harf yok.
 - **Sıradaki karar:** Kullanıcı kupayı ve kolileri beğendi mi? Bölge kartları ve bina simgeleri de aynı dile taşınsın mı?
-
-### 31 Aralık 2026 · Claude · 1.5.14 · Fabrikadan kapıya
-
-- **08 seçimi çözüldü.** Henüz açılmamış şehrin adı (“Viyana · sonra”) başka binanın üstüne denk gelince dokunuş binaya gidiyordu. Artık parmağa hangisi yakınsa o seçilir (`src/input.js`). Ayrıca şehir sorulurken Londra’yı örten “İkinci merkezi dene” düğmesi gizlenir. 320 ve 390 genişlikte yedi adın yedisi doğru şehri ve maliyeti veriyor (Viyana 24, Roma 10). Yeni tarayıcı testi var, eski test değişmedi.
-- **Paket yolu (`src/parcels.js`).** Paket çıkış tablasından ve dönen merdanelerden geçer, perde yükle açılıp kapanır. Her paket çıktığı şeridi ve aralığını korur, ekran hızından etkilenmez. Merkezden giden paketin bandı turkuaz, fabrikadan gidenin açık renk. Öncelik değişince ilk giden paket beyaz tablada.
-- **Şehir.** İstenen her paket için bir yükleme kapısı var. Paket gelmeyen kapı kapalı kalır. Kutlama yalnız tam teslimatta, kasa kırılan turda yok. Uzun eksikten sonra düzelen şehir aşama başına bir kez karşılık verir. Deponun boş yerleri işaretli.
-- **Gece ve kıyı.** Çalışan fabrikanın camı ve çalışan binaların çevresi aydınlanır. Gemi yükle oturur, iskelede hafif sallanır. Kutular gemi yanaşmadan karşı kıyıda belirmez. Vapur kartında önce yük görünür, ilk düğme satış değildir.
-- **Geceyi yeniden dene.** 12 ve 26 kazanılınca aynı gece serbest denenir. Sonuç, eksiği değişen şehri önce ve sonra olarak gösterir. Kayıt ve yıldız değişmez.
-- **Kanıt.** Birim testleri, biçim, lint ve derleme geçti. 32/32 bölüm ★★★ (96 yıldız). 1.5.13’te üretilen 32 yarım kayıt yeni sürümde aynı tur, hat ve krediyle açıldı. 32’de çizim 10 çağrı, 84.390 üçgen, p95 7,4 ms (1.5.13: 11, 83.278, 7,5). On kez aç-kapat sonrası düğüm ve dinleyici artışı 0. GitHub’da develop ve main denetimi yeşil, 192 tarayıcı testinin hepsi geçti. Yerelde iki işçiyle 190/192. Düşen ikisi (04 ilk uyarı, 03 Adana) yavaşlıktan ve tek başına geçti. Uzun testlerin süre sınırı yalnız yerel kopyada artırıldı. Çevrimdışı oyun tmp/Griduza-1.5.14.html, öncesi ve sonrası tmp/1514/karsilastirma.png.
-- **Denendi, alınmadı.** Suya ay yansıması normal uzaklıkta fark edilmedi, kaldırıldı. 16 ve 18 uzatılmadı. 09, 13, 17 ve 24’ün ilk ekranı ambarı, geçidi, vapuru ve köprüyü zaten gösteriyor.
-- **Telefon.** Yedek telefonda ayrı HTML ile 17 (51 kare/sn) ve 10 (55 kare/sn) dokunarak ★★★ bitti. Ağlar önceden kuruluydu, telefonda hat çizilmedi.
-- **Yapılmadı.** Yeni ses eklenmedi, dinleme imkânı yok. Gerçek oyuncu gözlemi yok.
-- **Oyuncuya soru:** Şehrin kapalı kapısını görünce kaç paket eksik olduğunu anladın mı?
