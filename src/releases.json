@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.5.15",
+    "title": "Yeni simgeler",
+    "items": [
+      "Süreli bölümlerde yolun sonunda artık kupa var. Kasalar bitmeden kupaya ulaşınca bölümü kazanıyorsun.",
+      "Üstteki kasalar koliye benziyor, giden kasanın yerinde sade bir çarpı kalıyor. Yanlarında kaçıncı aşamada olduğun yazıyor. Dokununca aşama planı açılıyor.",
+      "Aşama planı, yardım soruları ve ayrıntılar yeni bir görünüm aldı.",
+      "Gece bölümünde kalınca ana ekran da gece görünüyor, dar ekranda on kasa tek sırada duruyor."
+    ]
+  },
+  {
     "version": "1.5.14",
     "title": "Fabrikadan kapıya",
     "items": [

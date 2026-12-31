@@ -95,7 +95,7 @@ export function periodResult(s, real, name) {
   return {
     title:
       passed(s) && !passed(real)
-        ? "Bu ağ bayrağa ulaştı"
+        ? "Bu ağ kupaya ulaştı"
         : further
           ? further > 0
             ? "Bu kez daha uzağa gittin"

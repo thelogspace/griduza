@@ -45,7 +45,7 @@ export function row(full, all, className = "") {
     box.append(element("u", null, i < full ? "" : "lost"));
   return box;
 }
-// The way to the flag: every stage as long as it lasts, darker where the cities ask
+// The way to the cup: every stage as long as it lasts, darker where the cities ask
 // for more.
 export function timeline({ stages }) {
   const wish = (a) => Object.values(a.demand).reduce((v, n) => v + n, 0),
@@ -56,14 +56,14 @@ export function timeline({ stages }) {
     const from = (100 * at) / all,
       to = (100 * (at += a.ticks)) / all,
       tint =
-        "color-mix(in srgb, #3f7fb5 " +
+        "color-mix(in srgb, #2b86d9 " +
         Math.round(100 * (wish(a) / most) ** 2) +
-        "%, #dcebf2)";
+        "%, #d3e6f5)";
     return (
-      (i ? "#fff " + from + "% calc(" + from + "% + 2px)," : "") +
+      (i ? "#fffaf0 " + from + "% calc(" + from + "% + 3px)," : "") +
       tint +
       " " +
-      (i ? "calc(" + from + "% + 2px)" : "0") +
+      (i ? "calc(" + from + "% + 3px)" : "0") +
       " " +
       to +
       "%"
@@ -71,7 +71,7 @@ export function timeline({ stages }) {
   });
   return "linear-gradient(90deg," + parts.join() + ")";
 }
-// How far a run came: its way to the flag and the crates it had left there.
+// How far a run came: its way to the cup and the crates it had left there.
 export function course(s) {
   const box = element("div", null, "course"),
     bar = element("div", null, "meter"),

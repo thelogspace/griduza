@@ -181,7 +181,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       else showPlan();
     };
     get("stage").before(plan);
-    plan.append(get("stage"));
+    plan.append(get("stage"), element("i"));
   }
   set("version", versionLabel);
   set("build", buildName(s));
@@ -1558,7 +1558,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       get("fill").style.width = (100 * s.stageTicks) / rules.weekTicks + "%";
     }
     if (s.level.timed) {
-      set("goal", "Kasalar bitmeden bayrağa ulaş");
+      set("goal", "Kasalar bitmeden kupaya ulaş");
+      get("plan").dataset.now = s.stage + 1 + "/" + s.level.stages.length;
       set(
         "stage",
         s.trial
@@ -1568,7 +1569,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             : "Aşama " + (s.stage + 1) + "/" + s.level.stages.length,
       );
       if (lastCall(s, s.speed || rate)) set("goal", "Son saniyeler!");
-      // The bar is the way to the flag, the crates are what may still go missing.
+      // The bar is the way to the cup, the crates are what may still go missing.
       set("progress", periodText(s, s.speed || rate));
       get("fill").style.width = progress(s) + "%";
     }
@@ -1678,7 +1679,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ? "Oyun bitti"
             : s.level.timed
               ? passed(s)
-                ? "Bayrağa ulaştın"
+                ? "Kupaya ulaştın"
                 : "Kasalar bitti"
               : "Bölüm bitti",
         text:

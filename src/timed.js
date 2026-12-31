@@ -103,7 +103,7 @@ export function ahead(s) {
   const { stages } = s.level,
     now = stages[s.stage],
     next = stages[s.stage + 1];
-  if (!next) return "Son aşama. Kasalar bitmeden bayrağa ulaş.";
+  if (!next) return "Son aşama. Kasalar bitmeden kupaya ulaş.";
   const amount = (a, n) => (n.type === "P" ? rateOf(a, n) : a.demand[n.id]),
     who = (type, test) =>
       s.nodes
@@ -236,7 +236,7 @@ export function timedTip(s, idle) {
     if (s.levelId === "harvest" && !s.spent)
       return {
         title: "Bu bölüm süreli",
-        text: "Bir şehir paketsiz kalırsa yukarıdaki kasalar kırılır. Kasalar bitmeden bayrağa ulaş.",
+        text: "Bir şehir paketsiz kalırsa yukarıdaki kasalar kırılır. Kasalar bitmeden kupaya ulaş.",
         next: (hub ?? city).id,
       };
     return {
@@ -365,7 +365,7 @@ export function timedTip(s, idle) {
           ? "Hazırsan Başlat’a dokun."
           : stages[s.stage + 1]
             ? "Sıradaki aşamaya hazırlanmak için Duraklat’a dokunabilirsin."
-            : "Bayrağa az kaldı.",
+            : "Kupaya az kaldı.",
   };
 }
 // What these lines carry in a turn, over the last turns since each was built. One

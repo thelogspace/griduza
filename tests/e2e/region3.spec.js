@@ -456,7 +456,7 @@ test("a lost period is played again with one other decision", async ({
   await expect(title).toHaveText("Bu kez daha uzağa gittin", {
     timeout: 50000,
   });
-  // Both ways to the flag, one above the other.
+  // Both ways to the cup, one above the other.
   const ways = dialog.locator(".course .meter > div");
   await expect(ways).toHaveCount(2);
   const [was, now] = await ways.evaluateAll((all) =>
@@ -499,7 +499,7 @@ test("a trial that meets the last target gives no star and no finale", async ({
   await page.touchscreen.tap(...line);
   await act(page, "Hattı genişlet").tap();
   await rush(page);
-  await expect(title).toHaveText("Bu ağ bayrağa ulaştı", { timeout: 40000 });
+  await expect(title).toHaveText("Bu ağ kupaya ulaştı", { timeout: 40000 });
   await expect(dialog).toContainText("Kaydın değişmedi.");
   await expect(dialog.locator(".rating, .tour")).toHaveCount(0);
   await expect(act(page, "Baştan oyna")).toBeInViewport({ ratio: 1 });
@@ -622,7 +622,7 @@ test("one choice at night saves a city, and the result names it", async ({
   await act(page, "Önce İskenderiye").tap();
   await expect(page.locator(".prior")).toHaveCount(1);
   await rush(page);
-  await expect(title).toHaveText("Bu ağ bayrağa ulaştı", { timeout: 50000 });
+  await expect(title).toHaveText("Bu ağ kupaya ulaştı", { timeout: 50000 });
   await expect(dialog.locator(".course")).toHaveCount(2);
   expect(await stored(page)).toBe(before);
 });
@@ -659,6 +659,30 @@ test("a won night can be tried again and writes nothing", async ({ page }) => {
   expect(await stored(page)).toBe(before);
   await act(page, "Sonuca dön").tap();
   await expect(title).toHaveText("Gece Merkezi tamamlandı");
+});
+test("ten crates, the stage and the cup fit one narrow bar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await at(page, "night-hub", networks["night-hub"]["kapı"].steps, 41);
+  const crates = await page.locator("#crates u").evaluateAll((all) =>
+      all.map((el) => {
+        const { left, right, top, width, height } = el.getBoundingClientRect();
+        return { left, right, top: Math.round(top), width, height };
+      }),
+    ),
+    plan = page.locator("#plan"),
+    box = await plan.boundingBox();
+  expect(crates).toHaveLength(10);
+  expect(new Set(crates.map((c) => c.top)).size).toBe(1);
+  for (const c of crates) expect(c.width).toBeGreaterThan(13);
+  expect(crates.at(-1).right).toBeLessThanOrEqual(box.x);
+  await expect(plan).toHaveAttribute("data-now", "2/3");
+  // The cup at the end is inside the panel and the screen.
+  const meter = await page.locator("section .meter").boundingBox();
+  expect(meter.x + meter.width + 14).toBeLessThanOrEqual(320);
+  await plan.tap();
+  await expect(page.locator("#title")).toHaveText("Aşamalar");
 });
 test("the card of a boat shows its load first and never leads to a sale", async ({
   page,

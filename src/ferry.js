@@ -303,7 +303,7 @@ const last = ({ level, stage, stageTicks }, left) => {
 };
 // The sign over the water: a place for every package the boat takes, filled by those
 // that are on board or wait for it, and a bar that fills up to the next trip. The last
-// one carries the flag. It never takes a tap.
+// one carries the cup. It never takes a tap.
 export function boatSigns(s, view, box, blamed) {
   const used = s.edges.filter((e) => sails(s.level, e.path)),
     signs = [...box.querySelectorAll(".trip:not(.toll)")],
