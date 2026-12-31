@@ -104,13 +104,13 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     return label;
   }
-  // Between a name and its building nothing else is meant, unless a hub can stand on
-  // the cell behind or a line runs there.
+  // Between a name and its building nothing else is meant, unless a line runs there.
+  // Where hubs are placed, a tap means the cell behind and only a stroke the building.
   function below(p) {
     const tile = view.pick(...p);
     if (
       ui.mode !== "build" ||
-      ui.canPlace(tile) ||
+      (!drag && (s.level.endless || s.level.hubs)) ||
       s.edges.some((e) => e.path.some((q) => String(q) === String(tile)))
     )
       return;
@@ -174,7 +174,7 @@ export function bindInput(canvas, s, view, ui, signal) {
           Math.abs(p[0] - x) < view.scale() * 0.3 && p[1] > roof && p[1] < foot
         );
       });
-    return tower || (closest[1] <= reach ? closest[0] : (onTile ?? below(p)));
+    return tower || (closest[1] <= reach ? closest[0] : onTile);
   }
   // The exit socket of the picked building under the finger. The building itself
   // and its name still open the card.
@@ -772,7 +772,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     // A tap on the board answers the question what to build.
     if (ui.mode === "pick") ui.mode = "build";
-    const n = hit(p);
+    const n = hit(p) ?? below(p);
     start = { p, n, travel: 0 };
     if (
       ui.mode === "build" &&
@@ -1060,7 +1060,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     const p = pos(e),
-      n = drag && start.fresh ? drawTarget(p) : hit(p),
+      n = drag && start.fresh ? drawTarget(p) : (hit(p) ?? below(p)),
       loc = view.pick(...p);
     // Names float over other cells, so the line does not go into one. Let go on a
     // name, the building is meant all the same: its line is shown, unpaid.
