@@ -15,10 +15,11 @@ import {
 } from "./game.js";
 import { boatNow } from "./ferry.js";
 import { nodeName } from "./guide.js";
+import { row } from "./crates.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
 export const swipe = "Fabrikadan şehre sürükle.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
-const until = (s) =>
+export const until = (s) =>
   s.trial?.free ? "Sonraki 20 turda" : "Bölüm sonuna kadar";
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
@@ -34,11 +35,13 @@ export function effect(s, command) {
     then = playOut(rich, [command]);
   if (!then) return;
   const [a, b] = [sums(now), sums(then)],
-    changed = Object.keys(b).filter((id) => b[id].got !== (a[id]?.got ?? 0));
+    changed = Object.keys(b).filter((id) => b[id].got !== (a[id]?.got ?? 0)),
+    by = new Map(changed.map((id) => [id, b[id].got - (a[id]?.got ?? 0)]));
   return {
     more: sum(Object.values(b), "got") - sum(Object.values(a), "got"),
+    by,
     text: changed.length
-      ? told(s, a, b, changed)
+      ? until(s) + " " + swaps(s, by) + " paket."
       : idle[command.type]
         ? idle[command.type] + " fazladan paket getirmez."
         : until(s) + " hiçbir şehre fazladan paket gitmez.",
@@ -60,19 +63,14 @@ export function heldBy(s, e) {
   const { more } = effect(s, door);
   return more > 0 ? { hub, more } : undefined;
 }
-function told(s, a, b, changed) {
-  return (
-    until(s) +
-    " " +
-    changed
-      .map((id) => {
-        const more = b[id].got - (a[id]?.got ?? 0);
-        return nodeName(s, id) + " " + (more > 0 ? "+" : "−") + Math.abs(more);
-      })
-      .join(", ") +
-    " paket."
-  );
-}
+// Only the cities it changes: "Tokyo −13, Yokohama +20".
+export const swaps = (s, by) =>
+  [...by]
+    .map(
+      ([id, more]) =>
+        nodeName(s, id) + "\u00a0" + (more > 0 ? "+" : "−") + Math.abs(more),
+    )
+    .join(", ");
 // What this building asks for or makes, now and after every change, each with its
 // turns from now.
 export function coming(s, n) {
@@ -387,7 +385,7 @@ export function timedCard(s, n, act, part = "rack") {
     line = (e, id, sign) =>
       sign +
       " " +
-      nodeName(s, id) +
+      nodeName(s, id).replace(" fabrikası", "") +
       (sails(s.level, e.path)
         ? " vapuru. " + boatNow(s, e) + "."
         : " " + e.flow + "/" + e.cap),
@@ -412,34 +410,56 @@ export function timedCard(s, n, act, part = "rack") {
         (city ? n.demand + " paket istiyor" : n.rate + " paket üretiyor") +
         (!lines.length
           ? ", hattı yok."
-          : !s.tick || lines.some((e) => sails(s.level, e.path))
+          : city || !s.tick || lines.some((e) => sails(s.level, e.path))
             ? "."
-            : ", " + usual(s, lines) + (city ? " geliyor." : " gönderiyor.")),
+            : ", ortalama " + usual(s, lines) + " gönderiyor."),
     );
-  // Then what changes and when. A building that never changes needs no table.
-  const plan = n.type === "H" || s.completed ? [] : coming(s, n);
-  if (plan.length > 1) {
-    const table = element("div", "", "stages");
+  // Then whether that is enough now and what comes next. The rest stands in the plan
+  // of the stages. A factory that never changes needs no table.
+  const plan = n.type === "H" || s.completed ? [] : coming(s, n).slice(0, 2);
+  const told = plan.length > (city ? 0 : 1),
+    held = n.stock + "/" + n.cap;
+  if (told) {
+    const table = element("div", "", "stages"),
+      ran = city && n.active && s.tick && !s.edited;
     for (const [turns, each] of plan) {
-      const column = element("span", turns ? turns + " tur sonra " : "Şimdi ");
-      column.append(element("b", each || "yok"));
+      const column = element(
+        "span",
+        turns
+          ? turns + " tur sonra "
+          : !ran
+            ? "Şimdi "
+            : n.unmet
+              ? "Şimdi " + n.unmet + " eksik "
+              : "Şimdi yetiyor ",
+        !turns && ran ? (n.unmet ? "lack" : "met") : "",
+      );
+      const all = element("b", city && each ? "" : each || "yok");
+      if (city && each) {
+        all.append(row(turns ? each : each - n.unmet * ran, each));
+        all.role = "img";
+        all.ariaLabel = each + " paket";
+      }
+      column.append(all);
       table.append(column);
     }
+    const store = element("span", "Depo ");
+    store.append(element("b", held));
+    table.append(store);
     box.append(table);
   }
   const fits = n.type === "H" && !n.store && !n.part && !s.completed;
   if (n.type === "H" && !fits)
     say("Her tur en çok " + output(n) + " paket gönderir.");
   // The choice needs the room. The lines stand on the board above it.
-  say(
-    (fits
-      ? "Her tur " + output(n) + " paket gönderir. Deposunda "
-      : "Deposunda ") +
-      n.stock +
-      "/" +
-      n.cap +
-      " paket var.",
-  );
+  if (!told)
+    say(
+      (fits
+        ? "Her tur " + output(n) + " paket gönderir. Deposunda "
+        : "Deposunda ") +
+        held +
+        " paket var.",
+    );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };

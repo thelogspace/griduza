@@ -151,7 +151,7 @@ function play(arrival = {}) {
     // Anything else that was done would mix with what is being counted.
     if (c.type !== "SET_SPEED") {
       invest =
-        before && s.credits < credits
+        before && (s.credits < credits || (c.to && edge))
           ? {
               type: c.type,
               id: c.to ?? edge?.to ?? c.id,
@@ -232,7 +232,9 @@ function play(arrival = {}) {
     }
     if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = debut = null;
     if (c.type === "PLACE_HUB") debut = s.nodes.at(-1).id;
-    if (c.type === "BUILD_EDGE") maiden.add(s.edges.at(-1).id);
+    // A line that goes to another city now is a new one there.
+    const joins = built || (c.type === "REROUTE_EDGE" && c.to);
+    if (joins) maiden.add(s.edges.at(-1).id);
     if (c.type === "RESET_LEVEL") {
       second = null;
       greeted.clear();
@@ -254,7 +256,7 @@ function play(arrival = {}) {
       if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
       if (over.length) view.raise(s.edges.at(-1).id);
     }
-    if (c.type === "BUILD_EDGE") {
+    if (joins) {
       if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
         second = s.edges.at(-1).id;
       view.play(c.to, "connect");

@@ -133,17 +133,21 @@ describe("parcels on the lines", () => {
         traffic = createTraffic(s);
       expect(boats.length).toBeGreaterThan(0);
       let landed = 0;
+      // What each boat has brought over so far, trip by trip.
+      const brought = new Map(boats.map((e) => [e, new Map()]));
       film(s, traffic, 12000, 20, (time) => {
         for (const e of boats) {
           const over = traffic
               .places(e, time)
               .filter((q) => q.t > wet(e) - 0.01),
-            { full, phase, arrive } = tripOf(s, e);
+            { full, phase, arrive, every } = tripOf(s, e),
+            trips = brought.get(e);
           landed += over.length;
-          if (over.length) {
-            expect(full).toBeGreaterThan(0);
-            expect(phase).toBeGreaterThan(arrive);
-          }
+          if (phase > arrive) trips.set(Math.floor(s.tick / every), full);
+          // A box of the trip before may still roll when the next boat sails.
+          expect(over.length).toBeLessThanOrEqual(
+            [...trips.values()].slice(-2).reduce((v, n) => v + n, 0),
+          );
           // What still rolls to the pier is part of what waits there.
           expect(traffic.under(e)).toBeLessThanOrEqual(
             Math.max(tripOf(s, e).waits, 0),

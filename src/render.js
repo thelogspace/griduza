@@ -2543,7 +2543,7 @@ export function createView(
             [a, b] = [e.path[i], e.path[i + 1]];
           return [0, 1].map((k) => a[k] + (b[k] - a[k]) * (t - i));
         };
-      for (const { t, lane, size: amount, hot } of traffic.places(
+      for (const { t, lane, side, up, size: amount, hot } of traffic.places(
         e,
         time,
         reduce,
@@ -2561,8 +2561,10 @@ export function createView(
           x -= lane * 0.4 * (b[1] - a[1]);
           z += lane * 0.4 * (b[0] - a[0]);
         }
+        // Those that still wait on the pier.
+        x += side ?? 0;
         const size = w * amount * (hot ? 1.25 : 1),
-          y = 0.38 + rise(e, t) - (w - size) / 2;
+          y = 0.38 + (up ?? 0) + rise(e, t) - (w - size) / 2;
         // The first one after a new choice stands on a light plate.
         if (hot)
           add(cargo, x, 0.235 + rise(e, t), z, 0.62, 0.05, 0.62, 0xffffff);

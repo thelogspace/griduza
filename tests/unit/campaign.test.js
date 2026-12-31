@@ -12,6 +12,7 @@ import {
   sails,
   starsFor,
   tick,
+  validateCommand,
 } from "../../src/game.js";
 import { completesCampaign, doors, levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
@@ -114,6 +115,11 @@ function command(s, step) {
 const kinds = {
   line: (s, a, b, bends) => build(a, b, draw([at(s, a), ...bends, at(s, b)])),
   cut: (s, a, b) => ({ type: "DELETE_EDGE", id: edge(s, a, b).id }),
+  move: (s, a, b, to, bends) => ({
+    ...kinds.line(s, a, to, bends),
+    type: "REROUTE_EDGE",
+    id: edge(s, a, b).id,
+  }),
   widen: (s, a, b) => ({ type: "WIDEN_LINE", id: edge(s, a, b).id }),
   depot: (_, x, y) => depot(x, y)(),
   fit: (_, id, part) => ({ type: "FIT_HUB", id, part }),
@@ -187,6 +193,152 @@ it("can complete the campaign on an earlier map when it is the last missing win"
   expect(completesCampaign("endless", save)).toBe(false);
 });
 
+describe("a line that goes to another city in one step", () => {
+  const networks = { ...third, ...fourth },
+    level = (id) => levels.find((l) => l.id === id),
+    // A sale followed by a line out of the same building becomes one step.
+    moving = (steps) =>
+      steps.flatMap(([at, kind, a, b, ...rest], i) => {
+        const next = steps[i + 1],
+          was = steps[i - 1];
+        if (kind === "cut" && next?.[1] === "line" && next[2] === a)
+          return [[at, "move", a, b, next[3], next[4]]];
+        return was?.[1] === "cut" && kind === "line" && was[2] === a
+          ? []
+          : [[at, kind, a, b, ...rest]];
+      });
+  it("ends every known network the way a sale and a new line do", () => {
+    const seen = [];
+    for (const l of levels.filter((l) => l.timed))
+      for (const [name, { steps }] of Object.entries(networks[l.id] ?? {})) {
+        const short = moving(steps);
+        if (short.length === steps.length) continue;
+        const [a, b] = [steps, short].map((list) => {
+          const s = createState(l);
+          finish(s, list);
+          return s;
+        });
+        for (const k of ["edges", "nodes", "credits", "spent", "gate", "tick"])
+          expect([name, k, b[k]]).toEqual([name, k, a[k]]);
+        expect([b.tally, paid(b)]).toEqual([a.tally, paid(a)]);
+        seen.push(passed(a));
+      }
+    // Lost networks end the same way too.
+    expect(seen).toContain(true);
+    expect(seen).toContain(false);
+    expect(seen.length).toBeGreaterThan(10);
+  });
+  const ready = (credits) => {
+    const s = createState(level("two-metros"));
+    finish(s, networks["two-metros"]["taşı 24"].steps, 20);
+    s.speed = 0;
+    s.credits = credits ?? s.credits;
+    return s;
+  };
+  it("changes nothing where it is not allowed", () => {
+    const s = ready(),
+      c = {
+        type: "REROUTE_EDGE",
+        id: edge(s, "p3", "c1").id,
+        to: "c2",
+        path: route(s, "p3", "c2"),
+      };
+    expect(validateCommand(s, c)).toMatchObject({ ok: true, cost: 4 });
+    const never = (state, command) => {
+      const before = structuredClone(state);
+      expect(applyCommand(state, command).ok).toBe(false);
+      expect(state).toEqual(before);
+    };
+    for (const wrong of [
+      { id: undefined },
+      { id: 99 },
+      { to: "c1" },
+      { to: "p1" },
+      { to: "c9" },
+      { from: "p2" },
+      { path: undefined },
+      { path: [] },
+      { path: [null, null] },
+      { path: c.path.slice(1) },
+      { path: [c.path[0], c.path.at(-1)] },
+      { path: c.path.toReversed() },
+    ])
+      never(s, { ...c, ...wrong });
+    // The price stands against what the sale gives back.
+    never(ready(3), c);
+    const wide = ready();
+    wide.edges = wide.edges.map((e) => ({ ...e, wide: true }));
+    never(wide, c);
+    const free = ready();
+    free.edges = free.edges.map((e) => ({ ...e, cost: 0 }));
+    never(free, c);
+    const shut = ready();
+    shut.nodes = shut.nodes.map((n) =>
+      n.id === "c2" ? { ...n, active: false } : n,
+    );
+    never(shut, c);
+    const full = ready();
+    full.edges = [
+      ...full.edges,
+      { ...full.edges[0], id: 50, from: "p1", to: "c2" },
+      { ...full.edges[0], id: 51, from: "p2", to: "c2" },
+    ];
+    never(full, c);
+    never(Object.assign(ready(), { completed: true }), c);
+    // The first level that sells a line in one step keeps its own rule.
+    const early = createState(level("short-path"));
+    applyCommand(early, short("p1", "h1")(early));
+    never(early, { type: "REROUTE_EDGE", id: 1, to: "h2", path: [] });
+  });
+  it("pays the gate of a shut pass once and gives it back with the undo", () => {
+    const s = createState(level("right-of-way")),
+      [from, to] = ["p1", "c2"];
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from,
+      to: "c1",
+      path: route(s, from, "c1"),
+    });
+    const [e] = s.edges,
+      { credits } = s,
+      path = draw([at(s, from), [9, 3], [9, 9], [14, 9], at(s, to)]),
+      c = { type: "REROUTE_EDGE", id: e.id, to, path },
+      way = { type: "BUILD_EDGE", from, to, path },
+      sold = -validateCommand(s, { type: "DELETE_EDGE", id: e.id }).cost,
+      plan = validateCommand(s, c);
+    expect(plan).toMatchObject({ ok: true, toll: s.level.gate.price });
+    expect(applyCommand(s, c).ok).toBe(true);
+    expect(s.gate).toBe(true);
+    expect(s.credits).toBe(credits - plan.cost);
+    // The same as the sale and the new line in two steps.
+    applyCommand(s, { type: "UNDO" });
+    expect([!!s.gate, s.credits, s.edges[0].to]).toEqual([
+      false,
+      credits,
+      "c1",
+    ]);
+    applyCommand(s, { type: "DELETE_EDGE", id: e.id });
+    expect(s.credits).toBe(credits + sold);
+    expect(applyCommand(s, way).ok).toBe(true);
+    expect(s.credits).toBe(credits - plan.cost);
+  });
+  it("comes back whole with one step", () => {
+    const s = ready(),
+      line = s.edges.find((e) => e.from === "p3");
+    // The mark of the line that went first does not go to the new city.
+    s.edges = s.edges.map((e) => (e === line ? { ...e, first: true } : e));
+    const { edges, nodes, credits, spent, gate } = structuredClone(s),
+      path = route(s, "p3", "c2");
+    applyCommand(s, { type: "REROUTE_EDGE", id: line.id, to: "c2", path });
+    expect(s.edges.at(-1)).toMatchObject({ from: "p3", to: "c2", flow: 0 });
+    expect(s.edges.some((e) => e.first || e.id === line.id)).toBe(false);
+    expect(s.credits).toBe(credits - 4);
+    expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
+    expect(s).toMatchObject({ edges, nodes, credits, spent });
+    expect(s.gate).toBe(gate);
+  });
+});
+
 describe("a promise to one city", () => {
   const level = (id) => levels.find((l) => l.id === id),
     networks = { ...third, ...fourth },
@@ -200,6 +352,7 @@ describe("a promise to one city", () => {
   it.each([
     ["bosphorus", "vapur doğu+ikinci", "ikinci+depo"],
     ["two-metros", "taşı 48", "taşı 24"],
+    ["double-peak", "Toronto önce", "yedek taşınır"],
     ["grand-network", "iki kez taşı", "ikisine Gebze, kara"],
   ])("asks for another network in %s", (id, first, second) => {
     const kept = (network, city) => vow(run(id, network, city)).met;

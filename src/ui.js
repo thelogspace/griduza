@@ -287,6 +287,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const el = element("span");
     el.className = "label";
     el.id = "label-" + n.id;
+    el.dataset.type = n.type;
     el.style.setProperty(
       "--color",
       endless && n.type !== "H"
@@ -2224,10 +2225,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       first = mostUrgent(s, queue)?.id,
       // The numbers of the next stage stand on the names while it is announced.
       // A timed level tells them before it starts and just before they come.
+      // Beside the gain and the loss of a move they would be one number too many.
       coming =
         s.choosing ||
         (!intro && (!!s.notice || !!suggestion.preview)) ||
         (s.level.timed &&
+          !panel.effects.size &&
           (!s.tick || s.level.stages[s.stage].ticks - s.stageTicks <= 15)),
       makes = coming ? makesNext(s) : new Map();
     syncLabels();
@@ -2348,12 +2351,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         Number(el.dataset.lost ?? 0) !== lost ||
         (el.dataset.oath ?? "") !== oath
       ) {
-        el.textContent = text;
+        // Its picture says that it is a factory. The word is for the one that is looked at
+        // and for a screen reader.
+        const kind = text.match(/ fabrikası( → [^\d·≈▲▼↗]+)?/)?.[0];
+        if (kind) {
+          const [front, rest] = text.split(kind);
+          el.replaceChildren(front, element("small", kind), rest);
+        } else el.textContent = text;
         el.dataset.lost = lost;
         el.dataset.oath = oath;
         if (oath) el.prepend(badge);
         if (lost) {
           const mark = element("u", null, "lost");
+          mark.role = "img";
+          mark.ariaLabel = lost + " kasa kırıldı";
           mark.dataset.count = lost;
           el.append(mark);
         }

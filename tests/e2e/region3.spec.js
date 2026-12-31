@@ -114,9 +114,9 @@ test("a line can be widened on a small screen with its gain in sight", async ({
   await page.waitForTimeout(500);
   // The middle of the line, away from every building.
   await page.touchscreen.tap(160, 270);
-  const offer = page.locator("dialog .offer"),
-    pay = act(page, "Hattı genişlet · 28 kredi");
-  await expect(offer).toContainText("Turgutlu +37 paket");
+  const pay = act(page, "Hattı genişlet · 28 kredi"),
+    offer = pay.locator("small");
+  await expect(offer).toHaveText("Turgutlu\u00a0+37");
   await expect(offer).toBeInViewport({ ratio: 1 });
   await pay.tap();
   await expect(page.locator("dialog")).toBeHidden();
@@ -598,7 +598,7 @@ test("the card of a city leads to its line, and a sale tells what it costs", asy
   await page.waitForTimeout(400);
   await act(page, "Hattı sil").tap();
   await expect(dialog).toContainText(
-    /Yerine hat çizmezsen bölüm sonuna kadar Toronto −\d+ paket\./,
+    /Yerine hat çizmezsen bölüm sonuna kadar Toronto\s−\d+ paket\./,
   );
   await expect(act(page, "Silmeden dene")).toHaveCount(0);
   await act(page, "Vazgeç").tap();
@@ -1076,7 +1076,7 @@ test("a line can be put first and taken back on its card", async ({ page }) => {
     await page.touchscreen.tap(x, y);
   };
   await card();
-  await act(page, /^Önce .* ücretsiz$/).tap();
+  await act(page, /^Önce .* ücretsiz/).tap();
   await expect(page.locator(".prior")).toHaveText("1");
   await card();
   await act(page, "Sırayla gönder").tap();
@@ -1193,4 +1193,62 @@ test("the stop with half of the crates gone is shown at once", async ({
   );
   await expect(play).toHaveText("Başlat");
   await expect(page.locator("#step")).toHaveText("Yokohama eksik paket alıyor");
+});
+test("a line goes to the other city in one step, after a look at both", async ({
+  page,
+}) => {
+  const { steps } = networks["two-metros"]["taşı 48"];
+  await at(page, "two-metros", steps.slice(0, 3), 26, undefined, { vow: "c1" });
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    state = () =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage["griduza.intro"]).levels["two-metros"].state,
+      ),
+    line = async (to) => {
+      const { edges } = await state(),
+        { path } = edges.find((e) => e.from === "p3" && e.to === to),
+        at = await page.evaluate(
+          (key) => window.__stats().spots[key],
+          "tile" + path[path.length >> 1],
+        );
+      await page.touchscreen.tap(...at);
+      await expect(dialog).toBeVisible();
+    };
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await page.waitForTimeout(500);
+  const before = await credits.textContent();
+  await line("c1");
+  // Before the answer both cities say what they gain and lose, and nothing is paid.
+  await act(page, "Hattı taşı").first().tap();
+  await expect(page.locator("#title")).toHaveText("Kawasaki → Yokohama");
+  await expect(dialog).toContainText("Tokyo hattının yerini alır");
+  await expect(page.locator("#label-c1.lose")).toBeVisible();
+  await expect(page.locator("#label-c2.gain")).toBeVisible();
+  await act(page, "Vazgeç").tap();
+  await expect(credits).toHaveText(before);
+  await expect(page.locator("#label-c1.lose")).toHaveCount(0);
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  await line("c1");
+  await act(page, "Hattı taşı").first().tap();
+  const pay = dialog.getByRole("button", { name: /^Hattı taşı · −\d+ kredi$/ }),
+    cost = Number((await pay.textContent()).match(/\d+/)[0]);
+  await pay.tap();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText(String(before - cost));
+  // The same after a new start, with the promise still in place.
+  await page.goto("/");
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  await expect(page.locator("#label-c1 .shield")).toBeVisible();
+  const after = await state();
+  expect(after.edges.filter((e) => e.from === "p3").map((e) => e.to)).toEqual([
+    "c2",
+  ]);
+  await expect(page.locator("#label-p3")).toHaveText(
+    "Kawasaki fabrikası → Yokohama",
+  );
 });

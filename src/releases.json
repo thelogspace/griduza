@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.19",
+    "title": "Hattı taşı, yükü izle",
+    "items": [
+      "9. bölümden sonra bir hattı tek adımda başka şehre taşıyabilirsin. Hatta dokun, kimin kazanıp kimin kaybedeceğini adların üstünde gör, sonra karar ver.",
+      "Vapurdan inen koliler iskelede yığılır ve yola tek tek çıkar.",
+      "Şehir ve hat kartları kısaldı, her düğmenin altında ne kazandıracağı yazıyor.",
+      "Haritada fabrikaların küçük simgesi ve kısa adı var, çizdiğin yolu daha az kapatıyor.",
+      "30. bölümde de bir şehre söz verebilirsin."
+    ]
+  },
+  {
     "version": "1.5.18",
     "title": "İskeleden kapıya",
     "items": [

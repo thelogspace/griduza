@@ -2,7 +2,7 @@
 // rollers that carry them out. Everything here follows from the flow of the last turn.
 // It is only a picture and never changes the game.
 import { sails } from "./game.js";
-import { afloat, landing, tripOf } from "./ferry.js";
+import { afloat, beat, belt, landing, pile, tripOf } from "./ferry.js";
 import { lamp, navy, white } from "./cities.js";
 export const ease = (t) => t * t * (3 - 2 * t);
 // Cells for each millisecond on the way to a pier.
@@ -62,10 +62,12 @@ export function createTraffic(s) {
         trip.hot = false;
         trip.next = -Infinity;
         list.length = 0;
+        trip.out = undefined;
         continue;
       }
       if (sails(s.level, e.path)) {
         toPier(e, trip, time);
+        fromPier(e, trip, time);
         continue;
       }
       while (list.length && (time - list[0].at) * pace >= length + 0.35)
@@ -124,7 +126,7 @@ export function createTraffic(s) {
         const t = (time - at) * shore;
         return { t, lane: 0, size: ease(clamp(t / 0.85)) };
       });
-      return [...out, ...fromPier(e)];
+      return [...out, ...ashore(e, time)];
     }
     return trip.list
       .flatMap(({ at, lanes, hot }) =>
@@ -140,24 +142,38 @@ export function createTraffic(s) {
       )
       .filter(({ t }) => t >= 0 && t < length);
   }
-  // Each box leaves the pier on the exact frame its hop ends.
-  function fromPier(e) {
-    const { full, phase, empty } = tripOf(s, e),
-      start = e.path.findLastIndex((p) => sails(s.level, [p])) + 1,
-      leg = e.path.length - 1 - start,
-      list = [];
-    for (let k = 0; leg > 0 && k < full; k++) {
-      const progress = (phase - landing(k, full)) / (0.99 - empty);
-      if (progress >= 0 && progress < 1) {
-        const d = progress * leg;
-        list.push({
-          t: start + d,
-          lane: 0,
-          size: (0.7 + 0.3 * clamp(d * 3)) * ease(clamp((leg - d) / 0.72)),
-        });
-      }
+  const inland = (e) =>
+    e.path.length - 2 - e.path.findLastIndex((p) => sails(s.level, [p]));
+  // Every box joins the pile on the frame its hop ends and leaves it when the belt has
+  // room behind the one before. A long way may still be full when the next boat lands.
+  function fromPier(e, trip, time) {
+    const { full, phase } = tripOf(s, e),
+      leg = inland(e),
+      out = (trip.out ??= { list: [], count: 0, last: -Infinity });
+    let count = 0;
+    while (count < full && landing(count, full) <= phase) count++;
+    if (count < out.count) out.count = 0;
+    for (; leg > 0 && out.count < count; out.count++) {
+      out.last = Math.max(time, out.last + beat(leg));
+      out.list.push({ at: out.last, k: out.count });
     }
-    return list;
+    while (out.list.length && (time - out.list[0].at) * belt(leg) >= leg)
+      out.list.shift();
+  }
+  function ashore(e, time) {
+    const leg = inland(e),
+      start = e.path.length - 1 - leg;
+    return (trips.get(e.id)?.out?.list ?? []).map(({ at, k }) => {
+      const d = (time - at) * belt(leg),
+        [side, up] = d < 0 ? pile(k, (at - time) / beat(leg)) : [0, 0];
+      return {
+        t: start + Math.max(0, d),
+        lane: 0,
+        side,
+        up,
+        size: (0.7 + 0.3 * clamp(d * 3)) * ease(clamp((leg - d) / 0.72)),
+      };
+    });
   }
   // How far the door at the start or at the end of a line is up, and how far its
   // rollers have turned.
@@ -168,7 +184,7 @@ export function createTraffic(s) {
     let open = 0,
       roll = 0;
     if (end && sails(s.level, e.path))
-      for (const { t } of fromPier(e))
+      for (const { t } of ashore(e, time))
         open = Math.max(open, passing(length - t));
     else
       for (const { at } of list) {

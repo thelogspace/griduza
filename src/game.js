@@ -658,16 +658,26 @@ export function validateCommand(s, c) {
   if (c.type === "REROUTE_EDGE") {
     const e = s.edges.find((e) => e.id === c.id),
       from = c.from ?? e?.from,
-      allowed = ["short-path", "far-point"].includes(s.levelId)
-        ? e?.cost && from === e.from
-        : s.levelId === "rewire" &&
-          e &&
-          from !== e.from &&
-          node(s, e.to).type === "C";
+      to = c.to ?? e?.to,
+      switchCity =
+        s.level.timed &&
+        e?.cost &&
+        from === e.from &&
+        to !== e.to &&
+        node(s, e.to)?.type === "C" &&
+        node(s, to)?.type === "C",
+      allowed =
+        switchCity ||
+        (to === e?.to &&
+          (["short-path", "far-point"].includes(s.levelId)
+            ? e?.cost && from === e.from
+            : s.levelId === "rewire" &&
+              e &&
+              from !== e.from &&
+              node(s, e.to).type === "C"));
     if (!allowed || e.wide) return invalid("edge");
     if (String(e.path) === String(c.path)) return invalid("path");
     const refund = Math.floor(e.cost * r.refund),
-      { to } = e,
       built = validateCommand(
         {
           ...s,
@@ -833,11 +843,12 @@ export function applyCommand(s, c) {
     } else if (c.type === "DELETE_EDGE")
       s.edges = s.edges.filter((e) => e.id !== c.id);
     else if (c.type === "REROUTE_EDGE") {
+      if (result.toll) s.gate = true;
       const { from, to } = s.edges.find((e) => e.id === c.id);
       s.edges = s.edges.filter((e) => e.id !== c.id);
       addEdge(
         s,
-        { from: c.from ?? from, to, path: c.path },
+        { from: c.from ?? from, to: c.to ?? to, path: c.path },
         (c.path.length - 1) * r.step,
       );
     } else if (c.type === "MOVE_HUB")

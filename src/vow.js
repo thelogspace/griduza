@@ -6,6 +6,7 @@ import { element } from "./dom.js";
 const vows = {
   bosphorus: { limit: 106, to: { c1: "Beşiktaş’a", c2: "Üsküdar’a" } },
   "two-metros": { limit: 68, to: { c1: "Tokyo’ya", c2: "Yokohama’ya" } },
+  "double-peak": { limit: 88, to: { c1: "Toronto’ya", c2: "Chicago’ya" } },
   "grand-network": { limit: 96, to: { c1: "İstanbul’a", c2: "Bursa’ya" } },
 };
 // Not on the former shape of a map, the limits belong to the present one.

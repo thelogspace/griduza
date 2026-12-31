@@ -412,7 +412,7 @@ it("sends first where the player says, without starving the other city", () => {
   expect(lack(even).c2).toBeLessThan(was.c2);
   expect(lack(even).c1).toBeGreaterThan(was.c1);
   expect(brings(start(), { type: "PUT_FIRST", id: even.edges.at(-1).id })).toBe(
-    "Bölüm sonuna kadar Malatya −8, Elazığ +17 paket.",
+    "Bölüm sonuna kadar Malatya\u00a0−8, Elazığ\u00a0+17 paket.",
   );
   // Another choice takes its place, the same one again ends it, undo goes back.
   first(even, "c1");
@@ -446,6 +446,6 @@ it("promises for a depot what it really brings", () => {
     more =
       play("harvest", { 0: [depot(9, 5)] }).total - play("harvest", {}).total;
   expect(brings(s, depot(9, 5)())).toBe(
-    "Bölüm sonuna kadar Konya +" + more + " paket.",
+    "Bölüm sonuna kadar Konya\u00a0+" + more + " paket.",
   );
 });

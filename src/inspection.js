@@ -3,8 +3,10 @@ import { figures } from "./results.js";
 import {
   bridgeCells,
   fair,
+  gated,
   kindOf,
   network,
+  nextTrip,
   opensAt,
   output,
   rateOf,
@@ -69,7 +71,7 @@ import { vow, vowLine } from "./vow.js";
 import { boatNow, ready, timetable } from "./ferry.js";
 import { row as crateRow } from "./crates.js";
 import { calmDetail, calmNow } from "./calm.js";
-import { brings, effect, heldBy, timedCard } from "./timed.js";
+import { effect, heldBy, swaps, timedCard, until } from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -1148,36 +1150,6 @@ export function createInspection(
       hub: more?.total > 0 ? hub : null,
     };
   }
-  // The same offer where the clock runs: what it brings until the last turn.
-  function widenTimed(e) {
-    const box = element("div", null, "offer"),
-      c = { type: "WIDEN_LINE", id: e.id },
-      row = offerRow(box),
-      { more, was, will, text } = effect(s, c),
-      held = more > 0 ? null : heldBy(s, e);
-    // Where nothing more arrives, more room is not worth the first line.
-    if (more) row("Her tur taşıdığı", e.cap + " → " + 2 * e.cap + " paket");
-    if (will !== was)
-      row(
-        s.trial?.free ? "20 turda teslimat" : "Bölüm sonunda teslimat",
-        "%" + was + " → %" + will,
-      );
-    if (more <= 0) box.classList.add(more ? "loss" : "flat");
-    if (held) box.classList.add("held");
-    box.append(
-      element(
-        "div",
-        more || !held
-          ? text
-          : "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
-              name(held.hub.id) +
-              ". Ek kapı +" +
-              held.more +
-              " paket.",
-      ),
-    );
-    return { box, helps: more > 0, hub: held?.hub };
-  }
   // What the city asks for, what its lines really brought in the last turn and what
   // its store added. Before a turn has run there is only the room of the lines.
   function flowText(n) {
@@ -2068,11 +2040,212 @@ export function createInspection(
     guide();
   }
   const without = (e) => s.edges.filter((o) => o !== e);
-  function inspectLine(e) {
+  // The way to another city from the same building, as if the old line were sold.
+  // Where every free way is closed, the one that pays for the gate.
+  const switches = (e) =>
+    s.nodes.flatMap(({ id: to, type }) => {
+      if (type !== "C" || to === e.to) return [];
+      const free = { ...s, edges: without(e) },
+        way = route(free, e.from, to),
+        c = {
+          type: "REROUTE_EDGE",
+          id: e.id,
+          to,
+          path: way.length ? way : gated(free, e.from, to),
+        };
+      return validateCommand(s, c).ok ? [c] : [];
+    });
+  const build = (c) => () => {
+      ui.mode = "build";
+      send(c);
+    },
+    brief = (id) => name(id).replace(" fabrikası", "");
+  // The new way over the pale old one, and on the names what each city gains and
+  // loses by it until the end. Nothing is sold or built before the answer.
+  function showSwitch(e, c, all) {
+    const { cost, toll = 0 } = validateCommand(s, c),
+      { by, more } = effect(s, c),
+      back = -validateCommand(s, { type: "DELETE_EDGE", id: e.id }).cost,
+      body = element("div", null, "offer" + (more < 0 ? " loss" : ""));
+    body.append(
+      element(
+        "b",
+        by.size
+          ? until(s) + " " + swaps(s, by) + " paket"
+          : "Gelen paketler değişmez",
+      ),
+      name(e.to) +
+        " hattının yerini alır. Eski hat +" +
+        back +
+        ", yeni hat −" +
+        (cost + back - toll) +
+        (toll ? ", geçit −" + toll : "") +
+        " kredi.",
+    );
+    modal(
+      brief(e.from) + " → " + name(c.to),
+      body,
+      [
+        [
+          "Hattı taşı · " + (cost > 0 ? "−" : "+") + Math.abs(cost) + " kredi",
+          build(c),
+        ],
+        ...all
+          .filter((o) => o !== c)
+          .map((o) => [name(o.to) + " için gör", () => showSwitch(e, o, all)]),
+        ["Vazgeç", resume],
+      ],
+      "inspect pinned",
+    );
+    onBoard(e, {
+      from: e.from,
+      to: c.to,
+      path: c.path,
+      ok: true,
+      solid: true,
+      fade: e.id,
+    });
+    panel.effects = by;
+    panel.keep.push(
+      ...s.nodes.filter(
+        (n) => (by.has(n.id) || n.id === c.to) && !panel.keep.includes(n),
+      ),
+    );
+    update();
+    pin();
+  }
+  // Which city the line should serve from now on. Their names answer as well.
+  function pickSwitch(e, all) {
+    const go = (c) => () => showSwitch(e, c, all);
+    modal(
+      brief(e.from) + " hattı",
+      "Hangi şehre taşınsın?",
+      [...all.map((c) => [name(c.to), go(c)]), ["Vazgeç", resume]],
+      "inspect pinned",
+    );
+    onBoard(e);
+    panel.feeds = {
+      makers: all.map((c) => node(c.to)),
+      branch: ({ id }) => follow(go(all.find((c) => c.to === id))),
+    };
+    panel.keep.push(...panel.feeds.makers);
+    update();
+  }
+  // A line of a timed level. Under every step stands what it brings and takes until
+  // the end. What brings more leads, and the sale comes last.
+  function timedLine(e) {
     const boat = sails(s.level, e.path),
-      // A line that can still grow. The trial then stands in the question about
-      // removing it, so what the wider line brings stays in sight above the buttons.
-      room = (endless || s.level.wide) && !e.wide && !boat && !s.completed,
+      body = element("div"),
+      lead = [],
+      rest = [],
+      put = (text, go, by, more, none, off) => {
+        const label = element("span", text);
+        label.append(element("small", swaps(s, by) || none));
+        (more > 0 && !off ? lead : rest).push([label, go, off, more]);
+      };
+    if (!s.completed) {
+      const all = switches(e),
+        widen = { type: "WIDEN_LINE", id: e.id };
+      if (all.length === 1) {
+        const { by, more } = effect(s, all[0]);
+        put(
+          "Hattı taşı",
+          () => showSwitch(e, all[0], all),
+          by,
+          more,
+          name(all[0].to) + ", sonuç aynı",
+        );
+      } else if (all.length)
+        put("Hattı taşı", () => pickSwitch(e, all), [], 0, "şehri sen seç");
+      if (s.level.wide && !e.wide && !boat) {
+        const { by, more } = effect(s, widen),
+          held = more > 0 ? null : heldBy(s, e);
+        put(
+          "Hattı genişlet · " + widening(e) + " kredi",
+          build(widen),
+          by,
+          more,
+          "şimdi ek paket getirmez",
+          widening(e) > s.credits,
+        );
+        if (held) {
+          body.append(
+            element(
+              "div",
+              "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
+                name(held.hub.id) +
+                ". Ek kapı +" +
+                held.more +
+                " paket.",
+              "offer held",
+            ),
+          );
+          rest.push([
+            name(held.hub.id) + "\u00a0· İncele",
+            () => showTimed(held.hub, "door"),
+          ]);
+        }
+      }
+      // Lines out of one building take turns, unless one of them goes first.
+      if (siblings(s, e).length) {
+        const turn = { type: "PUT_FIRST", id: e.id },
+          { by, more } = effect(s, turn);
+        put(
+          e.first
+            ? "Sırayla gönder"
+            : "Önce " + name(e.to) + "\u00a0· ücretsiz",
+          build(turn),
+          by,
+          more,
+          "sonuç aynı",
+        );
+      }
+      rest.push(["Hattı sil", () => remove(e)]);
+    }
+    if (boat) {
+      // What waits at the pier as a picture, the timetable under it.
+      const waits = crateRow(ready(s, e), s.level.ferry.load, "berth");
+      waits.role = "img";
+      waits.ariaLabel = boatNow(s, e);
+      body.append(
+        waits,
+        element(
+          "p",
+          "Vapur " +
+            timetable(s.level) +
+            ". Sıradaki " +
+            nextTrip(s) +
+            " tur sonra." +
+            (s.level.wide ? " Vapur hattı genişlemez." : ""),
+        ),
+      );
+    }
+    body.append(
+      boat
+        ? ""
+        : element(
+            "p",
+            "Her tur " +
+              (sample([e]).length ? "ortalama " + mean([e]) + ", " : "") +
+              "en çok " +
+              e.cap +
+              " paket.",
+          ),
+      s.completed ? "" : until(s) + " ne değişir:",
+    );
+    modal(
+      brief(e.from) + " → " + name(e.to),
+      body,
+      [...lead.sort((a, b) => b[3] - a[3]), ["Kapat", resume], ...rest],
+      "inspect pinned",
+    );
+    onBoard(e, { path: [], own: e.path.slice(1, -1), flow: e.path });
+  }
+  function inspectLine(e) {
+    if (s.level.timed) return timedLine(e);
+    // A line that can still grow. The trial then stands in the question about
+    // removing it, so what the wider line brings stays in sight above the buttons.
+    const room = (endless || s.level.wide) && !e.wide && !s.completed,
       way = detour(s, e),
       two = twoPlans(s, e),
       cuts = cutPlans(s, e),
@@ -2080,7 +2253,7 @@ export function createInspection(
         ...(two ? [["İki planı gör", () => showPlans(e, two)]] : []),
         ...(cuts
           ? [["Keserek dene", () => showCut(e, 1, cuts)]]
-          : intro || endless || room || s.level.timed
+          : intro || endless || room
             ? []
             : [
                 [
@@ -2119,36 +2292,12 @@ export function createInspection(
     body.append(
       figures([
         ["Taşıdığı", mean([e]), "paket/tur"],
-        ["En çok", e.cap, boat ? "paket/sefer" : "paket/tur"],
+        ["En çok", e.cap, "paket/tur"],
         ["Fiyatı", e.cost || "Hazır", e.cost ? "kredi" : "bedava"],
       ]),
     );
     span(body, "Taşıdığı", [e]);
     if (why) warning(body, why);
-    if (boat) {
-      const { load } = s.level.ferry,
-        waits = crateRow(ready(s, e), load, "berth");
-      waits.role = "img";
-      waits.ariaLabel = boatNow(s, e);
-      // What waits at the pier as a picture, the timetable under it.
-      body.prepend(waits);
-      body.append(
-        element(
-          "p",
-          "Vapur " + timetable(s.level) + ".\n" + boatNow(s, e) + ".",
-        ),
-      );
-      // Never the sale first.
-      if (!s.completed) actions.unshift(actions.pop());
-    }
-    // The other lines of this map can grow, so the boat says first why it cannot.
-    if (boat && s.level.wide && !s.completed)
-      body.prepend(
-        element(
-          "p",
-          "Vapur hattı genişlemez. Daha fazlası için karadan ikinci hat kur.",
-        ),
-      );
     body.append("Hat uzunluğu · " + (e.path.length - 1) + " adım");
     // A bridge has two lines. The one tapped first leads to the other one.
     const [cross] = endless ? bridgeCells({ edges: without(e) }, e.path) : [],
@@ -2163,11 +2312,11 @@ export function createInspection(
     }
     if (room) {
       const lack = widening(e) - s.credits,
-        { box, helps, hub } = s.level.timed ? widenTimed(e) : widenOffer(e);
+        { box, helps, hub } = widenOffer(e);
       if (hub)
         actions.splice(-1, 0, [
           name(hub.id) + "\u00a0· İncele",
-          () => (s.level.timed ? showTimed(hub, "door") : inspect(hub)),
+          () => inspect(hub),
         ]);
       // What paying brings comes first, the state of the line after it.
       body.prepend(box);
@@ -2180,26 +2329,6 @@ export function createInspection(
           send({ type: "WIDEN_LINE", id: e.id });
         },
         lack > 0,
-      ]);
-    }
-    // Lines out of one building take turns, unless one of them goes first. What that
-    // brings and takes is counted on a copy, like every other price here.
-    if (s.level.timed && !s.completed && siblings(s, e).length) {
-      const turn = { type: "PUT_FIRST", id: e.id };
-      body.prepend(
-        element(
-          "p",
-          e.first ? "Bu hat önce yükleniyor." : brings(s, turn),
-          "aim",
-        ),
-      );
-      // Never the sale first.
-      actions.splice(room ? -1 : 0, 0, [
-        e.first ? "Sırayla gönder" : "Önce " + name(e.to) + "\u00a0· ücretsiz",
-        () => {
-          ui.mode = "build";
-          send(turn);
-        },
       ]);
     }
     // The other way to bring more, first where a wider line would not help.

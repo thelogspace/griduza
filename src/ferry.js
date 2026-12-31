@@ -40,8 +40,16 @@ export const timetable = ({ ferry: { every, load } }) =>
 export const boatOffer = (s) =>
   "Vapur " + timetable(s.level) + ". İlki " + nextTrip(s) + " tur sonra.";
 // What stands ready for the next trip. It waits in the building the line comes from.
-export const ready = (s, e) =>
-  Math.min(s.level.ferry.load, node(s, e.from).stock);
+// Two boats of one building load in turns, so no package is promised to both.
+export function ready(s, e) {
+  const { load } = s.level.ferry,
+    { stock } = node(s, e.from),
+    all = s.edges.filter((o) => o.from === e.from && sails(s.level, o.path)),
+    mine = all.find((o) => o.first) ?? all[0],
+    half = mine.first ? Math.ceil((2 * stock) / 3) : Math.ceil(stock / 2),
+    own = Math.min(load, all[1] ? Math.max(half, stock - load) : stock);
+  return e === mine ? own : Math.min(load, stock - own);
+}
 export const boatNow = (s, e) =>
   "Sonraki vapur " +
   nextTrip(s) +
@@ -153,6 +161,14 @@ const depart = 0.18,
 // Stagger overlapping lifts so even a full load gets a visible arc.
 export const landing = (k, n) =>
   legs[0] + 0.1 + ((legs[1] - legs[0] - 0.1) * k) / Math.max(1, n - 1);
+// Behind the pier a belt takes the parcels one by one, at the pace of every other line.
+// The others wait in a pile. How far they are from their turn says where they stand.
+export const belt = (leg) => Math.max(0.004, leg / 1800);
+export const beat = (leg) => 0.42 / belt(leg);
+export const pile = (k, turns) => [
+  (k % 2 ? 0.17 : -0.17) * Math.min(1, turns),
+  0.14 * turns,
+];
 export function tripOf(s, e) {
   const { every } = s.level.ferry;
   return {
@@ -264,6 +280,13 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         ],
       from = e.path[first - 1],
       to = e.path[first + cells.length],
+      // Where box k comes down on a pier that the last trip has left empty.
+      down = (k) => {
+        const ms = (landing(k, full) - landing(0, full)) * every * rules.tickMs,
+          leg = e.path.length - 1 - first - cells.length,
+          [side, up] = leg ? pile(k, Math.max(0, k - ms / beat(leg))) : [0, 0];
+        return to && [to[0] + side, 0.33 + up, to[1]];
+      },
       hop = (f, start, end) => {
         if (!start || !end)
           return cube(f < 1 ? (start ?? end) : (end ?? start));
@@ -289,8 +312,7 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         );
       } else {
         const left = landing(k, full) - phase;
-        if (left > 0)
-          hop(Math.max(0, 1 - left / 0.1), deck(k), to && [to[0], 0.33, to[1]]);
+        if (left > 0) hop(Math.max(0, 1 - left / 0.1), deck(k), down(k));
       }
     }
     for (let k = 0; k < waits - rolling(e); k++) if (from) cube(pier(from, k));
