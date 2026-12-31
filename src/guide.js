@@ -27,6 +27,7 @@ import {
   tick,
   validateCommand,
 } from "./game.js";
+import { vow } from "./vow.js";
 
 // A producer of this colour that can start another line now.
 export const producer = (s, kind, skip = []) =>
@@ -144,6 +145,9 @@ export function budget(s, cost = 0) {
       (s.credits - cost) +
       (cost ? " kredin kalır." : " kredin kaldı.")
     );
+  // A promise that still holds has the nearer limit.
+  const own = vow(s);
+  if (own && !own.lost) return text + "Sözün için en çok " + own.limit;
   // The next star that is lost, or the third one while it can still be had.
   const aim = Math.min(3, stars + 1);
   return (

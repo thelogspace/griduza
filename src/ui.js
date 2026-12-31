@@ -95,6 +95,7 @@ import {
   tried,
   tries,
 } from "./review.js";
+import { shield, vow, vowLine } from "./vow.js";
 import { guidance } from "./hints.js";
 import {
   completesCampaign,
@@ -1509,6 +1510,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     set("credits", String(s.credits));
     get("fill").style.width =
       Math.min(100, (100 * s.stageDelivered) / a.target) + "%";
+    // The packages are all there, only the steady part is still open.
+    document.body.classList.toggle("packed", needsRatio);
     if (needsRatio) {
       const percent = Math.floor(100 * s.ratio);
       set("goal", "Teslimatı %" + a.min + " yap");
@@ -1941,7 +1944,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // A level that was finished before opens with the result to beat.
     const goal = followed(),
       played = !endless && !started(s);
-    if (save.best && played) purpose = standing();
+    const own = vow(s),
+      drafted = selection.target && selection.result.ok;
+    if (own ? played && !drafted : save.best && played)
+      purpose = own?.goal ?? standing();
     if (goal && !s.notice && !needsRatio)
       purpose =
         (selection.target && selection.result.ok
@@ -2183,6 +2189,35 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (s.completed) get("undo").disabled = true;
     return ghost;
   }
+  // The mark of a promise. It answers once, in the moment the promise is lost, and says
+  // nothing more after that. Another run, also a loaded one, starts with what it shows.
+  const badge = shield();
+  let sworn;
+  function swear(own) {
+    const first = sworn?.run !== s.tally;
+    if (!first && own.lost && !sworn.lost) {
+      const beat = (el) =>
+        settings.reduced ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        el.animate(
+          [
+            {},
+            { transform: "scale(1.7) rotate(-14deg)" },
+            { transform: "scale(1.5) rotate(12deg)" },
+            {},
+          ],
+          { duration: 620, easing: "ease-in-out" },
+        );
+      beat(badge);
+      if (own.short) view.play(own.id, "invalid");
+      else {
+        beat(get("credits").parentElement);
+        float("Söz sınırı " + own.limit, null, "lost");
+      }
+    }
+    badge.classList.toggle("split", own.lost);
+    sworn = { run: s.tally, lost: own.lost };
+  }
   function updateLabels(queue, changes, soon, goal, ghost) {
     const short = shortNow(s, queue),
       urgent = new Map(queue.map((c) => [c.id, c])),
@@ -2218,6 +2253,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       served = s.edges.filter((e) => e.from === s.level.serves);
     // With many closed cities on the map only the next ones are named.
     const few = s.nodes.filter((n) => !n.active).length < 4;
+    const own = vow(s);
+    if (own) swear(own);
     for (const n of s.nodes) {
       const el = labels.get(n.id),
         cause = !!short && short.cause === n,
@@ -2305,9 +2342,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         s.level.timed && n.type === "C" && !s.trial?.free
           ? brokenAt(s, n.id)
           : 0;
-      if (el.textContent !== text || Number(el.dataset.lost ?? 0) !== lost) {
+      const oath = own?.id === n.id ? String(own.lost) : "";
+      if (
+        el.textContent !== text ||
+        Number(el.dataset.lost ?? 0) !== lost ||
+        (el.dataset.oath ?? "") !== oath
+      ) {
         el.textContent = text;
         el.dataset.lost = lost;
+        el.dataset.oath = oath;
+        if (oath) el.prepend(badge);
         if (lost) {
           const mark = element("u", null, "lost");
           mark.dataset.count = lost;
@@ -4115,6 +4159,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           words,
         ),
       );
+    const own = vow(s);
+    if (own?.lost) body.append(vowLine(own));
     body.append(course(s));
     view.fit();
     modal(
@@ -4218,6 +4264,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       save.write(s);
     }
     outcome.closed = !canSwitch();
+    outcome.swear = (id) =>
+      follow(() => {
+        s.vow = id;
+        reset();
+      });
     outcome.opens ??= shut.filter(
       (id) => save.unlocked(id) && id !== nextLevel(s.levelId)?.id,
     );
@@ -4309,7 +4360,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The optional goal the player chose to follow, until the level ends.
   const follows = () =>
     tracking ?? (anew && !!save.best && earned(s.level, save.best) === 3);
-  const followed = () => (follows() && !s.completed ? mastery(s) : undefined);
+  const followed = () =>
+    follows() && !s.completed && !vow(s) ? mastery(s) : undefined;
   view.watch(() => followed()?.cells);
   const {
     canSwitch,
@@ -4420,7 +4472,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ". Çizgi: şehir henüz açılmadı.",
       table,
     );
-    const challenge = save.best && mastery(s);
+    // One aim beside the level at a time.
+    const own = vow(s),
+      challenge = save.best && !own && mastery(s);
+    if (own) {
+      const line = vowLine(own);
+      line.lastChild.textContent =
+        own.goal + (own.now ? "\n" + own.now + "." : "");
+      body.append(line);
+    }
     if (challenge) {
       const box = element("div"),
         btn = element("button");

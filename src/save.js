@@ -19,6 +19,7 @@ import { doors, levels } from "./levels.js";
 import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
 import { former } from "./short.js";
+import { vowIn } from "./vow.js";
 // Which of the two games is saved, set again each time a save is opened.
 // Opens every level for trying them. Not part of the save, so no star comes from it.
 const openKey = "griduza.open";
@@ -320,6 +321,8 @@ function decodeState(level, saved) {
     weeks,
     got,
     trial: undefined,
+    // The promised city, only if this map really offers it.
+    vow: vowIn(level, s.vow),
     level,
     speed: 0,
     undo: null,

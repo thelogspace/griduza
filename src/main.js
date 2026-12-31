@@ -89,6 +89,7 @@ for (const type of ["pointerdown", "click"])
 function play(arrival = {}) {
   const save = openSave(null, undefined, arrival.settings);
   const s = save.state;
+  if (arrival.vow !== undefined) s.vow = arrival.vow || undefined;
   const controller = new AbortController(),
     { signal } = controller;
   const view = createView(painter, s, effect);
@@ -575,8 +576,12 @@ function play(arrival = {}) {
         // A city that got only a part, or a turn that broke a crate, has nothing to
         // be glad about.
         if (stage === s.stage && (!s.level.timed || broken(s) === breaks))
-          for (const n of s.nodes)
-            if (n.demand && !n.unmet) view.play(n.id, "delivery");
+          // One after the other for the eye. The turn itself is already counted.
+          s.nodes
+            .filter((n) => n.demand && !n.unmet)
+            .forEach((n, i) =>
+              view.play(n.id, "delivery", undefined, Math.min(280, 70 * i)),
+            );
       }
       if (stage !== s.stage) {
         ui.began();
@@ -698,7 +703,13 @@ function play(arrival = {}) {
         chimed = now;
       }
       // A reward stops or slows the updates, so the counter must be right at once.
-      if (now - dirty >= 200 || done !== s.completed || credits !== s.credits) {
+      // The clock can stop by itself, and then no later turn would show that.
+      if (
+        now - dirty >= 200 ||
+        !s.speed ||
+        done !== s.completed ||
+        credits !== s.credits
+      ) {
         ui.update();
         dirty = now;
       }
@@ -751,7 +762,7 @@ function play(arrival = {}) {
   window.addEventListener(
     "pagehide",
     () => {
-      if (s.tick || s.spent) save.write(s);
+      if (s.tick || s.spent || s.vow) save.write(s);
     },
     { signal },
   );
@@ -760,7 +771,7 @@ function play(arrival = {}) {
   view.loop(frame);
   if (import.meta.env.DEV) window.__stats = view.stats;
   return () => {
-    if (s.tick || s.spent) save.write(s);
+    if (s.tick || s.spent || s.vow) save.write(s);
     save.close();
     controller.abort();
     view.dispose();

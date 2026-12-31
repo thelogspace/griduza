@@ -4,6 +4,7 @@ import { silhouette } from "./journey.js";
 import { levels } from "./levels.js";
 import { broken, crates, paid, starLimit } from "./game.js";
 import { gain, longWay, mastery, spending } from "./review.js";
+import { vow, vowLine } from "./vow.js";
 import { lossCause, lossReason, nodeName } from "./guide.js";
 
 // Each number carries its unit or its span, so it needs no second line below.
@@ -54,6 +55,14 @@ export function levelResult(s, stars, outcome) {
       ["Harcama", paid(s), "kredi"],
     ]),
   );
+  const own = vow(s);
+  if (own) {
+    const line = vowLine(own),
+      btn = element("button", own.other.to + " söz ver");
+    btn.onclick = () => outcome.swear(own.other.id);
+    line.append(btn);
+    result.append(line);
+  }
   // Another region that this win has opened: its first map, and the way there.
   if (outcome.gate) {
     const { id, go } = outcome.gate,
@@ -105,7 +114,9 @@ export function levelResult(s, stars, outcome) {
         : "Ek hedef · " + challenge.goal,
       challenge.met ? "mastery met" : "mastery",
     );
-    (!won && (challenge.met || stars === 3) ? result : details).append(note);
+    (!won && !own && (challenge.met || stars === 3) ? result : details).append(
+      note,
+    );
   }
   details.append(
     element(

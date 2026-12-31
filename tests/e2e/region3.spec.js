@@ -16,13 +16,13 @@ const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) => page.locator("dialog button").getByText(name);
 // Every level before `id` is finished. `id` stands at this turn, built in these steps.
-async function at(page, id, steps = [], turn = 0, skip) {
+async function at(page, id, steps = [], turn = 0, skip, more = {}) {
   await page.goto("/");
   await ready(page);
   // No game runs behind this page, so none writes its own state on the way out.
   await page.goto("/icon.svg");
   await page.evaluate(
-    async ({ id, steps, turn, skip }) => {
+    async ({ id, steps, turn, skip, more }) => {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
         { applyCommand, createState, tick } = await import("/src/game.js");
@@ -73,9 +73,10 @@ async function at(page, id, steps = [], turn = 0, skip) {
       }
       until(turn);
       delete s.whole;
+      Object.assign(s, more);
       if (!save.write(s)) throw Error("write");
     },
-    { id, steps, turn, skip },
+    { id, steps, turn, skip, more },
   );
   await page.goto("/");
   await ready(page);
@@ -1080,4 +1081,115 @@ test("a line can be put first and taken back on its card", async ({ page }) => {
   await card();
   await act(page, "Sırayla gönder").tap();
   await expect(page.locator(".prior")).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [320, 640],
+  [844, 390],
+  [1280, 800],
+])
+  test(`a finished level offers a promise to one city at ${width}×${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await at(page, "night-hub");
+    const choice = page.locator(".vows"),
+      pick = async (id) => {
+        await page.locator("#menu").tap();
+        await act(page, "Bölümler").tap();
+        await page.locator(`[data-id="${id}"]`).tap();
+      },
+      mark = page.locator("#label-c1 .shield"),
+      inside = async (el) => {
+        const b = await el.boundingBox();
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.y).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width).toBeLessThanOrEqual(width);
+        expect(b.y + b.height).toBeLessThanOrEqual(height);
+      };
+    // Closed, and the way into the level is as short as without it.
+    await pick("two-metros");
+    await expect(choice).not.toHaveAttribute("open");
+    await act(page, "Yeniden oyna").tap();
+    await expect(page.locator("#label-c1")).toHaveText("Tokyo");
+    await expect(mark).toHaveCount(0);
+    // The same level again, now with the keyboard and with a city.
+    await pick("two-metros");
+    await choice.locator("summary").press("Enter");
+    const [tokyo, yokohama, none] = await choice.getByRole("button").all();
+    for (const el of [tokyo, yokohama, none, act(page, "Yeniden oyna")])
+      await inside(el);
+    await expect(none).toHaveAttribute("aria-pressed", "true");
+    await yokohama.press("Enter");
+    await tokyo.press("Enter");
+    await expect(tokyo).toHaveAttribute("aria-pressed", "true");
+    await expect(yokohama).toHaveAttribute("aria-pressed", "false");
+    await expect(choice.locator("small")).toHaveText(
+      "Tokyo’ya eksiksiz teslim et · En çok 68 kredi",
+    );
+    await act(page, "Yeniden oyna").tap();
+    await expect(mark).toBeVisible();
+    await expect(page.locator("#label-c2 .shield")).toHaveCount(0);
+    // A line may be drawn right over the marked name.
+    await page.waitForTimeout(900);
+    const { spots } = await page.evaluate(() => window.__stats()),
+      box = await page.locator("#label-c1").boundingBox();
+    await page.mouse.move(...spots.p1);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 12, box.y + box.height / 2, { steps: 12 });
+    await page.mouse.up();
+    await expect(page.locator("#step")).toContainText("Saitama");
+    await expect(page.locator("#step")).toContainText("Tokyo");
+    await expect(page.locator("#purpose")).toContainText(
+      "Sözün için en çok 68",
+    );
+    await page.locator("#confirm").tap();
+    // It is still there after a break and after a new start.
+    await page.goto("/");
+    await ready(page);
+    await page.locator("#actions button").first().tap();
+    await expect(mark).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+test("a kept promise leads to the other city from the same result", async ({
+  page,
+}) => {
+  const { steps } = networks["two-metros"]["taşı 24"],
+    line = page.locator(".oath");
+  await at(page, "two-metros", steps, 69, undefined, { vow: "c2" });
+  await finish(page);
+  await expect(line).toContainText("Yokohama’ya sözünü tuttun");
+  await expect(page.locator(".mastery:visible")).toHaveCount(0);
+  await act(page, "Tokyo’ya söz ver").tap();
+  await expect(page.locator("#label-c1 .shield")).toBeVisible();
+  await expect(page.locator("#credits")).toHaveText("150");
+});
+test("a lost promise costs no star and tells its one reason", async ({
+  page,
+}) => {
+  const { steps } = networks["two-metros"]["taşı 24"];
+  await at(page, "two-metros", steps, 69, undefined, { vow: "c1" });
+  await expect(page.locator("#label-c1 .shield.split")).toBeVisible();
+  await finish(page);
+  await expect(page.locator(".oath")).toContainText(
+    "Tokyo’ya 16 paket eksik gitti",
+  );
+  await expect(page.locator(".rating .earned")).toHaveCount(3);
+});
+test("the stop with half of the crates gone is shown at once", async ({
+  page,
+}) => {
+  const { steps } = networks["two-metros"]["taşı 48"];
+  await at(page, "two-metros", steps.slice(0, 3), 40, undefined, {
+    warned: false,
+  });
+  const play = page.locator("#play");
+  await expect(page.locator("#crates")).toHaveAttribute(
+    "aria-label",
+    "5 kasa kaldı",
+  );
+  await expect(play).toHaveText("Başlat");
+  await expect(page.locator("#step")).toHaveText("Yokohama eksik paket alıyor");
 });

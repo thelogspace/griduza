@@ -1,5 +1,12 @@
 @import "@fontsource/nunito/latin-900.css";
 @import "@fontsource/nunito/latin-ext-900.css";
+/* Nunito comes without these, and a borrowed arrow is thin beside its letters. */
+@font-face {
+  font-family: Nunito;
+  font-weight: 900;
+  src: url("./arrows.woff2") format("woff2");
+  unicode-range: U+2190, U+2192-2193, U+2197;
+}
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -11,6 +18,8 @@
   --crate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='5' fill='%23e28500'/%3E%3Crect width='20' height='17.5' rx='5' fill='%23ffbf0f'/%3E%3Cpath d='M0 8V5a5 5 0 0 1 5-5h10a5 5 0 0 1 5 5v3z' fill='%23ffdf4f'/%3E%3Cpath d='M8 0h4v9.5l-2-1.3-2 1.3z' fill='%23f08c00'/%3E%3C/svg%3E");
   --gone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect width='20' height='20' rx='5' fill='%23ffc9bd'/%3E%3Cpath d='M6.3 6.3l7.4 7.4M13.7 6.3l-7.4 7.4' stroke='%23d92f17' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E");
   --cup: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='17' r='15' fill='%23d98304'/%3E%3Ccircle cx='16' cy='15.5' r='15' fill='%23fff'/%3E%3Ccircle cx='16' cy='15.5' r='13' fill='%23ffc51c'/%3E%3Cpath d='M4 13a12.3 12.3 0 0 1 24 0 26 26 0 0 1-24 0z' fill='%23ffdf5e'/%3E%3Cpath d='M10.5 9.5H8c0 3.6 1.2 5.5 4 6M21.5 9.5H24c0 3.6-1.2 5.5-4 6' fill='none' stroke='%23142a4b' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M10.5 7.5h11V12a5.5 5.5 0 0 1-4.2 5.3V20H20a1 1 0 0 1 1 1v2H11v-2a1 1 0 0 1 1-1h2.7v-2.7A5.5 5.5 0 0 1 10.5 12z' fill='%23142a4b'/%3E%3C/svg%3E");
+  --oath: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l9 3v7.2c0 5.2-3.8 8.7-9 10.6-5.2-1.9-9-5.4-9-10.6V4.6z' fill='%2300cfba' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M7.6 12l3.2 3.2 5.8-6.2' fill='none' stroke='%23142a4b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --split: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.6l9 3v7.2c0 5.2-3.8 8.7-9 10.6-5.2-1.9-9-5.4-9-10.6V4.6z' fill='%23c9ced8' stroke='%23fff' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M13.5 1.5L10 8l4.5 3.5L10 16l2 6.5' fill='none' stroke='%23b3200c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");
   --down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.3L6 7.8l3.5-3.5' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   font:
     900 16px Nunito,
@@ -213,6 +222,9 @@ section {
 .task {
   flex: 1;
 }
+body:not(.packed) #packed {
+  display: none;
+}
 #goal {
   white-space: nowrap;
   font-size: clamp(16px, 4.6vw, 20px);
@@ -369,6 +381,83 @@ u {
   border-radius: 6px;
   background: #ffe9e4;
   color: #a71d0c;
+}
+/* The city a player has promised everything: a whole shield, split once it is lost. */
+.shield {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: var(--oath) center/contain no-repeat;
+}
+.shield.split {
+  background-image: var(--split);
+}
+.oath {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #dcf7ef;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+.oath.lost {
+  background: #eceff3;
+}
+.oath > span:last-of-type {
+  flex: 1;
+}
+.oath button {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+/* The closed row on the card of a finished level, between its text and the buttons. */
+.vows {
+  grid-column: 1/-1;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #fffdf5;
+  text-align: left;
+}
+.vows summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.vows > div {
+  display: grid;
+  grid-template-columns: 1.1fr 1.2fr 0.9fr;
+  gap: 6px;
+}
+.vows button {
+  min-height: 44px;
+  padding: 4px;
+  font-size: 14px;
+}
+.vows [aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #dcfaf1;
+  outline: 2px solid var(--mint);
+}
+.vows small {
+  display: block;
+  min-height: 34px;
+  padding: 6px 2px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
 }
 /* From what is wrong to what helps. */
 .leads {
@@ -1908,6 +1997,9 @@ dialog.pinned:has(.held) {
   white-space: nowrap;
   letter-spacing: -0.01em;
   grid-row: 2;
+}
+.vows ~ button {
+  grid-row: 3;
 }
 .chosen ~ button:disabled {
   visibility: hidden;

@@ -65,6 +65,7 @@ import {
   upstream,
   swing,
 } from "./guide.js";
+import { vow, vowLine } from "./vow.js";
 import { boatNow, ready, timetable } from "./ferry.js";
 import { row as crateRow } from "./crates.js";
 import { calmDetail, calmNow } from "./calm.js";
@@ -2500,6 +2501,8 @@ export function createInspection(
           : follow(() => (line ? inspectLine(line) : showTimed(n, other))),
       part,
     );
+    const own = vow(s);
+    if (own?.id === n.id) box.append(vowLine(own));
     // The card of a city that waits for a line leads to one.
     const into = s.edges.filter((e) => e.to === n.id).length,
       draw = n.type === "C" &&

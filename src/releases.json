@@ -1,5 +1,15 @@
 [
   {
+    "version": "1.5.17",
+    "title": "Şehir Sözü",
+    "items": [
+      "24, 25 ve 32’yi yeniden oynarken bir şehre söz verebilirsin: ona hiç eksik paket gönderme, kredi sınırını aşma.",
+      "Söz verdiğin şehir haritada kalkan taşır. Sözün bozulursa kalkan kırılır, bölüm devam eder.",
+      "Kasaların yarısı kırılınca oyun bazen donmuş gibi duruyordu, düzeldi.",
+      "Paket sayısı dolunca kolide tik çıkar, oklar daha kalın."
+    ]
+  },
+  {
     "version": "1.5.16",
     "title": "Hatlarda doğru yük ve öncelik",
     "items": [

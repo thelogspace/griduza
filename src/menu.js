@@ -29,6 +29,7 @@ import {
 } from "./levels.js";
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
+import { vowChoice, vowsOf } from "./vow.js";
 export function createMenu(
   s,
   save,
@@ -55,9 +56,9 @@ export function createMenu(
     !["unavailable", "broken", "future"].includes(save.status);
   // The next game takes the place of this one without a new page, see main.js. The
   // wish to look at a finished network goes along.
-  function open(id, look, map) {
+  function open(id, look, map, vow) {
     const anew = missed(save.stateOf(id));
-    if (save.select(id, s, look, map)) travel({ look, go: true, anew });
+    if (save.select(id, s, look, map)) travel({ look, go: true, anew, vow });
     else
       modal(
         map ? "Harita açılamadı" : "Bölüm açılamadı",
@@ -137,10 +138,13 @@ export function createMenu(
       "endless"
     );
   }
-  function enter(id) {
+  // With a promise from its card the level starts with that one, "" is none. Without a
+  // word about it, a game that goes on keeps the one it has.
+  function enter(id, vow) {
+    if (id === s.levelId && vow !== undefined) s.vow = vow || undefined;
     // Without a game to go on with, the player picks the map.
     if (id === "endless" && !running() && maps().length) chooseMap(modes);
-    else if (id !== s.levelId) open(id);
+    else if (id !== s.levelId) open(id, false, undefined, vow);
     else if (s.completed) reset();
     else proceed();
   }
@@ -279,7 +283,8 @@ export function createMenu(
             : "");
         info.replaceChildren(
           title,
-          !extra
+          // Those levels have a choice of their own below.
+          !extra || vowsOf(level)
             ? ""
             : state?.completed && extra.met
               ? "✓ Ek hedef · " + extra.success
@@ -288,7 +293,15 @@ export function createMenu(
         route.querySelectorAll("[data-id]").forEach((el) => {
           el.ariaPressed = String(el.dataset.id === id);
         });
-        again.onclick = () => follow(() => enter(id));
+        // Only a game that has not begun can already hold a promise.
+        let own = vowsOf(level) && ((!state?.completed && state?.vow) || "");
+        again.parentElement.querySelector(".vows")?.remove();
+        if (own !== undefined) {
+          const box = vowChoice(level, own, (to) => (own = to));
+          box.addEventListener("toggle", more);
+          info.after(box);
+        }
+        again.onclick = () => follow(() => enter(id, own));
         again.disabled = false;
         look.onclick = () =>
           follow(() => (id === s.levelId ? review(true) : open(id, true)));
