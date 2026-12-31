@@ -4699,3 +4699,14 @@ Develop üzerinde vapur uyarısı düzeltildi. 17. bölüm 45. turda Gölcük ek
 ### 30 Aralık 2026 · Codex · 1.4.0 sonrası kontrol
 
 Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayın taşıdığı değer kullanılıyor. Yeni test düzeltmeden önce hata verdi, sonra geçti. 38 birim testi, iki sekme ve final tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. ADB cihaz görmedi. Canlı değişmedi. 1.4.10 hedefleri kayıp nedenini haritada görmek, yatırım etkisini anlamak, eksik yıldız ve dört isteğe bağlı ustalık hedefi. Sakin hafta yalnız yerel deney.
+
+### 31 Aralık 2026 · Claude · 1.4.20: kaybettiğin yerden bir daha
+
+- **Dönem denemesi** (`src/period.js`): Aşama değişiminde küçük bir kopya, en çok iki tane, yalnız hâlâ kazanılabilenler. “Haritada gör” kartında “Buradan dene”. Kredi, stok ve geçmiş aynen gelir. Yıldız, rekor, final ve kayıt değişmez. Telefonun geri tuşu önce kartı, sonra denemeyi kapatır. Aynı komutlar aynı sonucu veriyor (testte). Örnek 28 geniş hat %60: denemede kapı %91, Parma–Milano hattı da %99.
+- **Geri al:** Kampanyada oyun dururken yapılan hamleler sırayla geri alınır. Sonsuz Ağ’da eskisi gibi tek hamle.
+- **Sınırlar:** 10 geçiş 95→94, üç yıldız 52→56. 23 ve 30 geçiş 91→90. 29 üç yıldız 80→86. Yalnız kapı takılan 10 (%93) yine kaybediyor. Raf ve ayrı hat 10’da ikinci ★★★ yolu.
+- **Arayüz:** Boş haritada ilk hamle ipucu, şehir kartından hatta geçiş, zamanlı silmede sonuna kadarki kayıp, çakışmayan etiketler, vapur işareti, yatay ekranda açık “?” düğmesi.
+- **Kanıt:** 32/32 ★★★ gerçek komutlarla, tek kayıtta 96/96 (`tests/unit/campaign.test.js`). 25–32 yalnız dokunarak bitirildi. Birim 324. Tarayıcı testlerinin tamamı [develop](https://github.com/thelogspace/griduza/actions/runs/52835486709) ve [main](https://github.com/thelogspace/griduza/actions/runs/52838142193) üzerinde yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52838142146) yayımladı. Canlıda 28’in dönemi denendi, kayıt aynı kaldı. 1.4.0 ve 1.4.10 kayıtları açıldı. Geç Sonsuz Ağ ve 32 bütçede, 10 kez aç-kapatta sızıntı yok.
+- **Yerel çıktılar:** `tmp/gece-1420/SABAH.md` ilk sayfa. Tablolar, zorluk grafiği, sürtünme, rakipler ve 64 satırlık oyuncu formu aynı klasörde. Sakin Hafta 3 aynı otomatik ölçümde 141 haritanın 36’sında taşımayı iyi, 40’ında kötü gösterdi.
+- **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Rakipler oynanmadı, yalnız kaynaklardan okundu.
+- **Oyuncuya tek soru:** Aynı dönemi tekrar oynayınca neyi değiştirdin ve işe yaradığını nasıl anladın?

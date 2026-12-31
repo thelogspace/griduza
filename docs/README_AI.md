@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.29) · Oyun ve etiket `146b3e7`. 32 bölüm aynı. Yazılar sadeleşti, süreli bölümlerde her aşama başında oyun duruyor, parmakla çizmek öğretiliyor ve neredeyse hiç reddedilmiyor, büyük haritaya yakından bakılabiliyor, logoya beş dokunuş bütün bölümleri açıyor. **Sıra Codex’te.**
+**1.4.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.29) · Oyun ve etiket `146b3e7`. 32 bölüm aynı. Yazılar sadeleşti, süreli bölümlerde her aşama başında oyun duruyor, parmakla çizmek öğretiliyor ve neredeyse hiç reddedilmiyor, büyük haritaya yakından bakılabiliyor, logoya beş dokunuş bütün bölümleri açıyor. **Sıra Claude’da.** [1.5.0 görevleri](CLAUDE_TASKS.md). Develop üzerinde Codex düzeltmeleri `d4f9fb0`, henüz yayında değil.
 
 ## Çalışma düzeni
 
@@ -22,7 +22,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. Üç yıldızlık ikinci ağ 04, 07 ve 08’de aranıp bulunamadı, sınırları kullanıcı onayladı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta), `tmp/Griduza-Sakin-Hafta.html`, `-2.html` ve üç haftalık tablolu `-3.html`. Kullanıcı onayı olmadan yayımlama. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- **JS 716.142 / 720.000 bayt**, gzip 230.124 / 250.000. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 716.379 / 720.000 bayt**, gzip 230.267 / 250.000. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -35,6 +35,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 31 Aralık 2026 · Codex · 1.4.29 kontrolü ve 1.5.0 devri
+
+- İlk hat sonrası 2,5 saniyelik otomatik devam doğru anlatılıyor. Süreli bölümlerde çubuk teslimat yüzdesini, yazı süreyi gösteriyor. Bölüm adı dikey ekranda logonun yerinde. Dördüncü bölge eksik kampanyada da doğru adla kapanıyor. Finali son eksik harita tetikler.
+- Gerçek Android Chrome, ayrı yerel HTML. İlk teslimat ve 18, 24, 28, 32 açılışlarında kapatılan etiketler düzeltildi. Bu haritalar telefonda bitirilmedi. 332 birim ve 21 farklı hedefli tarayıcı senaryosu geçti. Tam tarayıcı turu yayın adayına. Yerel aday `tmp/Griduza-Codex-1429.html`.
+- Kampanya testi artık net harcama yerine oyundaki `paid(s)` ile 96/96 doğruluyor. Güncel `tmp/gece-1420/yildiz-kontrol.csv` önceki sekiz eski eşiğin yerine geçer. 15 tam sınırda, 18 bir puan üstte. 28 için 82 kredi %96 örneği var. Gönüllü ve ses dinlemesi bekliyor.
 
 ### 31 Aralık 2026 · Claude · 1.4.21–1.4.29: daha açık, daha yakından, daha az ret
 
@@ -51,14 +57,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kırmızı kontroller:** `9717070` (1.4.26’nın ilk hali), `3189991` (1.4.27’nin ilk hali) ve `e8619b5` (1.4.29’un ilk hali, yalnız test beklentisi) develop’ta düştü, yayımlanmadı, sonraki commit’te düzeldi. 1.4.23’ün main kontrolünde “level 8 picks the way into a hub” düştü, aynı commit develop’ta geçmişti. Test, kamera hareket ederken eski noktaya dokunuyordu. Artık harita durunca dokunuyor (`still`, `levels.spec.js`).
 - **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Yeni yazıların anlaşıldığını yalnız kullanıcı söyleyebilir.
 - **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
-
-### 31 Aralık 2026 · Claude · 1.4.20: kaybettiğin yerden bir daha
-
-- **Dönem denemesi** (`src/period.js`): Aşama değişiminde küçük bir kopya, en çok iki tane, yalnız hâlâ kazanılabilenler. “Haritada gör” kartında “Buradan dene”. Kredi, stok ve geçmiş aynen gelir. Yıldız, rekor, final ve kayıt değişmez. Telefonun geri tuşu önce kartı, sonra denemeyi kapatır. Aynı komutlar aynı sonucu veriyor (testte). Örnek 28 geniş hat %60: denemede kapı %91, Parma–Milano hattı da %99.
-- **Geri al:** Kampanyada oyun dururken yapılan hamleler sırayla geri alınır. Sonsuz Ağ’da eskisi gibi tek hamle.
-- **Sınırlar:** 10 geçiş 95→94, üç yıldız 52→56. 23 ve 30 geçiş 91→90. 29 üç yıldız 80→86. Yalnız kapı takılan 10 (%93) yine kaybediyor. Raf ve ayrı hat 10’da ikinci ★★★ yolu.
-- **Arayüz:** Boş haritada ilk hamle ipucu, şehir kartından hatta geçiş, zamanlı silmede sonuna kadarki kayıp, çakışmayan etiketler, vapur işareti, yatay ekranda açık “?” düğmesi.
-- **Kanıt:** 32/32 ★★★ gerçek komutlarla, tek kayıtta 96/96 (`tests/unit/campaign.test.js`). 25–32 yalnız dokunarak bitirildi. Birim 324. Tarayıcı testlerinin tamamı [develop](https://github.com/thelogspace/griduza/actions/runs/52835486709) ve [main](https://github.com/thelogspace/griduza/actions/runs/52838142193) üzerinde yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52838142146) yayımladı. Canlıda 28’in dönemi denendi, kayıt aynı kaldı. 1.4.0 ve 1.4.10 kayıtları açıldı. Geç Sonsuz Ağ ve 32 bütçede, 10 kez aç-kapatta sızıntı yok.
-- **Yerel çıktılar:** `tmp/gece-1420/SABAH.md` ilk sayfa. Tablolar, zorluk grafiği, sürtünme, rakipler ve 64 satırlık oyuncu formu aynı klasörde. Sakin Hafta 3 aynı otomatik ölçümde 141 haritanın 36’sında taşımayı iyi, 40’ında kötü gösterdi.
-- **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Rakipler oynanmadı, yalnız kaynaklardan okundu.
-- **Oyuncuya tek soru:** Aynı dönemi tekrar oynayınca neyi değiştirdin ve işe yaradığını nasıl anladın?
