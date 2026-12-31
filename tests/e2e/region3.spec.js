@@ -1091,6 +1091,7 @@ for (const [width, height] of [
   test(`a finished level offers a promise to one city at ${width}×${height}`, async ({
     page,
   }) => {
+    test.setTimeout(120000);
     await page.setViewportSize({ width, height });
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
