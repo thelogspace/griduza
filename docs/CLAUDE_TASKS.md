@@ -1,69 +1,62 @@
-# Griduza 1.5.17 · Şehir Sözü
+# 1.5.19 · Hattı taşı, yükü izle
 
-**Paket yayında, sıra Codex’te.** Sonuçlar [devir notunda](README_AI.md). Yeni paketi Codex hazırlar.
+**Sıra Claude’da.** 1.5.18 üzerine tek uygulanabilir paket, yaklaşık üç saat. Yerel deney kodu hazır. İlk iş, çalışan prototipi gerçek oyun akışına güvenle bağlamak. Tasarım soruları için yalnız ilgili GDD ve şartname başlıklarını aç. AGENTS.md ve CLAUDE.md kullanıcı düzenlemelerine dokunma. HTML ve Pages. Yeni bağımlılık, genel animasyon sistemi, APK, yeni kayıt biçimi veya yeni para birimi yok.
 
-- Tamam: Şehir Sözü (24, 25, 32), haritadaki işaret ve tek gerekçe, sayaç tiki, oklar, akış kontrolü.
-- Durduruldu: atölye. Avantaj görülmedi, HTML hazırlanmadı.
-- Açık: 26’nın son aşaması gerçek telefonda (telefon bağlı değildi), ses dinlemesi.
+## Oyuncu incelemesi · 1 Ocak 2027
 
-Aşağısı paketin özgün metni.
+Codex 320 × 568 dokunmatik Chrome’da 18, 25, 26 ve 32’nin kayıtlı ağlarını açtı. İlk Sefer’de sekiz koliyi yükleme, seyir, boşaltma ve dönüşte yakın planda inceledi. Bunlar insan oyuncuyla yapılan kullanılabilirlik çalışması değil. Rakip karşılaştırması üretici açıklamalarına dayanıyor.
 
-1.5.16 temelinden yaklaşık üç saatlik tek paket. Önce oynanabilir değişiklik, sonra hedefli kontroller. Süreyi doldurmak için bekleme. Başarılı işleri tek sürümde yayımla. Yerel deneyleri ve kullanıcının AGENTS.md ile CLAUDE.md değişikliklerini dışarıda tut. Yeni bağımlılık, APK, sunucu, günlük takvim veya yeni para birimi ekleme. Sonraki sürümü otomatik başlatma.
+| Örnek                                                                                                                  | Griduza’nın güçlü yanı                                  | Geride kaldığımız nokta ve karar                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [Mini Motorways](https://dinopoloclub.com/games/mini-motorways/) · büyüyen kentte ağı yeniden düzenleme                | Talep değişimini önceden görmek ve Şehir Sözü           | İleri bölümlerde bir hattı başka şehre yönlendirmek için silip yeniden kurmak gerekiyor. Tek işlemde önizle, vazgeç veya taşı.          |
+| [Package Inc.](https://play.google.com/store/apps/details?id=com.infinitygames.packageinc) · kapasite ve teslimat hızı | Kapı, raf, geniş hat, vapur ve depolama arasında tercih | Hat dolu değilken genişletme fiyatı, işe yaramayacağı bilgisinden daha görünür. Yatırımın işe yarayıp yaramadığını onaydan önce göster. |
+| [Railbound](https://store.steampowered.com/app/1967510/Railbound/) · rotaları değiştirerek çözme                       | Tek doğru yerine bütçeye uyan farklı çözümler           | Bir rotayı değiştirdiğimde eski ve yeni sonucu izlemek zor. Eski güzergâhı silmeden deneme, iptal ve tek geri alma önemli.              |
 
-**Oyuncu açısından başarı** — Aynı haritayı yeniden açtığımda farklı bir karar verebiliyorum. Hangi şehri koruduğumu, nerede paket eksildiğini ve neyi değiştirirsem toparlayabileceğimi haritada görüyorum. Özel hedefi kaçırırsam normal bölümüm devam ediyor.
+**Oyuncu için ana riskler.** Kırmızı 1 geçmişte kırılmış kasa, “Şehirler paketlerini alıyor” şu anki durum. Ayrım haritada anlaşılmıyor. Van kartında bir şehir için dört dönem ve vapur sayıları aynı anda görünüyor. Tokyo’da kaynakların üstünü “Devamı” örtüyor. Kahire’de stok 7/10 ve giriş ortalaması 1,8 iken kırmızı 1 hâlâ duruyor. 32’de Gebze etiketi ve henüz açılmayan Bandırma harita alanı için yarışıyor. 26’da ay, gelecek aşama metninin altında. Yeni sayı veya ikinci uyarı eklemek son çare.
 
-## 0–15 dk · Oynayarak başla
+## 0–15 dk · Çalışan denemeyi devral
 
-- Yerelde varsa `tmp/Griduza-Iki-Metropol.html` dosyasını aç. 25’in mevcut motoruyla oluşturulan bu bağımsız denemede Tokyo’yu seç, Kawasaki hattını önce hemen, ikinci koşuda 48. turda taşı. Yokohama için tersini dene. Önceden çizilmiş hatlar ve otomatik taşıma yalnız karşılaştırma için. Bu arayüzü veya sabit rotaları oyuna kopyalama.
-- [Mini Motorways’in değişen görevleri](https://dinopoloclub.com/2023/05/04/buckle-up-for-new-daily-challenges-with-the-extra-for-experts-update/) aynı ağda yeni karar kurmaya örnek. Griduza’da oyuncu hangi şehre öncelik vereceğini kendisi seçsin. Gerçek saate bağlı görev ve kaçırma baskısı yok.
-- `src/review.js` içindeki isteğe bağlı hat hedeflerini, bölüm başlangıcı ve sonuç kartını incele. Var olan bileşenleri kullan. Etkin söz varken aynı yere ikinci yan hedef yığma. Eski hedefin geçmişini silme.
-- JS sınırı 720.000 bayt, başlangıç 713.069. Önce ölç. Tekrarlanan sunum kodunu gerekirse sadeleştir. Sınırı yükseltme, sıkıştırma için okunurluğu bozma.
+1. `tmp/Griduza-Hatti-Tasi.html` dosyasını aç. Başlangıç düğmesi sonrası 25’te Kawasaki–Tokyo çizgisine dokun. Hattı taşı, onayla, geri al. 86 → 82 → 86 kredi. Deneme kayıtları bellekte, otomatik başlama ve örnek ağ yalnız bu dosyada. Ana oyuna taşıma.
+2. `git apply --check tmp/transfer19.patch` ve farkı incele. Uygunsa yamayı çalışma alanına al. Bu dosya 4cb725e üzerine yalnız game.js, inspection.js, parcels.js ve style.css değişikliklerini içeriyor. Tamamı yayıma hazır sayılmaz. Çakışırsa elle uyarla. Dosyalar yoksa aşağıdaki sözleşmeden ilerle.
+3. `tmp/codex1518/tests/unit/switch.test.js` karşılaştırma deneyi. Kopya kampanya yardımcılarını teste taşıma, mevcut campaign.test.js içindeki finish akışını kullan. `tmp/codex1518/tests/e2e/move.spec.js` dokunma örneği. Deneme main.js, timed.js ve Playwright ayarlarını kesinlikle kopyalama.
+4. Başlangıç JS 715.699 / 720.000, gzip 237.359 / 250.000. Önce mevcut araçla ölç. Ortak kodu paylaş. Limit büyütme. 1.5.17’nin altı söz çözümünü ve 1.5.18’in vapur düzeltmesini koru.
 
-## 15–65 dk · Gerçek bir tekrar oynama kararı
+## 15–65 dk · Hattı tek hamlede taşı
 
-1. Önce 25’te uygula. Bölümü daha önce geçmiş oyuncu başlangıç kartında kapalı bir “Şehir Sözü” satırını açabilsin. Normal başlatma aynı dokunuş sayısında kalsın. İlk oynayışta bu seçenek görünmesin.
-2. Açılınca iki şehir ve vazgeçme seçeneği. Örnek kısa hedef “Tokyo’ya eksiksiz teslim et · En çok 68 kredi”. Seçim bir koşuya ait. İki şehri aynı anda seçtirme. Ek öğretici, yeni menü veya zorunlu onay yok.
-3. Oyuncu her hattı kendi çizsin, istediğinde taşısın. Denemedeki 24 ve 48. turları tetikleyici olarak yazma. İsterse bambaşka bir rota kursun.
-4. Başarı için normal bölüm geçilmeli, seçilen şehrin tüm etkin aşamalarındaki karşılanmamış talep toplamı sıfır olmalı ve `paid(s)` sınırı aşmamalı. Gerçek şehir kimliğini ve mevcut `s.tally` verisini kullan. Son aşamaya veya yalnız son on tura bakma. Henüz açılmamış şehirde talep uydurma.
-5. Söz, yıldız ve ana hedef birbirinden bağımsız. Söz kaybı can götürmez, süreyi kesmez, ağı değiştirmez, bölümü açmaz. Fazla harcama sonradan satışla geri alınamaz. Geri al, tekrar dene, kaldığın yerden devam et ve bölüm değiştir durumlarını ayır. Yeniden başlatmada seçimi görünür biçimde koru veya tekrar sor. Eski kayıtta seçim yok. Geçersiz kimliği at. Yalnız seçimi sakla, sonucu tekrar hesapla. Ağ sürümlerini değiştirme.
-6. Aynı işleyişi 24 ve 32’ye küçük bir veri tablosuyla taşı. Özel senaryo motoru kurma. Bölüm kilitleri, ana bütçe, yıldız eşiği, 02–03 kolaylığı ve 08’deki 150 kredi korunacak.
+- Hâlihazırdaki REROUTE_EDGE komutunu kullan. 02, 05 ve 07’nin kuralları aynen kalsın. Süreli bölümde aktif bir şehirden diğerine, aynı kaynaktan, ücretli ve genişletilmemiş hatla sınırlı tut. Sabit, ücretsiz, kapalı, tamamlanan, türü uyumsuz veya çıkışı dolu ağlarda açık bırakma. Sonsuz Ağ ve Üç Mevsim kapsam dışı.
+- Önizleme sırasında eski hattı yalnız rota aramasından çıkar. Geçersiz hedef, engel, kapalı liman, aynı hedef, dolu kapı, eksik kredi, bozuk yol ve komutla iki ucu birden değiştirme hiçbir şeyi değiştirmesin. Denemedeki geçersiz veya eksik kimlik ve yol durumlarını özellikle incele.
+- Maliyet, gerçekten silip yeniden çizmekle aynı. İadeyi, yeni hat ücretini, varsa geçidin ilk açılışını ve net bakiyeyi mevcut komutlardan hesapla. Geçit ücretini hat değerine ekleyip satışta geri ödeme. Eski öncelik, yük veya rota izi yeni şehre taşınmasın. Hattı aynı kaynaktan yeniden çizmenin davranışını koru.
+- Yalnız bir uygun şehirde doğrudan önizleme. Birden çok şehirde oyuncu seçsin. Önceki çizgi soluk, yeni yol belirgin. “Tokyo → Yokohama” tek başına iki şehir arasında yol kurulacak gibi okunuyor. Başlıkta “Kawasaki → Yokohama”, altında “Tokyo hattının yerini alır” gibi kısa bir ifade kullan. İkinci hattı varsa “Tokyo artık paket alamaz” deme.
+- Şehir ve çizgi kartı içinde önce kazanç veya ödünleşim, sonra onay. Kontrol ekrana sığmıyorsa ikinci zorunlu pencere açma. Faydasız genişletmenin önüne anlamlı taşımayı al, her durumda taşımayı varsayılan öneri yapma. Elle çizim aynen kalsın.
+- Onay bir komut, iptal sıfır komut, Geri al bir komut. Geri al kredi, kapı, önceki öncelik ve yolu geri getirsin. Duraklatma, çıkış, yeniden yükleme, deneme, söz ve yıldız hesabını denetle. Tam ekranı yenileme.
+- Karşılaştırma verisi 17 kesip çizme çifti içeriyor. Birinde kaynak değişiyor, biri süreli değil. Kalan 12 ağda iki oyun geç hamleye ulaşmadan kaybediyor. Ulaşılabilen 13 taşımada 8 başarılı ve 4 başarısız ağın sonuçları, kredi, harcama zirvesi ve şehir teslimatları aynı kaldı. Başarısız olanları da koru. Özellikle 25 taşı 24/48, 29 iki kez taşı, 32 iki kez taşı, 20 geçit ücretini karşılaştır. Yıldız veya talep sınırını değiştirme.
 
-| Bölüm              | Seçenekler         | Söz sınırı | Birinci şehri koruyan ağ | İkinci şehri koruyan ağ    |
-| ------------------ | ------------------ | ---------: | ------------------------ | -------------------------- |
-| 24 · bosphorus     | Beşiktaş / Üsküdar |        106 | vapur doğu+ikinci · 0/4  | ikinci+depo · 13/0         |
-| 25 · two-metros    | Tokyo / Yokohama   |         68 | taşı 48 · 0/16           | taşı 24 · 16/0             |
-| 32 · grand-network | İstanbul / Bursa   |         96 | iki kez taşı · 0/25      | ikisine Gebze, kara · 14/0 |
+## 65–100 dk · Görsel süreklilik ve zamanlama
 
-Sayılar 1.5.16’daki başarılı ağlarda bu iki şehirde biriken eksikler. `tests/unit/region3.json` ve `region4.json` kayıtlarını kampanya testinin gerçek komutlarıyla çalıştır. Her çiftte doğru söz geçsin, karşı seçim kalsın. 25’te “geniş Yokohama + ek” iki şehri de eksiksiz besliyor ama 88 kredi. Bu, bütçe testidir. Bunlar olası çözümler, tek çözüm iddiası yok.
+- 1.5.18’de kalkıştaki yük gerçek seferden okunuyor. Aşama geçişinde geçmiş silinse de gemi yükü korunuyor. 1, 4, 8 paket güverteden yola bire bir geçiyor. Eski dört paket üst sınırını geri getirme.
+- Kısa iskele yolunda sekiz koli sarı şerit gibi birleşiyor. Yama boşaltma aralığına göre hız ve boyutu sınırlıyor. `tmp/voyage90.png`, `voyage300.png`, `voyage470.png`, `voyage615.png`, `voyage710.png`, `voyage900.png` deneyin altı anı. Tek koli doğal hızda kalsın. En kısa kara parçasında görünmez boyuta düşme, gerekirse iki sıraya ayır. Köşede kesişmeyi incele.
+- 17, 18, 24 ve 32’de iki kıyı yönünü, tek kaynaktan iki gemiyi ve kıyıya bitişik kapıyı karşılaştır. Kaynağın stokunu iki ayrı sefere vaat etme. İskeleden binaya sıfır kare varsa koli kapıya ulaşıp içeride kaybolsun. Kamyon, gemi ve sayaç aynı olayı iki kez ödüllendirmesin.
+- Yükleme, yolculuk, indirme, boş dönüş, bekleme tek oyun saatine bağlı. Görsel gecikme yalnız ardışık kolilerin kalkışında. Hızı 1× ve 2× değiştir, kalkışta duraklat, aşamaya geç, kaydı aç. İkinci sayaç veya setTimeout zinciri kurma. Hareket azaltmada sabit bilgi doğru kalsın.
+- Şehirde tüketim ile kapıdaki son koli arasındaki ilişkiyi izle. Yeni rota seçilince eski hat görünmez olurken desteksiz havada paket kalmasın. Bir anda kutlama yapan şehirlerin 70 ms farkını koru. Değişen stok yokken ödül veya stok animasyonu üretme.
 
-## 65–100 dk · Haritada sorunu ve etkisini göster
+## 100–135 dk · Oyuncunun bakacağı yeri sadeleştir
 
-- Seçilen şehrin isim rozetinde küçük, biçimiyle ayrılan bir işaret kullan. Gece, küçültülmüş görünüm ve renk algısı farkları için kenarlığı belirgin olsun. İsimlerin ve simgelerin üzerinden hat çekilebilsin. Yeni işaret dokunmayı yakalamasın.
-- İlk gerçek eksikte yalnız ilgili kapı ve işaret bir kez tepki versin. Harcama aşılmışsa bütçe simgesi tepki versin. Kalıcı durum sessiz kalsın. Sonraki teslimat doğru görünmeli, kaybedilmiş sözü canlandırmamalı. Şehre dokununca gerekiyorsa tek gerekçe göster. Boş yere sürekli alarm verme.
-- Sonuçta mevcut yıldızların yanında tek satırla “Tokyo’ya sözünü tuttun”, “Tokyo’ya 3 paket eksik gitti” veya “Sınırı 4 kredi aştın” gibi doğru bir neden göster. Normal bölüm başarısızsa önce ana neden. İki hedefi kaçırınca iki ayrı pencere açma. Diğer şehri denemek için aynı karttan geri dönülebilsin.
-- 01–08 ve Üç Mevsim’de sade sayaç kalsın. Paket hedefi dolduğunda henüz gereken istikrar sağlanmadıysa tamamlanan kısma tik koy, kalan ölçüyü ön plana al. Zaten açıksa tekrar bilgi ekleme. Süreli bölümlerin kasa kuralını taşımıyoruz.
-- 1.5.15 kupa ve koli çizimlerini aynı anlamı taşıyan eski simgelerle tutarlı yap. İnce metin oklarının fontta eksik olduğu yerleri düzelt. Yeni ikon ailesi üretme. 320 px’de taşma, seçili şehirde yazı kesilmesi ve harita kayması olmasın.
+1. `tmp/card-two-metros.png` ile `tmp/card19-two-metros.png` karşılaştır. Tam genişlikteki “Devamı” perdesini kaldıran deneme ilk satırı kurtarıyor, ikinci satır hâlâ kesilebiliyor. Önce gereksiz tekrarları azalt. İçerik kayıyor olsa da ana karar tam görünsün. Kenar oku dokunmayı kapatmasın, kaydırma bitince kalksın. Ana eylemler en az mevcut dokunma alanını korusun.
+2. `tmp/card-last-ferry.png` ve `tmp/card-night-hub.png` örneklerinde birincil bilgi “Şimdi yetiyor mu?” olsun. Akış ortalamaysa “ortalama” de veya kartta doğrudan mevcut durumu göster. Dört aşamayı tek satıra yığmak yerine şimdi ve sıradakini öne al. Tüm tahminler mevcut aşama planından erişilsin.
+3. Kırmızı sayının anlamı toplam kasa kaybı. Küçük çarpı örneği yamada. Kayıp sayısını üstteki kırık koli işaretine bağla. Bugünkü darboğaz ile geçmiş kasa hasarını ayrı biçimlerle göster. Durum düzeldiğinde alarmı söndür, eski kaybı sıfırlama. Ekran okuyucuya şehrin adını ve kaybını bir kez söyle. Yeni bildirim kutusu ekleme.
+4. Gece 26’da ayı bilgilendirme yazısının dışına taşı veya arkadaki parlaklığını kıs. 30’da gündüzü bozma. 32’de Gebze ve Bandırma etiketlerinin çizgileri kapatmadığını küçük ekranda kontrol et. Uzun isimde gerekirse kaynak etiketinden hedefi yalnız seçiliyken göster. Şehir adının üzerinden geçen çizgiyi tutma.
+5. 25’te “Hattı genişlet · 16 kredi” belirgin ama ek teslimatın sıfır olduğu bilgi kartın altında kalıyor. Mevcut tahmini kullan. “Şimdi ek paket getirmez” kararın yanında görünsün. Gelecek talebe hazırlanan oyuncunun bilinçli yatırımını kilitleme. Gerçek artış varsa aynı yerde miktarı ve dönemi göster.
+6. Çıkış ve tekrar denemede ana hedef, yıldız ve Şehir Sözü tek bir yenilgi gibi görünmesin. Oyuncu son hamlesinden sonra neyin iyileştiğini veya kötüleştiğini aynı sahnede görsün. Yeterli geri bildirim zaten varsa ikinci animasyon üretme.
 
-## 100–125 dk · Üretimden kapıya kadar okunabilirlik
+## 135–155 dk · Bölümler ve tekrar oynama
 
-- 24’te vapurla karadan gelen paketleri, 25’te hattın değiştiği anı, 32’de iki yönlü şehir yükünü izle. Hattı taşıdıktan sonra eski çıkışta hayalet koli kalıyor mu, yeni çıkış anlaşılıyor mu? Önce görüntüyle doğrula. Yalnız gözlenen kusuru düzelt. Duraklatma ve hareket azaltmada 1.5.16 düzeltmelerini koru.
-- Birden fazla şehir aynı anda tepki veriyorsa yalnız görsel başlangıçları 50–90 ms ayır. Mantıksal teslimatı, sayaçları ve ses zamanını kaydırma. Hareket azaltmada doğrudan son kare. Aynı turda on ayrı ödül yazısı çıkmasın.
-- Gündüz 30 ile gece 12 ve 26’yı karşılaştır. Çimler, su, kenar boşlukları, arka plan, etiket ve geçişte ani parlama varsa kaynağında düzelt. Gerçek test telefonu boşsa 26’nın son aşamasını dikey ve yatay bitir. Kullanılıyorsa dokunma, benzetimi açıkça belirt.
-- Ses tasarımı Codex’te. Yeni ses veya müzik ekleme. Varsa teslimat sesinin aynı anda yığıldığı örneği tur ve sahneyle kaydet. Dinlemediysen bunu devirde belirt.
+- 20’de geçidin maliyeti, 25’te zamanlama, 29’da iki yön değişimi, 32’de farklı şehirlerin korunması ayrı kararlar olarak anlaşılsın. Yeni mekaniği öğretmek için yalnız 25’te, ilk uygun hat seçilince mevcut ipucunu kullan. Doğru turu söyleme veya taşıma işlemini otomatikleştirme.
+- 24, 25 ve 32’nin sözlerini koru. 29 ve 30’da aynı veya yakın maliyetle zıt şehirleri koruyan iki geçerli ağ var mı mevcut örneklerden ölç. Yalnız karşılıklı ödünleşim kanıtlanır ve iki yön de oynanırsa aynı veri tablosuna ekle. Hiç yoksa zorla yeni hedef üretme. Yıldız eşiklerine ve kilitlere dokunma.
+- Önceki atölye deneyi altı haritada daha pahalı ve zayıf kaldı. Tren, atölye ve sefer merkezi bu sürüme girmiyor. Yeni sistem uğruna bu çalışmaları tekrar etme. Ses tasarımı Codex’te. Ses dinlenebiliyorsa aynı anda çalan olayları ve saati not et.
 
-## 125–153 dk · İkinci mekanik, yerel atölye deneyi
+## 155–180 dk · Teslim
 
-[Builderment](https://store.steampowered.com/app/2414110/) üretimle nakliyeyi bir araya getiriyor. Griduza’da bunun değeri iki kaynağı nerede buluşturacağına karar vermek. Önce yerelde dene. Ana oyuna menü, tarif sistemi, araştırma ağacı veya kayıt alanı ekleme.
-
-1. İki aktif fabrikası olan üç mevcut harita seç. Bir dar geçit, bir uzun rota ve bir açık arazi kullan. Mevcut küçük merkez modeline yan yana iki giriş yuvası ver. Biri dolduğunda hangi kaynağın beklendiği şekilden anlaşılsın.
-2. Birer farklı fabrikadan gelen iki gerçek paket birlikte yüklenirse tek seferlik kapasitede çift olarak taşınsın. Hedefte tam iki paket sayılsın. Tek kalan paket mevcut normal hatla tek gidebilsin. Girdi yokken çıktı yok. Birden çok atölyeden geçirerek çarpan üretilemesin. Kaynak takibi genel motor değişikliği istiyorsa yalnız doğrudan fabrika girişli tek yerel sahneyle sınırla.
-3. Aynı krediyle doğrudan hat, depo ve atölyeyi karşılaştır. Atölyenin fiyatını mevcut merkeze göre bir kez belirle, harita bazında ayarlama. Tek kaynaktan gelen yoğun talepte depo güçlü kalmalı. Dar boğazda iki kaynağı birleştirmek farklı bir güzergâh seçtiriyor mu? Bekleyen, yolda olan, teslim edilen ve kaybolan paketlerin hesabını karşılaştır.
-4. Yerel HTML’yi mümkünse `tmp/Griduza-Atolye.html` olarak bırak. En az bir anlamlı avantaj ve bir dezavantaj görülmediyse nedenini yazıp dur. Deneyi, test verisini veya kapalı kodunu yayımlama. Hazır değilse tamamlandı deme. Öncelik Şehir Sözü. Önceki tren ve sefer merkezi deneylerini tekrarlama.
-
-## 153–180 dk · Son kontrol ve teslim
-
-- Dokunulan işlerde kısa testler. Eski kayıttan açma, söz seçmeden tamamlama, sözlü koşuyu ortasında yükleme, şehir değiştirme, aşama geçişi, sonradan hat satma, normal yenilgi ve normal galibiyetle birlikte söz kaybı. Yalnız gerçek hataları düzelt. Haritalara göre hileli geçiş veya test için oyun kapısı ekleme.
-- 320 × 640 dikey, 844 × 390 yatay ve masaüstünde seçim ve sonuç. Bir kez isim üzerinden kesintisiz hat çek. Klavye odağı ve ekran okuyucu adı olsun. Canlı bildirim her tur yenilenmesin. Telefonda insan gözlemini otomasyonla karıştırma.
-- Kodu sade tut. Aynı amaçla yazılan yeni ve eski yardımcıları birleştir. Yerel prototip ana pakete girmeyecek. Boyut, kayıt veya ana oynanış bozulduysa ikincil süsü bırak, sınırı ve testi gevşetme.
-- Tek yayın adayı, oyun içinde son beş sürüm. README_AI çalışma düzenini izle. Tam kontrolü yalnız adayda yap, develop yeşil olmadan main ve etiket yok. Süre yaklaşınca CI’ı erken başlat. Doğrulamayı yarıda kesme. Canlı ilk teslimatı ve eski kaydı doğrula.
-- Devirde üç haritanın karşıt çözümlerini, oyuncunun yeni kararını, gerçekten düzelen görsel kusurları, deneyi ve henüz ölçülemeyenleri ayrı yaz. Kullanıcıya tek soru bırak — “Hangi şehrin neden eksik kaldığını haritadan anlayabildin mi?” Sıra Codex’e geçsin.
+- Kısa kontrolleri değişen alanda yap. 320 × 568 dikey, 844 × 390 yatay, masaüstü ve hareket azaltma. 26’nın sonunu test telefonu bağlı ve boşsa HTML ile bitir. Takılı değilse benzetimi belirt. Kişisel kullanıma müdahale etme.
+- Söz veren eski kaydı, seyir anındaki eski kaydı ve taşıma sonrası oyunu doğrula. Geçersiz hamlelerin yan etkisizliği, geri alma ve tekrar yükleme için odaklı test ekle. Aynı tam paketi gereksiz döndürme. Süre daralırsa yeni sözleri çıkar. Doğruluk ve mobil kullanılabilirlik önce gelir.
+- Yalnız yayın adayı için tam kontrol, son beş sürüm, çevrimdışı HTML, develop başarılı olduğunda aynı commit ile main ve etiket. Ana oyunda deneme ağı, özel açılış, test kodu veya tmp dosyası kalmasın. Canlı sürümü, ilk teslimatı ve eski kaydı doğrula. Yayımlanamayan işlere neden yaz.
+- Devirde değişiklik, ölçüm ve açık riski bir kez yaz. Önceki 1.5.17 görevleri Git geçmişinde. Kullanıcıya “Hattı taşırken hangi şehrin desteği kaybedeceği belli oldu mu?” diye sor. Sıra Codex’e geçsin.

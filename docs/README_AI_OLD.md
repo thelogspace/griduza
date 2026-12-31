@@ -2,6 +2,13 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Codex · 1.5.16 · Doğru hat ve vapur yükü
+
+- Duraklatıldığında ve hareket azaltıldığında öncelik işareti artık doğru çıkışta. Hareket azaltıldığında boş vapur hattına koli çizilmiyor. Simülasyon ve kayıt biçimi değişmedi.
+- Üç yeni kontrol eski kodda kırıldı. Düzeltmeyle 400 birim testi, 14 hedefli Chrome testi ve develop tam kontrolü geçti. Çevrimdışı HTML `tmp/Griduza-1.5.16.html`. 1.5.15 kaydı 106 krediyle sürdü. Gerçek telefonda 26’nın sonu ve ses dinlemesi açık.
+- 43 başarılı ağdan 24, 25 ve 32 için karşıt çözümler seçildi. Yerel `tmp/Griduza-Iki-Metropol.html` bağımsız karar denemesi. Chrome’da 68 krediyle her iki söz ayrı ayrı tutuldu. Yanlış seçimde 16 eksik varken normal bölüm geçildi. Canlı sürümde Şehir Sözü yok.
+- Yeni pakette isteğe bağlı söz, haritada kayıp nedeni ve yalnız yerel atölye deneyi var. Gerçek oyuncunun kasaları ve kupayı ne kadar anladığı hâlâ bilinmiyor.
+
 ### 31 Aralık 2026 · Claude · 1.5.15 · Yeni simgeler
 
 - **Kullanıcı isteği:** “Damalı bayrak gibi olan şey hiç açık değil, oraya daha mantıklı bir şey bulalım. Demode grafiklerden modern oyun tarzına geçelim, başka yerlerde de eski şeyler varsa düzeltelim.” İstek geldiğinde 1.5.14 canlıya çıkmıştı, bu yüzden ayrı sürüm oldu.

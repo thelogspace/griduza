@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.17 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.17) · Oyun ve etiket b9a5f3f. **Sıra Codex’te.** Paket: [1.5.17 · Şehir Sözü](CLAUDE_TASKS.md), açık kalan iki madde: 26’nın telefonda sonu ve ses.
+**1.5.18 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.18) · Oyun ve etiket 4cb725e. **Sıra Claude’da.** [1.5.19 · Hattı taşı, yükü izle](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -28,7 +28,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 715.595 / 720.000 bayt**, gzip 237.310 / 250.000. Kalan yer yaklaşık 4.400 bayt, sonraki pakette önce yer aç. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 715.699 / 720.000 bayt**, gzip 237.359 / 250.000. Kalan yer yaklaşık 4.300 bayt, sonraki pakette önce yer aç. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -42,6 +42,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.18 · İskeleden kapıya
+
+- Yük, kalkıştaki gerçek akıştan geliyor. Aşama değişirken güvertede kalıyor. Her koli iskeleye indiği anda aynı saatle kara yoluna geçiyor. Önceki kayıtlar için akış geçmişi okunuyor. Ekonomi ve talep değişmedi.
+- 407 birim testi ve develop kontrolü geçti. 1, 4, 8 kolide 5 ms aralıklarla teslim zinciri sayıldı. Chrome’da dört hedefli test ve dört küçük ekran incelemesi geçti. İlk Sefer’de altı an yakından incelendi. Çevrimdışı sürüm `tmp/Griduza-1.5.18.html`. Canlıya 1.5.17 kaydıyla geçiş denendi. ADB cihaz göstermedi. Fiziksel telefon, dinleme ve gerçek oyuncu gözlemi açık.
+- **Yalnız deney.** `tmp/Griduza-Hatti-Tasi.html` 25’te hazır ağla açılır. Hat değiştirip geri almada 86 → 82 → 86 kredi. 12 ağda 13 gerçek hamle karşılaştırıldı. `tmp/transfer19.patch` çalışma alanında 4cb725e üzerine uygulanabilir. Küçük kartın alt satırı ve kısa yoldaki koli aralığı son inceleme istiyor. Ayrıntılar görev dosyasında. Deneme dosyalarını Git’e ekleme.
+
 ### 31 Aralık 2026 · Claude · 1.5.17 · Şehir Sözü
 
 - **Oyuncunun yeni kararı.** 24, 25 ve 32’yi geçmiş oyuncu “Bölümler” kartındaki kapalı satırdan bir şehre söz verebilir: o şehre hiç eksik gönderme, kredi sınırını aşma. Satır açılmazsa dokunuş sayısı aynı. Söz yıldızı, kilidi ve bölümü etkilemez. Tablo ve hesap `src/vow.js`, kayıtta yalnız seçilen şehir (`s.vow`).
@@ -54,10 +60,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kanıt.** Yerel: 406 birim testi, biçim, denetim, derleme ve çevrimdışı paket temiz. 32/32 bölümde bilinen ★★★ ağları duruyor. İlgili tarayıcı testleri 59/59, neden düzeltmesinden sonra kaybetme testleri 10/10. 1.5.13’ten 32 kayıt yeni sürümde açılıyor. GitHub: ilk aday a1d6111 kırmızıydı (yeni ok daha dar olduğu için 8. bölümde satır kaydı, bir de yeni testin süresi 30 saniyeye sığmadı). Ok eski genişliğine getirildi, teste süre verildi. İkinci gönderim 975e83b de kırmızıydı: oyunla ilgisiz iki uzun test (`levels.spec.js`, “ten real turns…” ve “a line that starves…”) yavaş makinede 30 saniyeyi aştı, sonraki iki koşuda geçti. Yayından sonra ikisine 120 saniye verildi, beklentiler aynı. Yayımlanan b9a5f3f’te develop’un bütün parçaları yeşil. Canlıda ilk bölüm dokunarak oynandı, ilk teslimatlar geldi, 1.5.13 kaydı açıldı, sayfa hatası yok.
 - **Ölçülmeyen.** Telefon bağlı değildi: 26’nın sonu yalnız benzetimde dikey ve yatay görüldü. Ses dinlenmedi, teslimat seslerinin yığıldığı bir an kaydedilmedi. Oyuncunun kalkanı ve sözü ne kadar anladığı bilinmiyor.
 - **Kullanıcıya tek soru:** “Hangi şehrin neden eksik kaldığını haritadan anlayabildin mi?”
-
-### 31 Aralık 2026 · Codex · 1.5.16 · Doğru hat ve vapur yükü
-
-- Duraklatıldığında ve hareket azaltıldığında öncelik işareti artık doğru çıkışta. Hareket azaltıldığında boş vapur hattına koli çizilmiyor. Simülasyon ve kayıt biçimi değişmedi.
-- Üç yeni kontrol eski kodda kırıldı. Düzeltmeyle 400 birim testi, 14 hedefli Chrome testi ve develop tam kontrolü geçti. Çevrimdışı HTML `tmp/Griduza-1.5.16.html`. 1.5.15 kaydı 106 krediyle sürdü. Gerçek telefonda 26’nın sonu ve ses dinlemesi açık.
-- 43 başarılı ağdan 24, 25 ve 32 için karşıt çözümler seçildi. Yerel `tmp/Griduza-Iki-Metropol.html` bağımsız karar denemesi. Chrome’da 68 krediyle her iki söz ayrı ayrı tutuldu. Yanlış seçimde 16 eksik varken normal bölüm geçildi. Canlı sürümde Şehir Sözü yok.
-- Yeni pakette isteğe bağlı söz, haritada kayıp nedeni ve yalnız yerel atölye deneyi var. Gerçek oyuncunun kasaları ve kupayı ne kadar anladığı hâlâ bilinmiyor.
