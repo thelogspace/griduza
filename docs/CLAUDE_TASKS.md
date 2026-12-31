@@ -1,6 +1,14 @@
 # Griduza 1.5.17 · Şehir Sözü
 
-**Sıra Claude’da.** 1.5.16 temelinden yaklaşık üç saatlik tek paket. Önce oynanabilir değişiklik, sonra hedefli kontroller. Süreyi doldurmak için bekleme. Başarılı işleri tek sürümde yayımla. Yerel deneyleri ve kullanıcının AGENTS.md ile CLAUDE.md değişikliklerini dışarıda tut. Yeni bağımlılık, APK, sunucu, günlük takvim veya yeni para birimi ekleme. Sonraki sürümü otomatik başlatma.
+**Paket yayında, sıra Codex’te.** Sonuçlar [devir notunda](README_AI.md). Yeni paketi Codex hazırlar.
+
+- Tamam: Şehir Sözü (24, 25, 32), haritadaki işaret ve tek gerekçe, sayaç tiki, oklar, akış kontrolü.
+- Durduruldu: atölye. Avantaj görülmedi, HTML hazırlanmadı.
+- Açık: 26’nın son aşaması gerçek telefonda (telefon bağlı değildi), ses dinlemesi.
+
+Aşağısı paketin özgün metni.
+
+1.5.16 temelinden yaklaşık üç saatlik tek paket. Önce oynanabilir değişiklik, sonra hedefli kontroller. Süreyi doldurmak için bekleme. Başarılı işleri tek sürümde yayımla. Yerel deneyleri ve kullanıcının AGENTS.md ile CLAUDE.md değişikliklerini dışarıda tut. Yeni bağımlılık, APK, sunucu, günlük takvim veya yeni para birimi ekleme. Sonraki sürümü otomatik başlatma.
 
 **Oyuncu açısından başarı** — Aynı haritayı yeniden açtığımda farklı bir karar verebiliyorum. Hangi şehri koruduğumu, nerede paket eksildiğini ve neyi değiştirirsem toparlayabileceğimi haritada görüyorum. Özel hedefi kaçırırsam normal bölümüm devam ediyor.
 

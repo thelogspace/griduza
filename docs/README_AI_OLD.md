@@ -2,6 +2,17 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Claude · 1.5.15 · Yeni simgeler
+
+- **Kullanıcı isteği:** “Damalı bayrak gibi olan şey hiç açık değil, oraya daha mantıklı bir şey bulalım. Demode grafiklerden modern oyun tarzına geçelim, başka yerlerde de eski şeyler varsa düzeltelim.” İstek geldiğinde 1.5.14 canlıya çıkmıştı, bu yüzden ayrı sürüm oldu.
+- **Bitiş artık kupa.** Yol çubuğunda, sonuçlarda, son vapurda ve metinlerde. Yeni yazılarda “bayrak” deme, “kupa” de.
+- **Kasalar.** Koli görünümü, giden kasada sade çarpı. Şehir sayacı dolu kırmızı rozet. Üç çubuklu simge yerine aşama sayısı (“2/4”), dokununca aşama planı.
+- **Ortak görünüm.** Açılır başlıkların oku tek, soru kartları ve aşama tablosu yuvarlak. Simgeler `src/style.css` başındaki `--crate`, `--gone`, `--cup`, `--down`. Yeni yerde bunları kullan.
+- **Yan düzeltme.** Gece bölümünde kalınca ana ekran da gece, sürüm yazısı okunuyor. 320 genişlikte on kasa tek sırada.
+- **Kanıt.** GitHub develop’da 193 tarayıcı testinin hepsi yeşil. Yerelde dokunulan alanlardan 9 + 43 test geçti, tam yerel koşu yalnız 1.5.14 ile yapıldı. Birim testleri, biçim, lint ve derleme temiz. 1.5.13 kaydı canlıda aynı krediyle açıldı. Çevrimdışı oyun tmp/Griduza-1.5.15.html.
+- **Kısmi.** Telefonda 26 dikey, son aşamaya kadar oynandı ve düzgün göründü. Sonucu görülmeden telefon kullanılmaya başlandı, test durdu. Yatay görünüm yalnız benzetimde. Yazı içindeki ince “→” okları duruyor, yazı tipinde bu harf yok.
+- **Sıradaki karar:** Kullanıcı kupayı ve kolileri beğendi mi? Bölge kartları ve bina simgeleri de aynı dile taşınsın mı?
+
 ### 31 Aralık 2026 · Claude · 1.5.14 · Fabrikadan kapıya
 
 - **08 seçimi çözüldü.** Henüz açılmamış şehrin adı (“Viyana · sonra”) başka binanın üstüne denk gelince dokunuş binaya gidiyordu. Artık parmağa hangisi yakınsa o seçilir (`src/input.js`). Ayrıca şehir sorulurken Londra’yı örten “İkinci merkezi dene” düğmesi gizlenir. 320 ve 390 genişlikte yedi adın yedisi doğru şehri ve maliyeti veriyor (Viyana 24, Roma 10). Yeni tarayıcı testi var, eski test değişmedi.
