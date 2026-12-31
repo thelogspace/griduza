@@ -21,6 +21,24 @@ async function load(page) {
   await page.locator("#actions .primary").tap();
   return errors;
 }
+test("a player who takes time for the second line still gets the first delivery", async ({
+  page,
+}) => {
+  const errors = await load(page);
+  const tap = async (id) => {
+    const b = await page.locator("#label-" + id).boundingBox();
+    await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  };
+  for (const id of ["p", "h", "h"]) await tap(id);
+  await expect(page.locator("#play")).toHaveText("Duraklat");
+  // The hub fills up meanwhile and the factory stops sending.
+  await page.waitForTimeout(6000);
+  for (const id of ["h", "c1", "c1"]) await tap(id);
+  await expect(page.locator("#progress")).toHaveText(/^([5-9]|\d\d) \/ 40$/, {
+    timeout: 20000,
+  });
+  expect(errors).toEqual([]);
+});
 test("touch preview, pause, undo, two connections and first delivery", async ({
   page,
 }) => {

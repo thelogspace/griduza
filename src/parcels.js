@@ -19,6 +19,8 @@ export function firstWay({ nodes, edges }, from) {
     leave = (e, seen = []) => {
       if (type(e.from) === "P" || seen.includes(e)) return 0;
       const into = used.filter((o) => o.to === e.from);
+      // A full building sends what is already inside, so nobody waits for a box.
+      if (!into.length) return 0;
       return Math.min(...into.map((o) => leave(o, [...seen, e]) + ride(o)));
     },
     ride = ({ path }) => (path.length - 1) / rhythm(path.length - 1).pace;
@@ -28,7 +30,8 @@ export function firstWay({ nodes, edges }, from) {
     ahead.set(e.id, from + at);
     if (type(e.to) === "C") there = Math.min(there, from + at + ride(e));
   }
-  return { ahead, there };
+  // The game stands still until then, so without a box on its way it goes on.
+  return { ahead, there: there === Infinity ? from : there };
 }
 // Parcels leave at even steps. A short line has fewer of them and is not run faster.
 export function rhythm(length) {

@@ -142,6 +142,20 @@ describe("parcels on the lines", () => {
     // Without a first box to show nothing leaves.
     expect(traffic.places(a, 99999)).toEqual([]);
   });
+  it("never waits for a box that is not on its way, however late the city is joined", () => {
+    for (let late = 0; late < 30; late++) {
+      const s = start("intro");
+      build(s, "p", "h");
+      // The hub is full after a few turns, then nothing comes in from the factory.
+      for (let i = 0; i < late; i++) turn(s);
+      build(s, "h", "c1");
+      for (let i = 0; i < 4 && !s.total; i++) turn(s);
+      expect(s.total).toBeGreaterThan(0);
+      expect(firstWay(s, 500).there).toBeLessThan(500 + 4000);
+    }
+    // Without any line in use there is nothing to wait for either.
+    expect(firstWay(start("intro"), 500).there).toBe(500);
+  });
   it("marks the first parcel after a paid step and tells when it arrives", () => {
     const s = start("first-wave"),
       e = s.edges[0],
