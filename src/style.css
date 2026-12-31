@@ -509,6 +509,12 @@ u {
 .quiet #hint:not(:has(button:not([hidden], #skip))) {
   visibility: hidden;
 }
+/* After the end only the way back is left, without an empty box around it. */
+.quiet #hint:has(button:not([hidden], #skip)) {
+  background: none;
+  box-shadow: none;
+  border-color: transparent;
+}
 .quiet #purpose {
   visibility: hidden;
 }
@@ -717,6 +723,10 @@ canvas {
   height: 11px;
   border-radius: 0;
   clip-path: polygon(0 100%, 0 42%, 50% 0, 100% 42%, 100% 100%);
+}
+/* Its own yellow would be lost on a yellow name. */
+.label.news[data-type="P"]:before {
+  background: var(--ink);
 }
 .label small {
   font-size: inherit;
@@ -1956,6 +1966,13 @@ dialog.pinned:has(.pick) {
 }
 dialog.pinned:has(.held) {
   max-height: 47dvh;
+}
+.pick .less {
+  color: #9a2f16;
+}
+.timed .loss {
+  background: #ffe1d6;
+  color: #9a2f16;
 }
 .links {
   margin-top: 8px;

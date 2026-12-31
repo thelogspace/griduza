@@ -113,16 +113,19 @@ test("a line can be widened on a small screen with its gain in sight", async ({
     before = Number(await credits.textContent());
   await page.waitForTimeout(500);
   // The middle of the line, away from every building.
-  await page.touchscreen.tap(160, 270);
+  const spot = await page.evaluate(() => window.__stats().spots["tile5,11"]);
+  await page.touchscreen.tap(...spot);
   const pay = act(page, "Hattı genişlet · 28 kredi"),
-    offer = pay.locator("small");
-  await expect(offer).toHaveText("Turgutlu\u00a0+37");
+    offer = page.locator(".pick [aria-pressed=true] .more");
+  await expect(offer).toHaveText("Şehirlere +37");
+  await expect(page.locator("#label-c1.gain")).toContainText("+37");
+  await expect(credits).toHaveText(String(before));
   await expect(offer).toBeInViewport({ ratio: 1 });
   await pay.tap();
   await expect(page.locator("dialog")).toBeHidden();
   await expect(credits).toHaveText(String(before - 28));
 });
-test("a hub without a free way out does not hold the next tap", async ({
+test("a hub without a free way out opens its card at the first tap", async ({
   page,
 }) => {
   await at(page, "one-port", networks["one-port"].geniş.steps, 20);
@@ -136,11 +139,11 @@ test("a hub without a free way out does not hold the next tap", async ({
     await page.locator("#play").tap();
   // A city opens its card, another factory is picked for its own line.
   await touch("h1");
-  await expect(page.locator("#hint")).toContainText("iki çıkış da dolu");
+  await expect(page.locator("#title")).toHaveText("Cenova Limanı");
+  await act(page, "Vazgeç").tap();
   await touch("c1");
   await expect(dialog).toContainText("Milano");
   await act(page, "Kapat").tap();
-  await touch("h1");
   await touch("p3");
   await expect(page.locator("#hint")).toContainText("Parma fabrikası seçildi");
   await touch("p2");
@@ -372,6 +375,9 @@ test("a cell comes as near on the biggest map as on the smallest, up to its corn
   await nearer();
   const small = await cell();
   await at(page, "grand-network");
+  // The whole board is the smallest a cell gets.
+  await page.locator("#fit").tap();
+  await page.waitForTimeout(300);
   const far = await cell(),
     // What lies under the fingers stays there.
     [x, y] = (await spots())["tile5,5"];
@@ -443,13 +449,9 @@ test("a lost period is played again with one other decision", async ({
   await expect(page.locator("#leave")).toBeInViewport({ ratio: 1 });
   // The port gets its door for the usual price, and the week goes on.
   await page.waitForTimeout(400);
-  for (let i = 0; i < 2; i++) {
-    const { x, y, width, height } = await page
-      .locator("#label-h1")
-      .boundingBox();
-    await page.touchscreen.tap(x + width / 2, y + height / 2);
-    await page.waitForTimeout(400);
-  }
+  const port = await page.locator("#label-h1").boundingBox();
+  await page.touchscreen.tap(port.x + port.width / 2, port.y + port.height / 2);
+  await page.waitForTimeout(400);
   await act(page, "Ek kapı").tap();
   await act(page, "Kur · 12 kredi").tap();
   await expect(credits).toHaveText("42");
@@ -549,10 +551,10 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   });
   await page.touchscreen.tap(...spot);
   await expect(dialog).toContainText("Cenova Limanı → Milano");
-  await expect(dialog.locator(".offer.held")).toContainText(
+  await expect(dialog.locator(".held")).toContainText(
     "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: Cenova Limanı.",
   );
-  await expect(dialog.locator(".offer.held")).toBeInViewport({ ratio: 1 });
+  await expect(dialog.locator(".held")).toBeInViewport({ ratio: 1 });
   // It stays the player's money: the wider line can still be paid for.
   await expect(act(page, "Hattı genişlet · 28 kredi")).toBeEnabled();
   await act(page, "Cenova Limanı").tap();
@@ -620,7 +622,7 @@ test("one choice at night saves a city, and the result names it", async ({
   // The line to İskenderiye goes first now. Its next parcel carries the choice.
   const spot = await page.evaluate(() => window.__stats().spots["tile14,7"]);
   await page.touchscreen.tap(...spot);
-  await act(page, "Önce İskenderiye").tap();
+  await act(page, /^Önce İskenderiye\s· ücretsiz/).tap();
   await expect(page.locator(".prior")).toHaveCount(1);
   await rush(page);
   await expect(title).toHaveText("Bu ağ kupaya ulaştı", { timeout: 50000 });
@@ -1076,10 +1078,13 @@ test("a line can be put first and taken back on its card", async ({ page }) => {
     await page.touchscreen.tap(x, y);
   };
   await card();
-  await act(page, /^Önce .* ücretsiz/).tap();
+  // The board shows the order before it is taken over.
+  await expect(page.locator(".prior")).toHaveText("1");
+  await act(page, /^Önce .*\s· ücretsiz/).tap();
+  await expect(page.locator("dialog")).toBeHidden();
   await expect(page.locator(".prior")).toHaveText("1");
   await card();
-  await act(page, "Sırayla gönder").tap();
+  await act(page, /^Sırayla gönder\s· ücretsiz/).tap();
   await expect(page.locator(".prior")).toHaveCount(0);
 });
 
@@ -1222,18 +1227,17 @@ test("a line goes to the other city in one step, after a look at both", async ({
   const before = await credits.textContent();
   await line("c1");
   // Before the answer both cities say what they gain and lose, and nothing is paid.
-  await act(page, "Hattı taşı").first().tap();
-  await expect(page.locator("#title")).toHaveText("Kawasaki → Yokohama");
-  await expect(dialog).toContainText("Tokyo hattının yerini alır");
+  await act(page, "Yokohama için taşı").tap();
+  await expect(dialog).toContainText(/Eski hat \+\d+, yeni hat −\d+/);
   await expect(page.locator("#label-c1.lose")).toBeVisible();
   await expect(page.locator("#label-c2.gain")).toBeVisible();
-  await act(page, "Vazgeç").tap();
+  await act(page, "Kapat").tap();
   await expect(credits).toHaveText(before);
   await expect(page.locator("#label-c1.lose")).toHaveCount(0);
   if ((await page.locator("#play").textContent()) === "Duraklat")
     await page.locator("#play").tap();
   await line("c1");
-  await act(page, "Hattı taşı").first().tap();
+  await act(page, "Yokohama için taşı").tap();
   const pay = dialog.getByRole("button", { name: /^Hattı taşı · −\d+ kredi$/ }),
     cost = Number((await pay.textContent()).match(/\d+/)[0]);
   await pay.tap();

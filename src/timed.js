@@ -19,8 +19,39 @@ import { row } from "./crates.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
 export const swipe = "Fabrikadan şehre sürükle.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
-export const until = (s) =>
+const until = (s) =>
   s.trial?.free ? "Sonraki 20 turda" : "Bölüm sonuna kadar";
+// The biggest loss and the biggest gain, or the two that change most. The rest is in
+// the words, the board stays readable.
+export function decisive(by) {
+  const all = [...by].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])),
+    [first] = all,
+    other = first && all.find(([, v]) => v * first[1] < 0);
+  return new Map([first, other ?? all[1]].filter(Boolean));
+}
+// Steps that can be compared. Their results stand side by side, so nobody has to go
+// back and forth.
+export function choices(list, picked) {
+  const pick = element("div", "", "pick");
+  for (const { key, title, use, more, price, go } of list) {
+    const b = element("button");
+    b.append(
+      element("b", title),
+      element("small", use ?? price),
+      element(
+        "small",
+        more
+          ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
+          : "Fark etmez",
+        more < 0 ? "more less" : "more",
+      ),
+    );
+    b.ariaPressed = String(key === picked);
+    b.onclick = go;
+    pick.append(b);
+  }
+  return pick;
+}
 const uses = {
   rack: "+" + rules.part.rack + " paket yeri",
   door: "her tur +" + rules.part.door + " paket",
@@ -49,6 +80,7 @@ export function effect(s, command) {
 }
 // What is in vain, where a step would bring nothing.
 const idle = {
+  BUILD_EDGE: "Bu hat şu an",
   WIDEN_LINE: "Genişletmek şu an",
   PUT_FIRST: "Sırayı değiştirmek",
   FIT_HUB: "Şu an",
@@ -64,7 +96,7 @@ export function heldBy(s, e) {
   return more > 0 ? { hub, more } : undefined;
 }
 // Only the cities it changes: "Tokyo −13, Yokohama +20".
-export const swaps = (s, by) =>
+const swaps = (s, by) =>
   [...by]
     .map(
       ([id, more]) =>
@@ -379,7 +411,7 @@ const usual = (s, lines) =>
   ).toLocaleString("tr");
 // The card of one building: its facts and, for a hub, the two things it has room for.
 // `act` pays for the choice and goes back to the board.
-export function timedCard(s, n, act, part = "rack") {
+export function timedCard(s, n, act, part) {
   const box = element("div", "", "timed"),
     say = (text, style) => box.append(element("p", text, style)),
     line = (e, id, sign) =>
@@ -449,46 +481,41 @@ export function timedCard(s, n, act, part = "rack") {
     box.append(table);
   }
   const fits = n.type === "H" && !n.store && !n.part && !s.completed;
-  if (n.type === "H" && !fits)
-    say("Her tur en çok " + output(n) + " paket gönderir.");
   // The choice needs the room. The lines stand on the board above it.
   if (!told)
     say(
-      (fits
-        ? "Her tur " + output(n) + " paket gönderir. Deposunda "
-        : "Deposunda ") +
+      (n.type === "H"
+        ? "Her tur en çok " + output(n) + " paket gönderir. "
+        : "") +
+        "Deposunda " +
         held +
         " paket var.",
     );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
-  const pick = element("div", "", "pick"),
-    c = (part) => ({ type: "FIT_HUB", id: n.id, part }),
-    lack = rules.part.price - s.credits;
-  for (const key of ["rack", "door"]) {
-    const b = element("button");
-    // Both results stand side by side, so nobody has to go back and forth.
-    const { more } = effect(s, c(key));
-    b.append(
-      element("b", partNames[key]),
-      element("small", uses[key]),
-      element("small", more > 0 ? "Şehirlere +" + more : "Fark etmez", "more"),
-    );
-    b.ariaPressed = String(key === part);
-    b.onclick = () => act(null, key);
-    pick.append(b);
-  }
-  box.append(pick);
-  say((part === "door" && idleDoor(s, n)) || brings(s, c(part)), "aim");
+  const c = (part) => ({ type: "FIT_HUB", id: n.id, part }),
+    lack = rules.part.price - s.credits,
+    all = ["rack", "door"].map((key) => ({
+      key,
+      title: partNames[key],
+      use: uses[key],
+      go: () => act(null, key),
+      ...effect(s, c(key)),
+    }));
+  // The one that brings more is looked at first.
+  part ??= all[1].more > all[0].more ? "door" : "rack";
+  const { by, text } = all.find((o) => o.key === part);
+  box.append(choices(all, part));
+  say((part === "door" && idleDoor(s, n)) || text, "aim");
   say(
     "Yalnız birini kurabilirsin." +
-      (lack > 0
-        ? " " + lack + " kredi eksik."
-        : " Kurarsan " + -lack + " kredin kalır."),
+      (lack > 0 ? " " + lack + " kredi eksik." : ""),
   );
   return {
     box,
+    by,
+    part,
     action: [
       "Kur · " + rules.part.price + " kredi",
       () => act(c(part)),

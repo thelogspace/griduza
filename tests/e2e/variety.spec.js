@@ -126,8 +126,15 @@ test("level 6 names the full hub and ends with one upgrade", async ({
   });
   await page.screenshot({ path: info.outputPath("6.png") });
   await page.locator("#play").tap();
+  // The warning is about this hub, so one tap opens its card. A fast second one
+  // must not pay for anything on it.
+  const credits = await page.locator("#credits").textContent(),
+    price = page.locator("dialog button").getByText("Yükselt").first();
   await tap(page, "h2");
-  await tap(page, "h2");
+  const b = await price.boundingBox();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(price).toBeVisible();
+  await expect(page.locator("#credits")).toHaveText(credits);
   await page.screenshot({ path: info.outputPath("6kart.png") });
   await page.locator("dialog button").getByText("Yükselt").first().tap();
   await play(page);

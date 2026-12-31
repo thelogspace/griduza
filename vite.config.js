@@ -40,9 +40,9 @@ function trimLights(source) {
       ),
   );
 }
-// Whole parts of the renderer for headsets, reflections and shadows. The game has none
-// of them, and the renderer still asks these for an answer. A new version of three.js
-// that names them otherwise stops the build here.
+// Whole parts of the renderer for headsets, reflections, shadows, textures, morphs and
+// uniform buffers. The game has none of them, and the renderer still asks these for an
+// answer. A new version of three.js that names them otherwise stops the build here.
 const idle = {
   "class WebXRManager extends EventDispatcher":
     "{ enabled = false; isPresenting = false; setAnimationLoop() {} dispose() {} getEnvironmentBlendMode() {} }",
@@ -52,6 +52,13 @@ const idle = {
     "{ return { get: ( texture ) => texture, dispose() {} }; }",
   "function WebGLShadowMap( renderer, objects, capabilities )":
     "{ this.enabled = false; this.render = () => {}; }",
+  "function WebGLTextures( _gl, extensions, state, properties, capabilities, utils, info )":
+    "{ this.resetTextureUnits = () => {}; }",
+  "function WebGLUtils( gl, extensions )": "{ return { convert() {} }; }",
+  "function WebGLMorphtargets( gl, capabilities, textures )":
+    "{ return { update() {} }; }",
+  "function WebGLUniformsGroups( gl, info, capabilities, state )":
+    "{ return { bind() {}, update() {}, dispose() {} }; }",
 };
 function dropIdle(code, id) {
   if (!id.endsWith("/three.module.js")) return code;

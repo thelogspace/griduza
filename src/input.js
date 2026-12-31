@@ -117,9 +117,14 @@ export function bindInput(canvas, s, view, ui, signal) {
       s.edges.some((e) => e.path.some((q) => String(q) === String(tile)))
     )
       return;
+    // The nearer the camera, the taller the building between the two.
+    const wide = Math.max(14, view.scale() * 0.9),
+      high = Math.max(46, view.scale() * 3);
     return s.nodes.find((n) => {
       const [x, y] = view.project(n.x, n.y, 0.65);
-      return n.active && Math.abs(p[0] - x) < 14 && y > p[1] && y - p[1] < 46;
+      return (
+        n.active && Math.abs(p[0] - x) < wide && y > p[1] && y - p[1] < high
+      );
     });
   }
   // Which of two lines the finger means, where they run apart: that path, null on
@@ -1133,7 +1138,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     const edge =
       ui.mode === "remove"
         ? // A name hides the line below it. Only a tap right on the line means it.
-          nearestEdge(p, named(p) ? 8 : 22)
+          // The pale name of a later city has nothing to delete and hides nothing.
+          nearestEdge(p, named(p)?.active ? 8 : 22)
         : // On a bridge the upper line, which is the later one.
           (s.edges
             .filter((e) =>

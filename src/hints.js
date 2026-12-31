@@ -500,5 +500,7 @@ export function guidance(
     steady: true,
     // The names on the board count up to the next stage as well.
     preview: !!soon,
+    // Everything comes and nothing is about to change: the board can say that alone.
+    calm: !soon && !!s.stageDelivered && !(s.ratio < 1),
   };
 }

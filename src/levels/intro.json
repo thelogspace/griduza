@@ -5,7 +5,6 @@
   "place": "Trakya",
   "architecture": "hall",
   "landmarks": { "c1": "cottage" },
-  "decision": "Sarı paketler fabrikada üretilir.",
   "size": 12,
   "goldBudget": 65,
   "obstacles": [],

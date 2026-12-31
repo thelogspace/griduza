@@ -135,9 +135,12 @@ export function createCrates(s, view, still) {
     };
   }
 }
-// The line that goes first out of its building carries a 1 where it begins.
-export function firstSigns(s, view, box) {
-  const used = s.edges.filter((e) => e.first),
+// The line that goes first out of its building carries a 1 where it begins. A card can
+// show another order than the one that holds now.
+export function firstSigns(s, view, box, tried) {
+  const used = s.edges.filter((e) =>
+      e.from === tried?.from ? e.id === tried.id : e.first,
+    ),
     signs = [...box.querySelectorAll(".prior")];
   for (const [i, { path }] of used.entries()) {
     const el = signs[i] ?? element("span", "1", "prior"),

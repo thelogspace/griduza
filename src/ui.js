@@ -110,6 +110,8 @@ import {
 import {
   ahead as nextPeriod,
   brings,
+  decisive,
+  effect,
   secondsLeft,
   lastCall,
   standing as periodText,
@@ -486,7 +488,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       return true;
     },
     // The building a warning is about. A tap on it opens the reasons at once.
-    troubled: (n) => !!n && shortNow(s)?.cause === n,
+    // A tap means the card where a city is held back, and in a level with a clock where
+    // no line can start any more.
+    troubled: (n) =>
+      !!n &&
+      (shortNow(s)?.cause === n ||
+        (s.level.timed && s.edges.filter((e) => e.from === n.id).length > 1)),
   };
   // Short notes about something that really happened, at a cell or, without
   // one, under the credit counter. They only show, the game never reads them.
@@ -540,6 +547,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     saving: null,
     // What an open panel would change for each city, shown on the names.
     effects: new Map(),
+    // The line that would go first out of its building, see firstSigns().
+    first: null,
     // Cities that the shown move leaves short in the next stage, and the note
     // beside the building where the cubes get stuck.
     soon: new Set(),
@@ -633,6 +642,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     matched = pair;
     marks = new Map();
     panel.effects = new Map();
+    panel.first = null;
     panel.soon = new Set();
     panel.takes = new Map();
     if (panel.because) {
@@ -817,7 +827,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         panel.keep.length && dialog.open && !beside()
           ? dialog.getBoundingClientRect().top
           : bottom;
-    firstSigns(s, view, get("markers"));
+    firstSigns(s, view, get("markers"), panel.first);
     if (s.level.ferry)
       taken.push(...boatSigns(s, view, get("markers"), panel.boats));
     if (s.level.gate || s.level.passes?.length === 1) taken.push(...gateSign());
@@ -1230,7 +1240,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // While it runs the board speaks for itself. The words are there when it rests.
     document.body.classList.toggle(
       "quiet",
-      !!s.level.timed &&
+      (!!s.level.timed || (!!suggestion.calm && !feedback)) &&
         (!!s.speed || s.completed) &&
         !s.trial?.free &&
         !selection.source &&
@@ -1303,6 +1313,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     )
       return new Map();
     const key = [s.tick, s.nextId, s.stage, command.from, command.path].join();
+    if (share.key !== key && s.level.timed) {
+      // With a clock every step is measured the same way: until the end.
+      const { by, text } = effect(s, command);
+      share = { key, cities: decisive(by), text };
+    }
     if (share.key !== key) {
       const stage = s.stage + Number(!!s.notice),
         now = trial(s, stage),
@@ -1437,25 +1452,26 @@ export function createUI(s, view, send, signal, save, swap, travel) {
 
     // Short, so the hint keeps its two lines on a phone.
     if (
-      changes.size &&
+      (changes.size || (changes === share.cities && share.text)) &&
       !panel.effects.size &&
       !feedback &&
       !selection.after &&
       !suggestion.blockedCity
     )
       suggestion.text =
+        share.text ??
         "10 turda " +
-        [...changes]
-          .sort((a, b) => b[1] - a[1])
-          .filter((_, i, all) => !i || i === all.length - 1)
-          .map(
-            ([id, more]) =>
-              name(id) + (more > 0 ? " +" : " −") + Math.abs(more),
-          )
-          .join(", ") +
-        " paket. " +
-        (s.credits - selection.result.cost) +
-        " kredin kalır.";
+          [...changes]
+            .sort((a, b) => b[1] - a[1])
+            .filter((_, i, all) => !i || i === all.length - 1)
+            .map(
+              ([id, more]) =>
+                name(id) + (more > 0 ? " +" : " −") + Math.abs(more),
+            )
+            .join(", ") +
+          " paket. " +
+          (s.credits - selection.result.cost) +
+          " kredin kalır.";
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
@@ -1869,7 +1885,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "Merkezleri fabrikalara bağla. Viyana ve Londra için de yol bırak.";
     // The first question stands until something was built or the time runs.
     if (s.level.timed && !(teaching && !s.spent && !s.tick))
-      purpose = s.completed ? "" : nextPeriod(s);
+      // A stage that has just begun is news enough. What follows it is told at the
+      // next pause.
+      purpose =
+        s.completed || (s.stage > 0 && !s.stageTicks) ? "" : nextPeriod(s);
+    // The very first line is shown on the map alone.
+    if (intro && !s.edges.length) purpose = "";
     if (s.trial?.free)
       purpose = "Burada yaptıkların sonucunu ve yıldızını değiştirmez.";
     // Before paying, show what this line does to the stars.
@@ -2230,7 +2251,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         s.choosing ||
         (!intro && (!!s.notice || !!suggestion.preview)) ||
         (s.level.timed &&
-          !panel.effects.size &&
+          !changes.size &&
           (!s.tick || s.level.stages[s.stage].ticks - s.stageTicks <= 15)),
       makes = coming ? makesNext(s) : new Map();
     syncLabels();
@@ -2575,7 +2596,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     topped = 0;
   function modal(title, body, actions, layout = "") {
     if (!dialog.open) {
-      if (!nested) previous = s.speed;
+      if (!nested) {
+        previous = s.speed;
+        // The second tap on a building must not press a button of its new card.
+        const box = dialog.querySelector("#actions");
+        if (layout.startsWith("inspect")) box.style.pointerEvents = "none";
+        setTimeout(() => (box.style.pointerEvents = ""), 500);
+      }
       if (s.speed) send({ type: "SET_SPEED", speed: 0 });
     }
     set("title", title);
@@ -4870,7 +4897,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     fit: () => {
       // The second tap goes back to where the player was looking before.
       if (!lost) {
-        if (!before) return view.fit();
+        if (!before) return view.fit(true);
         view.back(before);
         before = null;
         return;

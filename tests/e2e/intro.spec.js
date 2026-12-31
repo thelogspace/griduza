@@ -81,9 +81,11 @@ test("pinch cancels construction and drag commits", async ({ page }) => {
   await touch("touchEnd");
   await expect(page.locator("#credits")).toHaveText("120");
   await page.locator("#fit").tap();
-  await page.mouse.move(149, 365);
+  await page.waitForTimeout(300);
+  const { p, h } = await page.evaluate(() => window.__stats().spots);
+  await page.mouse.move(...p);
   await page.mouse.down();
-  await page.mouse.move(195, 401, { steps: 6 });
+  await page.mouse.move(...h, { steps: 6 });
   await page.mouse.up();
   await expect(page.locator("#credits")).toHaveText("114");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -273,7 +275,13 @@ test("touch effects stay cosmetic and pause-safe; menu shows current release", a
   }
   await touch("tree0", "tree");
   await touch("tile3,8", "tile");
-  await touch("rock0", "rock");
+  // The nearer camera leaves the stones at the rim outside.
+  const rock = await page.evaluate(() =>
+    Object.entries(window.__stats().spots).find(
+      ([id, [x]]) => id.startsWith("rock") && x > 20 && x < innerWidth - 20,
+    ),
+  );
+  if (rock) await touch(rock[0], "rock");
   // A city cannot start a line: it answers with the first step, not a card.
   await touch("c1", "city");
   await expect(page.locator("#hint")).toContainText("Şimdi fabrikaya dokun");

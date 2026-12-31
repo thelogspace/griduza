@@ -10,6 +10,7 @@ import {
   share,
   starLimit,
   starsFor,
+  sums,
   tick,
   validateCommand,
   widening,
@@ -18,7 +19,7 @@ import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
 import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
 import { cause, gaps, reason, tightest } from "../../src/loss.js";
-import { effect, heldBy, standing } from "../../src/timed.js";
+import { decisive, effect, heldBy, standing } from "../../src/timed.js";
 import { copy, keep, startFor } from "../../src/period.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
@@ -626,4 +627,93 @@ it("keeps a level that was won open without the five taps", () => {
     false,
     true,
   ]);
+});
+it("shows before paying what a step really changes, whether it helps, is in vain or moves a load", () => {
+  const at = (id, name, until, done = []) => {
+      const s = createState(map(id)),
+        list = [...networks[id][name].steps, ...done];
+      s.whole = true;
+      const build = () => {
+        while (list.length && list[0][0] <= s.tick)
+          expect(applyCommand(s, command(s, list.shift())).ok).toBe(true);
+      };
+      for (build(); s.tick < until; build()) {
+        s.speed = 1;
+        tick(s);
+      }
+      return s;
+    },
+    // Two real games from the same turn, one with the step and one without.
+    end = (s, ...list) => {
+      const run = structuredClone({ ...s, level: undefined });
+      run.level = s.level;
+      for (const c of list) expect(applyCommand(run, c).ok).toBe(true);
+      while (!run.completed) {
+        run.speed = 1;
+        tick(run);
+      }
+      return sums(run);
+    },
+    real = (s, c) => {
+      const [now, then] = [end(s), end(s, c)];
+      return Object.fromEntries(
+        Object.keys(then)
+          .map((id) => [id, then[id].got - (now[id]?.got ?? 0)])
+          .filter(([, more]) => more),
+      );
+    },
+    shown = (s, c) => Object.fromEntries(effect(s, c).by);
+  // The port sends all it can, so a wider road is in vain and a door is not.
+  const port = at("one-port", "geniş", 6, []),
+    door = { type: "FIT_HUB", id: "h1", part: "door" },
+    wide = { type: "WIDEN_LINE", id: edge(port, "h1", "c2").id };
+  expect(shown(port, door)).toEqual(real(port, door));
+  expect(effect(port, door).more).toBeGreaterThan(0);
+  expect(shown(port, wide)).toEqual({});
+  expect(real(port, wide)).toEqual({});
+  expect(effect(port, wide).text).toBe(
+    "Genişletmek şu an fazladan paket getirmez.",
+  );
+  // A factory that goes over to the other city takes from the first one.
+  const metros = at("two-metros", "taşı 24", 20),
+    line = edge(metros, "p3", "c1"),
+    move = {
+      type: "REROUTE_EDGE",
+      id: line.id,
+      to: "c2",
+      path: route({ ...metros, edges: [] }, "p3", "c2"),
+    },
+    before = JSON.stringify(metros),
+    { by } = effect(metros, move);
+  expect(shown(metros, move)).toEqual(real(metros, move));
+  expect(by.get("c1")).toBeLessThan(0);
+  expect(by.get("c2")).toBeGreaterThan(0);
+  // Looking changes nothing. A step back after it gives all of it back.
+  expect(JSON.stringify(metros)).toBe(before);
+  const { credits } = metros,
+    lines = JSON.stringify(metros.edges);
+  applyCommand(metros, move);
+  expect(metros.credits).not.toBe(credits);
+  applyCommand(metros, { type: "UNDO" });
+  expect(metros.credits).toBe(credits);
+  expect(JSON.stringify(metros.edges)).toBe(lines);
+  // The board shows the two that matter: always the one that loses as well.
+  expect([
+    ...decisive(
+      new Map([
+        ["c1", 30],
+        ["c2", 20],
+        ["c3", -4],
+      ]),
+    ).keys(),
+  ]).toEqual(["c1", "c3"]);
+  expect([
+    ...decisive(
+      new Map([
+        ["c1", 3],
+        ["c2", 20],
+      ]),
+    ).keys(),
+  ]).toEqual(["c2", "c1"]);
+  expect(decisive(new Map()).size).toBe(0);
 });

@@ -10,6 +10,26 @@ const shore = 0.004;
 const clamp = (t) => Math.min(1, Math.max(0, t));
 // A door is up while a parcel stands in it, a little before and a little after.
 const passing = (t) => ease(clamp((t - 0.45) / 0.2) * clamp((1.5 - t) / 0.3));
+// When the first parcel of each line leaves and when the first one is at a city, both
+// from now: a building that only passes them on waits for the box to come in.
+export function firstWay({ nodes, edges }, from) {
+  const type = (id) => nodes.find((n) => n.id === id).type,
+    used = edges.filter((e) => e.flow),
+    ahead = new Map(),
+    leave = (e, seen = []) => {
+      if (type(e.from) === "P" || seen.includes(e)) return 0;
+      const into = used.filter((o) => o.to === e.from);
+      return Math.min(...into.map((o) => leave(o, [...seen, e]) + ride(o)));
+    },
+    ride = ({ path }) => (path.length - 1) / rhythm(path.length - 1).pace;
+  let there = Infinity;
+  for (const e of used) {
+    const at = leave(e);
+    ahead.set(e.id, from + at);
+    if (type(e.to) === "C") there = Math.min(there, from + at + ride(e));
+  }
+  return { ahead, there };
+}
 // Parcels leave at even steps. A short line has fewer of them and is not run faster.
 export function rhythm(length) {
   const capacity = Math.min(4, Math.ceil(length / 1.4));
@@ -25,20 +45,35 @@ export function createTraffic(s) {
     turn = -1;
   // One entry for each line. A step back copies the game, but the lines that it
   // leaves as they were keep their parcels.
+  // What was paid for to send more over this line.
+  const grown = (e) =>
+    Number(!!e.wide) +
+    Number(s.nodes.find((n) => n.id === e.from).part === "door");
   function tripFor(e) {
     let trip = trips.get(e.id);
     if (
       !trip ||
       (trip.path !== e.path && String(trip.path) !== String(e.path))
     ) {
-      trip = { list: [], next: -Infinity, first: !!e.first, turned: -Infinity };
+      trip = {
+        list: [],
+        next: -Infinity,
+        first: !!e.first,
+        grown: grown(e),
+        turned: -Infinity,
+        // Only a line that went elsewhere before has another path now.
+        hot: !!trip,
+      };
       trips.set(e.id, trip);
     }
     trip.path = e.path;
     return trip;
   }
   // Moves the picture on to this time. `hidden` lines are shown as if they were gone.
-  function step(time, reduce, hidden = []) {
+  // Tells which marked parcels have just arrived. `ahead` holds the lines whose very
+  // first parcel is on its way before the first turn, each with its time to leave.
+  function step(time, reduce, hidden = [], ahead) {
+    const came = [];
     if (s.tick < turn || time < was) trips.clear();
     turn = s.tick;
     for (const id of trips.keys())
@@ -55,6 +90,9 @@ export function createTraffic(s) {
         trip.turned = time;
         trip.hot = trip.first;
       }
+      // The first parcel after a paid step carries it as well.
+      if (grown(e) > trip.grown) trip.hot = true;
+      trip.grown = grown(e);
       // Paused and reduced-motion views have no clock to finish a sign change.
       if (!s.speed || reduce) trip.turned = -Infinity;
       if (reduce) {
@@ -71,11 +109,13 @@ export function createTraffic(s) {
         continue;
       }
       while (list.length && (time - list[0].at) * pace >= length + 0.35)
-        list.shift();
+        if (list.shift().hot) came.push(e.to);
       // No new parcel without real flow. One that is late because of a slow picture
       // still leaves at its own time, so the steps stay even at any frame rate.
       const begin = time - 0.5 / pace;
-      if (!e.flow || trip.next > begin) continue;
+      if (ahead && !trip.list.length && time >= ahead.get(e.id))
+        trip.hot = true;
+      if (!(e.flow || time >= ahead?.get(e.id)) || trip.next > begin) continue;
       const at = trip.next > was - 0.5 / pace ? trip.next : begin;
       // It keeps the lanes it left with, however much the line carries later.
       list.push({
@@ -87,6 +127,7 @@ export function createTraffic(s) {
       trip.next = at + spacing / pace;
     }
     was = time;
+    return came;
   }
   // What is made for the boat in a turn rolls to the pier together, as one parcel.
   function toPier(e, trip, time) {

@@ -71,7 +71,7 @@ import { vow, vowLine } from "./vow.js";
 import { boatNow, ready, timetable } from "./ferry.js";
 import { row as crateRow } from "./crates.js";
 import { calmDetail, calmNow } from "./calm.js";
-import { effect, heldBy, swaps, timedCard, until } from "./timed.js";
+import { choices, decisive, effect, heldBy, timedCard } from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -2060,148 +2060,61 @@ export function createInspection(
       send(c);
     },
     brief = (id) => name(id).replace(" fabrikası", "");
-  // The new way over the pale old one, and on the names what each city gains and
-  // loses by it until the end. Nothing is sold or built before the answer.
-  function showSwitch(e, c, all) {
-    const { cost, toll = 0 } = validateCommand(s, c),
-      { by, more } = effect(s, c),
-      back = -validateCommand(s, { type: "DELETE_EDGE", id: e.id }).cost,
-      body = element("div", null, "offer" + (more < 0 ? " loss" : ""));
-    body.append(
-      element(
-        "b",
-        by.size
-          ? until(s) + " " + swaps(s, by) + " paket"
-          : "Gelen paketler değişmez",
-      ),
-      name(e.to) +
-        " hattının yerini alır. Eski hat +" +
-        back +
-        ", yeni hat −" +
-        (cost + back - toll) +
-        (toll ? ", geçit −" + toll : "") +
-        " kredi.",
-    );
-    modal(
-      brief(e.from) + " → " + name(c.to),
-      body,
-      [
-        [
-          "Hattı taşı · " + (cost > 0 ? "−" : "+") + Math.abs(cost) + " kredi",
-          build(c),
-        ],
-        ...all
-          .filter((o) => o !== c)
-          .map((o) => [name(o.to) + " için gör", () => showSwitch(e, o, all)]),
-        ["Vazgeç", resume],
-      ],
-      "inspect pinned",
-    );
-    onBoard(e, {
-      from: e.from,
-      to: c.to,
-      path: c.path,
-      ok: true,
-      solid: true,
-      fade: e.id,
-    });
-    panel.effects = by;
-    panel.keep.push(
-      ...s.nodes.filter(
-        (n) => (by.has(n.id) || n.id === c.to) && !panel.keep.includes(n),
-      ),
-    );
-    update();
-    pin();
-  }
-  // Which city the line should serve from now on. Their names answer as well.
-  function pickSwitch(e, all) {
-    const go = (c) => () => showSwitch(e, c, all);
-    modal(
-      brief(e.from) + " hattı",
-      "Hangi şehre taşınsın?",
-      [...all.map((c) => [name(c.to), go(c)]), ["Vazgeç", resume]],
-      "inspect pinned",
-    );
-    onBoard(e);
-    panel.feeds = {
-      makers: all.map((c) => node(c.to)),
-      branch: ({ id }) => follow(go(all.find((c) => c.to === id))),
-    };
-    panel.keep.push(...panel.feeds.makers);
-    update();
-  }
-  // A line of a timed level. Under every step stands what it brings and takes until
-  // the end. What brings more leads, and the sale comes last.
-  function timedLine(e) {
+  // A line of a timed level. Its steps stand side by side like the parts of a hub. The
+  // pressed one shows on the board what it changes, and only the button pays.
+  function timedLine(e, key) {
     const boat = sails(s.level, e.path),
-      body = element("div"),
-      lead = [],
-      rest = [],
-      put = (text, go, by, more, none, off) => {
-        const label = element("span", text);
-        label.append(element("small", swaps(s, by) || none));
-        (more > 0 && !off ? lead : rest).push([label, go, off, more]);
+      body = element("div", null, "timed"),
+      own = e.path.slice(1, -1),
+      back = -validateCommand(s, { type: "DELETE_EDGE", id: e.id }).cost,
+      steps = [],
+      put = (key, title, verb, c, picture) => {
+        const { cost, toll = 0, ok } = validateCommand(s, c);
+        steps.push({ key, title, verb, c, cost, toll, ok, picture });
       };
     if (!s.completed) {
-      const all = switches(e),
-        widen = { type: "WIDEN_LINE", id: e.id };
-      if (all.length === 1) {
-        const { by, more } = effect(s, all[0]);
+      if (s.level.wide && !e.wide && !boat)
         put(
-          "Hattı taşı",
-          () => showSwitch(e, all[0], all),
-          by,
-          more,
-          name(all[0].to) + ", sonuç aynı",
+          "widen",
+          "Genişlet",
+          "Hattı genişlet",
+          { type: "WIDEN_LINE", id: e.id },
+          { path: [], own, wider: e.id },
         );
-      } else if (all.length)
-        put("Hattı taşı", () => pickSwitch(e, all), [], 0, "şehri sen seç");
-      if (s.level.wide && !e.wide && !boat) {
-        const { by, more } = effect(s, widen),
-          held = more > 0 ? null : heldBy(s, e);
-        put(
-          "Hattı genişlet · " + widening(e) + " kredi",
-          build(widen),
-          by,
-          more,
-          "şimdi ek paket getirmez",
-          widening(e) > s.credits,
-        );
-        if (held) {
-          body.append(
-            element(
-              "div",
-              "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
-                name(held.hub.id) +
-                ". Ek kapı +" +
-                held.more +
-                " paket.",
-              "offer held",
-            ),
-          );
-          rest.push([
-            name(held.hub.id) + "\u00a0· İncele",
-            () => showTimed(held.hub, "door"),
-          ]);
-        }
-      }
       // Lines out of one building take turns, unless one of them goes first.
       if (siblings(s, e).length) {
-        const turn = { type: "PUT_FIRST", id: e.id },
-          { by, more } = effect(s, turn);
-        put(
-          e.first
-            ? "Sırayla gönder"
-            : "Önce " + name(e.to) + "\u00a0· ücretsiz",
-          build(turn),
-          by,
-          more,
-          "sonuç aynı",
-        );
+        const title = e.first ? "Sırayla gönder" : "Önce " + name(e.to);
+        put("first", title, title, { type: "PUT_FIRST", id: e.id });
       }
-      rest.push(["Hattı sil", () => remove(e)]);
+      for (const c of switches(e))
+        put("move" + c.to, name(c.to) + " için taşı", "Hattı taşı", c, {
+          from: e.from,
+          to: c.to,
+          path: c.path,
+          ok: true,
+          solid: true,
+          fade: e.id,
+        });
     }
+    for (const o of steps) Object.assign(o, effect(s, o.c));
+    // What brings most and can be paid is shown first.
+    const rank = ({ ok, more }) => (ok ? 1e6 : 0) + more,
+      best = (list) =>
+        list.reduce((a, o) => (a && rank(a) >= rank(o) ? a : o), undefined),
+      picked = steps.find((o) => o.key === key) ?? best(steps),
+      moves = steps.filter((o) => o.key.startsWith("move")),
+      shown = steps.filter(
+        (o) =>
+          !moves.includes(o) ||
+          o === (moves.includes(picked) ? picked : best(moves)),
+      ),
+      price = ({ cost, c }) =>
+        !cost
+          ? "ücretsiz"
+          : (c.type !== "REROUTE_EDGE" ? "" : cost > 0 ? "−" : "+") +
+            Math.abs(cost) +
+            " kredi",
+      go = (key) => () => follow(() => timedLine(e, key));
     if (boat) {
       // What waits at the pier as a picture, the timetable under it.
       const waits = crateRow(ready(s, e), s.level.ferry.load, "berth");
@@ -2219,27 +2132,101 @@ export function createInspection(
             (s.level.wide ? " Vapur hattı genişlemez." : ""),
         ),
       );
-    }
-    body.append(
-      boat
-        ? ""
-        : element(
-            "p",
-            "Her tur " +
-              (sample([e]).length ? "ortalama " + mean([e]) + ", " : "") +
-              "en çok " +
-              e.cap +
-              " paket.",
+    } else
+      body.append(
+        element(
+          "p",
+          "Her tur " +
+            (sample([e]).length ? "ortalama " + mean([e]) + ", " : "") +
+            "en çok " +
+            e.cap +
+            " paket.",
+        ),
+      );
+    let held;
+    if (picked) {
+      // One step alone needs no choice. Its words and its button say it all.
+      if (shown.length > 1)
+        body.append(
+          choices(
+            shown.map((o) => ({ ...o, price: price(o), go: go(o.key) })),
+            picked.key,
           ),
-      s.completed ? "" : until(s) + " ne değişir:",
-    );
+        );
+      held = picked.key === "widen" && picked.more <= 0 && heldBy(s, e);
+      const lack = picked.cost - s.credits,
+        { cost, toll } = picked;
+      body.append(
+        element(
+          "p",
+          held
+            ? "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
+                name(held.hub.id) +
+                ". Ek kapı +" +
+                held.more +
+                " paket."
+            : picked.text +
+                (moves.includes(picked)
+                  ? " Eski hat +" +
+                    back +
+                    ", yeni hat −" +
+                    (cost + back - toll) +
+                    (toll ? ", geçit −" + toll : "") +
+                    " kredi."
+                  : "") +
+                (lack > 0 ? " " + lack + " kredi eksik." : ""),
+          "aim" + (held ? " held" : picked.more < 0 ? " loss" : ""),
+        ),
+      );
+    }
+    const pay = picked && [
+        picked.verb + "\u00a0· " + price(picked),
+        build(picked.c),
+        !picked.ok,
+      ],
+      close = ["Kapat", resume];
     modal(
       brief(e.from) + " → " + name(e.to),
       body,
-      [...lead.sort((a, b) => b[3] - a[3]), ["Kapat", resume], ...rest],
+      [
+        // Never first what brings nothing.
+        ...(!pay ? [close] : picked.more > 0 ? [pay, close] : [close, pay]),
+        ...(held
+          ? [
+              [
+                name(held.hub.id) + "\u00a0· İncele",
+                () => showTimed(held.hub, "door"),
+              ],
+            ]
+          : []),
+        ...(moves.includes(picked)
+          ? moves
+              .filter((o) => o !== picked)
+              .map((o) => [
+                name(o.c.to) + " için gör",
+                () => timedLine(e, o.key),
+              ])
+          : []),
+        ...(s.completed ? [] : [["Hattı sil", () => remove(e)]]),
+      ],
       "inspect pinned",
     );
-    onBoard(e, { path: [], own: e.path.slice(1, -1), flow: e.path });
+    onBoard(e, picked?.picture ?? { path: [], own, flow: e.path });
+    if (!picked) return;
+    if (picked.key === "first")
+      panel.first = { from: e.from, id: e.first ? null : e.id };
+    rehearse(picked.by);
+  }
+  // On the names what the two cities it matters most to gain and lose until the end.
+  function rehearse(by) {
+    panel.effects = decisive(by);
+    panel.keep.push(
+      ...s.nodes.filter(
+        (n) => panel.effects.has(n.id) && !panel.keep.includes(n),
+      ),
+    );
+    update();
+    pin();
   }
   function inspectLine(e) {
     if (s.level.timed) return timedLine(e);
@@ -2621,7 +2608,12 @@ export function createInspection(
   }
   // A building of a timed level. Another choice opens the same card again.
   function showTimed(n, part) {
-    const { box, action } = timedCard(
+    const {
+      box,
+      action,
+      by,
+      part: shown,
+    } = timedCard(
       s,
       n,
       (command, other, line) =>
@@ -2676,11 +2668,12 @@ export function createInspection(
     if (action) {
       panel.follows = n;
       view.trace(
-        part === "door"
+        shown === "door"
           ? s.edges.filter((e) => e.from === n.id).map((e) => e.id)
           : undefined,
       );
-      mark([], [n], { path: [], fit: { id: n.id, part: part ?? "rack" } });
+      mark([], [n], { path: [], fit: { id: n.id, part: shown } });
+      return rehearse(by);
     }
     panel.anchor = n;
     pin(n);

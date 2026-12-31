@@ -751,7 +751,7 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
   await page.getByText("Kapat", { exact: true }).tap();
   // Every way out drops the offer.
   const spot = (id) => still(page, id);
-  const free = await spot("tile3,12");
+  const free = await spot("tile12,6");
   const home = () => page.locator("#label-p1").boundingBox();
   const place = await home();
   const cdp = await page.context().newCDPSession(page);
@@ -772,6 +772,8 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
       await touch("touchStart", { x: free[0], y: free[1], id: 1 });
       await touch("touchMove", { x: free[0] + 40, y: free[1] - 10, id: 1 });
       await touch("touchEnd");
+      // The browser takes no click right after a stroke, and no hand is that quick.
+      await page.waitForTimeout(500);
       await page.locator("#fit").tap();
       await expect.poll(home).toEqual(place);
     },

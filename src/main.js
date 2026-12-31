@@ -10,8 +10,11 @@ import {
   rateOf,
   failed,
   passed,
+  tick as turn,
   validateCommand,
 } from "./game.js";
+import { rules } from "./config.js";
+import { firstWay } from "./parcels.js";
 import { createPainter, createView } from "./render.js";
 import { bindInput } from "./input.js";
 import { createUI } from "./ui.js";
@@ -353,7 +356,9 @@ function play(arrival = {}) {
     if (still()) return;
     const counter = document.querySelector(".cash i"),
       to = counter.getBoundingClientRect(),
-      origin = document.querySelector("section > svg").getBoundingClientRect(),
+      // From the stage that was just finished, below the counter. The way stays clear
+      // of the logo and of the goal.
+      origin = document.getElementById("stage").getBoundingClientRect(),
       dx = origin.left + origin.width / 2 - to.left - to.width / 2,
       dy = origin.top + origin.height / 2 - to.top - to.height / 2;
     // One coin, because three of them read as an amount of three.
@@ -371,13 +376,13 @@ function play(arrival = {}) {
           opacity: 0,
         },
         {
-          transform:
-            "translate(" + dx * 0.82 + "px," + (dy - 30) + "px) scale(1.5)",
+          transform: "translate(" + dx + "px," + (dy - 14) + "px) scale(1.5)",
           opacity: 1,
           offset: 0.25,
         },
         {
-          transform: "translate(" + dx * 0.36 + "px,-12px) scale(1.2)",
+          transform:
+            "translate(" + dx * 0.4 + "px," + dy * 0.4 + "px) scale(1.2)",
           opacity: 1,
           offset: 0.65,
         },
@@ -484,12 +489,12 @@ function play(arrival = {}) {
     chimed = 0;
   // The first cube that something new really moves. A hub that turns cubes around
   // says more than a factory that loads, so only the stronger one is shown.
-  function begins() {
+  function begins(flows = (e) => e.flow) {
     const way = ({ path }, end) => {
         const [[a, b], [x, y]] = end ? path.slice(-2).reverse() : path;
         return [x - a, y - b];
       },
-      first = s.edges.filter((e) => e.flow && maiden.has(e.id)),
+      first = s.edges.filter((e) => flows(e) && maiden.has(e.id)),
       into = debut && s.edges.find((e) => e.to === debut && e.flow),
       out = debut && s.edges.find((e) => e.from === debut && e.flow);
     for (const e of first) maiden.delete(e.id);
@@ -513,6 +518,23 @@ function play(arrival = {}) {
     view.play(line.from, "load", way(line));
     return true;
   }
+  // The very first box is seen on its whole way before it is counted. The turn that
+  // delivers it waits for it once, and only where no clock runs.
+  function rides(dt) {
+    if (s.total || s.level.timed || s.level.endless || still())
+      return (way = null);
+    if (way?.key !== s.nextId) {
+      if (s.carry + dt * s.speed < rules.tickMs) return (way = null);
+      const probe = structuredClone({ ...s, level: undefined });
+      probe.level = s.level;
+      turn(probe);
+      if (!probe.total) return (way = null);
+      way = { key: s.nextId, ...firstWay(probe, time) };
+      begins((e) => way.ahead.has(e.id));
+    }
+    return time < way.there;
+  }
+  let way = null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const still = () => reduced.matches || save.settings.reduced;
   function frame(now) {
@@ -540,7 +562,7 @@ function play(arrival = {}) {
       if (!(reduced.matches || save.settings.reduced)) time += dt * s.speed;
       const tick = s.tick,
         breaks = s.level.timed && broken(s);
-      advance(s, dt);
+      if (!rides(dt)) advance(s, dt);
       if ((!notice && s.notice) || (!choosing && s.choosing)) {
         invest = null;
         ui.measured(null);
@@ -732,7 +754,7 @@ function play(arrival = {}) {
     const call = lastCall(s, s.speed || 1);
     if (call && !called && s.speed) effect("hub");
     called = call;
-    view.draw(time, dt, still(), watched);
+    view.draw(time, dt, still(), watched, way?.ahead);
   }
   document.addEventListener(
     "visibilitychange",

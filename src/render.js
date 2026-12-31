@@ -11,11 +11,14 @@ import { createFeedback } from "./feedback.js";
 import {
   DodecahedronGeometry,
   Float32BufferAttribute,
+  ReplaceStencilOp,
   RingGeometry,
   Scene,
   OrthographicCamera,
   WebGLRenderer,
   MeshStandardMaterial,
+  IncrementStencilOp,
+  EqualStencilFunc,
   MeshBasicMaterial,
   InstancedMesh,
   Color,
@@ -30,6 +33,7 @@ import {
 } from "three";
 import {
   bridgeCells,
+  hubsLeft,
   kindOf,
   nights,
   opensAt,
@@ -72,13 +76,35 @@ function visibleSides(box) {
 // What every map is drawn with. It outlives a change of level, so the next map
 // needs no new shaders and the last picture stays until the new one is drawn.
 export function createPainter(canvas) {
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  const renderer = new WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+    stencil: true,
+  });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   return {
     canvas,
     renderer,
     solid: new MeshStandardMaterial({ roughness: 0.78 }),
     flat: new MeshBasicMaterial(),
+    // What stands on the board once more, pressed flat along the light. Every spot is
+    // darkened once, however many boxes lie over it, and only where there is ground.
+    dim: new MeshBasicMaterial({
+      color: navy,
+      transparent: true,
+      depthWrite: false,
+      stencilWrite: true,
+      stencilFunc: EqualStencilFunc,
+      stencilRef: 1,
+      stencilZPass: IncrementStencilOp,
+    }),
+    ground: new MeshStandardMaterial({
+      roughness: 0.78,
+      stencilWrite: true,
+      stencilRef: 1,
+      stencilZPass: ReplaceStencilOp,
+    }),
     shapes: [
       visibleSides(new RoundedBoxGeometry(1, 1, 1, 1, 0.105)),
       new BoxGeometry(),
@@ -91,7 +117,7 @@ export function createPainter(canvas) {
   };
 }
 export function createView(
-  { canvas, renderer, solid, flat, shapes },
+  { canvas, renderer, solid, flat, dim, ground, shapes },
   s,
   onTap,
 ) {
@@ -101,9 +127,9 @@ export function createView(
     mid = (size - 1) / 2;
   camera.position.set(mid + 15, 25, mid + 15);
   camera.lookAt(mid, 0, mid);
-  const sun = new DirectionalLight(0xfff2d4, 2.1);
+  const sun = new DirectionalLight(0xfff2d4, 2.6);
   sun.position.set(-4, 9, 5);
-  const dome = new HemisphereLight(0xfffaff, 0xb5c6fb, 2.1);
+  const dome = new HemisphereLight(0xfffaff, 0xb5c6fb, 1.75);
   scene.add(sun, dome);
   // The lake in Double Peak also has street lamps, but no night shift.
   const shift = s.level.id === nights[0],
@@ -120,11 +146,12 @@ export function createView(
           Math.sign(target - shadeAt) *
             Math.min(step, Math.abs(target - shadeAt));
     sun.color.set(0xfff2d4).lerp(color.set(0x93b6ff), shadeAt);
-    dome.color.set(0xfffaff).lerp(color.set(0x8ea4ef), shadeAt);
-    dome.groundColor.set(0xb5c6fb).lerp(color.set(0x52549a), shadeAt);
-    pools.material.opacity = shadeAt * 0.19;
-    sun.intensity = 2.1 - shadeAt * 0.85;
-    dome.intensity = 2.1 - shadeAt * 0.9;
+    dome.color.set(0xfffaff).lerp(color.set(0x9db0dc), shadeAt);
+    dome.groundColor.set(0xb5c6fb).lerp(color.set(0x5a5f8f), shadeAt);
+    pools.material.opacity = shadeAt * 0.26;
+    sun.intensity = 2.6 - shadeAt * 1.5;
+    dome.intensity = 1.75 - shadeAt * 0.45;
+    dim.opacity = 0.24 - shadeAt * 0.08;
     document.body.style.setProperty("--dusk", String(shadeAt));
     document.body.classList.toggle("after-dark", shadeAt > 0.42);
     return true;
@@ -165,11 +192,24 @@ export function createView(
   }
   // Room for the scenery and for everything that stands on the closed cells.
   const closedCells = s.level.obstacles.length,
-    land = batch(0, 1100 + 2 * closedCells),
+    land = batch(0, 1100 + 2 * closedCells, ground),
+    // Plain tiles without a gap, so the ground stays behind what is built on it.
+    floor = batch(6, size * size, ground),
     detail = batch(6, 1200 + closedCells),
     round = batch(2, 400),
     pine = batch(3, 280 + 2 * closedCells),
     crown = batch(4, 240 + 2 * closedCells);
+  // The shadow of a batch uses its places, so it follows every movement by itself.
+  dim.opacity = 0.24;
+  function cast(mesh) {
+    const flatOne = new InstancedMesh(mesh.geometry, dim, 1);
+    flatOne.instanceMatrix = mesh.instanceMatrix;
+    Object.defineProperty(flatOne, "count", { get: () => mesh.count });
+    flatOne.frustumCulled = flatOne.matrixAutoUpdate = false;
+    flatOne.matrix.set(1, 0.4, 0, 0, 0, 0, 0, 0.066, 0, -0.5, 1, 0, 0, 0, 0, 1);
+    scene.add(flatOne);
+  }
+  for (const mesh of [round, pine, crown]) cast(mesh);
   const mint = 0x19ceb4;
   const tones = [
     { wall: amber, roof: 0xffc321, cube: 0xffde35 },
@@ -466,7 +506,7 @@ export function createView(
       fx.group("tile" + x + "," + z, "tile", x, z);
       if (seasons)
         tiles.push([
-          land.count,
+          floor.count,
           sand.has(x + "," + z)
             ? "pass"
             : tint === accent
@@ -476,7 +516,7 @@ export function createView(
                 : "coast",
           (x + z) % 2,
         ]);
-      add(land, x, -0.16, z, 0.988, 0.32, 0.988, tint);
+      add(floor, x, -0.16, z, 1, 0.32, 1, tint);
       if (random() < 0.32) {
         for (let j = 0; j < 3; j++)
           add(
@@ -492,10 +532,6 @@ export function createView(
       }
     }
   fx.end();
-  const shade = batch(2, 40);
-  function shadow(x, z, w) {
-    add(shade, x + 0.08, 0.018, z - 0.05, w, 0.022, w * 0.85, shadowTint);
-  }
   // Trees and rocks stand on the ledge, leaving the entire routing grid free.
   // On the near edges they keep away from buildings, which they would hide.
   const open = (x, z) =>
@@ -1074,6 +1110,21 @@ export function createView(
     belt = batch(6, 2400),
     cargo = batch(0, 2048),
     glow = batch(1, 700, flat);
+  for (const mesh of [blocks, cargo]) cast(mesh);
+  // The cells come out while a line or a building is being placed.
+  const grid = batch(
+    6,
+    2 * size + 2,
+    new MeshBasicMaterial({
+      transparent: true,
+      opacity: 0.42,
+      depthWrite: false,
+    }),
+  );
+  for (let i = 0; i <= size; i++) {
+    add(grid, i - 0.5, 0, mid, 0.05, 0.03, size, white);
+    add(grid, mid, 0, i - 0.5, size, 0.03, 0.05, white);
+  }
   const city = createCity(s, lit);
   // Lights are on while cubes arrive or are left in store.
   // One short turn does not put them out, only a line that really brings nothing.
@@ -1393,9 +1444,19 @@ export function createView(
   }
   // Buildings reach a little over their own cell, so they are read from afar, and
   // never as far as the line in the next one. A city grows with what it asks for.
+  // What it has built stays when a quieter stage asks for less.
   const BIG = 1.22,
+    grown = (n) =>
+      s.level.endless
+        ? n.demand
+        : Math.max(
+            n.demand,
+            ...s.level.stages
+              .slice(0, s.stage)
+              .map((a) => a.demand?.[n.id] ?? 0),
+          ),
     sizeOf = (n) =>
-      n.type === "C" ? (n.demand > 2 ? 1.32 : n.demand > 1 ? BIG : 1.06) : BIG;
+      n.type === "C" ? [1, BIG, 1.36][Math.min(grown(n), 3) - 1] : BIG;
   // The two helpers draw relative to the middle of a cell.
   const at = (x, z, k = BIG) => ({
     box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
@@ -1459,14 +1520,13 @@ export function createView(
   const tops = new Map();
   function buildings() {
     seen = looks();
-    blocks.count = parts.count = shade.count = 0;
+    blocks.count = parts.count = 0;
     if (pools) pools.count = lamps;
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
     for (const n of s.nodes) {
-      // Ground shadows never belong to the previous animated building.
+      // The light on the ground never belongs to the previous animated building.
       fx.end();
-      if (n.active) shadow(n.x, n.y, 1.4 * sizeOf(n));
       // The light of its windows on the ground, while it works or is served.
       if (pools && n.active && (n.type === "C" ? lit(n) : atWork(n)))
         for (const w of [2.1, 2.9])
@@ -1560,7 +1620,7 @@ export function createView(
         fitting(cell, n);
       } else {
         low = hides(n) ? 1.1 : Infinity;
-        city(cell, n, tone, s.level.landmarks?.[n.id]);
+        city(cell, { ...n, demand: grown(n) }, tone, s.level.landmarks?.[n.id]);
         low = Infinity;
       }
       tops.set(n.id, peak);
@@ -2048,6 +2108,10 @@ export function createView(
   let framed = s.stage;
   // A line shown as if it were gone. Only the picture changes.
   let faded = [],
+    // A line shown as wide as it could be.
+    wider,
+    // The lines whose first parcel leaves before the first turn, see firstWay().
+    ahead,
     // The lines that bring a city its cubes, while the player follows them.
     traced = null,
     // The buildings one factory feeds, while the player looks at it.
@@ -2080,7 +2144,7 @@ export function createView(
         e.path,
         false,
         true,
-        e.wide && !half,
+        (e.wide || wider === e.id) && !half,
         first ? 0xe4622c : tint,
         faded.includes(e.id) ||
           (fed && !fed.has(node(e.from))) ||
@@ -2149,9 +2213,11 @@ export function createView(
       resize();
     }
     buildings();
+    grid.visible = !!preview && !preview.flow;
     glow.count = 0;
     if (preview?.path?.length) traced = null;
     faded = [preview?.fade ?? []].flat();
+    wider = preview?.wider;
     fed =
       !s.level.endless &&
       preview?.exits &&
@@ -2395,10 +2461,43 @@ export function createView(
     raised = 0,
     planRight = 0,
     planBottom = 0,
+    // At the place the map opens with: as near as its buildings and lines allow.
+    home = true,
     // The nearest zoom, and where the middle of the board stands without a pan.
     closest = 2.2,
     middle = [0, 0],
     unit;
+  // Empty corners of the board may lie outside the screen, no building and no line does.
+  function nearest(whole, span, room) {
+    const xs = [],
+      ys = [];
+    for (const [x, z, y] of [
+      ...s.nodes.flatMap((n) => [
+        [n.x, n.y, 0],
+        [n.x, n.y, 2.4],
+      ]),
+      ...s.edges.flatMap((e) => e.path),
+    ]) {
+      point.set(x, y ?? 0, z).applyMatrix4(camera.matrixWorldInverse);
+      xs.push(point.x);
+      ys.push(point.y);
+    }
+    const [left, right, low, high] = [xs, ys].flatMap((v) => [
+      Math.min(...v),
+      Math.max(...v),
+    ]);
+    zoom = Math.min(
+      1.6,
+      Math.max(
+        1,
+        Math.min((span - 70) / (right - left), (room - 70) / (high - low)) /
+          whole,
+      ),
+    );
+    const near = zoom > 1.02;
+    panX = near ? (-(left + right) / 2) * whole * zoom : 0;
+    panY = near ? ((low + high) / 2) * whole * zoom : 0;
+  }
   function resize() {
     needsFrame = true;
     width = Math.max(1, canvas.clientWidth);
@@ -2421,6 +2520,13 @@ export function createView(
     const whole = Math.min(span / (shown * 1.49), room / (shown * 1.2 + 1));
     // A cell can come as near on every map as it does on the smallest one of 12 cells.
     closest = (2.2 * Math.min(width, height)) / (12 * 1.49) / whole;
+    // Where hubs are still to be placed every free cell counts, so the board stays
+    // whole.
+    if (home && !s.level.endless)
+      if (hubsLeft(s) > 0) {
+        zoom = 1;
+        panX = panY = 0;
+      } else nearest(whole, span, room);
     zoom = Math.min(closest, Math.max(0.8, zoom));
     unit = whole * (planning ? 1 : zoom);
     const w = width / unit / 2,
@@ -2449,13 +2555,15 @@ export function createView(
     )
       renderer.setSize(width, height, false);
   }
+  const ray = new Raycaster(),
+    plane = new Plane(new Vector3(0, 1, 0), 0),
+    point = new Vector3();
+  // A phone may take the picture away while the game is in the background.
+  canvas.addEventListener("webglcontextrestored", resize);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   observer.observe(canvas.parentElement);
   resize();
-  const ray = new Raycaster(),
-    plane = new Plane(new Vector3(0, 1, 0), 0),
-    point = new Vector3();
   function project(x, z, y = 0) {
     point.set(x, y, z).project(camera);
     return [((point.x + 1) * width) / 2, ((1 - point.y) * height) / 2];
@@ -2470,7 +2578,8 @@ export function createView(
   }
   // Face the camera. The shared cargo clock stops on pause and reduced motion.
   const rotor = mill ? batch(1, 5) : null;
-  function draw(time, dt, reduce, live) {
+  function draw(time, dt, reduce, live, before) {
+    ahead = before;
     const changingLight = dusk && lighting(dt, reduce);
     if (flash && (flash.left -= dt) <= 0) {
       flash = null;
@@ -2522,7 +2631,8 @@ export function createView(
     }
     if (seen !== looks()) buildings();
     cargo.count = 0;
-    traffic.step(time, reduce, faded);
+    // The end of the way answers when the first parcel of a new decision arrives.
+    for (const id of traffic.step(time, reduce, faded, ahead)) fx.play(id);
     goods(time, reduce);
     orders(time, reduce);
     for (const e of s.edges) {
@@ -2630,7 +2740,7 @@ export function createView(
       paint = (t) => {
         const between = (a, b) => color.set(a).lerp(mix.set(b), t);
         for (const [i, kind, odd] of tiles)
-          land.setColorAt(
+          floor.setColorAt(
             i,
             kind === "pass"
               ? color.set(odd ? 0xf6dca4 : 0xeccf8f)
@@ -2640,7 +2750,8 @@ export function createView(
           );
         for (const [i, k] of leaves)
           crown.setColorAt(i, between(from.trees[k], to.trees[k]));
-        land.instanceColor.needsUpdate = crown.instanceColor.needsUpdate = true;
+        floor.instanceColor.needsUpdate =
+          crown.instanceColor.needsUpdate = true;
         needsFrame = true;
       };
     clearInterval(turning);
@@ -2704,6 +2815,7 @@ export function createView(
     move(dx, dy, scale = 1, at = middle) {
       const to = Math.min(closest, Math.max(0.8, zoom * scale)),
         k = to / zoom;
+      home = false;
       panX = (at[0] - middle[0]) * (1 - k) + panX * k + dx;
       panY = (at[1] - middle[1]) * (1 - k) + panY * k + dy;
       zoom = to;
@@ -2727,23 +2839,27 @@ export function createView(
     show([x, z]) {
       const [u, v] = project(x, z),
         box = canvas.parentElement.getBoundingClientRect();
+      home = false;
       panX += width / 2 - u;
       panY += box.top + box.height / 2 - v;
       resize();
     },
     // The player's own zoom and place, to come back to after a look elsewhere.
-    place: () => ({ zoom, panX, panY }),
+    place: () => ({ zoom, panX, panY, home }),
     back(to) {
-      ({ zoom, panX, panY } = to);
+      ({ zoom, panX, panY, home } = to);
       resize();
     },
-    fit() {
+    // Back to where the map opened. The button leads on to the whole board from there.
+    fit(whole) {
+      home = !whole || !home;
       zoom = 1;
       panX = panY = 0;
       resize();
     },
     dispose() {
       observer.disconnect();
+      canvas.removeEventListener("webglcontextrestored", resize);
       renderer.setAnimationLoop(null);
       clearInterval(turning);
       pools?.material.dispose();

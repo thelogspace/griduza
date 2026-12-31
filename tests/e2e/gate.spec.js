@@ -69,6 +69,8 @@ test("the gate is paid once, after a question, and stays open without its line",
         points[i - 1].map((v, k) => v + ((points[i][k] - v) * j) / 8),
       );
   await send("touchEnd");
+  // The browser takes no click right after a stroke, and no hand is that quick.
+  await page.waitForTimeout(500);
   await expect(confirm).toHaveText(/^Geçidi aç · \d+ kredi$/);
   await expect(credits).toHaveText("110");
   const price = Number((await confirm.textContent()).match(/\d+/)[0]);

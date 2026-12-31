@@ -7,7 +7,7 @@ import {
   tick,
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
-import { createTraffic, rhythm } from "../../src/parcels.js";
+import { createTraffic, firstWay, rhythm } from "../../src/parcels.js";
 import { afloat, boats, tripOf } from "../../src/ferry.js";
 import { rules } from "../../src/config.js";
 const start = (id) => createState(levels.find((l) => l.id === id));
@@ -116,6 +116,63 @@ describe("parcels on the lines", () => {
     );
     expect(hot).toBeGreaterThan(0);
     expect(traffic.lead(e, 3000)).toBe(1);
+  });
+  it("sends the very first box on its way before the turn that counts it", () => {
+    const s = start("intro");
+    build(s, "p", "h");
+    build(s, "h", "c1");
+    for (const e of s.edges) e.flow = 1;
+    const chain = s.edges,
+      { ahead, there } = firstWay(s, 500),
+      ride = (e) => (e.path.length - 1) / rhythm(e.path.length - 1).pace,
+      [a, b] = ["p", "h"].map((id) => chain.find((e) => e.from === id));
+    // The hub passes the box on when it has come in, and the city gets it after that.
+    expect(ahead.get(a.id)).toBe(500);
+    expect(ahead.get(b.id)).toBeCloseTo(500 + ride(a));
+    expect(there).toBeCloseTo(500 + ride(a) + ride(b));
+    // The picture agrees: the marked box is at the end when the turn may count it.
+    for (const e of s.edges) e.flow = 0;
+    const traffic = createTraffic(s),
+      came = [];
+    for (let time = 500; time <= there + 400; time += 20)
+      for (const id of traffic.step(time, false, [], ahead))
+        came.push([id, time]);
+    expect(came.map(([id]) => id)).toEqual(["h", "c1"]);
+    expect(Math.abs(came[1][1] - there)).toBeLessThan(350);
+    // Without a first box to show nothing leaves.
+    expect(traffic.places(a, 99999)).toEqual([]);
+  });
+  it("marks the first parcel after a paid step and tells when it arrives", () => {
+    const s = start("first-wave"),
+      e = s.edges[0],
+      traffic = createTraffic(s),
+      count = (from) => {
+        let hot = 0,
+          came = [];
+        for (let time = from + 20; time <= from + 6000; time += 20) {
+          s.speed = 1;
+          e.flow = 1;
+          came.push(...traffic.step(time, false));
+          hot = Math.max(
+            hot,
+            traffic.places(e, time).filter((p) => p.hot).length,
+          );
+        }
+        return [hot, came];
+      };
+    // Nothing was decided, so nothing stands out.
+    expect(count(0)).toEqual([0, []]);
+    e.wide = true;
+    e.cap = 4;
+    expect(count(6000)).toEqual([1, [e.to]]);
+    // A step back takes the lane away without a word.
+    delete e.wide;
+    expect(count(12000)).toEqual([0, []]);
+    s.nodes.find((n) => n.id === e.from).part = "door";
+    expect(count(18000)).toEqual([1, [e.to]]);
+    // The same line to another place.
+    e.path = [...e.path, [0, 0]];
+    expect(count(24000)).toEqual([1, [e.to]]);
   });
   it("shows nothing beyond the water before the boat has landed", () => {
     for (const id of ["first-ferry", "last-ferry"]) {

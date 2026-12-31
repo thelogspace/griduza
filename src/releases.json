@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.20",
+    "title": "Şehri yakından gör",
+    "items": [
+      "Harita yaklaştı. Binalar büyüdü, gölgeleri yere düşüyor, kare çizgileri yalnız hat çizerken görünüyor.",
+      "Süreli bölümlerde ödemeden önce karşılaştır: genişletmek, öne almak ve taşımak aynı kartta. Seçtiğinin sonucu şehir adlarının üstünde beliriyor.",
+      "Verdiğin kararın ilk paketi parlak yola çıkıyor, varınca şehir karşılık veriyor.",
+      "İlk paket artık şehre gerçekten varınca sayılıyor.",
+      "Oyun akarken gereksiz yazılar kalktı, kartlar kısaldı."
+    ]
+  },
+  {
     "version": "1.5.19",
     "title": "Hattı taşı, yükü izle",
     "items": [
