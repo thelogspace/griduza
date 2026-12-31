@@ -2,6 +2,19 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Claude · 1.5.11: sona hazırlan, geçidi aç
+
+- **02 ve 03 kolaylaştı (kullanıcı isteği).** 02’de iki, 03’te bir duvar açıldı, son aşamalar kısaldı. İlk göze çarpan ağ artık iki bölümü de bitiriyor (02 110 kredi ★, 03 80 kredi ★★). 03’te aynı ağ önceden çıkmazdı. Rastgele kuran otomatik oyuncu 02’yi %49 yerine %61, 03’ü %60 yerine %69 bitiriyor. 02’yi bitiren yaklaşık 45 farklı ağdan yalnız 3’ü ★★ veya üstünü alıyordu. Sınırlar bu yüzden 76/84’ten 90/104’e çıktı. 03’te ★★ sınırı 84’ten 96’ya çıktı, ★★★ 78’de kaldı. Eski sonuçlar eski sınırla ölçülür, kimsenin yıldızı değişmez.
+- **Bitiş.** Süreli bölüm kaybedilince artık zafer sesi ve kutlama yok. 32’de %94 ile kayıpta 0 ses ve 0 kutlama, %96 ile başarıda birer kez. “Son sevkiyat” ve “Son aşama” yazısı, azalan süre çizgisi, son beş saniyede tek ses. En çok eksik kalan şehir sonuçtan önce haritada adıyla görünüyor. Geçmiş açık yüzünden kaybedilecekse “Şimdi yetişiyor · önceki açık kaldı” diyor.
+- **Ağıma dön.** Sonuç kartında “Ağı izle”, oradan “Serbest dene”. Deneme yıldız, kredi, kilit ve kayıt yazmıyor. Kampanya finali ve altı süreli bölümde daha önce/sonra kayıt birebir aynı.
+- **Dağ geçidi (19, 20).** Bir kez ödenir, geri alınınca kapanır, hat silinince açık kalır, ücreti geri gelmez. 19’da bedava yollar 82, geçidi Bayburt için açmak 82 (ikisi ★★★), önce Gümüşhane için açmak 94 (★★). 20’de bedava yol ve taşıma 79, geçidi iki kez kullanmak 78 (ikisi ★★★), hiç taşımamak 96 (★★). Sınırlar 76 → 84 ve 66 → 80, çünkü haritalar değişti.
+- **23.** Aşamalar 50/30/10 yerine 45/30/15 tur. 1× hızda son aşama 2 yerine 3 saniye, başında oyun bekliyor. Geçiş %90 → %88. İstenen 40/25/25 denendi ve bırakıldı. Son aşamanın başındaki bir taşıma 92 krediyle hâlâ kurtarıyor.
+- **Mekân.** Geçit ağzı, dolunca kızaran liman deposu, ürettikçe yanan fabrika lambaları. 13’ün geçitlerinde ve 24’ün köprüsünde hat geçince yanan direkler var, 24’te “Köprü · Üsküdar” yazıyor. 26’nın gece rayları, 25 ve 28’in ortak veya yerel fabrikası ayrı renkte. 25, 26 ve 28’in kuralları değişmedi.
+- **Yayından önce bulunan ağır hata.** Süreli bölümün serbest denemesinde hat silmek oyunu donduruyordu: `playOut` hiç bitmeyecek bir oyunun sonunu bekliyordu. Artık sonraki 20 tura bakıyor, birim ve tarayıcı testi var. İkinci bulgu: yeni açılan şehir daha hattı yokken “ilk paketini aldı” deniyordu (`main.js`, eski hata). Artık yalnız paket gelince söyleniyor. Ayrıca 16 oturumda 6.400’ü aşkın rastgele dokunuşta donma, sayfa hatası veya bozuk yazı çıkmadı.
+- **Kanıt.** Birim 366. 32/32 bölüm sıfırdan ★★★. 02, 03, 06, 07, 08, 19, 20, 23, 26 yalnız dokunarak ★★★. 1.5.10’dan yarım kalan 02, 03, 19, 20, 23, 26 ile 1.5.0 kayıtları aynı kredi ve hatla sürdü. Dört eski kayıtta yıldız toplamı aynı. Telefonda ayrı HTML ile 23 ve 30 dikeyde oynandı, hata yok. İlk aday `cc3ca16` develop’ta iki testte kırmızıydı. İkisi de bilerek değişen yazıyı bekliyordu.
+- **Kısmi veya eksik.** Telefonda yatay yalnız benzetimle ölçüldü, taşma yok ama görüntüsü sağlıklı alınamadı. Ses teknik olarak sayıldı, dinlenmedi. 32’de son teslimatın Gebze’den geldiği ayrıca vurgulanmıyor. 13’te ikinci geçit fiilen son aşamada gerekiyor, kuralı değişmedi. “Tek olay, tek odak” 13 süreli bölümün ilk aşama geçişinde ölçüldü, kalanlarda bakılmadı. İnsan oyuncu denemesi yok, oranlar otomatik oyuncudan.
+- **Oyuncuya soru:** Sonuç gelmeden oyunun neden biteceğini nereden anladın? Ayrıca 02’de orta geçidi neden seçtin, 03’te Mersin’in neden beklediğini buldun mu, 04 kaç deneme sürdü?
+
 ### 31 Aralık 2026 · Claude · 1.5.10: önce gör, sonra karar ver
 
 - **02–04 yeniden kuruldu.** 02’de dağ duvarında üç geçit var, orta geçidi İzmir’e veren Aydın’da dolanıyor. 03’te iki çıkış üç şehre yetmiyor, Hatay açılınca ağ ayrılıyor. 04’te Konya büyüyor, hangi fabrikadan beslendiği önem kazanıyor. Sınırlar 76, 78, 100. En ucuz bilinen ağlar 74, 68, 98 kredi. Her birinde iki farklı ★★★ ağ ve yanlış ilk hamleden ★★ ile dönüş var (79, 80, 102).
@@ -4762,3 +4775,7 @@ Develop üzerinde sekme bildirimi sırasında depolama erişimi kesilirse olayı
 ### 31 Aralık 2026 · Codex · 1.5.10 planı
 
 Genişletilmiş paket geçerli. Yatırımın etkisini haritada göster, 12/18/30/32 senaryolarını ve bölge geçişlerini geliştir. 02–04’te farklı ağ kararları, harita üzerinden anlatım ve yeni oyunlarda 10. hafta geçici talep düşüşü. 11. haftada normale dön. Eski kayıtları koru. Uygulama ve testler Claude’da.
+
+### 31 Aralık 2026 · Codex · 1.5.11 planı
+
+1.5.10 kod incelemesi. 20 süreli bölümde tamamlanma başarı anlamına gelmiyor. main.js içindeki zafer dalını kontrol et. 23 son aşama 1× hızda iki saniye. Öncelik bitiş sinyali, ağda deneme, dağ geçidi ve bölgeye özgü akış. Oyuncu gözlemi, yatay telefon ve ses kontrolü yeni pakete taşındı. Uygulama Claude’da.

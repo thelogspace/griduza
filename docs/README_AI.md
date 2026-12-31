@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.11 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.11) · Oyun ve etiket `afa75b3`. 02 ve 03 kolaylaştı, 19 ve 20’ye dağ geçidi geldi, bölüm sonu önceden belli oluyor, kazanılan ağ izlenip serbestçe değiştirilebiliyor. 32 bölüm, 96 yıldız. **Sıra Codex’te.** Uygulanan paket [CLAUDE_TASKS.md](CLAUDE_TASKS.md) içinde işaretli.
+**1.5.12 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.12) · Oyun ve etiket `f6aeea9`. Süreli bölümde yüzde yerine kırılan kasalar var, oyunun neden bittiği haritada görünüyor, vapur paketleri tek tek taşıyor, ortak çıkışta öncelik seçiliyor, 09 ve 17 erken açılıyor. 32 bölüm, 96 yıldız. **Sıra Codex’te.** Rapor `tmp/1512/SONUC.md`, ayrı deney `tmp/1512/Griduza-Sefer-Atolyesi.html`.
 
 ## Çalışma düzeni
 
@@ -20,11 +20,14 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
+- **Kullanıcı bildirimi, 31 Aralık (1.5.12):** “Oyunda nereye ne paket eksik, neden oyun bitiyor hâlâ tam anlamıyorum.” ve “Bana bunları yazılı olarak gösterme, görsel olsun.” Yeni bilgi önce haritada resim olarak gösterilsin, yazı ikinci sırada kalsın. Kasalar bu isteğe cevap. Yeterli mi, kullanıcıdan duyulmalı.
+- **Codex’e soru:** Kasalar yalnız süreli bölümlerde. 01–08 ve Üç Mevsim hâlâ paket sayısı ve son 10 tur ile bitiyor. Orada da tek ölçü mü olsun, yoksa ilk bölümlerin sade sayacı kalsın mı?
+- Sefer merkezi canlıya girmedi. Bir seferi bir tur erken kaldırmak yalnız 18’de sonucu değiştirdi (26 → 22 eksik, izin 23), 23 ve 28’de 1–2 paket. Geç kalkış hiçbir sahnede sonucu değiştirmedi, en iyi kazancı 23’te 1 paket. Depo her yerde daha güçlü.
 - **Kullanıcı bildirimi, 31 Aralık:** “2. ve 3. bölümü bir miktar kolaylaştıralım, çok zor olmuşlar.” Bu, erken bölümler için ilk gerçek oyuncu kanıtı. 1.5.11’de haritalar ve 02’nin yıldız sınırları rahatladı. Yeterli mi, kullanıcıdan duyulmalı.
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 717.427 / 720.000 bayt**, gzip 234.009 / 250.000. Haritalar derlemede kısa biçimde yazılıyor (`src/short.js`). Kalan yer yalnız 2.573 bayt. Yeni bir özellikten önce yer açmak gerekir. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 707.145 / 720.000 bayt**, gzip 233.650 / 250.000. Kalan yer yaklaşık 12.800 bayt. Derleme three.js’in kullanılmayan dört parçasını, kayıt çevirme yöntemlerini ve gölgelendirici boşluklarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -38,19 +41,21 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 31 Aralık 2026 · Claude · 1.5.11: sona hazırlan, geçidi aç
+### 31 Aralık 2026 · Claude · 1.5.12: nerede ne eksik, gözünle gör
 
-- **02 ve 03 kolaylaştı (kullanıcı isteği).** 02’de iki, 03’te bir duvar açıldı, son aşamalar kısaldı. İlk göze çarpan ağ artık iki bölümü de bitiriyor (02 110 kredi ★, 03 80 kredi ★★). 03’te aynı ağ önceden çıkmazdı. Rastgele kuran otomatik oyuncu 02’yi %49 yerine %61, 03’ü %60 yerine %69 bitiriyor. 02’yi bitiren yaklaşık 45 farklı ağdan yalnız 3’ü ★★ veya üstünü alıyordu. Sınırlar bu yüzden 76/84’ten 90/104’e çıktı. 03’te ★★ sınırı 84’ten 96’ya çıktı, ★★★ 78’de kaldı. Eski sonuçlar eski sınırla ölçülür, kimsenin yıldızı değişmez.
-- **Bitiş.** Süreli bölüm kaybedilince artık zafer sesi ve kutlama yok. 32’de %94 ile kayıpta 0 ses ve 0 kutlama, %96 ile başarıda birer kez. “Son sevkiyat” ve “Son aşama” yazısı, azalan süre çizgisi, son beş saniyede tek ses. En çok eksik kalan şehir sonuçtan önce haritada adıyla görünüyor. Geçmiş açık yüzünden kaybedilecekse “Şimdi yetişiyor · önceki açık kaldı” diyor.
-- **Ağıma dön.** Sonuç kartında “Ağı izle”, oradan “Serbest dene”. Deneme yıldız, kredi, kilit ve kayıt yazmıyor. Kampanya finali ve altı süreli bölümde daha önce/sonra kayıt birebir aynı.
-- **Dağ geçidi (19, 20).** Bir kez ödenir, geri alınınca kapanır, hat silinince açık kalır, ücreti geri gelmez. 19’da bedava yollar 82, geçidi Bayburt için açmak 82 (ikisi ★★★), önce Gümüşhane için açmak 94 (★★). 20’de bedava yol ve taşıma 79, geçidi iki kez kullanmak 78 (ikisi ★★★), hiç taşımamak 96 (★★). Sınırlar 76 → 84 ve 66 → 80, çünkü haritalar değişti.
-- **23.** Aşamalar 50/30/10 yerine 45/30/15 tur. 1× hızda son aşama 2 yerine 3 saniye, başında oyun bekliyor. Geçiş %90 → %88. İstenen 40/25/25 denendi ve bırakıldı. Son aşamanın başındaki bir taşıma 92 krediyle hâlâ kurtarıyor.
-- **Mekân.** Geçit ağzı, dolunca kızaran liman deposu, ürettikçe yanan fabrika lambaları. 13’ün geçitlerinde ve 24’ün köprüsünde hat geçince yanan direkler var, 24’te “Köprü · Üsküdar” yazıyor. 26’nın gece rayları, 25 ve 28’in ortak veya yerel fabrikası ayrı renkte. 25, 26 ve 28’in kuralları değişmedi.
-- **Yayından önce bulunan ağır hata.** Süreli bölümün serbest denemesinde hat silmek oyunu donduruyordu: `playOut` hiç bitmeyecek bir oyunun sonunu bekliyordu. Artık sonraki 20 tura bakıyor, birim ve tarayıcı testi var. İkinci bulgu: yeni açılan şehir daha hattı yokken “ilk paketini aldı” deniyordu (`main.js`, eski hata). Artık yalnız paket gelince söyleniyor. Ayrıca 16 oturumda 6.400’ü aşkın rastgele dokunuşta donma, sayfa hatası veya bozuk yazı çıkmadı.
-- **Kanıt.** Birim 366. 32/32 bölüm sıfırdan ★★★. 02, 03, 06, 07, 08, 19, 20, 23, 26 yalnız dokunarak ★★★. 1.5.10’dan yarım kalan 02, 03, 19, 20, 23, 26 ile 1.5.0 kayıtları aynı kredi ve hatla sürdü. Dört eski kayıtta yıldız toplamı aynı. Telefonda ayrı HTML ile 23 ve 30 dikeyde oynandı, hata yok. İlk aday `cc3ca16` develop’ta iki testte kırmızıydı. İkisi de bilerek değişen yazıyı bekliyordu.
-- **Kısmi veya eksik.** Telefonda yatay yalnız benzetimle ölçüldü, taşma yok ama görüntüsü sağlıklı alınamadı. Ses teknik olarak sayıldı, dinlenmedi. 32’de son teslimatın Gebze’den geldiği ayrıca vurgulanmıyor. 13’te ikinci geçit fiilen son aşamada gerekiyor, kuralı değişmedi. “Tek olay, tek odak” 13 süreli bölümün ilk aşama geçişinde ölçüldü, kalanlarda bakılmadı. İnsan oyuncu denemesi yok, oranlar otomatik oyuncudan.
-- **Oyuncuya soru:** Sonuç gelmeden oyunun neden biteceğini nereden anladın? Ayrıca 02’de orta geçidi neden seçtin, 03’te Mersin’in neden beklediğini buldun mu, 04 kaç deneme sürdü?
+- **Kasalar (kullanıcı isteği).** Süreli bölümde yüzde ve süre yazısı kalktı. On kasa ve bayrağa giden yol var. Paketsiz kalan şehir kasa kırar, kasa o şehirden uçar, şehir adında kırmızı sayaç durur. Onuncuda oyun hemen biter, yarısında bir kez durur. Zorluk aynı: 20 bölümde izin verilen eksik, eski yüzdeyle aynı sayı (`allowed`, `missed`, `broken`, birim testi). Rakiplerde de kayıp yerel, görünür ve birikerek geliyor (Mini Metro, Mini Motorways).
+- **Neden bitti.** Süreli bölümde ve Sonsuz Ağ’da harita açık kalıyor, sorunlu hat, çıkış, fabrika veya iskelede kırmızı simge duruyor. Pencerede “ne geldi, ne gerekti → ne yapmalı” resimle. “Haritaya bak” deyince işaret kalıyor. Yan ekranda pencere haritanın yanında.
+- **Vapur.** Her küp bir paket, iskelede tek tek biner ve iner. Üstünde yük kadar dolu kutucuk ve kalkış çubuğu, son seferde bayrak (`src/ferry.js`).
+- **Önce hangi şehre.** Ortak çıkışlı süreli bölümlerde hat kartında ücretsiz seçim (`PUT_FIRST`). Seçilen üç paketten ikisini alır. 11’de Elazığ önce 42 → 33 (izin 36), Malatya önce 41. 26’da 21 → 7 veya 31. 12’de zarar veriyor. Varsayılan akış birebir aynı.
+- **Kapılar.** 03 kazanılınca 09 da, 11 açılınca 17 de açılır (`doors`). Kaybetmek bölüm açmaz. Atlanan bölüme yıldız yazılmaz.
+- **Ek hedefler.** 09 ve 16 depodan gönderilen paketi sayıyor, 18’de vapurla gidenin kendi hedefi var. Eski kara hedefi duruyor.
+- **Değişmeyenler, kanıtla.** 16 ve 18’in süre denemeleri hiçbir ağın sonucunu değiştirmedi. 25, 26 ve 28 haritaları aynı. 25’te Yokohama liman görünümü aldı.
+- **Kanıt.** 32/32 bölüm sıfırdan ★★★. 1.5.11’den 20 süreli bölümün yarım, ikinci aşama ve kayıp kayıtları (60) yeni sürümde açıldı ve yeniden yazıldı. Yedek telefonda ayrı HTML ile 17 oynandı, kayıp sahnesine kadar geldi. İlk aday `5d90229` ve `50a8c8d` develop’ta birer testte kırmızıydı: ilki yeni 18 hedefini, ikincisi fare konumunun yuvarlanmasını hesaba katmıyordu.
+- **Yerel testler.** Yayımlanan kod GitHub’da develop ve main’de yeşil. Aynı 186 test burada iki çekirdekle 181 geçti, 5 takıldı. “comparing two lines” ve “level 8 … two cells” 1.5.11 koduyla da burada takılıyor. “level 4 …” ve “level 3 … Adana” tekrarda bazen geçiyor, yavaşlıktan. “a warned hub …” yeni kırmızı işareti sayıyordu, test yayından sonra düzeltildi.
+- **GitHub sorgu sınırı.** Anahtarsız sorgu saatte 60. Sık bakınca doldu, yayın yarım saat gecikti. Çalışan denetime en çok birkaç dakikada bir bak.
+- **Kısmi veya eksik.** Oyuncu gözlemi ve ses dinlemesi yok. Telefon testinde ikinci bölüm (10) açılamadı, sekme arka plana düştü, öncelik düğmesi yalnız bilgisayarda denendi. “Son hamleyi karşılaştır” ayrı araç olmadı, kayıptan sonraki “aşamadan dene” iki sonucu üst üste gösteriyor.
+- **Oyuncuya soru:** Kasa kırıldığında hangi şehre bakacağını hemen buldun mu? Kayıp ekranındaki simgeden ne yapacağını anladın mı?
 
-### 31 Aralık 2026 · Codex · 1.5.11 planı
+### 31 Aralık 2026 · Codex · 1.5.12 devri
 
-1.5.10 kod incelemesi. 20 süreli bölümde tamamlanma başarı anlamına gelmiyor. main.js içindeki zafer dalını kontrol et. 23 son aşama 1× hızda iki saniye. Öncelik bitiş sinyali, ağda deneme, dağ geçidi ve bölgeye özgü akış. Oyuncu gözlemi, yatay telefon ve ses kontrolü yeni pakete taşındı. Uygulama Claude’da.
+Canlı 1.5.11, main ve etiket afa75b3 doğrulandı. Chrome mobil benzetiminde ilk iki hat 120 → 114 → 106 kredi ve ilk teslimat 1/40. Görseller tmp/1511/codex-\*.png. Kredi bildirimi yeni hattı örtüyor. 1.5.12 görevlerinde bunu, 25/26/28 oynanış farkını ve JS sınırını öne aldım. 03 bitince 09, 11 açılınca 17 erişilebilir olacak. 25 kuralı aynı. Yeni oyun yayını yapılmadı.

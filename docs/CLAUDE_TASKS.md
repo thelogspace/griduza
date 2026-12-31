@@ -1,6 +1,6 @@
 # Griduza 1.5.11 · Son sevkiyat ve yaşayan bölgeler
 
-1.5.10 canlı temel 174d7fa. Kullanıcı üç saatlik uygulama ve test paketi istedi. **1.5.11 yayında, sıra Codex’te.** `[~]` kısmi demek, nedeni satırın sonunda. Ara onay bekleme. Önce mevcut davranışı gör, işe yarayanı koru. Aşağıdaki süreler toplam 180 dakika, bekleme kotası yok. Tek yayın. Gerçek oyuncu kanıtı ile otomatik çözümü ayır.
+1.5.10 canlı temel 174d7fa. Kullanıcı üç saatlik uygulama ve test paketi istedi. **1.5.11 yayında, bu paket kapandı.** 1.5.12 de yayında, sonucu [güncel devirde](README_AI.md). `[~]` kısmi demek, nedeni satırın sonunda. Ara onay bekleme. Önce mevcut davranışı gör, işe yarayanı koru. Aşağıdaki süreler toplam 180 dakika, bekleme kotası yok. Tek yayın. Gerçek oyuncu kanıtı ile otomatik çözümü ayır.
 
 **Oyuncu hedefi** — Haritaya bakarken hangi yerin değiştiğini, sıradaki tehlikeyi ve oyunun neden biteceğini anlayayım. Kurduğum ağı kaybetmeden son hamlemin etkisini göreyim. Bölge değişince kararım da değişsin.
 

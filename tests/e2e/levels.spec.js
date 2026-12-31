@@ -1717,7 +1717,8 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   // The waiting city shows where the packages get stuck and what would help.
   await tap(page, "c1");
   const offer1 = dialog.locator(".offer"),
-    sign = page.locator(".sign");
+    // The red picture of what holds a city back comes and goes on its own.
+    sign = page.locator(".sign:not(.cause)");
   await expect(sign).toHaveText("Çıkış dolu");
   await expect(offer1).toContainText("Kredin 100 → 80");
   await expect(offer1).toContainText("10 turda Adana 10 paket fazla alır");
