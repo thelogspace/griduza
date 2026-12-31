@@ -192,7 +192,11 @@ it("goes on with a game begun on the former map and starts anew on the new one",
     expect(save.best).toMatchObject({ stars: 3, spent: 50 });
     expect(priced(level(map.id), save.best)).toBe(false);
     expect(priced(save.state.level, save.best)).toBe(true);
-    expect(earned(level(map.id), { stars: 1, spent: 50 })).toBe(1);
+    // A result from before a limit was eased keeps the star it has today.
+    for (const spent of [map.starBudget, map.starBudget + 1])
+      expect(earned(level(map.id), { stars: 1, spent })).toBe(
+        starsFor(map, spent),
+      );
     expect(
       earned(level(map.id), {
         stars: 1,

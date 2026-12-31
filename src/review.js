@@ -14,14 +14,18 @@ import {
   validateCommand,
 } from "./game.js";
 import { narrows, nodeName, supplied } from "./guide.js";
-// A price paid on a map that was drawn again since says nothing about the new one. The
-// stars stay.
+// A price paid on a map that was drawn again since says nothing about the new one. It
+// earns the stars it earned there.
 export const priced = (level, best) =>
   !level.old || (best.map ?? level.old.version) === level.version;
 export const earned = (level, best) =>
-  priced(level, best)
-    ? Math.max(best.stars, starsFor(level, best.spent))
-    : best.stars;
+  Math.max(
+    best.stars,
+    starsFor(
+      priced(level, best) ? level : { ...level, ...level.old },
+      best.spent,
+    ),
+  );
 // The star that is missing by the fewest credits, among finished levels as they stand
 // in the save. A run that is still open, a locked level or a record without its price
 // is no answer. Equal ones keep the order of the levels.

@@ -188,7 +188,7 @@ test("a second fast tap stays out of the game behind a window", async ({
   await page.touchscreen.tap(...at);
   await expect(page.locator("dialog")).toBeHidden();
   await expect(page.locator("#hint")).toContainText(
-    "fabrikadan Edirne’ye sürükle",
+    "Fabrikadan Edirne’ye sürükle",
   );
   await expect(page.locator("#play")).toHaveText("Başlat");
   await expect(page.locator("#kit")).toBeHidden();

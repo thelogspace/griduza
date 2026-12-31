@@ -94,7 +94,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   await expect(credits).toHaveText("90");
   await look(page, "c1");
   await expect(page.locator("dialog .stages")).toContainText(
-    "Şimdi 140 tur sonra 2",
+    "Şimdi 125 tur sonra 2",
   );
   expect(errors).toEqual([]);
 });

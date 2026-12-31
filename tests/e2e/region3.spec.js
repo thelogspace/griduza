@@ -514,9 +514,17 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     before = Number(await credits.textContent());
-  await page.waitForTimeout(500);
-  const spot = await page.evaluate(() => window.__stats().spots["tile13,12"]);
+  // The camera may still be on its way on a slow computer.
+  let spot, was;
+  do {
+    was = String(spot);
+    await page.waitForTimeout(500);
+    spot = await page.evaluate(() =>
+      window.__stats().spots["tile13,12"].map(Math.round),
+    );
+  } while (String(spot) !== was);
   await page.touchscreen.tap(...spot);
+  await expect(dialog).toContainText("Cenova Limanı → Milano");
   await expect(dialog.locator(".offer.held")).toContainText(
     "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: Cenova Limanı.",
   );
@@ -767,7 +775,7 @@ for (const [id, name, turns, title] of [
     },
   );
 test("a win whose card was never seen is kept once", async ({ page }) => {
-  await at(page, "last-ferry", networks["last-ferry"]["stok"].steps, 109);
+  await at(page, "last-ferry", networks["last-ferry"]["stok"].steps, 114);
   // Ends the level in the save alone, like a page closed at the last delivery.
   await page.goto("/icon.svg");
   await page.evaluate(async () => {
@@ -788,6 +796,7 @@ test("a win whose card was never seen is kept once", async ({ page }) => {
   expect((await kept(page, "last-ferry")).best).toEqual({
     stars: 3,
     spent: 92,
+    map: 2,
   });
   await page.reload();
   await ready(page);

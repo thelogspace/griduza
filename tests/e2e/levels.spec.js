@@ -1347,7 +1347,9 @@ test("overlapping labels select the one under the finger", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 7);
   await page.locator("#actions .primary").tap();
-  await expect(page.locator("#purpose")).toContainText("boş bir kareye dokun");
+  await expect(page.locator("#purpose")).toHaveText(
+    "Merkezi nereye kurarsan hatlar kısalır?",
+  );
   const box = (id) => page.locator("#label-" + id).boundingBox();
   await tap(page, "p3");
   await expect(page.locator("#step")).toHaveText("Fabrika 3 seçildi");
@@ -3781,7 +3783,7 @@ test("level 3 shows once that Adana wants more", async ({ page }) => {
   await tap(page, "c2");
   await page.locator("#confirm").tap();
   await page.locator("#play").tap();
-  await expect(page.locator("#label-h1")).toContainText("2/3", {
+  await expect(page.locator("#label-h1")).toHaveClass(/alert/, {
     timeout: 15000,
   });
   await page.locator("#play").tap();
@@ -5259,7 +5261,7 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   await act("Devam et").tap();
   expect(await endlessSave(page)).toEqual({
     ...before,
-    keep: { seed: 7, version: 2 },
+    keep: { seed: 7, version: 3 },
   });
   // The running map is the kept one, so it stands there once beside the new one.
   await maps();
@@ -5324,7 +5326,7 @@ test("a kept map is looked at without losing the game and starts afresh when ask
     tick: 0,
     lines: 0,
     gifts: { hub: 0, bridge: 0 },
-    keep: { seed: 7, version: 2 },
+    keep: { seed: 7, version: 3 },
   });
   // The kept map waits there and begins again with its own seed.
   await page.locator("#menu").tap();
