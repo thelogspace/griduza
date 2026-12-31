@@ -300,6 +300,47 @@ it("says before paying what a wider line brings", () => {
   expect(heldBy(s, e)).toBeUndefined();
   expect(effect(s, wide).more).toBeGreaterThan(0);
 });
+it("asks for what a store really gave, and Van by boat for the gap between trips", () => {
+  const storage = (id, name, steps) => {
+    const s = play(map(id), steps);
+    expect([name, passed(s)]).toEqual([name, true]);
+    return mastery(s);
+  };
+  // A store on the way feeds the fair. The far mill wins as well, without one.
+  const far = createState(map("harvest"));
+  far.whole = true;
+  const near = structuredClone({ ...far, level: undefined });
+  near.level = far.level;
+  applyCommand(far, {
+    type: "BUILD_EDGE",
+    from: "p2",
+    to: "c1",
+    path: route(far, "p2", "c1"),
+  });
+  applyCommand(near, { type: "PLACE_HUB", store: true, x: 9, y: 5 });
+  const [a, b] = [playOut(far), playOut(near)];
+  expect([passed(a), mastery(a).met]).toEqual([true, false]);
+  expect([passed(b), mastery(b).met]).toEqual([true, true]);
+  expect(mastery(b).now).toBe("Panayır: depodan 48/40 paket");
+  // Nothing is made up for a game that began before this was counted.
+  delete b.drawn;
+  expect(mastery(b).met).toBe(false);
+  const van = third["last-ferry"];
+  expect(storage("last-ferry", "stok", van.stok.steps).met).toBe(true);
+  expect(storage("last-ferry", "stok geç", van["stok geç"].steps).met).toBe(
+    false,
+  );
+  // The land way keeps the goal it always had.
+  const land = storage(
+    "last-ferry",
+    "kıyı yolu Van",
+    van["kıyı yolu Van"].steps,
+  );
+  expect([land.met, land.goal]).toEqual([
+    true,
+    "Van’a vapur kullanmadan ulaş.",
+  ]);
+});
 it("asks for another way through four levels of the last region", () => {
   const goals = {
     "two-metros": ["ikisine ek", "geniş Yokohama + ek"],
@@ -461,7 +502,7 @@ const ready = (id, ...lines) => {
 };
 it("asks for another way through four earlier levels", () => {
   const goals = {
-    "last-ferry": ["kıyı yolu Van", "stok"],
+    "last-ferry": ["kıyı yolu Van", "stok geç"],
     "main-artery": ["two branches", "widened"],
     bosphorus: ["vapur doğu+ikinci", "ikinci+depo"],
   };
@@ -522,7 +563,7 @@ it("offers a goal only where the last network shows that it is open", () => {
   // Every star is there but no network is known.
   expect(nextGoal(levels, stop)).toBe(-1);
   put("bosphorus", "ikinci+depo");
-  put("last-ferry", "stok");
+  put("last-ferry", "stok geç");
   expect(levels[nextGoal(levels, stop)].id).toBe("last-ferry");
   put("last-ferry", "kıyı yolu Van");
   expect(levels[nextGoal(levels, stop)].id).toBe("bosphorus");

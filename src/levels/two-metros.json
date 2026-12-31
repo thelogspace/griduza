@@ -5,6 +5,7 @@
   "place": "Tokyo Körfezi",
   "timed": true,
   "architecture": "pagoda",
+  "landmarks": { "c2": "harbour" },
   "land": ["#a8dfae", "#98d29f", "#ffd3e0", "#5c8f73", "#ffdbe6", "blossom"],
   "wide": true,
   "serves": "p3",

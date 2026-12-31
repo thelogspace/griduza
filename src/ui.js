@@ -1832,7 +1832,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       : needsRatio
         ? "Paket sayısı tamam. Şimdi şehirler istedikleri paketleri düzenli almalı."
         : quiet() && !(selection.target && selection.result.ok)
-          ? "Bütün şehirlere düzenli paket ulaştır."
+          ? s.nodes.filter((n) => n.demand).length > 1
+            ? "Bütün şehirlere düzenli paket ulaştır."
+            : ""
           : budget(s);
     // Where to put a hub is no longer the question once one stands.
     if (teaching && !(s.levelId === "master" && s.nodes.some((n) => n.built)))

@@ -1,5 +1,18 @@
 [
   {
+    "version": "1.5.12",
+    "title": "Nerede ne eksik, gözünle gör",
+    "items": [
+      "Süreli bölümlerde yüzde yok. Üstte on kasa var: paketsiz kalan şehir bir kasa kırar, kasalar bitmeden bayrağa ulaşırsın. Zorluk aynı.",
+      "Kırılan kasa hangi şehirden geldiyse oradan uçar. Şehri tutan dar hat, dolu çıkış ya da yavaş fabrika haritada simgeyle yanar.",
+      "Kasaların yarısı gidince oyun bir kez durur, toparlanacak zamanın olur. Kaybedince harita nerede ne eksik kaldığını ve neyin işe yarayacağını gösterir.",
+      "Vapur paketleri iskelede tek tek alır, karşıda tek tek indirir. Üstündeki kutucuklar yükünü gösterir.",
+      "3. bölümü bitirince 9. bölüm, 11. bölüm açılınca 17. bölüm de açılır. Atladığın bölümlere istediğin zaman dönersin.",
+      "Aynı yerden iki hat çıkıyorsa hangi şehre önce gönderileceğini sen seçersin, ücretsiz.",
+      "Hasat Ambarı, Büyük Sevkiyat ve Son Vapur’a depoyla oynayanlar için yeni ek hedefler geldi."
+    ]
+  },
+  {
     "version": "1.5.11",
     "title": "Sona hazırlan, geçidi aç",
     "items": [

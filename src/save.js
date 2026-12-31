@@ -97,6 +97,13 @@ function checkPeriods(level, s) {
         ),
       ),
   );
+  // Kept since 1.5.12. A game from before has none, and none is made up.
+  check(
+    s.drawn === undefined ||
+      (Array.isArray(s.drawn) &&
+        s.drawn.length === tally.length &&
+        s.drawn.every(integer)),
+  );
   check(
     (s.completed ? ended : stageTicks < ticks) &&
       s.tick === all(level.stages.slice(0, stage), "ticks") + stageTicks &&

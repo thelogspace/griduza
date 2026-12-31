@@ -164,6 +164,39 @@ function byWay(s, { goal, success, lines }) {
     ),
   };
 }
+const boatOnly = {
+  goal: "Van’ı yalnız vapurla besle. Van yoğunluğunda en çok 2 tur eksik kalsın.",
+  success: "Van’ı iki sefer arasında depodan besledin.",
+  lines: [{ to: "c1", boat: true, only: true }],
+};
+// How many packages have to come out of the stores in a stage. The rule counts what
+// arrived beyond what the factories made in the same turn, so a store that was put
+// down at the last moment has nothing to give.
+const stores = {
+  harvest: {
+    goal: "Hasadı sakla: Panayırda 40 paketi depodan gönder.",
+    success: "Panayırı sakladığın hasatla geçirdin.",
+    need: { 1: 40 },
+  },
+  "two-gates": {
+    goal: "İlk ve son dalgada 30’ar paketi depodan gönder.",
+    success: "İki dalgayı da depodaki paketlerle geçirdin.",
+    need: { 1: 30, 3: 30 },
+  },
+};
+function byStore(s, { goal, success, need }) {
+  const list = Object.entries(need).map(([i, n]) => [i, s.drawn?.[i] ?? 0, n]),
+    miss = list.find(([, out, n]) => out < n),
+    [i, out, n] = miss ?? list.at(-1);
+  return {
+    goal,
+    success,
+    met: !miss,
+    now: s.level.stages[i].name + ": depodan " + out + "/" + n + " paket",
+    nodes: s.nodes.filter((o) => o.type === "H").map((o) => o.id),
+    cells: [],
+  };
+}
 // Optional replay goals depend only on the network at the finish. Before that,
 // `now` says how it stands, with the buildings and the cells it is about.
 export function mastery(s) {
@@ -187,6 +220,21 @@ export function mastery(s) {
       cells: used.length
         ? used[0].path.filter((p) => shore.includes(String(p)))
         : [],
+    };
+  }
+  if (stores[s.levelId]) return byStore(s, stores[s.levelId]);
+  // Whoever feeds Van by boat gets the question of that way: to bridge the gap
+  // between two trips. The land way keeps its own.
+  if (
+    s.levelId === "last-ferry" &&
+    waysInto(s, "c1").some((w) => w.legs.some((e) => sails(s.level, e.path)))
+  ) {
+    const way = byWay(s, boatOnly),
+      short = s.tally[1].c1?.short ?? 0;
+    return {
+      ...way,
+      met: way.met && s.stage > 1 && short <= 2,
+      now: way.met ? "Van yoğunluğunda " + short + " tur eksik" : way.now,
     };
   }
   if (ways[s.levelId]) return byWay(s, ways[s.levelId]);

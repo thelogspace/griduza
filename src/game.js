@@ -152,6 +152,7 @@ export function createState(level, grant = level.grant ?? r.grant) {
     log: level.hold ? {} : undefined,
     // A timed level: what every city asked for and got in each of its periods.
     tally: level.timed ? level.stages.map(() => ({})) : undefined,
+    drawn: level.timed ? level.stages.map(() => 0) : undefined,
   };
   if (
     !Number.isInteger(level.size) ||
@@ -1114,6 +1115,8 @@ export function tick(s) {
   // The won network goes on for as long as the player likes. Nothing is counted.
   if (s.trial?.free) return { state: s, events, produced, delivered };
   if (s.level.endless || s.level.timed) {
+    // More arrived than was made: the rest came out of the stores.
+    if (s.drawn) s.drawn[s.stage] += Math.max(0, delivered - produced);
     (s.level.timed ? endPeriod : endWeek)(s, events);
     return { state: s, events, produced, delivered };
   }

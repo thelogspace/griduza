@@ -328,7 +328,9 @@ function play(arrival = {}) {
     else if (change < 0)
       ui.float(
         "−" + -change + " kredi",
-        ["UPGRADE_HUB", "PLACE_HUB", "FIT_HUB"].includes(c.type) ? null : cell,
+        // The price falls from the counter, so the new line stays in sight.
+        null,
+        "price",
       );
     else if (change > 0) {
       // Several lines taken away in a row are one sum, not a pile of notes.
