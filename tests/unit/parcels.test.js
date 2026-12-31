@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { applyCommand, createState, route, tick } from "../../src/game.js";
+import {
+  applyCommand,
+  begin,
+  createState,
+  route,
+  tick,
+} from "../../src/game.js";
 import { levels } from "../../src/levels.js";
 import { createTraffic, rhythm } from "../../src/parcels.js";
-import { afloat, tripOf } from "../../src/ferry.js";
+import { afloat, boats, tripOf } from "../../src/ferry.js";
 import { rules } from "../../src/config.js";
 const start = (id) => createState(levels.find((l) => l.id === id));
 function build(s, from, to) {
@@ -165,6 +171,45 @@ describe("parcels on the lines", () => {
       }
     },
   );
+  it("hands every deck box to the road exactly once, even across a stage", () => {
+    const s = start("first-ferry"),
+      e = ["c1", "c2"]
+        .map((id) => build(s, "p1", id))
+        .find((e) =>
+          e.path.some((p) =>
+            s.level.ferry.cells.some((q) => String(q) === String(p)),
+          ),
+        );
+    s.edges = [e];
+    for (let i = 0; i < 5; i++) turn(s);
+    const full = tripOf(s, e).full;
+    expect(full).toBeGreaterThan(0);
+    begin(s);
+    expect(tripOf(s, e).full).toBe(full);
+    const traffic = createTraffic(s);
+    s.nodes.find((n) => n.id === e.from).stock = 0;
+    for (const count of [1, 4, 8]) {
+      e.shipment = count;
+      for (let ms = 0; ms <= 700; ms += 5) {
+        s.tick = 5 + Math.floor(ms / 200);
+        s.carry = ms % 200;
+        traffic.step(ms, false);
+        let boxes = 0;
+        boats(
+          s,
+          (...args) => {
+            if (args.at(-1) === 0xffbb00) boxes++;
+          },
+          null,
+          s.carry / 200,
+          false,
+        );
+        const road = traffic.places(e, ms).length;
+        expect(boxes + road, count + " boxes at " + ms + "ms").toBe(count);
+        if (ms === 700) expect(road).toBe(count);
+      }
+    }
+  });
   it("keeps an empty ferry route clear when motion is reduced", () => {
     const s = start("first-ferry"),
       traffic = createTraffic(s);

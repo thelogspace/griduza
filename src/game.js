@@ -1099,6 +1099,9 @@ export function tick(s) {
   }
   s.total += delivered;
   s.stageDelivered += delivered;
+  // A stage resets history, even when a loaded boat is still in transit.
+  if (ferry && !ashore)
+    for (const e of s.edges) if (sails(s.level, e.path)) e.shipment = e.flow;
   s.history.push({
     ...(ferry &&
       delivered < demand && {

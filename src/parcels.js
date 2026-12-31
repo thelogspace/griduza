@@ -2,9 +2,8 @@
 // rollers that carry them out. Everything here follows from the flow of the last turn.
 // It is only a picture and never changes the game.
 import { sails } from "./game.js";
-import { afloat, tripOf } from "./ferry.js";
+import { afloat, landing, tripOf } from "./ferry.js";
 import { lamp, navy, white } from "./cities.js";
-import { rules } from "./config.js";
 export const ease = (t) => t * t * (3 - 2 * t);
 // Cells for each millisecond on the way to a pier.
 const shore = 0.004;
@@ -141,26 +140,22 @@ export function createTraffic(s) {
       )
       .filter(({ t }) => t >= 0 && t < length);
   }
-  // What has gone over the rail rolls on to the end of the line, at most four parcels
-  // with a gap between them. The last one is there before the boat sails again.
+  // Each box leaves the pier on the exact frame its hop ends.
   function fromPier(e) {
-    const { full, phase, every, arrive, empty } = tripOf(s, e),
+    const { full, phase, empty } = tripOf(s, e),
       start = e.path.findLastIndex((p) => sails(s.level, [p])) + 1,
       leg = e.path.length - 1 - start,
-      count = Math.min(4, full),
-      gap = 0.55,
-      begin = arrive + (empty - arrive) / Math.max(1, count),
-      turns = every * rules.tickMs,
-      pace = Math.max(0.003, (leg + gap * count) / ((0.97 - begin) * turns)),
       list = [];
-    for (let k = 0; leg > 0 && k < count; k++) {
-      const d = (phase - begin) * turns * pace - gap * k;
-      if (d > 0 && d < leg)
+    for (let k = 0; leg > 0 && k < full; k++) {
+      const progress = (phase - landing(k, full)) / (0.99 - empty);
+      if (progress >= 0 && progress < 1) {
+        const d = progress * leg;
         list.push({
           t: start + d,
           lane: 0,
-          size: ease(clamp((leg - d) / 0.72)),
+          size: (0.7 + 0.3 * clamp(d * 3)) * ease(clamp((leg - d) / 0.72)),
         });
+      }
     }
     return list;
   }

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.18",
+    "title": "İskeleden kapıya",
+    "items": [
+      "Vapur artık yalnız taşıyacağı kolileri yükler. Aşama değişse de yükü güvertede kalır.",
+      "Koliler sırayla iskeleye iner ve oradan yola devam eder."
+    ]
+  },
+  {
     "version": "1.5.17",
     "title": "Şehir Sözü",
     "items": [

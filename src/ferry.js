@@ -139,13 +139,20 @@ export function harbour(s, add, { detail, round }) {
 const load = (s, e) => {
   // The boat still carries what it took on its last turn.
   const ago = s.tick % s.level.ferry.every;
-  return s.history.at(-1 - ago)?.flows[e.id] ?? 0;
+  const count = s.history.at(-1 - ago)?.flows[e.id] ?? e.shipment;
+  return Number.isInteger(count) && count > 0 && count <= s.level.ferry.load
+    ? count
+    : 0;
 };
-// One trip: over with the load, unload, back empty, load again. Shares of the timetable.
-const legs = [0.36, 0.56, 0.82, 1],
+// One trip: load, cross, unload, return empty. Shares of the timetable.
+const depart = 0.18,
+  legs = [0.46, 0.69, 0.98],
   ease = (t) => t * t * (3 - 2 * t);
 // What the boat of this line carries, what waits for the next one, and how far this trip
 // is. The parcels on land follow the same clock.
+// Stagger overlapping lifts so even a full load gets a visible arc.
+export const landing = (k, n) =>
+  legs[0] + 0.1 + ((legs[1] - legs[0] - 0.1) * k) / Math.max(1, n - 1);
 export function tripOf(s, e) {
   const { every } = s.level.ferry;
   return {
@@ -176,7 +183,7 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         : reduce
           ? Number(!phase)
           : phase < there
-            ? ease(phase / there)
+            ? ease(Math.max(0, (phase - depart) / (there - depart)))
             : phase < empty
               ? 1
               : phase < back
@@ -193,9 +200,9 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
       heavy = !full
         ? 0
         : phase < there
-          ? full
+          ? full * (reduce ? 1 : ease(Math.min(1, phase / depart)))
           : full * Math.max(0, 1 - (phase - there) / (empty - there)),
-      knock = (phase - (phase < 0.7 ? there : back)) / 0.09,
+      knock = (phase - (phase < empty ? there : back)) / 0.09,
       sunk =
         -0.07 * (heavy / room) -
         (reduce || !full || knock < 0 || knock > 1
@@ -257,11 +264,7 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         ],
       from = e.path[first - 1],
       to = e.path[first + cells.length],
-      // How many of `n` have gone over the rail, and how far the next one is.
-      over = (n, since, until) =>
-        n * Math.max(0, Math.min(1, (phase - since) / (until - since))),
-      hop = (k, done, start, end) => {
-        const f = Math.max(0, Math.min(1, done - k));
+      hop = (f, start, end) => {
         if (!start || !end)
           return cube(f < 1 ? (start ?? end) : (end ?? start));
         cube(
@@ -273,17 +276,24 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
           ),
         );
       };
-    // The load of this trip. What has landed goes on along the line.
-    if (full && phase < empty && (!reduce || !phase)) {
-      const done = reduce ? 0 : over(full, there, empty);
-      for (let k = Math.floor(done); k < full; k++)
-        hop(k, done, deck(k), pier(to, k));
+    // Only the committed shipment boards. Waiting stock can still take another exit.
+    for (let k = 0; k < full; k++) {
+      if (reduce) {
+        if (!phase) cube(deck(k));
+      } else if (phase < depart) {
+        const start = ((depart - 0.1) * k) / Math.max(1, full - 1);
+        hop(
+          Math.min(1, Math.max(0, (phase - start) / 0.1)),
+          pier(from, k),
+          deck(k),
+        );
+      } else {
+        const left = landing(k, full) - phase;
+        if (left > 0)
+          hop(Math.max(0, 1 - left / 0.1), deck(k), to && [to[0], 0.33, to[1]]);
+      }
     }
-    // What waits for the next trip goes on board just before it leaves.
-    const boarded = reduce || (full && phase < back) ? 0 : over(waits, back, 1);
-    // Those that still roll towards the pier are not there yet.
-    for (let k = 0; k < waits - rolling(e); k++)
-      hop(k, boarded, pier(from, k), deck(k));
+    for (let k = 0; k < waits - rolling(e); k++) if (from) cube(pier(from, k));
   }
 }
 // Where a cube may be on this line now: up to the pier, and beyond it only after the
