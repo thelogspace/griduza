@@ -23,7 +23,7 @@ flowchart LR
 - `tests/unit` kuralları, `tests/e2e` tarayıcıyı sınar. `scripts/budget.js` üretim boyutunu denetler.
 - `src/timed.js` zamanlı bölümün kartlarını, ipuçlarını ve bir yatırımın bölüm sonuna etkisini, `src/loss.js` kaybın nedenini ve sonuç kartını, `src/period.js` kaybedilen dönemin başlangıç kopyalarını ve deneme sonucunu, `src/ferry.js` vapur tarifesinin metinlerini, iskele, köprü ve vapur çizimini (kuralın kendisi `src/game.js` içindeki `sails` ve `capOf`), `src/journey.js` kampanya listesini ve finaldeki toplamı, `src/seasons.js` ile `src/region.js` ayrı kayıtlı Üç Mevsim’i (`#mevsim`), `src/maps.js` Sonsuz Ağ haritalarını ve önceki oyunla kıyaslamayı, `src/results.js` sonuç ekranlarını yönetir. Dağıtım tek HTML ve GitHub Pages üzerinden yapılır.
 
-Ana ekran (`src/menu.js` içinde `home`) → Oyna veya Devam et → Bağla → Darboğaz → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Ana ekrandan Bölümler, Diğer modlar ve Ayarlar açılır. Hakkında ve sürüm notları Ayarlar içindedir. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
+Ana ekran (`src/menu.js` içinde `home`) → Oyna veya Devam et → Bağla → Sıkışma → Genişlet → Sonuç → Sonraki seviye veya tekrar oyna. Ana ekrandan Bölümler, Diğer modlar ve Ayarlar açılır. Hakkında ve sürüm notları Ayarlar içindedir. Oyun sırasında dış servis, reklam ve hesap bağlantısı yoktur.
 
 - `src/feedback.js` dokunma ve teslimat efektlerini sahne süresiyle oynatır. Duraklatma sırasında kısa efektler tamamlanır. Simülasyon durumuna yazmaz.
 - `src/sound.js` çevre ve etkileşim seslerini Web Audio ile üretir. Bölüm geçişinde ses bağlamı korunur, eski bölümün sesleri ayrılır. Sekme gizlenince veya ses kapatılınca bağlam kapanır.

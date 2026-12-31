@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.20 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.20) · Oyun ve etiket `67b6be1`. 32 bölüm aynı. Kaybedilen dönem gerçek başlangıcından denenebiliyor, geri al sırayla çalışıyor, dört bölümün sınırı düzeltildi. Kullanıcı gece çalışmasının sürmesini istedi. **Sıra Claude’da, Codex 31 Aralık 06.30’dan önce başlamasın.** Sıradaki sürüm 1.4.21.
+**1.4.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.29) · Oyun ve etiket `146b3e7`. 32 bölüm aynı. Yazılar sadeleşti, süreli bölümlerde her aşama başında oyun duruyor, parmakla çizmek öğretiliyor ve neredeyse hiç reddedilmiyor, büyük haritaya yakından bakılabiliyor, logoya beş dokunuş bütün bölümleri açıyor. **Sıra Codex’te.**
 
 ## Çalışma düzeni
 
@@ -20,21 +20,37 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Codex’e üç karar.** (1) Baskıyı şehrin önünde yığılan paketle göstermek. (2) Aynı bölümde üç kayıptan sonra sıradaki bölümü yıldızsız açmak. (3) 18 Son Vapur’un bir puanlık payı kalsın mı. Dayanakları `tmp/gece-1420/rakipler.md` ve `SABAH.md`.
+- **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. Üç yıldızlık ikinci ağ 04, 07 ve 08’de aranıp bulunamadı, sınırları kullanıcı onayladı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta), `tmp/Griduza-Sakin-Hafta.html`, `-2.html` ve üç haftalık tablolu `-3.html`. Kullanıcı onayı olmadan yayımlama. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- **JS 719.198 / 720.000 bayt**, gzip 231.236 / 250.000. Ham pay yalnız 802 bayt. Yeni özellikten önce eski koddan yer aç. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 716.142 / 720.000 bayt**, gzip 230.124 / 250.000. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
 - Yavaş büyüme canlıda, yalnız sürüm 2 haritalarda. Sürüm 1 koşuları ve onların tekrarı eski kuralla sürer. Ek fabrika yok.
 - Sonsuz Ağ’da kişisel teslimat rekoru ortak kalacak. Kırmızı eşik mevcut bir hafta (150 tur). Oyuncu gözlemi olmadan değiştirme.
-- Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. 08 için 150 kredi korunur. 09–16’nınkiler 30, 56, 66, 40, 90, 108, 64, 64, 17–24’ünkiler 70, 94, 76, 66, 100, 86, 86, 108, 25–32’ninkiler 74, 94, 86, 116, 86, 90, 72, 90. Geçiş sınırı 10’da %94, 23 ve 30’da %90. Bunlar başlangıç değerleri. Kullanıcı gerekli kampanya düzeltmelerine izin verdi. Değişiklikte önce/sonra kanıtı ve eski kayıt uyumu gerekli.
+- Üç yıldız sınırları: 02 66, 03 82, 04 108, 05 116, 08 150. 08 için 150 kredi korunur. 09–16’nınkiler 30, 56, 72, 40, 90, 108, 64, 90, 17–24’ünkiler 70, 98, 76, 66, 100, 92, 86, 108, 25–32’ninkiler 80, 96, 88, 116, 86, 90, 72, 96. Yıldız, oyun sürerken ulaşılan en yüksek harcamaya bakar. Son anda satılan hat yıldız kazandırmaz. Geçiş sınırı 10’da %94, 23 ve 30’da %90. Bunlar başlangıç değerleri. Kullanıcı gerekli kampanya düzeltmelerine izin verdi. Değişiklikte önce/sonra kanıtı ve eski kayıt uyumu gerekli.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - AGENTS.md ve CLAUDE.md içindeki kısa çalışma kuralları Codex’e ait. Koru, oyun paketinden ayrı tut.
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 31 Aralık 2026 · Claude · 1.4.21–1.4.29: daha açık, daha yakından, daha az ret
+
+- **1.4.21:** Logoya art arda beş dokunuş bütün bölümleri açar, beş dokunuş daha kapatır. Yıldız ve kayıt değişmez.
+- **1.4.22:** En yakın bakışta bir kare her haritada aynı boyda. Sekiz bölümde (11, 16, 18, 22, 25, 26, 27, 32) ikinci ★★★ yolu. Yıldız en yüksek harcamaya bakar.
+- **1.4.23:** Kullanıcı “konu ne anlamıyorum” dedi. Bölüm girişleri, ipuçları, kayıp nedenleri, kartlar ve Nasıl oynanır? yeniden yazıldı.
+- **1.4.24:** Süreli bölümde her yeni aşama oyunu durdurur ve neyin değiştiğini yazar. Yalnız canlı saat durur (`advance`), tahmin kopyaları durmaz. Teslimat hedefin altındaysa çubuk turuncu. Başka şehrin çatısından geçen parmak artık o şehre hat çekmiyor.
+- **1.4.25:** Seçili bina yeni dokunuşu tutmuyor. “Hat çiz” çizimi kapatmıyor. Hattı olmayan şehrin kartında “Hat çiz” var. Süreli bölüm başlamadan her binanın üstünde tur başına paketi yazıyor.
+- **1.4.26:** Parmakla sürükleyip çizmek hiçbir yerde yazmıyordu, artık ilk hat kutusunda ve yardımda. Kapalı yerden geçen ya da çok kıvrılan çizim reddedilmiyor, açık yol ödenmeden öneriliyor (`roundabout`, `input.js`). Sil açıkken binaya dokunmak kartını açıyor. Sonsuz Ağ’ın kutusu neye dokunulacağını, hafta sonu penceresi gelecek değişiklikleri adıyla yazıyor.
+- **1.4.27:** Sürükleme şehrin adında bitebilir, şehirden başlayabilir. Ad ile çatı arasındaki boşluk da bina sayılıyor (`below`). İkisi de ödetmez, öneri açar.
+- **1.4.28:** Dolu hat uyarısı “ikinci hattı çiz” sözünü yalnız ikinci hat gerçekten çizilebiliyorsa yazıyor (`guide.js`, `supplier`). Sonsuz Ağ’da “aşamada” yerine “haftada”.
+- **1.4.29:** Birinci bölümün ilk cümlesi de sürüklemeyi öğretiyor. Tek yazı değişti.
+- **Kanıt:** Birim 331, tarayıcı turunda 171/172, düşen tek test (eski ilk cümleyi bekliyordu) düzeltilip yinelendi, biçim, derleme, çevrimdışı dosya ve 1.4.28 kaydı 1.4.29 kodunda geçti. 32 bölüm 320×568’de yalnız dokunarak ★★★ bitti ve yeniden açınca sonuçlar durdu. Bu tur 1.4.29 kodunda oynandı. [develop](https://github.com/thelogspace/griduza/actions/runs/52889853714) ve [main](https://github.com/thelogspace/griduza/actions/runs/52891924643) yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52891924833) yayımladı, canlıda eski kayıtlar açıldı.
+- **Kırmızı kontroller:** `9717070` (1.4.26’nın ilk hali), `3189991` (1.4.27’nin ilk hali) ve `e8619b5` (1.4.29’un ilk hali, yalnız test beklentisi) develop’ta düştü, yayımlanmadı, sonraki commit’te düzeldi. 1.4.23’ün main kontrolünde “level 8 picks the way into a hub” düştü, aynı commit develop’ta geçmişti. Test, kamera hareket ederken eski noktaya dokunuyordu. Artık harita durunca dokunuyor (`still`, `levels.spec.js`).
+- **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Yeni yazıların anlaşıldığını yalnız kullanıcı söyleyebilir.
+- **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
 
 ### 31 Aralık 2026 · Claude · 1.4.20: kaybettiğin yerden bir daha
 
@@ -46,7 +62,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Yerel çıktılar:** `tmp/gece-1420/SABAH.md` ilk sayfa. Tablolar, zorluk grafiği, sürtünme, rakipler ve 64 satırlık oyuncu formu aynı klasörde. Sakin Hafta 3 aynı otomatik ölçümde 141 haritanın 36’sında taşımayı iyi, 40’ında kötü gösterdi.
 - **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Rakipler oynanmadı, yalnız kaynaklardan okundu.
 - **Oyuncuya tek soru:** Aynı dönemi tekrar oynayınca neyi değiştirdin ve işe yaradığını nasıl anladın?
-
-### 30 Aralık 2026 · Codex · 1.4.10 kontrolü
-
-Develop üzerinde kayıp açıklamasının hangi dönem için geçerli olduğu netleşti. Aynı şehir iki kez taranmıyor, belirsiz teşhiste aynı tahmin yeniden hesaplanmıyor. 314 birim testi, kayıp inceleme, yatırım ve yıldız seçimi tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. İki yerel Sakin Hafta örneği 9. hafta sonunda ayrı anahtarla açıldı. Üç haftalık sonuçlar önceki otomatik ölçümden, bağımsız oyuncu veya bağlı telefon yok. Canlı değişmedi. 1.4.20 için dönem denemesini önce 28 ya da 30’da doğrula.

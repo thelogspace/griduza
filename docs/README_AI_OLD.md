@@ -2,6 +2,10 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 30 Aralık 2026 · Codex · 1.4.10 kontrolü
+
+Develop üzerinde kayıp açıklamasının hangi dönem için geçerli olduğu netleşti. Aynı şehir iki kez taranmıyor, belirsiz teşhiste aynı tahmin yeniden hesaplanmıyor. 314 birim testi, kayıp inceleme, yatırım ve yıldız seçimi tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. İki yerel Sakin Hafta örneği 9. hafta sonunda ayrı anahtarla açıldı. Üç haftalık sonuçlar önceki otomatik ölçümden, bağımsız oyuncu veya bağlı telefon yok. Canlı değişmedi. 1.4.20 için dönem denemesini önce 28 ya da 30’da doğrula.
+
 ### 30 Aralık 2026 · Claude · 1.4.10: neden kaybettim, ne kazandırır, neye döneyim
 
 - **Kayıp:** Sonuç kartında hedef ve karşılanan yüzde, en büyük eksiğin şehri ve dönemi, tek cümle neden. Diğer eksikler ayrıntıda. “Haritada gör” suçlanan binayı ve hattı işaretler, “Geri” aynı karta döner, kayda bir şey yazılmaz. Neden `src/loss.js` içinde: biten ağın her halkası (şehre gelen hatlar, merkez çıkışı, fabrika üretimi, vapur) o dönemin talebine oranlanır, en darı söylenir. Biten ağ ilk turdan kurulu oynatılınca geçiyorsa “daha erken kur” der. Emin olmadığı yerde (26 yalnız kapı) neden yazmaz. Eski “vapur” cümlesi kalktı.
