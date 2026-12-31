@@ -2,6 +2,22 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 31 Aralık 2026 · Claude · 1.4.21–1.4.29: daha açık, daha yakından, daha az ret
+
+- **1.4.21:** Logoya art arda beş dokunuş bütün bölümleri açar, beş dokunuş daha kapatır. Yıldız ve kayıt değişmez.
+- **1.4.22:** En yakın bakışta bir kare her haritada aynı boyda. Sekiz bölümde (11, 16, 18, 22, 25, 26, 27, 32) ikinci ★★★ yolu. Yıldız en yüksek harcamaya bakar.
+- **1.4.23:** Kullanıcı “konu ne anlamıyorum” dedi. Bölüm girişleri, ipuçları, kayıp nedenleri, kartlar ve Nasıl oynanır? yeniden yazıldı.
+- **1.4.24:** Süreli bölümde her yeni aşama oyunu durdurur ve neyin değiştiğini yazar. Yalnız canlı saat durur (`advance`), tahmin kopyaları durmaz. Teslimat hedefin altındaysa çubuk turuncu. Başka şehrin çatısından geçen parmak artık o şehre hat çekmiyor.
+- **1.4.25:** Seçili bina yeni dokunuşu tutmuyor. “Hat çiz” çizimi kapatmıyor. Hattı olmayan şehrin kartında “Hat çiz” var. Süreli bölüm başlamadan her binanın üstünde tur başına paketi yazıyor.
+- **1.4.26:** Parmakla sürükleyip çizmek hiçbir yerde yazmıyordu, artık ilk hat kutusunda ve yardımda. Kapalı yerden geçen ya da çok kıvrılan çizim reddedilmiyor, açık yol ödenmeden öneriliyor (`roundabout`, `input.js`). Sil açıkken binaya dokunmak kartını açıyor. Sonsuz Ağ’ın kutusu neye dokunulacağını, hafta sonu penceresi gelecek değişiklikleri adıyla yazıyor.
+- **1.4.27:** Sürükleme şehrin adında bitebilir, şehirden başlayabilir. Ad ile çatı arasındaki boşluk da bina sayılıyor (`below`). İkisi de ödetmez, öneri açar.
+- **1.4.28:** Dolu hat uyarısı “ikinci hattı çiz” sözünü yalnız ikinci hat gerçekten çizilebiliyorsa yazıyor (`guide.js`, `supplier`). Sonsuz Ağ’da “aşamada” yerine “haftada”.
+- **1.4.29:** Birinci bölümün ilk cümlesi de sürüklemeyi öğretiyor. Tek yazı değişti.
+- **Kanıt:** Birim 331, tarayıcı turunda 171/172, düşen tek test (eski ilk cümleyi bekliyordu) düzeltilip yinelendi, biçim, derleme, çevrimdışı dosya ve 1.4.28 kaydı 1.4.29 kodunda geçti. 32 bölüm 320×568’de yalnız dokunarak ★★★ bitti ve yeniden açınca sonuçlar durdu. Bu tur 1.4.29 kodunda oynandı. [develop](https://github.com/thelogspace/griduza/actions/runs/52889853714) ve [main](https://github.com/thelogspace/griduza/actions/runs/52891924643) yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52891924833) yayımladı, canlıda eski kayıtlar açıldı.
+- **Kırmızı kontroller:** `9717070` (1.4.26’nın ilk hali), `3189991` (1.4.27’nin ilk hali) ve `e8619b5` (1.4.29’un ilk hali, yalnız test beklentisi) develop’ta düştü, yayımlanmadı, sonraki commit’te düzeldi. 1.4.23’ün main kontrolünde “level 8 picks the way into a hub” düştü, aynı commit develop’ta geçmişti. Test, kamera hareket ederken eski noktaya dokunuyordu. Artık harita durunca dokunuyor (`still`, `levels.spec.js`).
+- **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Yeni yazıların anlaşıldığını yalnız kullanıcı söyleyebilir.
+- **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
+
 ### 30 Aralık 2026 · Codex · 1.4.10 kontrolü
 
 Develop üzerinde kayıp açıklamasının hangi dönem için geçerli olduğu netleşti. Aynı şehir iki kez taranmıyor, belirsiz teşhiste aynı tahmin yeniden hesaplanmıyor. 314 birim testi, kayıp inceleme, yatırım ve yıldız seçimi tarayıcı kontrolleri geçti. Çevrimdışı HTML üretildi. İki yerel Sakin Hafta örneği 9. hafta sonunda ayrı anahtarla açıldı. Üç haftalık sonuçlar önceki otomatik ölçümden, bağımsız oyuncu veya bağlı telefon yok. Canlı değişmedi. 1.4.20 için dönem denemesini önce 28 ya da 30’da doğrula.

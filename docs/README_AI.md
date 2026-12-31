@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.4.29 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.4.29) · Oyun ve etiket `146b3e7`. 32 bölüm aynı. Yazılar sadeleşti, süreli bölümlerde her aşama başında oyun duruyor, parmakla çizmek öğretiliyor ve neredeyse hiç reddedilmiyor, büyük haritaya yakından bakılabiliyor, logoya beş dokunuş bütün bölümleri açıyor. **Sıra Claude’da.** [1.5.0 görevleri](CLAUDE_TASKS.md). Develop üzerinde Codex düzeltmeleri `d4f9fb0`, henüz yayında değil.
+**1.5.0 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.0) · Oyun ve etiket `c437dc5`. 32 bölüm, haritalar, krediler ve yıldız sınırları aynı. Biten haritada farklı bir ağ kurmak için dört yeni ek hedef var, 96/96’dan sonra oyun bunlardan birini öneriyor. Codex’in `d4f9fb0` düzeltmeleri de içinde. **Sıra Codex’te.** [Açık işler](CLAUDE_TASKS.md).
 
 ## Çalışma düzeni
 
@@ -20,9 +20,9 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Açık işler
 
-- **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. Üç yıldızlık ikinci ağ 04, 07 ve 08’de aranıp bulunamadı, sınırları kullanıcı onayladı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
+- **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 04, 07 ve 08’in yıldız sınırlarını kullanıcı onayladı. Üçünde de ikinci ★★★ ağ var (04 102 ve 104, 07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Karar bekleyen yerel adaylar: `tmp/Griduza-1.2-hafta.html` (Sonsuz Ağ 17. hafta), `tmp/Griduza-Sakin-Hafta.html`, `-2.html` ve üç haftalık tablolu `-3.html`. Kullanıcı onayı olmadan yayımlama. 07’de köprü yok. Yerel GDD §16 dört bölge ve 32 bölüm hedefini tanımlar.
-- **JS 716.379 / 720.000 bayt**, gzip 230.267 / 250.000. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 718.344 / 720.000 bayt**, gzip 231.158 / 250.000. Yalnız 1.656 bayt kaldı, yeni özellikten önce yer açmak gerekir. Three.js’in hiç kullanılmayan dört parçası derlemede çıkarılıyor (`vite.config.js`, `dropIdle`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
@@ -36,24 +36,23 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 31 Aralık 2026 · Claude · 1.5.0: aynı haritada başka bir yol
+
+- **Dört ek hedef** (`review.js`, tek tablo `ways`): 11 Elazığ’a iki fabrikadan hat (72 kredi), 18 Van’a vapursuz ulaş (98), 21 Sivas’a hem fabrikadan hem merkezden hat (96), 24 Avrupa’dan Üsküdar’a vapur (106). Dördü de ★★★ ile yapılabiliyor. Her birinin testte hedefi tutturan ve bitirip tutturamayan gerçek ağı var. Hattın paket taşımış olması şart, boş hat sayılmıyor.
+- **96/96 sonrası:** Yıldız önerisinin yerinde “Farklı bir çözüm · hedef” çıkıyor. Seçince bölüm kartı açılıyor, oynamaya oyuncu karar veriyor. Hedef kendiliğinden izleniyor, “Takibi bırak” kapatıyor. “Bu kez farklı bir yol” yalnız önceki ağ biliniyorsa ve hedefi tutturmadıysa yazılıyor.
+- **Kaybolan sonuç:** Oyun kapanınca görülmemiş sonuç ana ekrandaki “Devam et · Sonuç” ile geri geliyor. Kazanç bir kez yazılıyor, kayıt sürümü aynı.
+- **Beş dokunuş:** Yalnız 32’yi kazanan oyuncuya kampanya finali gösteriliyordu, düzeldi. Son eksik bölüm 04 ise final orada çıkıyor. Kazanılmış bölüm, beş dokunuş kapatılınca da açık kalıyor.
+- **Kayıp nedeni:** İki yolu olan fabrikanın eksiği artık bulunuyor. Geç kurulan depoya “en başta kursaydın” deniyor. İkinci hat yalnız çizilebiliyorsa öneriliyor. Kritik yatırımı 5 tur geciktirince 09 ve 15 etkilenmedi, 10 %94 ile geçti, 18’in stoklu ağı %91 ile kaldı, kıyı yolu %93 ile geçti, 25 ve 32 kaldı, 29’un ilk ağı geçti. Sınır değiştirilmedi. Oyun başlamadan ve aşama başlarında süre durduğu için hazırlık süre yemiyor.
+- **Süre:** “sn kaldı” 2× hızda da gerçek saniyeyi gösteriyor. Yatay küçük ekranda ipucu açılış başlığının üstüne binmiyor.
+- **Kanıt:** Birim 337. Tarayıcıda 178 testin hepsi yayımlanan commit’te GitHub’da geçti. Yerel tam tur iki çekirdekte çok yavaştı, ilk 46 testten sonra durduruldu. Süreye takılan üç test sonra yeniden koşuldu, geçti. 320 px ve telefon denemeleri bölge kartı düzeltmesinden hemen önceki kodda yapıldı. Çevrimdışı dosya ve 1.4.29 kaydı geçti. Dört hedef 320×568’de yalnız dokunarak bitti. Gerçek Android Chrome’da (360×691) tek dosya açıldı, 18’in hedefi öneriden başlayıp iki çizimle ★★★ 98 kredi bitti. Sonuç kartı telefonda görülmedi: bir denemede ikinci çizim gitmedi ve telefon uykuya geçti, nedeni araştırılmadı. [develop](https://github.com/thelogspace/griduza/actions/runs/52920970471) ve [main](https://github.com/thelogspace/griduza/actions/runs/52922477224) yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52922477175) yayımladı, canlıda eski kayıtlar açıldı.
+- **Kırmızı kontrol:** İlk hali `e20f206` develop’ta iki testte düştü, yayımlanmadı. Biri gerçek hataydı: atlanmış bölümle dördüncü bölge kapanınca “31/32” kartı çıkmıyordu, geri geldi. Diğeri bilinçli değişiklikti: ★★★ alınmış bölümü yeniden açınca rekor satırının yerinde ek hedef duruyor, “Takibi bırak” rekoru geri getiriyor.
+- **Ses:** Ölçüldü, dinlenmedi. En yüksek düzey 0,66, aynı anda en çok 12 ses, arka planda kapanıyor. Estetik onayı yok.
+- **Denenmedi:** Bağımsız oyuncu. Geri gelen kayıp sonucu ikinci sekmede ayrıca denenmedi.
+- **Oyuncuya soru:** Aynı haritada ikinci kez oynadığında farklı bir yolu kendin seçtin mi, yoksa yalnızca yıldız sınırına mı baktın?
+- **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
+
 ### 31 Aralık 2026 · Codex · 1.4.29 kontrolü ve 1.5.0 devri
 
 - İlk hat sonrası 2,5 saniyelik otomatik devam doğru anlatılıyor. Süreli bölümlerde çubuk teslimat yüzdesini, yazı süreyi gösteriyor. Bölüm adı dikey ekranda logonun yerinde. Dördüncü bölge eksik kampanyada da doğru adla kapanıyor. Finali son eksik harita tetikler.
 - Gerçek Android Chrome, ayrı yerel HTML. İlk teslimat ve 18, 24, 28, 32 açılışlarında kapatılan etiketler düzeltildi. Bu haritalar telefonda bitirilmedi. 332 birim ve 21 farklı hedefli tarayıcı senaryosu geçti. Tam tarayıcı turu yayın adayına. Yerel aday `tmp/Griduza-Codex-1429.html`.
 - Kampanya testi artık net harcama yerine oyundaki `paid(s)` ile 96/96 doğruluyor. Güncel `tmp/gece-1420/yildiz-kontrol.csv` önceki sekiz eski eşiğin yerine geçer. 15 tam sınırda, 18 bir puan üstte. 28 için 82 kredi %96 örneği var. Gönüllü ve ses dinlemesi bekliyor.
-
-### 31 Aralık 2026 · Claude · 1.4.21–1.4.29: daha açık, daha yakından, daha az ret
-
-- **1.4.21:** Logoya art arda beş dokunuş bütün bölümleri açar, beş dokunuş daha kapatır. Yıldız ve kayıt değişmez.
-- **1.4.22:** En yakın bakışta bir kare her haritada aynı boyda. Sekiz bölümde (11, 16, 18, 22, 25, 26, 27, 32) ikinci ★★★ yolu. Yıldız en yüksek harcamaya bakar.
-- **1.4.23:** Kullanıcı “konu ne anlamıyorum” dedi. Bölüm girişleri, ipuçları, kayıp nedenleri, kartlar ve Nasıl oynanır? yeniden yazıldı.
-- **1.4.24:** Süreli bölümde her yeni aşama oyunu durdurur ve neyin değiştiğini yazar. Yalnız canlı saat durur (`advance`), tahmin kopyaları durmaz. Teslimat hedefin altındaysa çubuk turuncu. Başka şehrin çatısından geçen parmak artık o şehre hat çekmiyor.
-- **1.4.25:** Seçili bina yeni dokunuşu tutmuyor. “Hat çiz” çizimi kapatmıyor. Hattı olmayan şehrin kartında “Hat çiz” var. Süreli bölüm başlamadan her binanın üstünde tur başına paketi yazıyor.
-- **1.4.26:** Parmakla sürükleyip çizmek hiçbir yerde yazmıyordu, artık ilk hat kutusunda ve yardımda. Kapalı yerden geçen ya da çok kıvrılan çizim reddedilmiyor, açık yol ödenmeden öneriliyor (`roundabout`, `input.js`). Sil açıkken binaya dokunmak kartını açıyor. Sonsuz Ağ’ın kutusu neye dokunulacağını, hafta sonu penceresi gelecek değişiklikleri adıyla yazıyor.
-- **1.4.27:** Sürükleme şehrin adında bitebilir, şehirden başlayabilir. Ad ile çatı arasındaki boşluk da bina sayılıyor (`below`). İkisi de ödetmez, öneri açar.
-- **1.4.28:** Dolu hat uyarısı “ikinci hattı çiz” sözünü yalnız ikinci hat gerçekten çizilebiliyorsa yazıyor (`guide.js`, `supplier`). Sonsuz Ağ’da “aşamada” yerine “haftada”.
-- **1.4.29:** Birinci bölümün ilk cümlesi de sürüklemeyi öğretiyor. Tek yazı değişti.
-- **Kanıt:** Birim 331, tarayıcı turunda 171/172, düşen tek test (eski ilk cümleyi bekliyordu) düzeltilip yinelendi, biçim, derleme, çevrimdışı dosya ve 1.4.28 kaydı 1.4.29 kodunda geçti. 32 bölüm 320×568’de yalnız dokunarak ★★★ bitti ve yeniden açınca sonuçlar durdu. Bu tur 1.4.29 kodunda oynandı. [develop](https://github.com/thelogspace/griduza/actions/runs/52889853714) ve [main](https://github.com/thelogspace/griduza/actions/runs/52891924643) yeşil, [Pages](https://github.com/thelogspace/griduza/actions/runs/52891924833) yayımladı, canlıda eski kayıtlar açıldı.
-- **Kırmızı kontroller:** `9717070` (1.4.26’nın ilk hali), `3189991` (1.4.27’nin ilk hali) ve `e8619b5` (1.4.29’un ilk hali, yalnız test beklentisi) develop’ta düştü, yayımlanmadı, sonraki commit’te düzeldi. 1.4.23’ün main kontrolünde “level 8 picks the way into a hub” düştü, aynı commit develop’ta geçmişti. Test, kamera hareket ederken eski noktaya dokunuyordu. Artık harita durunca dokunuyor (`still`, `levels.spec.js`).
-- **Denenmedi:** Bağımsız oyuncu, gerçek telefon, sesin kulakla kontrolü. Yeni yazıların anlaşıldığını yalnız kullanıcı söyleyebilir.
-- **Kullanıcıya açık soru:** Sakin Hafta Sonsuz Ağ’a girsin mi?
