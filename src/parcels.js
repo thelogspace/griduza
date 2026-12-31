@@ -56,7 +56,12 @@ export function createTraffic(s) {
         trip.turned = time;
         trip.hot = trip.first;
       }
+      // Paused and reduced-motion views have no clock to finish a sign change.
+      if (!s.speed || reduce) trip.turned = -Infinity;
       if (reduce) {
+        trip.waits = undefined;
+        trip.hot = false;
+        trip.next = -Infinity;
         list.length = 0;
         continue;
       }

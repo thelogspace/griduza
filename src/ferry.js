@@ -293,7 +293,9 @@ export function afloat(s, e) {
     first = wet.indexOf(true),
     last = wet.lastIndexOf(true),
     landed = s.tick % s.level.ferry.every >= s.level.ferry.every / 2 - 1;
-  return (t) => t < first - 1 || (t > last + 0.6 && landed && load(s, e) > 0);
+  const waiting = ready(s, e) > 0,
+    delivered = landed && load(s, e) > 0;
+  return (t) => (waiting && t < first - 1) || (delivered && t > last + 0.6);
 }
 // No other boat leaves before the end after this one.
 const last = ({ level, stage, stageTicks }, left) => {

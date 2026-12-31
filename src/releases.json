@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.16",
+    "title": "Hatlarda doğru yük ve öncelik",
+    "items": [
+      "Oyun duraklatıldığında veya hareket azaltıldığında öncelik işareti seçtiğin çıkışa hemen geçiyor.",
+      "Hareket azaltıldığında boş iskele yolunda paket görünmüyor."
+    ]
+  },
+  {
     "version": "1.5.15",
     "title": "Yeni simgeler",
     "items": [

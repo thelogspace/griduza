@@ -148,6 +148,40 @@ describe("parcels on the lines", () => {
       expect(afloat(s, boats[0])(0)).toBeDefined();
     }
   });
+  it.each([false, true])(
+    "updates priority with a stopped animation clock (reduced %s)",
+    (reduce) => {
+      const s = start("first-wave"),
+        traffic = createTraffic(s);
+      s.speed = reduce ? 1 : 0;
+      const e = s.edges[0];
+      traffic.step(200, reduce);
+      for (const first of [true, false]) {
+        e.first = first;
+        traffic.step(200, reduce);
+        expect(traffic.lead(e, 200)).toBe(Number(first));
+        traffic.step(200, false);
+        expect(traffic.lead(e, 200)).toBe(Number(first));
+      }
+    },
+  );
+  it("keeps an empty ferry route clear when motion is reduced", () => {
+    const s = start("first-ferry"),
+      traffic = createTraffic(s);
+    const line = ["c1", "c2"]
+      .map((id) => build(s, "p1", id))
+      .find((e) =>
+        e.path.some((p) =>
+          s.level.ferry.cells.some((q) => String(q) === String(p)),
+        ),
+      );
+    s.tick = 1;
+    traffic.step(0, true);
+    expect(tripOf(s, line)).toMatchObject({ waits: 0, full: 0 });
+    expect(traffic.places(line, 0, true)).toEqual([]);
+    s.nodes.find((n) => n.id === line.from).stock = 2;
+    expect(traffic.places(line, 0, true).length).toBeGreaterThan(0);
+  });
   it("changes nothing in the game", () => {
     const plain = start("rush-hour"),
       seen = start("rush-hour");
