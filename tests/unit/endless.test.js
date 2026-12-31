@@ -356,6 +356,17 @@ it("explains a loss only from the lost city's own network", () => {
   s.history = [];
   expect(lossReason(s)).not.toContain("son 0 turda");
 });
+it("advises a second line only while a source for it is free", () => {
+  const s = board();
+  expect(build(s, "p1", "c1").ok).toBe(true);
+  expect(build(s, "p2", "c2").ok).toBe(true);
+  s.speed = 1;
+  for (let i = 0; i < 60; i++) tick(s);
+  // The only yellow factory feeds A already.
+  const { title, text } = guidance(s, "build", {}, true);
+  expect(title).toBe("A az paket alıyor · 2/3");
+  expect(text).toBe("Hat dolu. Hattı genişlet.");
+});
 it("keeps saving after the tenth hub", () => {
   const s = createState(makeEndless(1));
   s.tick = 1;

@@ -220,16 +220,15 @@ export function explain(s, short) {
           lines.some((e) => !e.wide) &&
           enoughMade(s, cause) &&
           "Hattı genişlet",
-        lines.length < 2 &&
-          "Başka bir fabrikadan veya merkezden ikinci hattı çiz",
+        lines.length < 2 && supplier(s, cause) && "Bu şehre ikinci hattı çiz",
       ].filter(Boolean);
     return {
       title: lack,
       text:
-        "Hat daha fazla taşıyamıyor. " +
+        "Hat dolu. " +
         (ways.length
-          ? ways.join(" veya ").replace("veya Başka", "veya başka") + "."
-          : "Bu şehre daha fazla hat bağlanamaz."),
+          ? ways.join(" ya da ").replace("da Bu", "da bu") + "."
+          : noLine(s, cause)),
     };
   }
   if (cause.type === "P") {
@@ -746,9 +745,7 @@ export function refusal(s, command, key) {
       " henüz açılmadı. " +
       (s.levelId === "intro"
         ? "Açılınca bağlayabilirsin."
-        : opensAt(s, target) +
-          (s.level.endless ? ". haftada" : ". aşamada") +
-          " bağlayabilirsin.")
+        : opensAt(s, target) + inStage(s) + " bağlayabilirsin.")
     );
   if (key === "ports")
     return s.edges.filter((e) => e.from === source.id).length > 1
@@ -2109,7 +2106,7 @@ export function weighed(
       next: city,
     };
   const n = s.nodes.find((n) => n.id === city),
-    later = n.active ? "" : " Şehir " + opensAt(s, n) + ". aşamada açılır.";
+    later = n.active ? "" : " Şehir " + opensAt(s, n) + inStage(s) + " açılır.";
   if (factory) {
     const ends = nodeName(s, factory) + " → " + nodeName(s, city),
       [made, wanted] = [factory, city].map((id) =>
@@ -2210,6 +2207,7 @@ export function linePlan(s, command) {
         : "tan sonra " + left + " kredi kalır.");
   return { lines, left, text: text[0].toUpperCase() + text.slice(1) };
 }
+const inStage = (s) => (s.level.endless ? ". haftada" : ". aşamada");
 // The same words in the hint, the plan and the panel of a hub.
 export const lineText = (s, { id, cost, second }, word = " ") =>
   nodeName(s, id) +
@@ -2218,7 +2216,7 @@ export const lineText = (s, { id, cost, second }, word = " ") =>
   (cost === null ? "hat bulunamadı" : (second ? "hat " : "") + cost + " kredi");
 export const nextText = (s, line, other = null) =>
   (other === null ? "Bu yolla " : "") +
-  (line.stage > s.stage ? line.stage + 1 + ". aşamada " : "") +
+  (line.stage > s.stage ? line.stage + 1 + inStage(s) + " " : "") +
   lineText(s, line, " hattı ") +
   (other === null ? "." : ", diğer yolla " + other + ".");
 // Two lines at the same price can leave different room. Names the city whose

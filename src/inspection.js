@@ -2808,7 +2808,7 @@ export function createInspection(
         body,
         "! " +
           (cause.type === "C"
-            ? "Hat daha fazla taşıyamıyor. Her tur " +
+            ? "Hat dolu. Her tur " +
               gives +
               " paket taşıyor, " +
               needs +
