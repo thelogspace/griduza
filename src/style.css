@@ -42,6 +42,52 @@ body {
   z-index: -1;
   background: linear-gradient(transparent 89%, #a1decb);
 }
+/* One sky behind the entire scene, including the outlying hills. */
+.shift {
+  background: linear-gradient(#6a92c8, #ffcda2 52%, #b8dfde);
+}
+.shift::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: var(--dusk, 0);
+  background:
+    radial-gradient(
+      circle at 87% 26%,
+      #fff7cc 0 13px,
+      #ffe9b637 14px,
+      transparent 48px
+    ),
+    radial-gradient(ellipse at 30% 78%, #604a89, transparent 54%),
+    linear-gradient(#101936, #223b70 49%, #68679c 84%, #c38c9d);
+}
+.shift #sky {
+  background:
+    radial-gradient(circle at 16px 24px, #ffffff99 0 1px, transparent 1.5px) 0
+      0/113px 127px,
+    radial-gradient(circle at 36px 42px, #a5eaffaa 0 0.7px, transparent 1.3px) 0
+      0/71px 93px,
+    linear-gradient(transparent 76%, #172d52);
+  opacity: var(--dusk, 0);
+}
+.shift #sky > g:first-of-type {
+  opacity: 0.09;
+}
+.shift #sky > g:nth-of-type(2) {
+  fill: #273661;
+}
+.shift #sky > g:nth-of-type(3) {
+  fill: #102640;
+}
+.after-dark #version,
+.after-dark #purpose {
+  color: #fff8dc;
+  text-shadow:
+    0 1px 3px #142a4b,
+    0 0 5px #142a4b;
+}
 header,
 footer {
   width: min(94%, 560px);

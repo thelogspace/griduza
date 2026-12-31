@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.13",
+    "title": "Gece vardiyası ve hareketli paketler",
+    "items": [
+      "Paketler banttan sırayla çıkıyor. Depo rafları yük geldikçe doluyor.",
+      "Gece Vardiyası ve Gece Merkezi’nde gökyüzü ve arazi birlikte kararıyor. Gece Merkezi’nde sabah yeniden aydınlanıyor."
+    ]
+  },
+  {
     "version": "1.5.12",
     "title": "Nerede ne eksik, gözünle gör",
     "items": [

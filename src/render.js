@@ -101,7 +101,32 @@ export function createView(
   camera.lookAt(mid, 0, mid);
   const sun = new DirectionalLight(0xfff2d4, 2.1);
   sun.position.set(-4, 9, 5);
-  scene.add(sun, new HemisphereLight(0xfffaff, 0xb5c6fb, 2.1));
+  const dome = new HemisphereLight(0xfffaff, 0xb5c6fb, 2.1);
+  scene.add(sun, dome);
+  // The lake in Double Peak also has street lamps, but no night shift.
+  const shift = s.level.id === "night-shift",
+    dusk = shift || s.level.id === "night-hub";
+  let shadeAt;
+  function lighting(dt, reduce) {
+    const target = !s.stage ? 0.62 : !shift && s.stage === 2 ? 0 : 1;
+    if (shadeAt === target) return false;
+    const step = dt / 1150;
+    shadeAt =
+      reduce || shadeAt == null
+        ? target
+        : shadeAt +
+          Math.sign(target - shadeAt) *
+            Math.min(step, Math.abs(target - shadeAt));
+    sun.color.set(0xfff2d4).lerp(color.set(0x93b6ff), shadeAt);
+    dome.color.set(0xfffaff).lerp(color.set(0x8ea4ef), shadeAt);
+    dome.groundColor.set(0xb5c6fb).lerp(color.set(0x52549a), shadeAt);
+    pools.material.opacity = shadeAt * 0.19;
+    sun.intensity = 2.1 - shadeAt * 0.85;
+    dome.intensity = 2.1 - shadeAt * 0.9;
+    document.body.style.setProperty("--dusk", String(shadeAt));
+    document.body.classList.toggle("after-dark", shadeAt > 0.42);
+    return true;
+  }
   const dummy = new Object3D(),
     color = new Color(),
     batches = [];
@@ -121,7 +146,18 @@ export function createView(
     dummy.updateMatrix();
     fx.capture(mesh, mesh.count, dummy.matrix);
     mesh.setMatrixAt(mesh.count, dummy.matrix);
-    mesh.setColorAt(mesh.count++, color.set(tint));
+    color.set(tint);
+    if (
+      dusk &&
+      (tint === lamp ||
+        tint === 0xffe950 ||
+        tint === 0xffe27a ||
+        tint === 0xffbb00)
+    ) {
+      color.r *= 2.7;
+      color.g *= 1.95;
+    }
+    mesh.setColorAt(mesh.count++, color);
     mesh.instanceMatrix.needsUpdate = true;
     mesh.instanceColor.needsUpdate = true;
   }
@@ -198,6 +234,9 @@ export function createView(
   ] ??
     s.level.land ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
   document.body.style.setProperty("--sky", sky);
+  document.body.classList.toggle("shift", dusk);
+  document.body.classList.remove("after-dark");
+  document.body.style.removeProperty("--dusk");
   const snow = landmark === "snow",
     coast = landmark === "beacon";
   const [rim, base] = snow
@@ -687,11 +726,28 @@ export function createView(
     }
     fx.end();
   }
+  // Small overlapping pools of lamplight share one draw call on night maps.
+  const pools = dusk
+    ? batch(
+        2,
+        3 * rocks.length,
+        new MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          opacity: 0,
+        }),
+      )
+    : null;
   for (const [i, [x, z]] of rocks.entries()) {
     if (landmark === "lamps") {
       fx.group("rock" + i, "tree", x, z, 1.2);
       add(detail, x, 0.5, z, 0.09, 1.1, 0.09, navy);
       add(round, x, 1.12, z, 0.36, 0.3, 0.36, 0xffe950);
+      if (pools) {
+        add(detail, x, 1.08, z, 0.4, 0.25, 0.4, lamp);
+        for (const w of [0.65, 1.04, 1.55])
+          add(pools, x, 0.105, z, w, 0.01, w, 0xffc752);
+      }
       add(pine, x, 1.36, z, 0.46, 0.2, 0.46, navy);
       fx.end();
       continue;
@@ -1013,7 +1069,7 @@ export function createView(
   const blocks = batch(0, 640),
     parts = batch(6, 960),
     belt = batch(6, 2400),
-    cargo = batch(0, 720),
+    cargo = batch(0, 1024),
     glow = batch(1, 700, flat);
   const city = createCity(s, lit);
   // Lights are on while cubes arrive or are left in store.
@@ -1570,6 +1626,24 @@ export function createView(
       }
     }
   }
+  // Ease the visible stock only. A restock in a single turn fills one shelf at a time.
+  const stockLevels = new WeakMap(),
+    departures = new WeakMap();
+  const ease = (t) => t * t * (3 - 2 * t);
+  function fill(n, total, time, reduce) {
+    const before = stockLevels.get(n);
+    if (!before || reduce || !s.speed || time < before.start) {
+      stockLevels.set(n, { from: total, to: total, start: time });
+      return total;
+    }
+    const value =
+      before.from +
+      (before.to - before.from) *
+        ease(Math.min(1, (time - before.start) / 180));
+    if (before.to !== total)
+      stockLevels.set(n, { from: value, to: total, start: time });
+    return value;
+  }
   // Moving goods share one batch with the cubes on the lines: what a hub has in
   // store, and the smoke of a factory that has room to produce.
   function goods(time, reduce) {
@@ -1577,19 +1651,20 @@ export function createView(
       const cube = s.level.endless ? tones[kindOf(s, n) ?? 0].cube : 0xffbb00;
       if (n.store) {
         // Two rows on the ramp, as many as the depot is full.
-        for (let i = 0; i < Math.ceil((10 * n.stock) / n.cap); i++)
+        const load = fill(n, Math.ceil((10 * n.stock) / n.cap), time, reduce);
+        for (let i = 0; i < load; i++)
           add(
             cargo,
             n.x - 0.42 + 0.21 * (i % 5),
-            0.5 + 0.21 * Math.floor(i / 5),
+            0.4 + 0.21 * Math.floor(i / 5) + 0.1 * Math.min(1, load - i),
             n.y + 0.36,
             0.19,
-            0.2,
+            0.2 * Math.min(1, load - i),
             0.24,
             cube,
           );
       } else if (n.type === "H") {
-        const shown = Math.ceil((8 * n.stock) / n.cap);
+        const shown = fill(n, Math.ceil((8 * n.stock) / n.cap), time, reduce);
         // At night, and in a port, the windows tell from afar how full the store is.
         // They turn red when nothing more fits in.
         if (s.level.land?.at(-1) === "lamps" || s.level.ferry)
@@ -1613,10 +1688,10 @@ export function createView(
           add(
             cargo,
             n.x + (i & 1 ? 0.27 : -0.27),
-            1.11 + 0.4 * (i >> 2),
+            1.11 + 0.4 * (i >> 2) - 0.195 * (1 - Math.min(1, shown - i)),
             n.y + (i & 2 ? 0.27 : -0.27),
             0.42,
-            0.39,
+            0.39 * Math.min(1, shown - i),
             0.42,
             cube,
           );
@@ -2341,12 +2416,14 @@ export function createView(
   // Face the camera. The shared cargo clock stops on pause and reduced motion.
   const rotor = mill ? batch(1, 5) : null;
   function draw(time, dt, reduce, live) {
+    const changingLight = dusk && lighting(dt, reduce);
     if (flash && (flash.left -= dt) <= 0) {
       flash = null;
       rebuild(shown);
     }
     if (
       !fx.frame(dt, reduce) &&
+      !changingLight &&
       !needsFrame &&
       !s.speed &&
       !live &&
@@ -2399,11 +2476,33 @@ export function createView(
         for (let i = 1; i < e.path.length - 1; i += 2)
           arrow(cargo, e.path[i], e.path[i + 1], white, 0.75);
       const dry = sails(s.level, e.path) && afloat(s, e);
-      if (!(dry ? s.tick : e.flow) || faded.includes(e.id)) continue;
-      const length = e.path.length - 1,
-        // The second lane stays empty until more is really carried.
-        lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
-        count = Math.min(4, Math.ceil(length / 1.4)),
+      const moving = !reduce && !dry;
+      if (faded.includes(e.id) || (dry && !s.tick)) {
+        departures.delete(e);
+        continue;
+      }
+      const length = e.path.length - 1;
+      // Space departures by belt length. In-flight parcels finish a short pulse
+      // even if the next turn is idle. No new parcel without actual flow.
+      let parcels = departures.get(e);
+      const capacity = Math.min(4, Math.ceil(length / 1.4)),
+        spacing = length / capacity,
+        pace = Math.max(0.003, length / 1800);
+      if (reduce) departures.delete(e);
+      if (moving) {
+        if (!parcels) departures.set(e, (parcels = []));
+        while (parcels.length && (time - parcels[0]) * pace >= length)
+          parcels.shift();
+        if (
+          e.flow &&
+          (!parcels.length || (time - parcels.at(-1)) * pace >= spacing + 0.5)
+        )
+          parcels.push(time - 0.5 / pace);
+        if (!parcels.length) continue;
+      } else if (!dry && !e.flow) continue;
+      // The second lane stays empty until more is really carried.
+      const lanes = !e.wide ? [0] : 2 * e.flow > e.cap ? [-1, 1] : [1],
+        count = moving ? parcels.length : capacity,
         w = (e.wide ? 0.27 : 0.34) * (mine ? 1.3 : traced ? 0.7 : 1),
         place = (t) => {
           const i = Math.min(length - 1, Math.floor(Math.max(0, t))),
@@ -2412,9 +2511,10 @@ export function createView(
         };
       for (let j = 0; j < count; j++)
         for (const lane of lanes) {
-          const t =
-            (time * 0.003 + ((j + (lane < 0 ? 0.5 : 0)) * length) / count) %
-            length;
+          const t = moving
+            ? (time - parcels[j]) * pace - (lane < 0 ? 0.35 : 0)
+            : (time * 0.003 + (j + (lane < 0 ? 0.5 : 0)) * spacing) % length;
+          if (t < 0) continue;
           if (under(e, t) || (dry && !dry(t))) continue;
           let [x, z] = place(t);
           // Without movement a small arrow says which way the cubes go.
@@ -2428,16 +2528,33 @@ export function createView(
             x -= lane * 0.4 * (b[1] - a[1]);
             z += lane * 0.4 * (b[0] - a[0]);
           }
+          const amount = moving
+            ? ease(Math.min(1, t / 0.85, (length - t) / 0.72))
+            : 1;
+          if (amount < 0.01) continue;
+          const size = w * amount,
+            y = 0.38 + rise(e, t) - (w - size) / 2;
           add(
             cargo,
             x,
-            0.38 + rise(e, t),
+            y,
             z,
-            w,
-            w,
-            w,
+            size,
+            size,
+            size,
             s.level.endless ? tones[kindOfEdge(e)].cube : 0xffbb00,
           );
+          if (!s.level.endless && !dry && amount > 0.05)
+            add(
+              cargo,
+              x,
+              y + size * 0.5,
+              z,
+              size * 0.28,
+              size * 0.05,
+              size * 0.91,
+              0xfff1a2,
+            );
         }
     }
     if (s.level.ferry) boats(s, add, cargo, s.carry / rules.tickMs, reduce);
@@ -2575,6 +2692,7 @@ export function createView(
       observer.disconnect();
       renderer.setAnimationLoop(null);
       clearInterval(turning);
+      pools?.material.dispose();
       for (const m of batches) m.dispose();
     },
   };
