@@ -2,9 +2,9 @@
 
 ## Durum
 
-**1.5.24 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.24) · Oyun ve etiket 22882b8. **Sıra Codex’te.** [Sıradaki işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
+**1.5.24 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.24) · Oyun ve etiket 22882b8. **Sıra Claude’da.** [1.5.25 · Akışı gör, ağı değiştir](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
-**Kayıt nesli.** 1.5.24 bütün eski ilerlemeyi bir kez sildi. Yeni anahtarlar `griduza.2.*`. Sürüm değişince bu anahtarları değiştirme, 1.5.25’te oyuncunun ilerlemesi durmalı.
+**Kayıt nesli.** 1.5.24 bütün eski ilerlemeyi bir kez sildi. Yeni anahtarlar `griduza.2.*`. Sürüm değişince bu anahtarları değiştirme, 1.5.25’te oyuncunun ilerlemesi korunmalı.
 
 ## Çalışma düzeni
 
@@ -30,7 +30,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - 07’de köprü yok.
-- **JS 706.127 / 720.000 bayt**, gzip 241.092 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 706.562 / 720.000 bayt**, gzip 241.248 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 1.5.23 haritaları yalnız `tests/fixtures/maps.json` içinde, kural testleri için. Oyunda eski kayıt veya eski harita yolu yok.
 - 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
 - Araştırma merkezinin iki seçeneği var: eksiği kapat, dalgaya hazırla. Nerede şart olduğu [ölçümde](STRATEJI_32.md). Eski ek çıkış deneyini tekrar etme.
@@ -45,6 +45,13 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 1 Ocak 2027 · Codex · 1.5.25 uygulama devri
+
+- Canlı 1.5.24 aynı kaldı. [Yeni paket](CLAUDE_TASKS.md) önceliği akışın haritadan anlaşılması, hat düzenleme, yatırım karşılaştırması ve özellikle 18, 22, 29, 30’da aktif kararlar. Yeni sıfırlama yok.
+- 22 süreli haritada 173 bilinen çözüm oynatıldı. 94 üç yıldız kaydı arasında yalnız başlangıç komutlarıyla da ★★★ alan örnekler 09/12/15/18/22/29/30’da. Bu sayım oyuncu süresi ölçümü değil. Yalnız hat çizilen kavşaksız ★★★ örnekleri 10/18/23/32’de. 32’nin bilinen üç yıldız ağları en az üç farklı turda inşa istiyor.
+- Düzeltildi ve test eklendi. Depodan sonraki kavşak artık büyüyecek kenti gizlemiyor. Uzatılmış Sonsuz Ağ’ı baştan başlatınca 30 haftalık seçim geri geliyor. Geçmişi tek tek silme ve turla uyuşmayan ileri hafta kayıtları düzeltildi. Araştırma kartındaki yanlış depo önerisi, tahmin yokken sıfır teslimat ifadesi ve kredi eksiği düzeltildi.
+- 753 birim geçti, 2 atlandı. Üç mobil Chrome senaryosu (320×568), ESLint, boyut, derleme ve çevrimdışı menü/ortam sesi geçişi geçti. Otomatik denetim telefonda Chrome açmayı engelledi. Gerçek cihaz, kulakla miks, insan oyuncu ve bütün tarayıcı matrisi açık. Yayından önce tam kontrol Claude’da.
 
 ### 1 Ocak 2027 · Claude · 1.5.24 · Bağlı Şehirler
 
@@ -81,9 +88,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 **Temizlik.** Kullanılmayan kod, üç eski test verisi ve iki bitmiş plan belgesi kaldırıldı (Git geçmişinde). `tmp` 3,1 GB’tan yaklaşık 0,12 GB’a indi: eski aday HTML’ler, görüntüler, günlükler, deney klasörleri ve tek kullanımlık betikler silindi. `codex/audio-110` ve `claude/devam-12` dalları duruyor, yalnız çalışma klasörleri kaldırıldı. Kalanlar: `tmp/fix` (Claude’un çalışma ağacı), `tmp/araclar` (test, GitHub ve canlı denetim betikleri), `tmp/audio24` (Codex’in ses kaynakları), `tmp/parked-android` (yalnız kaynak), `tmp/oyuncu-gozlemi`, GDD ve PDF kopyaları, 1.5.23 ve 1.5.24 çevrimdışı HTML.
 
 **Kullanıcıya tek soru:** “Yoldan dal çıkarmayı menüyü açmadan keşfedebildin mi?”
-
-### 1 Ocak 2027 · Codex · 1.5.24 geliştirme tabanı
-
-- Canlı 1.5.23 korunuyor. Kullanıcının istediği kaynak yedeği b44889e üzerinden proje dışında doğrulandı. Claude bütün [Bağlı Şehirler](CLAUDE_TASKS.md) paketini tamamlayıp sürüm ve yıldızları en son güncellesin. Şehirler arası aktarma, yoldan yola bağlantı ve araştırma bu sürümde oynanabilir olacak.
-- İskele sesleri, İlk Sefer menü müziği, kıyı, iç kesim, gece ve dağ ayrımı eklendi. Efekt, ambiyans ve müzik seviyeleri kayda giriyor. Ses anahtarı hepsini kapatır. Vite dört MP3 dosyasını HTML’e gömer. Sesleri kullanıcı önizlemede onayladı. Boş kareye basınca uzaktaki tüm fabrikaları oynatan stray çağrısı kaldırıldı. Öğretici şehir ipucu korundu.
-- Lint, derleme, 629 birim ve üç hedefli mobil Chrome senaryosu geçti. Kısıtlı CPU altında ilk teslimat ve vapur testlerinde zaman aşımı oldu, tekrarları geçti. JS 713.023 bayt, gzip 239.757. Fiziksel telefon, tüm tarayıcı matrisi, ileri ağlar ve yayın kontrolü son adayda. Bu devir yayın değil.

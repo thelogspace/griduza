@@ -67,6 +67,15 @@ function reload(s, storage = memory()) {
   expect(saved.status).toBe("loaded");
   return saved.state;
 }
+it("rejects a future week before expanding a damaged save", () => {
+  const storage = memory(),
+    key = "griduza.2.kampanya";
+  openSave(storage).write(createState(makeEndless(5)));
+  const data = JSON.parse(storage.getItem(key));
+  data.levels.endless.state.stage = 50000;
+  storage.setItem(key, JSON.stringify(data));
+  expect(openSave(storage).status).toBe("broken");
+});
 it("keeps the run without a usable total and rejects a zero map seed", () => {
   const storage = memory(),
     key = "griduza.2.kampanya";
@@ -806,6 +815,13 @@ it("keeps one total for every finished week and never invents one", () => {
   const { level } = s;
   applyCommand(s, { type: "RESET_LEVEL" });
   expect([s.weeks, s.level]).toEqual([[], level]);
+});
+it("restores the thirty-week finish when restarting an extended map", () => {
+  const s = createState(makeEndless(25));
+  lengthen(s.level, 60);
+  applyCommand(s, { type: "RESET_LEVEL" });
+  expect(s.level.stages).toHaveLength(30);
+  expect(s.level).toEqual(makeEndless(25));
 });
 it("counts all thirty weeks at the end and none after a loss", () => {
   const s = createState(makeEndless(5));

@@ -52,10 +52,12 @@ export function choices(list, picked) {
       element(
         "small",
         now
-          ? "Şimdi bu"
-          : more
-            ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
-            : "Ek teslimat yok",
+          ? "Etkin"
+          : more === undefined
+            ? price
+            : more
+              ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
+              : "Ek teslimat yok",
         more < 0 ? "more less" : "more",
       ),
     );

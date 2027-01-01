@@ -1036,8 +1036,18 @@ export function applyCommand(s, c) {
   const result = validateCommand(s, c);
   if (!result.ok) return result;
   const { cost } = result;
-  if (c.type === "RESET_LEVEL") Object.assign(s, createState(s.level));
-  else if (c.type === "SET_SPEED") s.speed = c.speed;
+  if (c.type === "RESET_LEVEL") {
+    // The extra weeks belong to the run, not to a fresh attempt on its seed.
+    const level = s.level;
+    Object.assign(
+      s,
+      createState(
+        level.endless && level.stages.length > weeks
+          ? { ...level, stages: level.stages.slice(0, weeks) }
+          : level,
+      ),
+    );
+  } else if (c.type === "SET_SPEED") s.speed = c.speed;
   else if (c.type === "GO_ON") {
     s.completed = false;
     s.choosing = true;
@@ -1350,13 +1360,14 @@ export function tick(s) {
   // Room in the depots on the way to a city that will ask for more.
   const wave =
       lab?.mode === "wave" && new Set(s.nodes.filter((n) => rising(s, n))),
+    feedsWave = ({ to }) =>
+      wave.has(there.get(to)) ||
+      (there.get(to).type === "J" && away.get(to).some(feedsWave)),
     room = (id) => {
       const n = there.get(id),
         behind = away.get(id);
       if (n.type === "J") return behind.reduce((v, e) => v + room(e.to), 0);
-      return n.store && behind.some((e) => wave.has(there.get(e.to)))
-        ? space[id] - incoming[id]
-        : 0;
+      return n.store && behind.some(feedsWave) ? space[id] - incoming[id] : 0;
     },
     // Today comes first. Only what nobody needs now is laid up for the wave.
     wish = ({ to }) => 100 * lack(to) + (wave ? room(to) : 0);

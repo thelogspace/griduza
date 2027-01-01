@@ -18,6 +18,7 @@ import {
   shortageOf,
   siblings,
   studies,
+  rises,
   paid,
   starsFor,
   trial,
@@ -2274,8 +2275,12 @@ export function createInspection(
     const box = element("div", "", "timed"),
       swap = { type: "SET_LAB", mode },
       all = [
-        ["need", "Eksiği kapat", "Önce en çok eksiği olan şehre"],
-        ["wave", "Dalgaya hazırla", "Depolar iki kat saklar, fazla oraya"],
+        ["need", "Eksiği kapat", "Paket açığı en büyük şehre öncelik verir."],
+        [
+          "wave",
+          "Dalgaya hazırla",
+          "Depo kapasitesini ikiye katlar ve fazla paketleri depoya yollar.",
+        ],
       ]
         .filter(([key]) => key === n.mode || studies(s).includes(key))
         .map(([key, title, use]) => ({
@@ -2283,21 +2288,33 @@ export function createInspection(
           title,
           use,
           go: () => follow(() => showLab(n, key)),
+          price: rules.lab.swap + " kredi",
           ...(s.level.timed && !s.completed && key !== n.mode
             ? effect(s, { type: "SET_LAB", mode: key })
             : { now: key === n.mode }),
         })),
       picked = all.find((o) => o.key === mode);
     box.append(
-      element("p", "Yol ayrımlarında paketin nereye gideceğini seçer."),
+      element("p", "Yol ayrımlarında paketler nasıl dağıtılsın?"),
       choices(all, mode),
     );
     if (picked.text) box.append(element("p", picked.text, "aim"));
+    if (mode !== n.mode && s.credits < rules.lab.swap)
+      box.append(
+        element(
+          "p",
+          "Değiştirmek için " +
+            (rules.lab.swap - s.credits) +
+            " kredi daha gerekiyor.",
+        ),
+      );
     if (all.length < 2 && !s.completed)
       box.append(
         element(
           "p",
-          "Depo kurarsan ikinci seçenek açılır: depolar iki kat saklar.",
+          rises(s)
+            ? "Dalgaya hazırlanmak için bir hattın üzerine depo kur."
+            : "İleride talep artışı yok. Dalgaya hazırlık gerekmiyor.",
         ),
       );
     const c = { type: "REMOVE_HUB", id: n.id };

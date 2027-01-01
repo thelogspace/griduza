@@ -178,11 +178,9 @@ export const counted = (s) => ({
 export function lengthen(level, week) {
   const { stages, nodes, seed } = level,
     base = stages[weeks - 1];
-  for (let at = weeks; at <= week + 2; at++) {
-    if (at < week - 1) {
-      delete stages[at];
-      continue;
-    }
+  // Reopening a late week must not walk all the weeks since the milestone.
+  stages.length = weeks;
+  for (let at = Math.max(weeks, week - 1); at <= week + 2; at++) {
     const random = dice(1 + ((seed + at * 48271) % 2147483646)),
       stage = { ...base, rate: { ...base.rate }, demand: { ...base.demand } },
       shift = (by, room) => {

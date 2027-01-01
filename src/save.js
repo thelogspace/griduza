@@ -138,6 +138,7 @@ function decodeState(level, saved) {
     ].every(integer),
   );
   // The weeks after the thirtieth are made again from the seed.
+  if (level.endless) check(s.stage <= Math.floor(s.tick / rules.weekTicks));
   if (
     level.endless &&
     (s.stage >= weeks || (s.choosing && s.stage > weeks - 2))

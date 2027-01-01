@@ -386,6 +386,40 @@ describe("the research centre", () => {
   });
 });
 describe("getting ready for a wave", () => {
+  it("reserves a spare parcel for a rising city past a depot and a junction", () => {
+    const rate = { p1: 1 },
+      demand = { c1: 1, c2: 1, c3: 1 };
+    const s = fork({
+      stages: [
+        { ticks: 90, rate, demand },
+        { ticks: 90, rate, demand: { ...demand, c2: 2 } },
+      ],
+    });
+    done(s, "p1", "c3", [
+      [1, 6],
+      [1, 5],
+      [1, 4],
+      [1, 3],
+      [1, 2],
+      [2, 2],
+      [3, 2],
+      [4, 2],
+      [5, 2],
+      [6, 2],
+      [7, 2],
+      [8, 2],
+    ]);
+    done(s, "p1", "c1");
+    expect(
+      applyCommand(s, { type: "PLACE_HUB", store: true, x: 4, y: 6 }).ok,
+    ).toBe(true);
+    done(s, "6,6", "c2");
+    expect(applyCommand(s, { type: "PLACE_LAB", x: 2, y: 1 }).ok).toBe(true);
+    expect(applyCommand(s, { type: "SET_LAB", mode: "wave" }).ok).toBe(true);
+    for (const id of Object.keys(demand)) node(s, id).stock = 2;
+    run(s, 1);
+    expect(s.nodes.find((n) => n.store).stock).toBe(1);
+  });
   it("doubles the depots, and a full one only empties after another choice", () => {
     const s = createState(
       map(
