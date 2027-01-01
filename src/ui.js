@@ -25,6 +25,7 @@ import {
   hubsLeft,
   kindOf,
   labOf,
+  shelves,
   node as nodeOf,
   opened,
   sold,
@@ -2733,7 +2734,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "store",
         "store",
         "Depo",
-        rules.store.cap + " paket saklar",
+        shelves(s) + " paket saklar",
         paidFor("store"),
       ],
       opened(s, "relay") && [

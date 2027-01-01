@@ -2,7 +2,7 @@
 
 [Griduza’yı oyna](https://thelogspace.github.io/griduza/) · WebGL2 gerekir.
 
-Dört bölgede otuz iki bölüm var. İlk bölgede aşama aşama büyürsün. Sonraki bölgelerin çoğunda talep dönem dönem değişir, dalgadan önce hazırlanırsın. Üçüncü bölgede vapurlar ve dağ geçidi, dördüncüde yer değiştiren yoğunluklar gelir. Bir bölümü bitirince sıradaki açılır. Üçüncü bölümden sonra **Sonsuz Ağ** da açılır. Bu modda her yeni oyuna farklı bir haritada başlarsın. Şehirler büyüdükçe paket talebi artar. **Menü → Bölümler** üzerinden bölüm veya mod seçebilirsin. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
+Dört bölgede otuz iki bölüm var. İlk bölgede aşama aşama büyürsün. Sonraki bölgelerin çoğunda talep dönem dönem değişir, dalgadan önce hazırlanırsın. Üçüncü bölgede vapurlar ve dağ geçidi, dördüncüde yer değiştiren yoğunluklar gelir. **İnşa et** menüsünden yoldan dal çıkaran kavşak, paket saklayan depo, şehirden şehre yollayan terminal ve paketi eksiğe yönlendiren araştırma merkezi kurarsın. Bir bölümü bitirince sıradaki açılır. Üçüncü bölümden sonra **Sonsuz Ağ** da açılır. Bu modda her yeni oyuna farklı bir haritada başlarsın. Şehirler büyüdükçe paket talebi artar. 30 haftayı tamamlayınca aynı ağla sürdürebilirsin. **Üç Mevsim** tek bir bölgeyi ilkbahardan sonbahara büyütür. **Menü → Bölümler** üzerinden bölüm veya mod seçebilirsin. Şehirlerin talebini karşılarken kısa hatlarla kredi tasarrufu yap. Soru işaretiyle yardım alabilir, **Menü → Ayarlar** bölümünden oyun rehberini ve ses efektlerini açıp kapatabilir, hareketi azaltabilirsin. Ağın, sonucun ve ayarların aynı tarayıcıda saklanır. Sekme kapalıyken oyun ilerlemez. Geri alma yalnızca mevcut oturumda geçerlidir.
 
 ## Windows'ta oyna
 
@@ -11,7 +11,7 @@ Dört bölgede otuz iki bölüm var. İlk bölgede aşama aşama büyürsün. So
 1. Üreticiden merkeze sürükle. Alternatif olarak üreticiye, sonra merkeze dokun. Maliyeti gördüğünde **Hat kur** düğmesine veya merkeze tekrar dokun.
 2. Merkezden şehre hat kur. İkinci düzenlemeden sonra **Başlat** düğmesine dokun.
 3. Talep arttığında ikinci şehri bağla. **İncele** düğmesiyle veya merkeze iki kez dokunarak kapasiteyi yükseltebilir veya üreticiden ikinci şehre ayrı hat çekebilirsin.
-4. İnşa et aracını kapatarak yapı ve hatları incele. Silmek için **Sil** aracını seçip hattın ortasına dokun. Yalnızca son düzenleme, zaman ilerlemeden önce geri alınabilir.
+4. İnşa et aracını kapatarak yapı ve hatları incele. Silmek için **Sil** aracını seçip hattın ortasına dokun. Zaman ilerlemeden önceki düzenlemeler sırayla geri alınabilir.
 
 ## Geliştirme
 

@@ -1,6 +1,7 @@
 import {
   addHub,
   addLab,
+  shelve,
   opened,
   capOf,
   rackOf,
@@ -225,6 +226,7 @@ function decodeState(level, saved) {
     addHub(board, n, n.id);
   }
   check(hubsLeft(board) >= 0);
+  shelve(board);
   let cost = s.gate ? level.gate.price : 0;
   for (const [i, n] of board.nodes.entries()) {
     const saved = s.nodes[i],
@@ -268,7 +270,7 @@ function decodeState(level, saved) {
         integer(saved.stock) &&
         integer(saved.wait) &&
         [undefined, 0, 1, 2].includes(saved.ahead) &&
-        saved.stock <= saved.cap &&
+        saved.stock <= (n.store ? 2 * rules.store.cap : saved.cap) &&
         integer(saved.rr),
     );
   }

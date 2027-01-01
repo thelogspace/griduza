@@ -34,11 +34,11 @@ describe.each(Object.keys(waves))("%s", (id) => {
       known.miss,
     ]);
     expect(starsFor(level(id), paid(s))).toBe(known.stars);
-    if (known.without) {
-      // The same network loses as soon as this one building is left out.
-      const less = play(createState(level(id)), steps, Infinity, known.without);
-      expect(passed(less)).toBe(false);
-    }
+    // The same network loses as soon as this one building or choice is left out.
+    for (const one of known.without ?? [])
+      expect(passed(play(createState(level(id)), steps, Infinity, one))).toBe(
+        false,
+      );
     if (name.startsWith("hedef")) expect(mastery(s).met).toBe(true);
     if (!name.startsWith("söz")) return;
     const city = name.split(" ")[1];

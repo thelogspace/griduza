@@ -9,6 +9,7 @@ import {
   onward,
   opensAt,
   sails,
+  shelves,
 } from "./game.js";
 import { brings, swipe, timedTip } from "./timed.js";
 import {
@@ -40,7 +41,7 @@ function placement(s, mode, selection, left) {
         command
           ? {
               store: () => [
-                "Depo · " + rules.store.cap + " paket",
+                "Depo · " + shelves(s) + " paket",
                 "Hattın yolu değişmez. " + worth,
               ],
               relay: () => [

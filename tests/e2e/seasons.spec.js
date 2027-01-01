@@ -98,6 +98,7 @@ test("both ways through the seasons end and stand side by side", async ({
   const summer = await credits(page);
   await page.reload();
   await ready(page);
+  await act(page, "Devam et").tap();
   await expect(page.locator("#goal")).toContainText("130 paket");
   expect(await credits(page)).toBe(summer);
   await until(page, "Sonbahar geliyor");
@@ -126,10 +127,10 @@ test("both ways through the seasons end and stand side by side", async ({
   await build(page, "p1", "c3");
   await until(page, "Sonbahar geliyor");
   await act(page, "Sonbahara geç").tap();
-  // Isparta wants three now, and one line brings two.
+  // Isparta wants three now, and one line brings two. Its own factory has no way out
+  // left, so the rest comes over the pass.
   await build(page, "p2", "c2");
-  await build(page, "p1", "h1");
-  await build(page, "h1", "c3");
+  await build(page, "p2", "c3");
   await until(page, "Üç mevsim tamam");
   await expect(dialog.locator("tr").nth(1).locator("td")).toHaveText([
     "Kıyı",

@@ -1075,7 +1075,7 @@ export function createInspection(
   }
   // The one step that answers the reason above: the full hub, or the source of the
   // city that has grown.
-  function relieve(n, { cause }) {
+  function relieve({ cause }) {
     if (cause.type === "H") {
       const hub = node(cause.id);
       return [[name(hub.id) + "\u00a0· İncele", () => inspect(hub)]];
@@ -2275,7 +2275,7 @@ export function createInspection(
       swap = { type: "SET_LAB", mode },
       all = [
         ["need", "Eksiği kapat", "Önce en çok eksiği olan şehre"],
-        ["wave", "Dalgaya hazırla", "Fazlayı büyüyecek şehrin deposuna"],
+        ["wave", "Dalgaya hazırla", "Depolar iki kat saklar, fazla oraya"],
       ]
         .filter(([key]) => key === n.mode || studies(s).includes(key))
         .map(([key, title, use]) => ({
@@ -2295,7 +2295,10 @@ export function createInspection(
     if (picked.text) box.append(element("p", picked.text, "aim"));
     if (all.length < 2 && !s.completed)
       box.append(
-        element("p", "Depo kurarsan büyüyecek şehre önceden paket toplar."),
+        element(
+          "p",
+          "Depo kurarsan ikinci seçenek açılır: depolar iki kat saklar.",
+        ),
       );
     const c = { type: "REMOVE_HUB", id: n.id };
     modal(
@@ -2865,7 +2868,7 @@ export function createInspection(
       plans = block ? rescues(n) : [],
       // Level 6: what the network keeps up, not what the store still covers.
       thin = n.active && n.type === "C" ? strain(s, n) : undefined;
-    if (thin) actions.splice(0, actions.length, ...relieve(n, thin));
+    if (thin) actions.splice(0, actions.length, ...relieve(thin));
     if (plans[0]?.cut)
       actions.unshift(["Hattı göster", () => showRescue(n, plans)]);
     if (twoWays(s, n).some((w) => w.line))

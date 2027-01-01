@@ -27,7 +27,7 @@ async function at(
   steps = [],
   turn = 0,
   skip,
-  { today, ...more } = {},
+  { today, won, ...more } = {},
 ) {
   if (!today) await knownMaps(page);
   await page.goto("/");
@@ -35,17 +35,23 @@ async function at(
   // No game runs behind this page, so none writes its own state on the way out.
   await page.goto("/icon.svg");
   await page.evaluate(
-    async ({ id, steps, turn, skip, more }) => {
+    async ({ id, steps, turn, skip, won, more }) => {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
         { applyCommand, createState, tick } = await import("/src/game.js"),
         { command } = await import("/tests/unit/maps.js");
-      while (openSave().state.levelId !== id) {
+      while (openSave().state.levelId !== (won ?? id)) {
         const save = openSave(),
           i = levels.findIndex((l) => l.id === save.state.levelId);
         if (save.state.levelId === skip) save.openAll();
         else save.best = { stars: 2, spent: 400 };
         if (!save.select(levels[i + 1].id, save.state)) throw Error("select");
+      }
+      // Back from a later level that is won as well.
+      if (won) {
+        const save = openSave();
+        save.best = { stars: 2, spent: 400 };
+        if (!save.select(id, save.state)) throw Error("select");
       }
       const save = openSave(),
         s = save.state,
@@ -69,7 +75,7 @@ async function at(
       Object.assign(s, more);
       if (!save.write(s)) throw Error("write");
     },
-    { id, steps, turn, skip, more },
+    { id, steps, turn, skip, won, more },
   );
   await page.goto("/");
   await ready(page);
@@ -1387,7 +1393,7 @@ test("a long shift is won with one investment and two moves, beside the record",
 for (const [id, title, credits, ends] of [
   ["one-port", "Uzun vardiya", "126", ["p3", "c1"]],
   ["bosphorus", "Boğaz nöbeti", "130", ["p2", "c3"]],
-  ["grand-network", "Marmara nöbeti", "170", ["p3", "c3"]],
+  ["grand-network", "Marmara nöbeti", "170", ["p3", "c2"]],
 ])
   test(`a shift from the card of ${id} leaves the half finished level alone`, async ({
     page,
@@ -1399,6 +1405,9 @@ for (const [id, title, credits, ends] of [
       "monsoon",
       networks.monsoon["iki kez taşı"].steps.slice(0, 3),
       12,
+      undefined,
+      // The third shift came with the maps of today.
+      id === "grand-network" ? { won: id, today: true } : {},
     );
     const dialog = page.locator("dialog"),
       purse = page.locator("#credits"),

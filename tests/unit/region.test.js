@@ -93,6 +93,15 @@ describe.each([
     ["p2 c2", "p2 c1"],
     96,
   ],
+  // Both lines of the factory are in use. The new one sends the rest over the pass.
+  [
+    "inland",
+    "a line from the coast after two direct ones",
+    ["p1 c1 west"],
+    ["p1 c3"],
+    ["p2 c2", "p2 c3"],
+    110,
+  ],
   [
     "inland",
     "an upgrade that nobody needed",

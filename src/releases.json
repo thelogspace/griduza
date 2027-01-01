@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.24",
+    "title": "Bağlı şehirler",
+    "items": [
+      "Ağ kuralları değişti, herkes baştan başlıyor. Bölümler, rekorlar ve ayarlar bir kez sıfırlandı. Yeni ilerlemen sonraki sürümlerde korunur.",
+      "Kurulu yoldan dal çıkar: iki şehir aynı yolu paylaşır, daha az ödersin.",
+      "Terminal bir şehrin fazlasını başka şehre yollar. Araştırma merkezi paketi önce eksik kalana gönderir ya da depoları dalgaya hazırlar.",
+      "Bütün yapılar tek İnşa et menüsünde, simgesi ve fiyatıyla.",
+      "Sesler ve müzik yenilendi. 32 bölümün dalgaları ve yıldız sınırları elden geçti. Sonsuz Ağ 30. haftadan sonra da sürüyor."
+    ]
+  },
+  {
     "version": "1.5.23",
     "title": "Yaşayan kıyılar ve büyük ağ",
     "items": [

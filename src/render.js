@@ -1130,7 +1130,7 @@ export function createView(
   function routeLights() {
     beams.count = 0;
     for (const e of s.edges.filter(glowing)) {
-      const turns = e.path.filter((p, i) => {
+      const turns = e.path.filter((_, i) => {
         const [a, b] = [e.path[i - 1], e.path[i + 1]];
         return !a || !b || (a[0] !== b[0] && a[1] !== b[1]);
       });
@@ -1849,7 +1849,8 @@ export function createView(
       const cube = s.level.endless ? tones[kindOf(s, n) ?? 0].cube : 0xffbb00;
       if (n.store) {
         // Two rows on the ramp, as many as the depot is full.
-        const load = fill(n, Math.ceil((10 * n.stock) / n.cap), time, reduce);
+        const full = Math.min(1, n.stock / n.cap),
+          load = fill(n, Math.ceil(10 * full), time, reduce);
         // The places of the front row stay marked, so an empty depot looks empty.
         for (let i = Math.ceil(load); i < 5; i++)
           add(

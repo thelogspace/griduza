@@ -1165,8 +1165,16 @@ export function applyCommand(s, c) {
       u.hub = { ...h };
       upgrade(h);
     }
+    shelve(s);
   }
   return result;
+}
+// While the research centre gets ready for a wave, every depot holds twice as much.
+// What is over that after another choice stays until a line takes it.
+export const shelves = (s) => r.store.cap * (labOf(s)?.mode === "wave" ? 2 : 1);
+export function shelve(s) {
+  const cap = shelves(s);
+  s.nodes = s.nodes.map((n) => (n.store && n.cap !== cap ? { ...n, cap } : n));
 }
 // What the fitting of a hub adds to its store.
 export const rackOf = ({ part }) => (part === "rack" ? r.part.rack : 0);

@@ -385,6 +385,38 @@ describe("the research centre", () => {
     expect(labOf(s)).toBeUndefined();
   });
 });
+describe("getting ready for a wave", () => {
+  it("doubles the depots, and a full one only empties after another choice", () => {
+    const s = createState(
+      map(
+        [P("p1", 1, 6), C("c1", 11, 6)],
+        { c1: 1 },
+        { p1: 4 },
+        {
+          stages: [
+            { ticks: 90, rate: { p1: 4 }, demand: { c1: 1 } },
+            { ticks: 90, rate: { p1: 4 }, demand: { c1: 2 } },
+          ],
+        },
+      ),
+    );
+    done(s, "p1", "c1");
+    applyCommand(s, { type: "PLACE_HUB", store: true, x: 6, y: 6 });
+    applyCommand(s, { type: "PLACE_LAB", x: 5, y: 2 });
+    const depot = () => s.nodes.find((n) => n.store),
+      { cap } = rules.store;
+    expect(depot().cap).toBe(cap);
+    expect(applyCommand(s, { type: "SET_LAB", mode: "wave" }).ok).toBe(true);
+    expect(depot().cap).toBe(2 * cap);
+    run(s, 80);
+    expect(depot().stock).toBeGreaterThan(cap);
+    applyCommand(s, { type: "SET_LAB", mode: "need" });
+    const { stock } = depot();
+    expect([depot().cap, stock > cap]).toEqual([cap, true]);
+    run(s, 1);
+    expect(depot().stock).toBeLessThanOrEqual(stock);
+  });
+});
 describe("a save", () => {
   // The same map under the name of a level, as a save only knows those.
   function put(level) {

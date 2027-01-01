@@ -875,7 +875,7 @@
       "paid": 62,
       "miss": 1,
       "stars": 2,
-      "without": "relay"
+      "without": ["relay"]
     }
   },
   "two-gates": {
@@ -1342,7 +1342,7 @@
       "paid": 106,
       "miss": 26,
       "stars": 2,
-      "without": "relay"
+      "without": ["relay"]
     }
   },
   "last-ferry": {
@@ -1744,7 +1744,7 @@
       "paid": 108,
       "miss": 58,
       "stars": 2,
-      "without": "relay"
+      "without": ["relay"]
     },
     "depo": {
       "steps": [
@@ -2045,7 +2045,7 @@
       "paid": 94,
       "miss": 176,
       "stars": 3,
-      "without": "lab"
+      "without": ["lab"]
     },
     "depo + geniş": {
       "steps": [
@@ -2664,7 +2664,7 @@
       "paid": 125,
       "miss": 75,
       "stars": 2,
-      "without": "lab"
+      "without": ["lab"]
     },
     "hedef 2": {
       "steps": [
@@ -2941,7 +2941,7 @@
       "paid": 92,
       "miss": 96,
       "stars": 3,
-      "without": "lab"
+      "without": ["lab"]
     },
     "ek kapı": {
       "steps": [
@@ -3128,6 +3128,31 @@
       "paid": 100,
       "miss": 0,
       "stars": 2
+    },
+    "dalga hazırlığı şart": {
+      "steps": [
+        [0, "line", "h1", "c2", [[14, 9]]],
+        [0, "line", "p1", "h1", []],
+        [
+          0,
+          "line",
+          "p2",
+          "c1",
+          [
+            [18, 17],
+            [14, 17]
+          ]
+        ],
+        [0, "depot", 14, 5],
+        [0, "lab", 1, 1],
+        [0, "study", "wave"],
+        [310, "line", "14,9", "c1", []],
+        [490, "fit", "h1", "door"]
+      ],
+      "paid": 138,
+      "miss": 94,
+      "stars": 1,
+      "without": ["lab", "study"]
     }
   },
   "shared-factory": {
@@ -4225,6 +4250,32 @@
       "paid": 142,
       "miss": 104,
       "stars": 1
+    },
+    "dalga hazırlığı şart": {
+      "steps": [
+        [0, "line", "p1", "c2", [[9, 11]]],
+        [0, "line", "p2", "h1", []],
+        [
+          0,
+          "line",
+          "p2",
+          "c1",
+          [
+            [16, 10],
+            [15, 10],
+            [15, 5],
+            [13, 5]
+          ]
+        ],
+        [260, "line", "h1", "c2", [[10, 17]]],
+        [320, "depot", 15, 10],
+        [320, "lab", 3, 1],
+        [320, "study", "wave"]
+      ],
+      "paid": 116,
+      "miss": 120,
+      "stars": 1,
+      "without": ["lab", "study"]
     }
   },
   "grand-network": {
