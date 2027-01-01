@@ -5,6 +5,7 @@ export default {
   workers: ci ? 1 : undefined,
   retries: ci ? 1 : 0,
   reporter: ci ? [["list"], ["github"]] : "list",
+  timeout: ci ? 60000 : 30000,
   expect: { timeout: ci ? 15000 : 5000 },
   webServer: {
     command: "pnpm dev --host 127.0.0.1 --port 5176 --strictPort",
