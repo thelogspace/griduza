@@ -3,7 +3,6 @@ import { figures } from "./results.js";
 import {
   bridgeCells,
   fair,
-  gated,
   kindOf,
   network,
   nextTrip,
@@ -71,7 +70,14 @@ import { vow, vowLine } from "./vow.js";
 import { boatNow, ready, timetable } from "./ferry.js";
 import { row as crateRow } from "./crates.js";
 import { calmDetail, calmNow } from "./calm.js";
-import { choices, decisive, effect, heldBy, timedCard } from "./timed.js";
+import {
+  choices,
+  decisive,
+  effect,
+  heldBy,
+  switches,
+  timedCard,
+} from "./timed.js";
 export function createInspection(
   s,
   view,
@@ -2040,21 +2046,6 @@ export function createInspection(
     guide();
   }
   const without = (e) => s.edges.filter((o) => o !== e);
-  // The way to another city from the same building, as if the old line were sold.
-  // Where every free way is closed, the one that pays for the gate.
-  const switches = (e) =>
-    s.nodes.flatMap(({ id: to, type }) => {
-      if (type !== "C" || to === e.to) return [];
-      const free = { ...s, edges: without(e) },
-        way = route(free, e.from, to),
-        c = {
-          type: "REROUTE_EDGE",
-          id: e.id,
-          to,
-          path: way.length ? way : gated(free, e.from, to),
-        };
-      return validateCommand(s, c).ok ? [c] : [];
-    });
   const build = (c) => () => {
       ui.mode = "build";
       send(c);
@@ -2086,7 +2077,7 @@ export function createInspection(
         const title = e.first ? "Sırayla gönder" : "Önce " + name(e.to);
         put("first", title, title, { type: "PUT_FIRST", id: e.id });
       }
-      for (const c of switches(e))
+      for (const c of switches(s, e))
         put("move" + c.to, name(c.to) + " için taşı", "Hattı taşı", c, {
           from: e.from,
           to: c.to,
@@ -2216,6 +2207,19 @@ export function createInspection(
     if (picked.key === "first")
       panel.first = { from: e.from, id: e.first ? null : e.id };
     rehearse(picked.by);
+  }
+  // The card of a step, with that step picked. A new line is only offered.
+  function openStep(c) {
+    const { type, id, part } = c;
+    if (type === "FIT_HUB") return showTimed(node(id), part);
+    if (type === "BUILD_EDGE") {
+      ui.mode = "build";
+      return ui.startLine(node(c.from), node(c.to));
+    }
+    timedLine(
+      s.edges.find((e) => e.id === id),
+      { WIDEN_LINE: "widen", PUT_FIRST: "first" }[type] ?? "move" + c.to,
+    );
   }
   // On the names what the two cities it matters most to gain and lose until the end.
   function rehearse(by) {
@@ -3101,6 +3105,7 @@ export function createInspection(
     sheet,
     offerLater,
     inspectLine,
+    openStep,
     future,
     inspect,
   };

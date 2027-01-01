@@ -556,7 +556,24 @@ u {
   line-height: 0;
   box-shadow: 0 2px 7px #0b203b80;
 }
-body:not(.reduced) .sign.cause .why {
+/* Only a wait for the next boat. */
+.sign.cause.calm {
+  background: #12355b;
+}
+/* The reason and the step that helps first, as one sign that opens its card. */
+.sign.cause:has(.help) {
+  display: flex;
+  gap: 5px;
+  border-radius: 24px;
+}
+.sign.cause .help {
+  margin: -3px;
+  padding: 4px;
+  border-radius: 50%;
+  background: #00897f;
+  outline: 2px solid #fff;
+}
+body:not(.reduced) .sign.cause .why:last-child {
   animation: beat 0.9s ease-in-out infinite alternate;
 }
 @keyframes beat {
@@ -642,9 +659,7 @@ body:not(.reduced) .sign.cause .why {
   white-space: pre-line;
 }
 .scene > .crates {
-  display: flex;
-  gap: 3px;
-  justify-self: center;
+  justify-content: center;
 }
 .waves .why svg {
   width: 22px;
@@ -928,6 +943,9 @@ dialog.gift #actions {
 }
 .label.news:after {
   border-top-color: #ffce21;
+}
+.label.aside {
+  opacity: 0.45;
 }
 /* Less will be asked: the same news in a calm colour. */
 .label.news.falls {

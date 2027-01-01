@@ -19,8 +19,17 @@ import { openSave } from "../../src/save.js";
 import { levels } from "../../src/levels.js";
 import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
 import { cause, gaps, reason, tightest } from "../../src/loss.js";
-import { decisive, effect, heldBy, standing } from "../../src/timed.js";
+import {
+  decisive,
+  effect,
+  firstHelp,
+  heldBy,
+  passing,
+  standing,
+} from "../../src/timed.js";
 import { copy, keep, startFor } from "../../src/period.js";
+import { shifting } from "../../src/guide.js";
+import { ashore, ready as waits } from "../../src/ferry.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
 const networks = { ...third, ...fourth };
@@ -51,6 +60,7 @@ const command = (s, [, kind, a, b, bends]) =>
       path: cells(s, a, b, bends),
     }),
     cut: () => ({ type: "DELETE_EDGE", id: edge(s, a, b).id }),
+    first: () => ({ type: "PUT_FIRST", id: edge(s, a, b).id }),
     widen: () => ({ type: "WIDEN_LINE", id: edge(s, a, b).id }),
     depot: () => ({ type: "PLACE_HUB", store: true, x: a, y: b }),
     fit: () => ({ type: "FIT_HUB", id: a, part: b }),
@@ -672,7 +682,7 @@ it("shows before paying what a step really changes, whether it helps, is in vain
   expect(shown(port, wide)).toEqual({});
   expect(real(port, wide)).toEqual({});
   expect(effect(port, wide).text).toBe(
-    "Genişletmek şu an fazladan paket getirmez.",
+    "Bölüm sonuna kadar genişletmek fazladan paket getirmez.",
   );
   // A factory that goes over to the other city takes from the first one.
   const metros = at("two-metros", "taşı 24", 20),
@@ -716,4 +726,110 @@ it("shows before paying what a step really changes, whether it helps, is in vain
     ).keys(),
   ]).toEqual(["c2", "c1"]);
   expect(decisive(new Map()).size).toBe(0);
+});
+it("points at the one step that helps a short city, and at none without a use", () => {
+  const stand = (id, name, turn) => {
+      const s = createState(map(id));
+      s.whole = true;
+      const left = [...networks[id][name].steps];
+      while (s.tick < turn || !s.tick) {
+        s.speed = 0;
+        while (left[0]?.[0] <= s.tick)
+          applyCommand(s, command(s, left.shift()));
+        s.speed = 1;
+        tick(s);
+      }
+      s.speed = 0;
+      return s;
+    },
+    port = stand("one-port", "geniş", 33),
+    was = JSON.stringify(port),
+    help = firstHelp(port, "c1");
+  expect(help.command).toEqual({ type: "FIT_HUB", id: "h1", part: "door" });
+  // It promises what its card does, and looking changes nothing.
+  expect(help.more).toBe(effect(port, help.command).more);
+  expect(JSON.stringify(port)).toBe(was);
+  expect(firstHelp(stand("two-metros", "iki hat", 8), "c1").command.type).toBe(
+    "WIDEN_LINE",
+  );
+  expect(
+    firstHelp(stand("monsoon", "bir kez taşı", 68), "c1").command,
+  ).toMatchObject({ type: "REROUTE_EDGE", to: "c1" });
+  expect(firstHelp(stand("one-port", "kapı", 44), "c1").command).toMatchObject({
+    type: "BUILD_EDGE",
+    from: "p3",
+  });
+  // Nothing that cannot be paid, and nothing for a net that wins as it stands.
+  port.credits = 0;
+  expect(firstHelp(port, "c1")?.command.type).not.toBe("FIT_HUB");
+  const won = stand("grand-network", "iki kez taşı", 92);
+  expect(firstHelp(won, "c2")).toBeUndefined();
+  // Too few boats for good are no wait for the next one.
+  expect(passing(stand("harbour", "liman tek başına", 79), "c1")).toBe(false);
+  expect(passing(stand("two-metros", "iki hat", 8), "c1")).toBe(false);
+});
+it("shows both ways that the need goes in Yön Değişimi, and only near the moment", () => {
+  const s = createState(map("monsoon")),
+    seen = {};
+  s.whole = true;
+  while (!s.completed) {
+    seen[s.tick] = shifting(s)
+      ?.map((n) => n.id)
+      .join(">");
+    s.speed = 1;
+    tick(s);
+  }
+  const at = (...turns) => turns.map((t) => seen[t]);
+  expect(at(0, 14, 31, 44, 61, 89)).toEqual(Array(6).fill(undefined));
+  // It stands a while before the change and until the next stage begins to run.
+  expect(at(15, 29, 30)).toEqual(Array(3).fill("c1>c2"));
+  expect(at(45, 59, 60)).toEqual(Array(3).fill("c2>c1"));
+});
+it("counts what waits on a quay once, out of the store it still belongs to", () => {
+  const s = play(map("last-ferry"), []),
+    n = s.nodes.find((n) => n.type === "P"),
+    lines = s.edges.filter((e) => e.from === n.id);
+  expect(lines).toEqual([]);
+  expect(ashore(s, n)).toBe(0);
+  const port = createState(map("one-port"));
+  for (const step of networks["one-port"].geniş.steps.slice(0, 1))
+    applyCommand(port, command(port, step));
+  const [boat] = port.edges,
+    mill = port.nodes.find((n) => n.id === "p1");
+  for (let i = 0; i < 4; i++) {
+    port.speed = 1;
+    tick(port);
+  }
+  expect(mill.stock).toBeGreaterThan(0);
+  expect(ashore(port, mill)).toBe(waits(port, boat));
+  expect(ashore(port, mill)).toBeLessThanOrEqual(mill.stock);
+});
+it("asks the shared mill of level 27 who goes first, or for a depot", () => {
+  // The cheapest lines alone are a little short. A free choice brings three stars, the
+  // wrong one does not, and the help on the map names the right one.
+  const level = map("shared-factory"),
+    lines = networks["shared-factory"]["vapur ve kara"].steps,
+    got = (...more) => share(play(level, [...lines, ...more]));
+  expect(got()).toBeLessThan(level.pass);
+  for (const turn of [0, 20, 45])
+    expect(got([turn, "first", "p2", "c3"])).toBeGreaterThanOrEqual(level.pass);
+  expect(got([0, "first", "p2", "c2"])).toBeLessThan(level.pass);
+  const s = createState(level);
+  for (const step of lines) applyCommand(s, command(s, step));
+  const wrong = effect(s, {
+    type: "PUT_FIRST",
+    id: edge(s, "p2", "c2").id,
+  });
+  // The card shows who pays for it before it is chosen.
+  expect(wrong.by.get("c3")).toBeLessThan(0);
+  s.whole = true;
+  while (s.tick < 50) {
+    s.speed = 1;
+    tick(s);
+  }
+  s.speed = 0;
+  expect(firstHelp(s, "c3").command).toEqual({
+    type: "PUT_FIRST",
+    id: edge(s, "p2", "c3").id,
+  });
 });

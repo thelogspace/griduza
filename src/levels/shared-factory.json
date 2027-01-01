@@ -1,6 +1,6 @@
 {
   "id": "shared-factory",
-  "version": 1,
+  "version": 2,
   "name": "Paylaşılan Fabrika",
   "place": "Hardanger Fiyordu",
   "timed": true,
@@ -8,7 +8,7 @@
   "land": ["#9ed3b0", "#8cc7a2", "#d8f2d0", "#4a7f7a", "#bfe3f2", "snow"],
   "peaks": "snow",
   "decision": "Karşı kıyıya vapurla mı, karadan mı ulaşırsın?",
-  "tip": "Aynı fabrikadan çıkan iki hat paketleri paylaşır. Vapur yüklenirken kara hattına az paket kalır.",
+  "tip": "Aynı fabrikadan çıkan iki hat paketleri paylaşır. Hatta dokun, önce hangi şehrin alacağını seç.",
   "size": 20,
   "grant": 140,
   "pass": 90,
@@ -166,7 +166,7 @@
       "demand": {
         "c1": 2,
         "c2": 2,
-        "c3": 1
+        "c3": 2
       }
     },
     {
@@ -182,5 +182,49 @@
         "c3": 1
       }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Bahar",
+        "ticks": 40,
+        "rate": {
+          "p1": 4,
+          "p2": 2
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1,
+          "c3": 1
+        }
+      },
+      {
+        "name": "Yaz",
+        "ticks": 30,
+        "rate": {
+          "p1": 2,
+          "p2": 2
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2,
+          "c3": 1
+        }
+      },
+      {
+        "name": "Güz sevkiyatı",
+        "ticks": 30,
+        "rate": {
+          "p1": 4,
+          "p2": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 1,
+          "c3": 1
+        }
+      }
+    ]
+  }
 }

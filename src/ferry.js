@@ -35,10 +35,55 @@ export function bridges({ ferry, obstacles, water }) {
   }
   return found;
 }
+// The quay at every end of a lane: a platform on the water beside the boat, where the eye
+// sees it first, with a crane at the shore. Places are told as steps along the boat
+// towards the land and across it. Nothing can ever be built there.
+const quays = new WeakMap();
+function quay({ obstacles, water, ferry }, end) {
+  let all = quays.get(ferry);
+  if (!all) {
+    quays.set(ferry, (all = new Map()));
+    const free = new Set(obstacles.slice(0, water).map(key));
+    for (const lane of lanes({ ferry }))
+      for (const [[x, z], [u, v] = []] of [
+        [lane[0], lane[1]],
+        [lane.at(-1), lane.at(-2)],
+      ]) {
+        const d = [x - u, z - v],
+          n = d[0] ? [0, 1] : [1, 0],
+          side = [1, -1].find((k) =>
+            free.delete(key([x + k * n[0], z + k * n[1]])),
+          );
+        if (!side || u === undefined) continue;
+        all.set(key([x, z]), {
+          at: (along, out) => [
+            x + along * d[0] + side * out * n[0],
+            z + along * d[1] + side * out * n[1],
+          ],
+          size: (along, out) => (d[0] ? [along, out] : [out, along]),
+        });
+      }
+  }
+  return all.get(key(end));
+}
+// Eight places in two rows, the ninth package stands on the first.
+const berth = (dock, k) => {
+  const [x, z] = dock.at(0.36 - 0.24 * (k % 4), k & 4 ? 1.02 : 0.74);
+  return [x, 0.31 + 0.25 * (k >> 3), z];
+};
+const mast = [0.52, 1.28],
+  crest = 1.5;
 export const timetable = ({ ferry: { every, load } }) =>
   every + " turda bir kalkar, en çok " + load + " paket taşır";
 export const boatOffer = (s) =>
   "Vapur " + timetable(s.level) + ". İlki " + nextTrip(s) + " tur sonra.";
+// How much of its store a building has out on its piers. It is drawn there and not twice.
+export const ashore = (s, n) =>
+  !s.level.ferry
+    ? 0
+    : s.edges
+        .filter((e) => e.from === n.id && sails(s.level, e.path))
+        .reduce((v, e) => v + ready(s, e), 0);
 // What stands ready for the next trip. It waits in the building the line comes from.
 // Two boats of one building load in turns, so no package is promised to both.
 export function ready(s, e) {
@@ -106,6 +151,27 @@ export function harbour(s, add, { detail, round }) {
           add(round, a, 0.5, b, 0.2, 0.1, 0.2, 0xffffff);
         }
       }
+  // The quays: a stone platform, a marked place for every package, and the mast.
+  for (const lane of lanes(s.level))
+    for (const end of [lane[0], lane.at(-1)]) {
+      const dock = quay(s.level, end);
+      if (!dock) continue;
+      const put = (along, out, y, w, h, d, tint) => {
+        const [x, z] = dock.at(along, out),
+          [a, b] = dock.size(w, d);
+        add(detail, x, y, z, a, h, b, tint);
+      };
+      put(0, 0.96, 0.05, 1.12, 0.14, 0.84, 0x8796a8);
+      put(0, 0.96, 0.14, 1.04, 0.05, 0.76, 0xe9eef2);
+      put(0, 0.56, 0.16, 1.04, 0.05, 0.07, 0xffb52e);
+      for (let k = 0; k < 8; k++) {
+        const [x, , z] = berth(dock, k);
+        add(detail, x, 0.17, z, 0.2, 0.03, 0.2, 0x7d93a6);
+      }
+      put(...mast, 0.3, 0.26, 0.3, 0.26, 0x183457);
+      put(...mast, 0.85, 0.13, 1.3, 0.13, 0xffb52e);
+      put(...mast, crest, 0.24, 0.2, 0.24, 0x183457);
+    }
   // Buoys show the way of the boat where nothing can be built.
   for (const lane of lanes(s.level))
     for (const [i, [x, z]] of lane.entries()) {
@@ -180,6 +246,30 @@ export function tripOf(s, e) {
     empty: legs[1],
   };
 }
+// When the last package came to a quay, so it can be seen going to its place.
+const came = new WeakMap();
+// The arm of a quay follows its load from one place to the other. Without one it rests.
+function arm(add, mesh, dock, from, to, f) {
+  const [x, z] = dock.at(...mast),
+    [a, b] = dock.at(...from.map((v, i) => v + (to[i] - v) * f)),
+    [dx, dz] = [a - x, b - z],
+    far = Math.hypot(dx, dz),
+    turn = -Math.atan2(dz, dx),
+    low = 1.02 + 0.2 * Math.sin(Math.PI * f);
+  add(
+    mesh,
+    x + 0.3 * dx,
+    crest + 0.13,
+    z + 0.3 * dz,
+    far + 0.5,
+    0.1,
+    0.12,
+    0xffb52e,
+    turn,
+  );
+  add(mesh, a, (crest + low) / 2, b, 0.04, crest - low, 0.04, 0x183457);
+  add(mesh, a, low, b, 0.2, 0.12, 0.2, 0xe44332);
+}
 // Every boat on its way, or at its pier while no line uses it. The time is the turn of
 // the game, so a boat stands still with the pause and never runs ahead of the rule.
 // Every cube is one package: it hops over the rail when it is loaded or unloaded.
@@ -245,19 +335,30 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
           z + (along ? o : l),
         ];
       };
-    // A short wake behind it, only while it really moves.
+    // The arms at both ends of the lane lift what this trip really carries.
+    const [home, away] = [cells[0], cells.at(-1)].map((c) => quay(s.level, c)),
+      busy = full && !reduce,
+      swing = (a, b, c) =>
+        !busy || phase < a || phase > c
+          ? 0
+          : ease(phase < b ? (phase - a) / (b - a) : (c - phase) / (c - b));
+    if (home) arm(add, mesh, home, [0, 0.88], [0, 0], swing(0, depart, there));
+    if (away) arm(add, mesh, away, [0, 0], [1, 0], swing(there, empty, back));
+    // A short wake behind it, only while it really moves. An empty boat hardly has one,
+    // and it dies away before the pier.
     const sailing = t > 0.04 && t < 0.96,
       ahead = (phase < empty ? 1 : -1) * Math.sign(b[0] - a[0] + b[1] - a[1]);
-    for (let k = 0; !reduce && sailing && k < 3; k++)
+    const foam = (phase < empty ? 1 : 0.6) * Math.sin(Math.PI * t) ** 0.5;
+    for (let k = 0; !reduce && sailing && k < (phase < empty ? 3 : 1); k++)
       for (const side of [-1, 1])
         add(
           mesh,
           x + (along ? -ahead * (0.85 + 0.24 * k) : side * (0.2 + 0.11 * k)),
           0.07,
           z + (along ? side * (0.2 + 0.11 * k) : -ahead * (0.85 + 0.24 * k)),
-          along ? 0.22 : 0.09 - 0.02 * k,
+          foam * (along ? 0.22 : 0.09 - 0.02 * k),
           0.02,
-          along ? 0.09 - 0.02 * k : 0.22,
+          foam * (along ? 0.09 - 0.02 * k : 0.22),
           0xffffff,
         );
     box(0, 0.2, 0, 1.44, 0.3, 0.72, 0xe44332);
@@ -273,11 +374,13 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
     if (!e) continue;
     const first = e.path.findIndex((p) => key(p) === key(cells[0])),
       pier = (p, k) =>
-        p && [
-          p[0] + (k % 2 ? 0.17 : -0.17),
-          0.32 + 0.28 * ((k >> 1) % 4),
-          p[1] + (k >> 3 ? 0.3 : 0.02),
-        ],
+        home
+          ? berth(home, k)
+          : p && [
+              p[0] + (k % 2 ? 0.17 : -0.17),
+              0.32 + 0.28 * ((k >> 1) % 4),
+              p[1] + (k >> 3 ? 0.3 : 0.02),
+            ],
       from = e.path[first - 1],
       to = e.path[first + cells.length],
       // Where box k comes down on a pier that the last trip has left empty.
@@ -315,7 +418,15 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         if (left > 0) hop(Math.max(0, 1 - left / 0.1), deck(k), down(k));
       }
     }
-    for (let k = 0; k < waits - rolling(e); k++) if (from) cube(pier(from, k));
+    const here = waits - rolling(e),
+      now = s.tick + (reduce ? 0 : part),
+      last = came.get(e);
+    if (!last || last.count !== here || last.at > now)
+      came.set(e, { count: here, at: last && here > last.count ? now : -9 });
+    const walked = reduce ? 1 : Math.min(1, now - came.get(e).at);
+    for (let k = 0; k < here; k++)
+      if (from)
+        hop(k < here - 1 ? 1 : walked, [from[0], 0.38, from[1]], pier(from, k));
   }
 }
 // Where a cube may be on this line now: up to the pier, and beyond it only after the

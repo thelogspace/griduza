@@ -4,13 +4,18 @@ import { rules } from "./config.js";
 import { element } from "./dom.js";
 import {
   allowed,
+  gated,
   missed,
   node,
   output,
+  passed,
   playOut,
   rateOf,
+  route,
   sails,
+  siblings,
   sums,
+  tick,
   validateCommand,
 } from "./game.js";
 import { boatNow } from "./ferry.js";
@@ -46,7 +51,7 @@ export function choices(list, picked) {
         "small",
         more
           ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
-          : "Fark etmez",
+          : "Ek teslimat yok",
         more < 0 ? "more less" : "more",
       ),
     );
@@ -78,17 +83,17 @@ export function effect(s, command) {
     text: changed.length
       ? until(s) + " " + swaps(s, by) + " paket."
       : idle[command.type]
-        ? idle[command.type] + " fazladan paket getirmez."
+        ? until(s) + " " + idle[command.type] + " fazladan paket getirmez."
         : until(s) + " hiçbir şehre fazladan paket gitmez.",
   };
 }
 // What is in vain, where a step would bring nothing.
 const idle = {
-  BUILD_EDGE: "Bu hat şu an",
-  WIDEN_LINE: "Genişletmek şu an",
-  PUT_FIRST: "Sırayı değiştirmek",
-  FIT_HUB: "Şu an",
-  PLACE_HUB: "Burada depo şu an",
+  BUILD_EDGE: "bu hat",
+  WIDEN_LINE: "genişletmek",
+  PUT_FIRST: "sırayı değiştirmek",
+  FIT_HUB: "bu parça",
+  PLACE_HUB: "burada depo",
 };
 export const brings = (s, command) => effect(s, command)?.text ?? "";
 // The store behind a line that sends all it can, when a second door is what helps.
@@ -98,6 +103,80 @@ export function heldBy(s, e) {
   if (hub.type !== "H" || hub.store || hub.part) return;
   const { more } = effect(s, door);
   return more > 0 ? { hub, more } : undefined;
+}
+// The way to another city from the same building, as if the old line were sold.
+// Where every free way is closed, the one that pays for the gate.
+export const switches = (s, e) =>
+  s.nodes.flatMap(({ id: to, type }) => {
+    if (type !== "C" || to === e.to) return [];
+    const free = { ...s, edges: s.edges.filter((o) => o !== e) },
+      way = route(free, e.from, to),
+      c = {
+        type: "REROUTE_EDGE",
+        id: e.id,
+        to,
+        path: way.length ? way : gated(free, e.from, to),
+      };
+    return validateCommand(s, c).ok ? [c] : [];
+  });
+// The one step that brings a short city most until the end, out of those its player
+// could take and pay for now. Nothing where none of them really helps, and nothing for
+// a network that reaches the cup as it stands: more would only cost it a star.
+export function firstHelp(s, city) {
+  const steps = [
+      ...s.nodes.flatMap(({ id, type, store }) =>
+        type !== "H" || store
+          ? []
+          : Object.keys(partNames).map((part) => ({
+              type: "FIT_HUB",
+              id,
+              part,
+            })),
+      ),
+      ...s.edges.flatMap((e) => [
+        ...(s.level.wide ? [{ type: "WIDEN_LINE", id: e.id }] : []),
+        ...(siblings(s, e).length ? [{ type: "PUT_FIRST", id: e.id }] : []),
+        ...(node(s, e.from).type === "P"
+          ? switches(s, e).filter((c) => c.to === city)
+          : []),
+      ]),
+      ...s.nodes
+        .filter((n) => n.type !== "C" && !n.store)
+        .map(({ id: from }) => ({
+          type: "BUILD_EDGE",
+          from,
+          to: city,
+          path: route(s, from, city),
+        })),
+    ].filter((c) => validateCommand(s, c).ok),
+    total = (run) => sum(Object.values(sums(run)), "got"),
+    now = playOut(s);
+  let best;
+  if (passed(now)) return;
+  for (const c of steps) {
+    const then = playOut(s, [c]),
+      more = then ? total(then) - total(now) : 0;
+    if (
+      more > (best?.more ?? 1) &&
+      sums(then)[city].got > (sums(now)[city]?.got ?? 0)
+    )
+      best = { command: c, more };
+  }
+  return best;
+}
+// A gap that closes by itself with the boats already on their way is a wait, no alarm.
+export function passing(s, id) {
+  if (!s.level.ferry) return false;
+  const run = structuredClone(s),
+    turns = s.level.ferry.every;
+  run.whole = true;
+  let lack = 0;
+  for (let i = 0; i < 3 * turns && !run.completed; i++) {
+    run.speed = 1;
+    tick(run);
+    if (i >= turns) lack += node(run, id).unmet;
+  }
+  return !lack;
 }
 // Only the cities it changes: "Tokyo −13, Yokohama +20".
 const swaps = (s, by) =>

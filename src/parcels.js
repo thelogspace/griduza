@@ -258,14 +258,14 @@ export function createTraffic(s) {
 }
 // The short table in front of an exit, the shutter in its gate and, over the exit that
 // goes first, a raised beam. `add` draws one box.
-export function exitTable(add, e, { open, roll }, lead, table) {
+export function exitTable(add, e, { open, roll }, lead, table, hue) {
   const [[a, b], [u, v]] = e.path,
     [dx, dz] = [u - a, v - b],
     turn = dx ? 0 : Math.PI / 2,
     at = (d, side = 0) => [a + d * dx + side * dz, b + d * dz + side * dx],
-    box = (d, side, y, w, h, across, tint, spin = 0) => {
+    box = (d, side, y, w, h, across, tint, spin = 0, aside = 0) => {
       const [x, z] = at(d, side);
-      add(x, y, z, w, h, across, tint, turn, spin);
+      add(x, y, z, w, h, across, tint, turn + aside, spin);
     };
   if (table) {
     for (const side of [-0.3, 0.3])
@@ -280,6 +280,26 @@ export function exitTable(add, e, { open, roll }, lead, table) {
     box(0.93, 0, h, 0.18, 0.15, 0.94, 0xffde35);
   }
   if (dx + dz > 0) shutter(add, [a, b], [dx, dz], 1.22, open);
+  else if (table && e.path.length > 3) canopy(box, hue, dx ? 1 : -1);
+}
+// A way out on a side that is turned away is hidden by its own building. A small roof
+// over the belt behind it takes the place of the gate, with an arrow on top.
+function canopy(box, hue, way) {
+  const d = 1.34;
+  for (const side of [-0.36, 0.36]) box(d, side, 0.42, 0.42, 0.84, 0.1, white);
+  box(d, 0, 0.9, 0.56, 0.12, 0.96, hue);
+  for (const k of [-1, 1])
+    box(
+      d + 0.05,
+      0.11 * k,
+      0.98,
+      0.34,
+      0.06,
+      0.1,
+      white,
+      0,
+      (k * way * Math.PI) / 4,
+    );
 }
 // A gate on one of the two sides the camera sees. The shutter goes up into its frame.
 export function shutter(

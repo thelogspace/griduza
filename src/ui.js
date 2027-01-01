@@ -113,6 +113,9 @@ import {
   brings,
   decisive,
   effect,
+  firstHelp,
+  partNames,
+  passing,
   secondsLeft,
   lastCall,
   standing as periodText,
@@ -1231,6 +1234,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const now =
       fault ??
       (!endless && !intro && !s.completed && !s.choosing ? culprit() : null);
+    if (now && !fault) Object.assign(now, helpFor(now));
     markPlace(
       panel.stuck ??
         (dialog.open ||
@@ -1251,8 +1255,31 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ui.mode === "build",
     );
   }
+  // The step that helps first, counted again once something was built or paid and now
+  // and then while it runs.
+  let helped = {};
+  function helpFor({ id }) {
+    if (!s.level.timed) return {};
+    const key = [
+      id,
+      s.stage,
+      s.credits,
+      ...s.nodes.map((n) => n.part),
+      ...s.edges.flatMap((e) => [e.id, e.to, e.wide, e.first]),
+    ].join();
+    if (helped.key !== key || Math.abs(s.tick - helped.tick) >= 15)
+      helped = {
+        key,
+        tick: s.tick,
+        help: firstHelp(s, id)?.command,
+        calm: passing(s, id),
+      };
+    const { help, calm } = helped;
+    return { help, calm };
+  }
   function markPlace(link) {
-    const key = link ? link.kind + link.cell : "";
+    const help = link?.help,
+      key = link ? JSON.stringify([link.kind, link.cell, link.calm, help]) : "";
     // The signs of a drawn line are taken away all together.
     if (stuck && !stuck.el.isConnected) stuck = null;
     if ((stuck?.key ?? "") === key) return;
@@ -1266,7 +1293,23 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     stuck.key = key;
     stuck.side = !["line", "boat"].includes(link.kind);
     stuck.el.classList.add("cause");
+    stuck.el.classList.toggle("calm", !!link.calm);
     stuck.el.append(icon(link.kind));
+    if (help) {
+      const [kind, words] = {
+          FIT_HUB: [help.part, partNames[help.part]],
+          WIDEN_LINE: ["wide", "Hattı genişlet"],
+          PUT_FIRST: ["first", "Önce bu hat"],
+          REROUTE_EDGE: ["move", "Hattı taşı"],
+          BUILD_EDGE: ["add", "Yeni hat"],
+        }[help.type],
+        way = icon(kind);
+      way.classList.add("help");
+      stuck.el.append(way);
+      stuck.el.role = "button";
+      stuck.el.ariaLabel = words + " seçeneğini gör";
+      stuck.go = () => openStep(help);
+    }
     position();
   }
   function sign(text, cell, hub) {
@@ -1278,9 +1321,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     return signs.at(-1);
   }
   function signAt({ clientX: x, clientY: y }) {
-    const found = signs.find(({ el, hub }) => {
-      const r = el.getBoundingClientRect();
-      return hub && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    const found = signs.find(({ el, hub, go }) => {
+      const r = el.getBoundingClientRect(),
+        // A little room around it for a thumb.
+        more = typeof go === "function" ? 6 : 0;
+      return (
+        (hub || go) &&
+        x >= r.left - more &&
+        x <= r.right + more &&
+        y >= r.top - more &&
+        y <= r.bottom + more
+      );
     });
     return found && (found.go ?? found.cell);
   }
@@ -2302,6 +2353,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           !(s.level.hold && !s.stage) &&
           (opensNext(s, n) || growsTo(s, n) > 0 || fallsTo(s, n) > 0),
         falls = news && fallsTo(s, n),
+        slows = makes.get(n.id) < n.rate,
         actual = !news && counting?.id === n.id && received(n),
         room = news && n.active ? narrowNext(s, n) : 0,
         change = changes.get(n.id),
@@ -2335,7 +2387,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                 ? " 0→" + s.level.stages[s.stage + 1].demand[n.id]
                 : "") + " · yakında"
           : makes.has(n.id)
-            ? " · " + n.rate + "→" + makes.get(n.id)
+            ? (!s.level.timed
+                ? " · "
+                : makes.get(n.id) < n.rate
+                  ? " ▼"
+                  : " ▲") +
+              n.rate +
+              "→" +
+              makes.get(n.id)
             : calmer
               ? " ↗"
               : low?.critical
@@ -2429,10 +2488,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       el.classList.toggle("gain", change > 0);
       el.classList.toggle("lose", change < 0);
       el.classList.toggle("calmer", calmer && !cause);
-      el.classList.toggle("falls", !!falls);
+      // While a line is offered the names it does not touch step back from its way.
+      el.classList.toggle(
+        "aside",
+        !!selection.command &&
+          !s.choosing &&
+          !change &&
+          !cause &&
+          ![selection.source?.id, selection.target?.id].includes(n.id) &&
+          !selection.command.path?.some((p) => String(p) === n.x + "," + n.y),
+      );
+      el.classList.toggle("falls", !!falls || slows);
       el.classList.toggle(
         "news",
-        (news && !low?.critical) || makes.get(n.id) > n.rate,
+        (news && !low?.critical) || makes.get(n.id) > n.rate || slows,
       );
       el.classList.toggle("ahead", ahead);
       el.classList.toggle(
@@ -4922,6 +4991,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     sheet,
     offerLater,
     inspectLine,
+    openStep,
     future,
     inspect,
   } = createInspection(s, view, ui, panel, {

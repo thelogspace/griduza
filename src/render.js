@@ -45,9 +45,9 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { reachOf } from "./endless.js";
-import { boats, bridges as crossingsOf, harbour } from "./ferry.js";
+import { ashore, boats, bridges as crossingsOf, harbour } from "./ferry.js";
 import { createTraffic, ease, exitTable, shutter } from "./parcels.js";
-import { fedBy, growsTo, narrows, upstream } from "./guide.js";
+import { fedBy, growsTo, narrows, shifting, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 // Leave out the sides of a box that the fixed camera never sees: the bottom, and
 // everything that faces away on all three axes. Boxes are scaled but never turned.
@@ -148,7 +148,7 @@ export function createView(
     sun.color.set(0xfff2d4).lerp(color.set(0x93b6ff), shadeAt);
     dome.color.set(0xfffaff).lerp(color.set(0x9db0dc), shadeAt);
     dome.groundColor.set(0xb5c6fb).lerp(color.set(0x5a5f8f), shadeAt);
-    pools.material.opacity = shadeAt * 0.26;
+    pools.material.opacity = shadeAt * 0.34;
     sun.intensity = 2.6 - shadeAt * 1.5;
     dome.intensity = 1.75 - shadeAt * 0.45;
     dim.opacity = 0.24 - shadeAt * 0.08;
@@ -766,16 +766,18 @@ export function createView(
   }
   // Small overlapping pools of lamplight share one draw call on night maps.
   const pools = dusk
-    ? batch(
-        2,
-        3 * rocks.length + 2 * s.level.nodes.length + 16,
-        new MeshBasicMaterial({
-          transparent: true,
-          depthWrite: false,
-          opacity: 0,
-        }),
-      )
-    : null;
+      ? batch(
+          2,
+          3 * rocks.length + 5 * s.level.nodes.length + 16,
+          new MeshBasicMaterial({
+            transparent: true,
+            depthWrite: false,
+            opacity: 0,
+          }),
+        )
+      : null,
+    // The same light along a line.
+    beams = pools && batch(6, 160, pools.material);
   for (const [i, [x, z]] of rocks.entries()) {
     if (landmark === "lamps") {
       fx.group("rock" + i, "tree", x, z, 1.2);
@@ -805,7 +807,8 @@ export function createView(
   function pool(x, z) {
     const wet = (u, v) => (lakes.has(x + u + "," + (z + v)) ? 0.5 : 0.36),
       [w, e, n, south] = [wet(-1, 0), wet(1, 0), wet(0, -1), wet(0, 1)];
-    add(land, x, 0.01, z, 1, 0.06, 1, 0x7fe3e0);
+    // After dark the shore keeps quiet, the light belongs to the lines.
+    add(land, x, 0.01, z, 1, 0.06, 1, dusk ? 0x4f9fc0 : 0x7fe3e0);
     add(
       land,
       x + (e - w) / 2,
@@ -1139,6 +1142,44 @@ export function createView(
   }
   // After dark the windows of a factory are lit while it makes something.
   const atWork = (n) => dusk && shadeAt > 0.42 && n.rate > 0 && n.stock < n.cap;
+  // And a building that has no part in the traffic goes dark as a whole.
+  const asleep = (n) =>
+    dusk &&
+    shadeAt > 0.42 &&
+    n.active &&
+    (n.type === "C"
+      ? !lit(n)
+      : !s.edges.some((e) => e.from === n.id) ||
+        (n.type === "H" && hubState(n) === "closed"));
+  // The lines that carry something glow on the ground, so the way of the packages is
+  // clear without any name or panel. The first cell in front of a door is the brightest.
+  const glowing = (e) => dusk && shadeAt > 0.42 && (e.flow > 0 || !!e.shipment);
+  function routeLights() {
+    beams.count = 0;
+    for (const e of s.edges.filter(glowing)) {
+      const turns = e.path.filter((p, i) => {
+        const [a, b] = [e.path[i - 1], e.path[i + 1]];
+        return !a || !b || (a[0] !== b[0] && a[1] !== b[1]);
+      });
+      for (let i = 1; i < turns.length; i++) {
+        const [[x, z], [u, v]] = [turns[i - 1], turns[i]];
+        for (const w of [0.78, 1.05])
+          add(
+            beams,
+            (x + u) / 2,
+            0.1,
+            (z + v) / 2,
+            Math.abs(u - x) + w,
+            0.01,
+            Math.abs(v - z) + w,
+            0xffc752,
+          );
+      }
+      const [x, z] = e.path[1];
+      for (const w of [0.9, 1.35])
+        add(pools, x, 0.105, z, w, 0.01, w, 0xffe08a);
+    }
+  }
   // Everything a building shows that a tick can change.
   const looks = () =>
     s.nodes
@@ -1147,9 +1188,11 @@ export function createView(
           ? hubState(n)
           : (n.demand || n.rate) +
             ":" +
-            Number(n.demand > 0 ? lit(n) : atWork(n)),
+            Number(n.demand > 0 ? lit(n) : atWork(n)) +
+            Number(asleep(n)),
       )
       .join("") +
+    s.edges.map((e) => Number(glowing(e))) +
     Number(!!s.gate) +
     (s.level.passes ?? []).map((m) => Number(crossed(m)));
   // Whether a line runs through this narrow way.
@@ -1505,14 +1548,19 @@ export function createView(
   let low = Infinity;
   // Most of the way to white, for a building that is not there yet.
   const fade = (tint) =>
-    pale
+    pale || gloomy
       ? [16, 8, 0].reduce(
           (sum, bit) =>
-            sum + (Math.round(((tint >> bit) & 255) * 0.35 + 160) << bit),
+            sum +
+            (Math.round(
+              ((tint >> bit) & 255) * (pale ? 0.35 : 0.5) + (pale ? 160 : 8),
+            ) <<
+              bit),
           0,
         )
       : tint;
   let pale = false,
+    gloomy = false,
     built = [],
     seen,
     peak = 0;
@@ -1524,12 +1572,14 @@ export function createView(
     if (pools) pools.count = lamps;
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
+    if (pools) routeLights();
     for (const n of s.nodes) {
+      gloomy = asleep(n);
       // The light on the ground never belongs to the previous animated building.
       fx.end();
       // The light of its windows on the ground, while it works or is served.
       if (pools && n.active && (n.type === "C" ? lit(n) : atWork(n)))
-        for (const w of [2.1, 2.9])
+        for (const w of [1.7, 2.1, 2.5])
           add(pools, n.x, 0.105, n.y, w, 0.01, w, 0xffc752);
       const { x, y: z, type: t } = n,
         cell = at(x, z, sizeOf(n)),
@@ -1625,6 +1675,7 @@ export function createView(
       }
       tops.set(n.id, peak);
     }
+    gloomy = false;
     if (s.level.gate) portal(s.level.gate);
     fx.end();
     s.level.passes?.forEach(posts);
@@ -1778,7 +1829,12 @@ export function createView(
             cube,
           );
       } else if (n.type === "H") {
-        const shown = fill(n, Math.ceil((8 * n.stock) / n.cap), time, reduce);
+        const shown = fill(
+          n,
+          Math.ceil((8 * (n.stock - ashore(s, n))) / n.cap),
+          time,
+          reduce,
+        );
         // At night, and in a port, the windows tell from afar how full the store is.
         // They turn red when nothing more fits in.
         if (s.level.land?.at(-1) === "lamps" || s.level.ferry)
@@ -1809,8 +1865,8 @@ export function createView(
             0.42,
             cube,
           );
-      } else if (n.type === "P" && n.active && n.stock) {
-        const h = (1.54 * n.stock) / n.cap;
+      } else if (n.type === "P" && n.active && n.stock > ashore(s, n)) {
+        const h = (1.54 * (n.stock - ashore(s, n))) / n.cap;
         // Two crossed boxes show on both faces inside the dark frame.
         for (const [w, d] of [
           [0.46, 0.26],
@@ -1842,6 +1898,42 @@ export function createView(
           );
         }
     }
+  }
+  // The need that moves from one city to another, as arrows through the air. They run
+  // while the game does and stand still with it or without movement.
+  function wind(time, reduce) {
+    const pair = shifting(s);
+    if (!pair) return;
+    const [a, b] = pair,
+      [dx, dz] = [b.x - a.x, b.y - a.y],
+      turn = -Math.atan2(dz, dx),
+      all = Math.max(4, Math.round(Math.hypot(dx, dz) / 2)),
+      step = reduce || !s.speed ? 0 : (time * 0.0012) % 1,
+      head = (f, size, tint) => {
+        const [x, z] = [a.x + dx * f, a.y + dz * f],
+          y = 1.1 + 1.3 * Math.sin(Math.PI * f);
+        for (const k of [-1, 1])
+          for (const [rim, low, hue] of [
+            [0.14, 0.14, navy],
+            [0, 0, tint],
+          ])
+            add(
+              cargo,
+              x - 0.3 * size * Math.cos(turn) - 0.3 * k * size * Math.sin(turn),
+              y - low,
+              z + 0.3 * size * Math.sin(turn) - 0.3 * k * size * Math.cos(turn),
+              size + rim,
+              0.16,
+              0.3 * size + rim,
+              hue,
+              turn - (k * Math.PI) / 4,
+            );
+      };
+    for (let i = 0; i < all; i++) {
+      const f = 0.12 + (0.4 * (i + step)) / all;
+      head(f, 0.45 + 0.35 * f, white);
+    }
+    head(0.62, 1.2, 0xffce21);
   }
   // Inner cells where a newer line passes over an older one.
   let bridges = new Map();
@@ -2635,6 +2727,7 @@ export function createView(
     for (const id of traffic.step(time, reduce, faded, ahead)) fx.play(id);
     goods(time, reduce);
     orders(time, reduce);
+    wind(time, reduce);
     for (const e of s.edges) {
       const mine = traced?.has(e.id);
       // Standing cubes and an empty line only tell the direction.
@@ -2710,6 +2803,7 @@ export function createView(
         traffic.lead(e, time),
         // A bridge that begins at once, and the open bay of a second door, stand there.
         !from.part && !rise(e, 1),
+        from.type === "P" ? 0xe4622c : 0x00a894,
       );
       if (node(e.to).type === "H" && hx + hz > gx + gz)
         shutter(

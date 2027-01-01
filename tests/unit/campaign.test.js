@@ -120,6 +120,7 @@ const kinds = {
     type: "REROUTE_EDGE",
     id: edge(s, a, b).id,
   }),
+  first: (s, a, b) => ({ type: "PUT_FIRST", id: edge(s, a, b).id }),
   widen: (s, a, b) => ({ type: "WIDEN_LINE", id: edge(s, a, b).id }),
   depot: (_, x, y) => depot(x, y)(),
   fit: (_, id, part) => ({ type: "FIT_HUB", id, part }),

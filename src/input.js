@@ -1077,7 +1077,8 @@ export function bindInput(canvas, s, view, ui, signal) {
         swap();
         return;
       }
-      ui.place(start.back);
+      if (typeof start.back === "function") start.back();
+      else ui.place(start.back);
       rest();
       return;
     }

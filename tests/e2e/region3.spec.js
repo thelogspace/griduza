@@ -1356,6 +1356,10 @@ test("a long shift is won with one investment and one move, beside the record", 
     await page.waitForTimeout(200);
   }
   await expect(title).toHaveText("Vardiya tamamlandı");
+  // The ten crates of the end stand in one row.
+  expect(
+    (await dialog.locator(".scene > .crates").boundingBox()).height,
+  ).toBeLessThan(30);
   await expect(dialog.locator(".waves .door")).toHaveCount(1);
   await expect(dialog.locator(".waves .move")).toHaveCount(1);
   await expect(dialog.locator(".invests .won")).toHaveText("Ek kapı");
@@ -1413,4 +1417,39 @@ test("a shift from the card of a level leaves the half finished one alone", asyn
   await act(page, "Bölümler").tap();
   await page.locator('[data-id="monsoon"]').tap();
   await expect(credits).toHaveText(own);
+});
+test("the sign of a trouble opens the step that helps, and goes once it is taken", async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  page.setDefaultTimeout(15000);
+  await at(page, "one-port", networks["one-port"].geniş.steps, 32);
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    play = page.locator("#play"),
+    sign = page.locator(".sign.cause");
+  await expect(sign.locator(".help")).toHaveCount(1);
+  if ((await play.textContent()) === "Duraklat") await play.tap();
+  await page.waitForTimeout(500);
+  await expect(sign).toHaveAttribute("aria-label", "Ek kapı seçeneğini gör");
+  const before = await credits.textContent(),
+    tap = async () => {
+      const b = await sign.boundingBox();
+      expect(Math.min(b.width, b.height)).toBeGreaterThan(36);
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      await expect(dialog).toBeVisible();
+    };
+  await tap();
+  await expect(page.locator("#title")).toHaveText("Cenova Limanı");
+  await expect(
+    dialog.locator('.pick button[aria-pressed="true"]'),
+  ).toContainText("Ek kapı");
+  await act(page, "Vazgeç").tap();
+  await expect(credits).toHaveText(before);
+  await expect(play).toHaveText("Başlat");
+  await page.waitForTimeout(400);
+  await tap();
+  await dialog.getByRole("button", { name: /^Kur · / }).tap();
+  await expect(credits).toHaveText(String(before - 12));
+  await expect(page.locator('.sign[aria-label^="Ek kapı"]')).toHaveCount(0);
 });

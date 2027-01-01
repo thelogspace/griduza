@@ -271,6 +271,23 @@ export function fallsTo(s, n) {
     ? next
     : 0;
 }
+// The city that asks for less and the one that asks for more instead, just before a stage
+// of a timed level ends and until the next one runs. It is where help has to go.
+export function shifting(s) {
+  const { stages, timed } = s.level,
+    fresh = !s.stageTicks && s.stage > 0,
+    near = stages[s.stage].ticks - s.stageTicks <= 15;
+  if (!timed || s.completed || (!fresh && !near)) return;
+  const [was, now] = [s.stage - fresh, s.stage + !fresh].map(
+      (i) => stages[i]?.demand,
+    ),
+    more = (n) => (now?.[n.id] ?? 0) - was[n.id],
+    list = s.nodes
+      .filter((n) => n.type === "C" && n.active && was[n.id] && now?.[n.id])
+      .sort((a, b) => more(a) - more(b)),
+    [from, to] = [list[0], list.at(-1)];
+  return from && more(from) < 0 && more(to) > 0 ? [from, to] : undefined;
+}
 // A wider line only helps while the factories behind it can fill it.
 function enoughMade(s, n) {
   const sum = (k) => network(s, n).reduce((v, o) => v + o[k], 0);
