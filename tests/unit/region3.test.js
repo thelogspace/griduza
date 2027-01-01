@@ -475,13 +475,13 @@ it("lets one other decision in a lost period reach the target", () => {
   expect(applyCommand(run, build).ok).toBe(true);
   expect(share(playOut(run))).toBeGreaterThanOrEqual(run.level.pass);
 });
-it("keeps two starts at most and offers none without a use", () => {
+it("keeps one start for every period and offers none without a use", () => {
   for (const [id, plans] of Object.entries(networks)) {
     if (!map(id).timed) continue;
     for (const [name, { got }] of Object.entries(plans)) {
       if (got >= map(id).pass) continue;
       const { starts } = lose(id, name);
-      expect(starts.length).toBeLessThanOrEqual(2);
+      expect(new Set(starts.map((s) => s.stage)).size).toBe(starts.length);
       expect(starts.every((s) => s.stage > 0)).toBe(true);
     }
   }

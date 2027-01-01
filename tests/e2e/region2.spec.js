@@ -7,19 +7,19 @@ test.use({
 const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) => page.locator("dialog button").getByText(name);
-// Every level before `id` is finished. `id` stands at this turn of this period, with
-// the lines and the parts bought when their period began.
-async function at(page, id, plan = [], stage = 0, turn = 0) {
+// Every level before `id` is finished. `id` stands at this turn of its known network.
+async function at(page, id, turn = 0) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (e) => e.type() === "error" && errors.push(e.text()));
   await page.goto("/");
   await ready(page);
   await page.evaluate(
-    async ({ id, plan, stage, turn }) => {
+    async ({ id, turn }) => {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
-        { applyCommand, route, tick } = await import("/src/game.js");
+        { default: waves } = await import("/tests/unit/waves.json"),
+        { play } = await import("/tests/unit/maps.js");
       for (let i = 0; levels[i].id !== id; i++) {
         const save = openSave();
         save.best = { stars: 2, spent: 60 };
@@ -27,25 +27,13 @@ async function at(page, id, plan = [], stage = 0, turn = 0) {
       }
       const save = openSave(),
         s = save.state;
-      let was = -1;
-      while (was < stage || s.stageTicks < turn) {
-        if (was !== s.stage)
-          for (const [from, to] of plan[(was = s.stage)] ?? []) {
-            const c = ["rack", "door"].includes(to)
-              ? { type: "FIT_HUB", id: from, part: to }
-              : { type: "BUILD_EDGE", from, to, path: route(s, from, to) };
-            if (!applyCommand(s, c).ok) throw Error(from + to);
-          }
-        if (s.stage === stage && s.stageTicks >= turn) break;
-        s.speed = 1;
-        tick(s);
-      }
+      if (turn) play(s, waves[id]["üç yıldız"].steps, turn);
       s.speed = 0;
       // The page saves once more on its way out.
       addEventListener("pagehide", (e) => e.stopImmediatePropagation(), true);
       if (!save.write(s)) throw Error("write");
     },
-    { id, plan, stage, turn },
+    { id, turn },
   );
   await page.reload();
   await ready(page);
@@ -65,18 +53,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   page,
 }) => {
   test.setTimeout(90000);
-  const errors = await at(
-      page,
-      "first-wave",
-      [
-        [
-          ["p1", "c2"],
-          ["p2", "c2"],
-        ],
-      ],
-      3,
-      40,
-    ),
+  const errors = await at(page, "first-wave", 305),
     credits = page.locator("#credits"),
     spent = await credits.textContent();
   await look(page, "c2");
@@ -94,7 +71,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   await expect(credits).toHaveText("90");
   await look(page, "c1");
   await expect(page.locator("dialog .stages")).toContainText(
-    /^Şimdi\s*25 tur sonra/,
+    /^Şimdi\s*60 tur sonra/,
   );
   expect(errors).toEqual([]);
 });
@@ -102,20 +79,7 @@ test("the last level closes the second region, opens the third and its menu keep
   page,
 }) => {
   test.setTimeout(90000);
-  const errors = await at(
-      page,
-      "two-gates",
-      [
-        [],
-        [
-          ["h1", "c2"],
-          ["h1", "door"],
-        ],
-        [["p2", "c3"]],
-      ],
-      3,
-      25,
-    ),
+  const errors = await at(page, "two-gates", 365),
     title = page.locator("#title");
   await play(page);
   await expect(title).toHaveText("İkinci bölge tamamlandı", { timeout: 30000 });

@@ -43,6 +43,7 @@ import {
   sails,
   validateCommand,
 } from "./game.js";
+import { partOf } from "./levels.js";
 import { rules } from "./config.js";
 import { reachOf } from "./endless.js";
 import { ashore, boats, harbour, surface } from "./ferry.js";
@@ -1240,30 +1241,75 @@ export function createView(
   }
   // How many halls stand on the roof of a common factory, by what it can make.
   const halls = (rate) => [3, 5, 9].filter((least) => rate >= least).length;
-  function factory({ box, side }, tone, rate, panes = glass) {
-    const roof = tone?.roof ?? 0xffc321,
-      open = halls(rate);
-    box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
+  // Every region builds in its own way. The walls stay amber and the chimneys and the
+  // silo keep their places, so a factory is one anywhere.
+  const style = s.level.endless ? 0 : partOf(s.levelId);
+  const roofs = [
     // A saw-tooth roof with a row of glass on every step.
-    for (const dx of [-0.36, 0, 0.36]) {
-      box(0.79, 0.35, 0.16, 1.12, roof, dx);
-      box(0.92, 0.17, 0.16, 1.12, roof, dx - 0.09);
-      side(0.89, 0.02, 0.09, 0.94, panes, dx, 0);
-    }
+    ({ box, side }, roof, panes) => {
+      for (const dx of [-0.36, 0, 0.36]) {
+        box(0.79, 0.35, 0.16, 1.12, roof, dx);
+        box(0.92, 0.17, 0.16, 1.12, roof, dx - 0.09);
+        side(0.89, 0.02, 0.09, 0.94, panes, dx, 0);
+      }
+    },
+    // A barn: one steep roof, its loft full of hay, and beams over the white front.
+    ({ box, side }, roof, panes) => {
+      for (const [y, w] of [
+        [0.82, 0.9],
+        [1, 0.56],
+      ])
+        box(y, w, 0.2, 1.04, 0xe2793a);
+      for (const sign of [-1, 1])
+        box(1.02, 0.76, 0.1, 1.16, roof, sign * 0.3, 0, -sign * 0.72);
+      box(1.3, 0.12, 0.08, 1.2, white);
+      side(0.94, 0.26, 0.24, 0.05, white, 0, 0.53);
+      side(0.93, 0.18, 0.16, 0.05, panes, 0, 0.545);
+    },
+    // A hall at the quay under a round roof, with a crane that reaches over it.
+    ({ box, side }, roof, panes) => {
+      box(0.82, 0.9, 0.24, 1.06, white);
+      box(1, 0.46, 0.1, 1.14, roof);
+      for (const sign of [-1, 1])
+        box(0.9, 0.42, 0.1, 1.14, roof, sign * 0.39, 0, -sign * 0.5);
+      side(0.84, 0.6, 0.14, 0.04, panes, 0, 0.53);
+      box(1.3, 0.1, 1.3, 0.1, navy, 0.3, -0.44);
+      box(1.9, 0.12, 0.1, 1.15, amber, 0.3, -0.02);
+      box(1.68, 0.04, 0.4, 0.04, navy, 0.3, 0.42);
+    },
+    // Steel and glass on two floors.
+    ({ box, side }, roof, panes) => {
+      box(0.76, 1.14, 0.1, 1.14, 0x46618a);
+      box(1, 0.86, 0.42, 0.72, 0xe9eef5, 0.1, -0.18);
+      box(1.24, 0.94, 0.09, 0.8, roof, 0.1, -0.18);
+      side(1.02, 0.72, 0.2, 0.03, panes, 0.1, 0.19);
+      side(1.02, 0.03, 0.2, 0.58, panes, 0.54, -0.18);
+      for (const dx of [-0.34, -0.04])
+        box(0.83, 0.2, 0.07, 0.24, panes, dx, 0.4);
+    },
+  ];
+  function factory({ box, side }, tone, rate, panes = glass) {
+    const roof = tone?.roof ?? [0xffc321, 0xf7b52c, 0x2f86d0, 0xffc321][style],
+      open = halls(rate),
+      // The steel hall is a floor higher, and so is what opens on it.
+      up = style > 2 ? 0.29 : 0;
+    box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
+    roofs[style]({ box, side }, roof, panes);
     for (const [dz, h] of [
       [-0.3, 0.98],
       [0.12, 0.72],
     ]) {
-      box(0.86 + h / 2, 0.25, h, 0.25, brick, -0.4, dz);
+      box(0.86 + h / 2, 0.25, h, 0.25, up ? 0xe9eef5 : brick, -0.4, dz);
       box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
       box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
     }
     // Production has halls, the store has the silo beside them.
-    for (const [y, dx, dz, w, d] of [
+    for (const [floor, dx, dz, w, d] of [
       [0.98, 0.2, -0.32, 0.64, 0.42],
       [0.98, -0.13, 0.36, 0.5, 0.36],
       [1.42, 0.2, -0.32, 0.5, 0.34],
     ].slice(0, open)) {
+      const y = floor + up;
       box(y + 0.17, w, 0.36, d, white, dx, dz);
       box(y + 0.38, w + 0.07, 0.09, d + 0.07, roof, dx, dz);
       side(y + 0.18, w - 0.12, 0.15, 0.03, lamp, dx, dz + d / 2);

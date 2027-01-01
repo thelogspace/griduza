@@ -16,6 +16,8 @@ import {
   applyCommand,
   bridgeCells,
   bridgesLeft,
+  broken,
+  crates,
   createState,
   diagnosis,
   fair,
@@ -1282,7 +1284,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // it on the first two maps with a clock, once half of the crates are gone, and for
   // whoever lost here before.
   const ownMove = () =>
-    !["harvest", "plain"].includes(s.levelId) && !s.warned && !beaten;
+    !["harvest", "plain"].includes(s.levelId) &&
+    2 * broken(s) < crates &&
+    !beaten;
   let beaten = false;
   function helpFor({ id }) {
     if (!s.level.timed) return {};
@@ -1630,6 +1634,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
     const trying = !!s.trial && !shift();
     document.body.classList.toggle("trying", trying);
+    // The player's own network without the bars and buttons that have nothing to do.
+    document.body.classList.toggle("watched", ui.watching());
     get("leave").hidden = !trying;
     if (endless) {
       // Told once, when it happens. A loaded game that is past it only has the mark.
@@ -1984,6 +1990,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // next pause.
       purpose =
         s.completed || (s.stage > 0 && !s.stageTicks) ? "" : nextPeriod(s);
+    if (shift() && !s.tick && !s.spent) purpose = s.level.decision;
     // The very first line is shown on the map alone.
     if (intro && !s.edges.length) purpose = "";
     if (s.trial?.free)
@@ -2481,12 +2488,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         Number(el.dataset.lost ?? 0) !== lost ||
         (el.dataset.oath ?? "") !== oath
       ) {
-        // Its picture says that it is a factory. The word is for the one that is looked at
-        // and for a screen reader.
-        const kind = text.match(/ fabrikası( → [^\d·≈▲▼↗]+)?/)?.[0];
+        // Its picture says that it is a factory, the word is for a screen reader. So no
+        // name grows and pushes another one away from under a finger that draws.
+        const [kind, serves] = text.match(/ fabrikası( → [^\d·≈▲▼↗]+)?/) ?? [];
         if (kind) {
           const [front, rest] = text.split(kind);
-          el.replaceChildren(front, element("small", kind), rest);
+          el.replaceChildren(
+            front,
+            element("small", " fabrikası"),
+            element("small", serves ?? "", "serves"),
+            rest,
+          );
         } else el.textContent = text;
         el.dataset.lost = lost;
         el.dataset.oath = oath;
@@ -2811,7 +2823,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     clear();
     // The map was drawn again since this game began: the next one starts there.
     if (s.level.now) {
-      Object.assign(s, createState(s.level.now));
+      // Only the promise goes along, and the page comes back to what is stored.
+      swap({ ...createState(s.level.now), vow: s.vow });
+      save.write(s);
       return travel({ go: true });
     }
     send({ type: "RESET_LEVEL" });
@@ -2822,7 +2836,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // and never one for a week that was already running when the page opened.
   let weekStart = null,
     real = null,
-    // The starts of the last periods of this run of a timed level.
+    // The starts of the periods of this run of a timed level.
     starts = [],
     watcher;
   function markWeek() {
@@ -4517,7 +4531,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     else if (!next && canSwitch() && save.unlocked("endless"))
       actions.unshift(["Sonsuz Ağ", () => open("endless")]);
     // Behind the last level the other maps are the second way on.
-    if (canSwitch())
+    // A region that closes shows its maps above, and each of them opens the list.
+    if (canSwitch() && !(closes && next))
       actions.splice(next ? actions.length : 1, 0, [
         "Bölümler",
         () => chooseLevel(finish),
@@ -4525,8 +4540,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // The same night with another decision. Nothing of it is written down.
     if ((s.level.now ?? s.level).shift)
       actions.splice(1, 0, [(s.level.now ?? s.level).shift.title, startShift]);
-    if (nights.includes(s.levelId) && starts[0]?.stage)
-      actions.push(["Geceyi yeniden dene", () => again(starts[0])]);
+    const night =
+      nights.includes(s.levelId) &&
+      starts.find(({ stage, level }) => stage && !level.stages[stage].light);
+    if (night) actions.push(["Geceyi yeniden dene", () => again(night)]);
     modal(
       // The last stop of a region closes the region, the very last one the campaign.
       finale
@@ -4626,7 +4643,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function proceed() {
     if (!untouched) return resume();
     untouched = false;
-    if (started(s) && s.edges.length && !s.choosing && !s.completed)
+    // A new period asks for a decision, also from whoever comes back to it.
+    const asks = s.level.timed && s.stage && !s.stageTicks;
+    if (started(s) && s.edges.length && !s.choosing && !s.completed && !asks)
       send({ type: "SET_SPEED", speed: 1 });
     else guide();
   }

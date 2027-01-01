@@ -3,13 +3,11 @@
 import { describe, expect, it } from "vitest";
 import {
   advance,
-  alternative,
   applyCommand,
   createState,
   paid,
   passed,
   route,
-  sails,
   starsFor,
   tick,
   validateCommand,
@@ -39,20 +37,7 @@ const at = (s, id) => {
   build = (from, to, path) => ({ type: "BUILD_EDGE", from, to, path }),
   edge = (s, a, b) => s.edges.find((e) => e.from === a && e.to === b),
   short = (a, b) => (s) => build(a, b, route(s, a, b)),
-  depot = (x, y) => () => ({ type: "PLACE_HUB", store: true, x, y }),
-  on = (a, b) => (s) => {
-    const cells = edge(s, a, b).path.slice(1, -1);
-    return depot(...cells[cells.length >> 1])();
-  },
-  door = () => ({ type: "FIT_HUB", id: "h1", part: "door" }),
-  ferry = (to, boat) => (s) => {
-    const first = route(s, "p1", to);
-    return build(
-      "p1",
-      to,
-      sails(s.level, first) === boat ? first : alternative(s, "p1", to, first),
-    );
-  };
+  depot = (x, y) => () => ({ type: "PLACE_HUB", store: true, x, y });
 // Steps at the start of each stage. "a b 2,3" is a line with its corners, "a > b" the
 // shortest one, "+h" an upgrade, "-a b" a deleted line and "@5,4" a new hub.
 const plans = {

@@ -862,6 +862,13 @@ canvas {
   font-size: inherit;
   color: inherit;
 }
+.watched header section,
+.watched .cash,
+.watched nav,
+.watched #help {
+  visibility: hidden;
+}
+.label small:not(.serves),
 .label:not(.active) small {
   position: absolute;
   clip-path: inset(50%);

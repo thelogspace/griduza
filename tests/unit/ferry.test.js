@@ -13,7 +13,15 @@ import {
   tick,
   validateCommand,
 } from "../../src/game.js";
-import { boatNow, boatOffer, bridges, lanes, ready } from "../../src/ferry.js";
+import {
+  boatNow,
+  boatOffer,
+  boats,
+  bridges,
+  landing,
+  lanes,
+  ready,
+} from "../../src/ferry.js";
 import { cause, gaps } from "../../src/loss.js";
 import { openSave } from "../../src/save.js";
 import { published as levels } from "./maps.js";
@@ -185,4 +193,47 @@ it("remembers only the ferry city's own missed deliveries between trips", () => 
   run(s, 29);
   expect(timedTip(s).text).toContain("Vapur bu şehre yetmiyor");
   expect(timedTip(s).next).toBe("c1");
+});
+
+it("never drops, doubles or throws a package between the piers", () => {
+  for (const full of [0, 1, 4, 8]) {
+    const s = createState(level),
+      e = line(s, "c1", true),
+      { every } = level.ferry;
+    // The trip that has just left with this many packages. Nothing waits for the next.
+    s.tick = every;
+    e.shipment = full;
+    s.nodes.find((n) => n.id === "p1").stock = 0;
+    let was;
+    const steps = 400;
+    for (let i = 0; i < steps; i++) {
+      const at = (i / steps) * every,
+        cubes = [];
+      s.tick = every + Math.floor(at);
+      boats(
+        s,
+        (_, x, y, z, w, h, d, tint) =>
+          tint === 0xffbb00 && w === 0.24 && cubes.push([x, y, z]),
+        null,
+        at % 1,
+        false,
+      );
+      // The belt on the shore takes each one where the crane has put it down.
+      const landed = [...Array(full).keys()].filter(
+        (k) => landing(k, full) <= i / steps,
+      ).length;
+      expect(cubes.length, full + " at " + at).toBe(full - landed);
+      expect(cubes.flat().every(Number.isFinite)).toBe(true);
+      // From one drawn moment to the next, also from the deck to the shore.
+      was
+        ?.slice(-cubes.length || was.length)
+        .forEach((a, k) =>
+          expect(
+            Math.hypot(...a.map((v, j) => v - (cubes[k]?.[j] ?? v))),
+            full + " at " + at,
+          ).toBeLessThan(0.25),
+        );
+      was = cubes;
+    }
+  }
 });

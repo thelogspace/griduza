@@ -11,11 +11,16 @@ const [third, fourth] = [3, 4].map((n) =>
       fs.readFileSync(new URL(`../unit/region${n}.json`, import.meta.url)),
     ),
   ),
-  networks = { ...third, ...fourth };
+  networks = { ...third, ...fourth },
+  waves = JSON.parse(
+    fs.readFileSync(new URL("../unit/waves.json", import.meta.url)),
+  );
 const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) => page.locator("dialog button").getByText(name);
 // Every level before `id` is finished. `id` stands at this turn, built in these steps.
+// They belong to the maps of 1.5.22: whoever had begun one plays it to its end. With
+// `today` the level has the waves it has now.
 async function at(page, id, steps = [], turn = 0, skip, more = {}) {
   await page.goto("/");
   await ready(page);
@@ -25,7 +30,9 @@ async function at(page, id, steps = [], turn = 0, skip, more = {}) {
     async ({ id, steps, turn, skip, more }) => {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
-        { applyCommand, createState, tick } = await import("/src/game.js");
+        { applyCommand, createState, tick } = await import("/src/game.js"),
+        { command, published } = await import("/tests/unit/maps.js"),
+        { today, ...rest } = more;
       while (openSave().state.levelId !== id) {
         const save = openSave(),
           i = levels.findIndex((l) => l.id === save.state.levelId);
@@ -45,35 +52,15 @@ async function at(page, id, steps = [], turn = 0, skip, more = {}) {
           s.speed = 0;
         };
       // A finished level starts again.
-      if (s.completed) Object.assign(s, createState(s.level));
-      for (const [t, kind, a, b, bends] of steps) {
-        until(t);
-        const spot = (id) => {
-            const { x, y } = s.nodes.find((n) => n.id === id);
-            return [x, y];
-          },
-          e = s.edges.find((e) => e.from === a && e.to === b);
-        let c = {
-          type: kind === "cut" ? "DELETE_EDGE" : "WIDEN_LINE",
-          id: e?.id,
-        };
-        if (kind === "fit") c = { type: "FIT_HUB", id: a, part: b };
-        if (kind === "depot")
-          c = { type: "PLACE_HUB", store: true, x: a, y: b };
-        if (kind === "line") {
-          const path = [spot(a)];
-          for (const [x, y] of [...bends, spot(b)])
-            while (String(path.at(-1)) !== String([x, y])) {
-              const [u, v] = path.at(-1);
-              path.push([u + Math.sign(x - u), v + Math.sign(y - v)]);
-            }
-          c = { type: "BUILD_EDGE", from: a, to: b, path };
-        }
-        if (!applyCommand(s, c).ok) throw Error([kind, a, b].join(" "));
+      if (!today) s.level = published.find((l) => l.id === id);
+      if (s.completed || !today) Object.assign(s, createState(s.level));
+      for (const step of steps) {
+        until(step[0]);
+        if (!applyCommand(s, command(s, step)).ok) throw Error(step.join(" "));
       }
       until(turn);
       delete s.whole;
-      Object.assign(s, more);
+      Object.assign(s, rest);
       if (!save.write(s)) throw Error("write");
     },
     { id, steps, turn, skip, more },
@@ -221,7 +208,8 @@ test("the third region closes and leads on to the first level of the fourth", as
   await expect(page.locator("#actions button").first()).toHaveText(
     "Sonraki: İki Metropol",
   );
-  await act(page, "Bölümler").tap();
+  // The maps of the region lead to the list as well.
+  await page.locator(".tour button").last().tap();
   const rows = page.locator(".levels [data-id]"),
     tabs = page.locator(".parts button");
   await expect(rows).toHaveCount(8);
@@ -769,7 +757,7 @@ test("five taps on the name open every level, five more lock them", async ({
   await page.locator("dialog button").getByText("4. bölge").tap();
   await expect(last).toContainText("Yeni");
   await last.tap();
-  await expect(page.locator("#stage")).toHaveText("Aşama 1/4");
+  await expect(page.locator("#stage")).toHaveText("Aşama 1/9");
   // The same inside the game, where the open level stays open.
   await five(page.locator(".brand"));
   await expect(page.locator(".chosen")).toContainText("yine sırayla");
@@ -830,8 +818,8 @@ test("a swipe may end on a name or begin at the city, and is offered unpaid", as
   expect(errors).toEqual([]);
 });
 // Three stars on every level. The last network of this one was built in these steps.
-async function crowned(page, id, steps, missing) {
-  await at(page, id, steps);
+async function crowned(page, id, steps, missing, today) {
+  await at(page, id, steps, 0, undefined, { today });
   await page.goto("/icon.svg");
   await page.evaluate(
     async ({ id, missing }) => {
@@ -933,7 +921,13 @@ test("a win whose card was never seen is kept once", async ({ page }) => {
 test("with every star earned a map offers another way and follows it", async ({
   page,
 }) => {
-  await crowned(page, "last-ferry", networks["last-ferry"]["stok geç"].steps);
+  await crowned(
+    page,
+    "last-ferry",
+    waves["last-ferry"]["üçüncü üç yıldız"].steps,
+    undefined,
+    true,
+  );
   await act(page, "Bölümler").tap();
   const near = page.locator(".near"),
     chosen = page.locator(".chosen"),
@@ -1119,7 +1113,7 @@ for (const [width, height] of [
     await pick("two-metros");
     await expect(choice).not.toHaveAttribute("open");
     await act(page, "Yeniden oyna").tap();
-    await expect(page.locator("#label-c1")).toHaveText("Tokyo");
+    await expect(page.locator("#label-c1")).toContainText("Tokyo");
     await expect(mark).toHaveCount(0);
     // The same level again, now with the keyboard and with a city.
     await pick("two-metros");
@@ -1188,7 +1182,7 @@ test("the stop with half of the crates gone is shown at once", async ({
   page,
 }) => {
   const { steps } = networks["two-metros"]["taşı 48"];
-  await at(page, "two-metros", steps.slice(0, 3), 40, undefined, {
+  await at(page, "two-metros", steps.slice(0, 3), 41, undefined, {
     warned: false,
   });
   const play = page.locator("#play");
@@ -1306,17 +1300,14 @@ async function link(page, ...ends) {
 }
 const shiftOn = (page) =>
   page.evaluate(() => JSON.parse(localStorage["griduza.vardiya"] ?? "null"));
-test("a long shift is won with one investment and one move, beside the record", async ({
+test("a long shift is won with one investment and two moves, beside the record", async ({
   page,
 }) => {
-  test.setTimeout(200000);
+  test.setTimeout(300000);
   page.setDefaultTimeout(15000);
-  await at(
-    page,
-    "one-port",
-    networks["one-port"]["iki geçit, limansız"].steps,
-    84,
-  );
+  await at(page, "one-port", waves["one-port"]["en ucuz"].steps, 595, null, {
+    today: true,
+  });
   const dialog = page.locator("dialog"),
     title = page.locator("#title"),
     play = page.locator("#play");
@@ -1325,7 +1316,8 @@ test("a long shift is won with one investment and one move, beside the record", 
   await expect(dialog).toBeHidden();
   const before = await stored(page);
   await expect(page.locator("#credits")).toHaveText("126");
-  // What comes first stands on the cities with its direction.
+  // The question of the shift, and what comes first on the cities with its direction.
+  await expect(page.locator("#purpose")).toContainText("Parma hangi şehre");
   await expect(page.locator("#label-c1")).toHaveText("Milano ▲1→4");
   for (const ends of [
     ["p1", "h1"],
@@ -1338,92 +1330,114 @@ test("a long shift is won with one investment and one move, beside the record", 
   await name(page, "h1");
   await page.locator(".pick button", { hasText: "Ek kapı" }).tap();
   await dialog.getByRole("button", { name: /^Kur · / }).tap();
-  await expect(page.locator("#credits")).toHaveText("12");
   if (!(await page.locator("#speed").textContent()).includes("2"))
     await page.locator("#speed").tap();
-  let moved = false;
+  const moves = [
+    ["4/7", "c1", "Torino için taşı"],
+    ["6/7", "c2", "Milano için taşı"],
+  ];
   while (!(await dialog.isVisible())) {
     const stage = await page.locator("#plan").getAttribute("data-now"),
       stands = (await play.textContent()) !== "Duraklat";
-    if (stage === "4/5" && stands && !moved) {
-      moved = true;
-      await name(page, "c1");
+    if (stands && stage === moves[0]?.[0]) {
+      const [, city, step] = moves.shift();
+      await name(page, city);
       await dialog.getByRole("button", { name: /← Parma/ }).tap();
-      await act(page, "Torino için taşı").tap();
+      await act(page, step).tap();
       await dialog.getByRole("button", { name: /^Hattı taşı · / }).tap();
       await expect(dialog).toBeHidden();
     } else if (stands) await play.tap({ timeout: 2000 }).catch(() => {});
     await page.waitForTimeout(200);
   }
-  await expect(title).toHaveText("Vardiya tamamlandı");
-  // The ten crates of the end stand in one row.
-  expect(
-    (await dialog.locator(".scene > .crates").boundingBox()).height,
-  ).toBeLessThan(30);
-  await expect(dialog.locator(".waves .door")).toHaveCount(1);
-  await expect(dialog.locator(".waves .move")).toHaveCount(1);
+  await expect(title).toHaveText("Uzun vardiya tamamlandı");
+  // What is left comes first, in one row. The waves wait behind one tap.
+  const rest = dialog.locator(".scene > .crates");
+  expect((await rest.boundingBox()).height).toBeLessThan(30);
+  await expect(rest.locator(".lost")).toHaveCount(0);
   await expect(dialog.locator(".invests .won")).toHaveText("Ek kapı");
+  await expect(dialog.locator(".waves")).toBeHidden();
   for (const text of ["Başka yatırımla dene", "Ağıma dön"])
     await expect(act(page, text)).toBeInViewport({ ratio: 1 });
+  await page.getByText("Dalgaları gör").tap();
+  await expect(dialog.locator(".waves .door")).toHaveCount(1);
+  await expect(dialog.locator(".waves .move")).toHaveCount(2);
+  await dialog.getByRole("button", { name: /^4\. dalga/ }).tap();
+  await expect(dialog.locator(".scene details")).toContainText(
+    "Parma: Milano → Torino",
+  );
   expect((await shiftOn(page))["one-port"].won).toEqual(["door"]);
   // The result of the level comes back, and nothing in the record has moved.
   await act(page, "Ağıma dön").tap();
   await expect(title).toHaveText("Tek Liman tamamlandı");
   expect(await stored(page)).toBe(before);
 });
-test("a shift from the card of a level leaves the half finished one alone", async ({
-  page,
-}) => {
-  test.setTimeout(100000);
-  page.setDefaultTimeout(15000);
-  await at(
+for (const [id, title, credits, ends] of [
+  ["one-port", "Uzun vardiya", "126", ["p3", "c1"]],
+  ["bosphorus", "Boğaz nöbeti", "130", ["p2", "c3"]],
+])
+  test(`a shift from the card of ${id} leaves the half finished level alone`, async ({
     page,
-    "monsoon",
-    networks.monsoon["iki kez taşı"].steps.slice(0, 3),
-    12,
-  );
-  const dialog = page.locator("dialog"),
-    credits = page.locator("#credits"),
-    kept = () =>
-      page.evaluate(() => {
-        const { levels } = JSON.parse(localStorage["griduza.intro"]);
-        return [levels.monsoon.state.edges, levels["one-port"].best];
+  }) => {
+    test.setTimeout(150000);
+    page.setDefaultTimeout(15000);
+    await at(
+      page,
+      "monsoon",
+      networks.monsoon["iki kez taşı"].steps.slice(0, 3),
+      12,
+    );
+    const dialog = page.locator("dialog"),
+      purse = page.locator("#credits"),
+      kept = () =>
+        page.evaluate((id) => {
+          const { levels } = JSON.parse(localStorage["griduza.intro"]);
+          return [levels.monsoon.state.edges, levels[id].best];
+        }, id);
+    if ((await page.locator("#play").textContent()) === "Duraklat")
+      await page.locator("#play").tap();
+    const before = await kept(),
+      own = await purse.textContent();
+    expect(before[0]).toHaveLength(3);
+    // A record of other waves: what won it counts, its crates are not compared.
+    await page.evaluate((id) => {
+      localStorage["griduza.vardiya"] = JSON.stringify({
+        [id]: { edition: 9, left: 2, won: ["depot"] },
       });
-  if ((await page.locator("#play").textContent()) === "Duraklat")
-    await page.locator("#play").tap();
-  const before = await kept(),
-    own = await credits.textContent();
-  expect(before[0]).toHaveLength(3);
-  await page.evaluate(() => {
-    localStorage["griduza.vardiya"] = '{"one-port":{"left":2,"won":["rack"]}}';
+    }, id);
+    await page.locator("#menu").tap();
+    await act(page, "Bölümler").tap();
+    if (id === "bosphorus") await act(page, "3. bölge").tap();
+    await page.locator(`[data-id="${id}"]`).tap();
+    const entry = act(page, title);
+    await expect(entry.locator("..")).toContainText("Yeni dalgalar · 1/");
+    await entry.tap();
+    await expect(dialog).toBeHidden();
+    await expect(purse).toHaveText(credits);
+    // One line to one city breaks every crate.
+    await link(page, ...ends);
+    await finish(page);
+    await expect(page.locator("#title")).toHaveText(/paketsiz kaldı$/);
+    await act(page, "Ağıma dön").tap();
+    await expect(purse).not.toHaveText(credits);
+    expect(await kept()).toEqual(before);
+    expect((await shiftOn(page))[id]).toEqual({
+      edition: 9,
+      left: 2,
+      won: ["depot"],
+    });
+    await page.locator("#menu").tap();
+    await act(page, "Bölümler").tap();
+    if (id === "bosphorus") await act(page, "4. bölge").tap();
+    await page.locator('[data-id="monsoon"]').tap();
+    await expect(purse).toHaveText(own);
   });
-  await page.locator("#menu").tap();
-  await act(page, "Bölümler").tap();
-  await page.locator('[data-id="one-port"]').tap();
-  const entry = act(page, "Uzun vardiya");
-  await expect(entry.locator("..")).toContainText("En iyin 2 kasa");
-  await entry.tap();
-  await expect(dialog).toBeHidden();
-  await expect(credits).toHaveText("126");
-  // One line to one city breaks every crate.
-  await link(page, "p3", "c1");
-  await finish(page);
-  await expect(page.locator("#title")).toHaveText(/paketsiz kaldı$/);
-  await act(page, "Ağıma dön").tap();
-  await expect(credits).not.toHaveText("126");
-  expect(await kept()).toEqual(before);
-  expect((await shiftOn(page))["one-port"]).toEqual({ left: 2, won: ["rack"] });
-  await page.locator("#menu").tap();
-  await act(page, "Bölümler").tap();
-  await page.locator('[data-id="monsoon"]').tap();
-  await expect(credits).toHaveText(own);
-});
 test("the sign of a trouble opens the step that helps, and goes once it is taken", async ({
   page,
 }) => {
   test.setTimeout(90000);
   page.setDefaultTimeout(15000);
-  await at(page, "one-port", networks["one-port"].geniş.steps, 32);
+  // Half of the crates are gone here. Before that the sign tells only the reason.
+  await at(page, "one-port", networks["one-port"].geniş.steps, 35);
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     play = page.locator("#play"),

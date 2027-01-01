@@ -45,7 +45,9 @@ async function at(page, id, steps, turn) {
         { levels } = await import("/src/levels.js"),
         { advance, applyCommand, createState, route, tick } =
           await import("/src/game.js"),
-        s = createState(levels.find((l) => l.id === id)),
+        // The networks belong to the maps of 1.5.22.
+        { published } = await import("/tests/unit/maps.js"),
+        s = createState(published.find((l) => l.id === id)),
         first = openSave();
       first.write(first.state);
       const spot = (id) => {

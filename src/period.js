@@ -1,4 +1,4 @@
-// The last starts of a timed level's periods, to take one decision again after a loss.
+// The starts of a timed level's periods, to take one decision again after a loss.
 // They are real copies from this session, taken before the first step of their period.
 import { missed, playOut, rateOf, route, sums, passed } from "./game.js";
 import { element } from "./dom.js";
@@ -26,9 +26,8 @@ export function open(s) {
   }
   return Math.floor((100 * came) / need) >= s.level.pass;
 }
-// Two starts are kept, and none that could not be won any more.
-export const keep = (starts, s) =>
-  open(s) ? [...starts, copy(s)].slice(-2) : starts;
+// One for every period, and none that could not be won any more.
+export const keep = (starts, s) => (open(s) ? [...starts, copy(s)] : starts);
 // Whether any single step from here brings more than going on as it is.
 function worth(s) {
   const now = got(playOut(s)),

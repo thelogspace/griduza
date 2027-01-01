@@ -83,27 +83,77 @@ test("a save of eight levels opens level 9, keeps its depot half way and leads t
   await page.locator("#confirm").tap();
   await expect(credits(page)).toHaveText("30");
   await play(page);
-  await expect(page.locator("#stage")).toContainText("2/3", { timeout: 60000 });
+  await expect(page.locator("#stage")).toContainText("2/5", { timeout: 60000 });
   await page.reload();
   await ready(page);
   await act(page, "Devam et").tap();
   await expect(credits(page)).toHaveText("30");
-  await expect(page.locator("#stage")).toContainText("2/3");
-  await play(page);
-  // With half of the crates gone the game stops once, so there is time to help.
-  await expect(page.locator("#play")).toHaveText("Başlat", { timeout: 60000 });
-  await expect(page.locator("#crates .lost")).toHaveCount(5);
-  await expect(page.locator(".sign.cause")).toHaveCount(1);
-  await play(page);
   // The clock waits at every new stage.
-  await expect(page.locator("#stage")).toContainText("Son aşama", {
-    timeout: 60000,
-  });
-  await expect(page.locator("#play")).toHaveText("Başlat");
-  await play(page);
+  for (const stage of ["2/5", "3/5", "4/5", "Son aşama"]) {
+    await expect(page.locator("#stage")).toContainText(stage, {
+      timeout: 60000,
+    });
+    await expect(page.locator("#play")).toHaveText("Başlat");
+    await play(page);
+  }
   await expect(act(page, "Sonraki")).toBeVisible({ timeout: 60000 });
   await act(page, "Sonraki").tap();
   await expect(page.locator("dialog")).toBeHidden();
   await expect(credits(page)).toHaveText("72");
   expect(errors).toEqual([]);
+});
+test("the first trouble shows its reason, and the stop at half of the crates a way out", async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  await page.goto("/");
+  await ready(page);
+  await page.goto("/icon.svg");
+  // One line to Tokyo, a little before Yokohama has gone short for long.
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js"),
+      { applyCommand, createState, route } = await import("/src/game.js"),
+      { levels } = await import("/src/levels.js"),
+      { play } = await import("/tests/unit/maps.js"),
+      save = openSave(),
+      s = createState(levels.find((l) => l.id === "two-metros"));
+    save.write(save.state);
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from: "p3",
+      to: "c1",
+      path: route(s, "p3", "c1"),
+    });
+    play(s, [], 60);
+    s.speed = 0;
+    const data = JSON.parse(localStorage["griduza.intro"]);
+    data.levels = Object.fromEntries(
+      levels
+        .slice(1, 24)
+        .map((l) => [l.id, { state: null, best: { stars: 2, spent: 200 } }]),
+    );
+    data.best = { stars: 2, spent: 60 };
+    data.levels[s.levelId] = { state: { ...s, level: undefined }, best: null };
+    data.active = s.levelId;
+    localStorage["griduza.intro"] = JSON.stringify(data);
+  });
+  await page.goto("/");
+  await ready(page);
+  await page.locator("#actions button").first().tap();
+  const sign = page.locator(".sign.cause");
+  await play(page);
+  await expect(sign).toHaveAttribute("aria-label", "Yokohama neden bekliyor?");
+  await expect(sign.locator(".help")).toHaveCount(0);
+  await expect(page.locator("#play")).toHaveText("Başlat", { timeout: 60000 });
+  await expect(page.locator("#crates .lost")).toHaveCount(5);
+  await expect(sign.locator(".help")).toHaveCount(1);
+  // It leads to a draft. Nothing is paid before the one button for it.
+  const purse = await credits(page).textContent();
+  await page.waitForTimeout(400);
+  const b = await sign.boundingBox();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await expect(page.locator("#confirm")).toBeVisible();
+  await expect(credits(page)).toHaveText(purse);
+  await page.locator("#confirm").tap();
+  await expect(credits(page)).not.toHaveText(purse);
 });

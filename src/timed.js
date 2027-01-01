@@ -20,6 +20,7 @@ import {
 } from "./game.js";
 import { boatNow } from "./ferry.js";
 import { nodeName } from "./guide.js";
+import { partOf } from "./levels.js";
 import { row } from "./crates.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
 export const swipe = "Fabrikadan şehre sürükle.";
@@ -332,7 +333,14 @@ export function timedTip(s, idle) {
       bare = s.nodes.find(
         (n) => n.demand && !s.edges.some((e) => e.to === n.id),
       );
-    // An empty map asks for its first line, a map with lines for a look at them.
+    // An empty map asks for its first line, a map with lines for a look at them. Who
+    // came as far as the coast knows how to draw: the question of the map comes first,
+    // and no building is pointed at as if it were the right one.
+    if (!s.spent && partOf(s.levelId) > 1)
+      return {
+        title: "Önce planını kur",
+        text: "Şehre dokun, ne zaman daha çok paket isteyeceğini gör.",
+      };
     if (!s.edges.length)
       return {
         title: "İlk hattını çiz",
