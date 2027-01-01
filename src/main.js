@@ -31,7 +31,8 @@ const canvas = document.querySelector("canvas"),
   painter = createPainter(canvas),
   sound = createSound(),
   effect = sound.play;
-for (const type of ["pointerdown", "keydown", "change"])
+// A finger allows sound only when it leaves the glass, a mouse as soon as it presses.
+for (const type of ["pointerdown", "pointerup", "keydown", "change"])
   document.addEventListener(type, sound.wake);
 document.addEventListener("click", (event) => {
   if (event.target.closest?.("dialog button, #menu, #play, #speed"))
@@ -42,11 +43,41 @@ const blank = ["header", "footer", "#markers", "#help", "#fit", "dialog"].map(
   (place) => [place, document.querySelector(place).cloneNode(true)],
 );
 renew();
+// The menu with its music goes on through all its windows, until a board is entered.
+let inMenu = false;
 let stop = play();
+welcome();
+// The opening screen stays until the menu music is heard. Most browsers wait for a tap
+// before they play anything, so that tap is asked for here and not lost on a button.
+function welcome() {
+  const screen = document.querySelector("#opening"),
+    dialog = document.querySelector("dialog.home[open]");
+  if (!dialog || !sound.wanted() || !screen.showPopover) return screen.remove();
+  const before = document.activeElement,
+    leave = () => {
+      if (screen.classList.contains("gone")) return;
+      screen.classList.add("gone");
+      setTimeout(() => screen.remove(), 260);
+      before?.focus();
+    };
+  // Only what belongs to the open window can lie above it and still be tapped.
+  dialog.append(screen);
+  screen.popover = "manual";
+  screen.showPopover();
+  screen.disabled = false;
+  screen.focus();
+  screen.onclick = leave;
+  sound.open().then((heard) => {
+    screen.querySelector("span").textContent = "Başlamak için dokun";
+    screen.classList.add("ready");
+    heard()?.then(leave, () => {});
+  });
+}
 // Another game in the same page: another level, another map, or the seasons. The old
 // picture stays until the new one is drawn, all in one step, so nothing flashes.
 function travel(arrival) {
   const settings = stop();
+  inMenu = !!arrival.home;
   if (arrival.way !== undefined) {
     const { pathname, search } = location;
     // Only the way in is a step the back button can take back.
@@ -561,10 +592,11 @@ function play(arrival = {}) {
     const dt = Math.min(100, now - last);
     last = now;
     if (document.hidden) return;
-    sound.scene(
-      s,
-      !!document.querySelector("dialog[open]:is(.home,.home-settings)"),
-    );
+    const shown = document.querySelector("dialog[open]");
+    inMenu =
+      !!shown?.matches(":not(.ending)") &&
+      (inMenu || shown.classList.contains("home"));
+    sound.scene(s, inMenu);
     if (
       onward &&
       now >= onward.at &&
@@ -788,6 +820,7 @@ function play(arrival = {}) {
     () => {
       last = performance.now();
       if (document.hidden) sound.stop();
+      else sound.wake();
       ui.leaveBoard();
       if (document.hidden && s.speed) send({ type: "SET_SPEED", speed: 0 });
     },

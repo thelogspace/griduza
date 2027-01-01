@@ -26,11 +26,21 @@ export function createSound() {
     audio?.close().catch(() => {});
     audio = limit = mix = bed = null;
   }
+  // The opening screen gets the music ready before the browser lets it play. What comes
+  // back tells, once it is ready, when it is really heard.
+  async function open() {
+    inMenu = true;
+    wake();
+    const heard = audio?.resume();
+    await track("menu");
+    return () => heard;
+  }
   // Change boards without losing the browser's audio unlock or replaying old sounds.
   function enter(options) {
     settings = options;
     if (!settings.sound) return stop();
-    if (audio) {
+    // The menu plays on while another game is laid out behind it.
+    if (audio && !inMenu) {
       water?.stop();
       water = null;
       if (background?.buffer) background.stop();
@@ -60,6 +70,7 @@ export function createSound() {
     last = -1;
     previous = "";
   }
+  const wanted = () => settings.sound && settings.music !== 0;
   function wake() {
     if (!settings.sound || !window.AudioContext || document.hidden) return;
     try {
@@ -397,5 +408,5 @@ export function createSound() {
       if (background === src) background = null;
     }
   }
-  return { enter, wake, play, stop, scene, volumes };
+  return { open, wanted, enter, wake, play, stop, scene, volumes };
 }

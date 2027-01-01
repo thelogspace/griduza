@@ -1599,6 +1599,92 @@ dialog:focus {
 .menu #content:not(:has(.keep)) {
   margin: 6px 0 12px;
 }
+/* Before the first screen: the game and the menu music get ready behind it. */
+#opening {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 24px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  background: linear-gradient(#7adcea, #c9f0ec 62%, #fff3d8);
+  color: #234a68;
+  font-size: 20px;
+  opacity: 1;
+  cursor: pointer;
+  transition: opacity 0.24s;
+}
+#opening.gone {
+  opacity: 0;
+}
+#opening img {
+  width: min(56vw, 230px);
+  max-height: 44vh;
+}
+#opening svg {
+  width: min(64vw, 260px);
+  height: auto;
+}
+#opening :is(.ground, .line) {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#opening .line {
+  stroke: #00a88a;
+  stroke-width: 5;
+}
+#opening .parcel {
+  offset: path("M30 62H92V34H150V62H210") 50% 0deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #opening .line {
+    stroke-dasharray: 1;
+    animation: lay 2.2s ease-in-out infinite;
+  }
+  #opening .parcel {
+    animation: carry 2.2s ease-in-out infinite;
+  }
+  #opening.ready span {
+    animation: call 1.3s ease-in-out infinite alternate;
+  }
+}
+@keyframes lay {
+  from {
+    stroke-dashoffset: 1;
+  }
+  80%,
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes carry {
+  from {
+    offset-distance: 0;
+  }
+  80%,
+  to {
+    offset-distance: 100%;
+  }
+}
+@keyframes call {
+  to {
+    transform: scale(1.07);
+  }
+}
 /* The first screen: the board waits behind it, everything else steps back. */
 dialog.home {
   box-sizing: border-box;

@@ -14,7 +14,13 @@ export default {
     baseURL: "http://127.0.0.1:5176",
     channel: process.platform === "win32" ? "chrome" : undefined,
     launchOptions: {
-      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+      // Music may start by itself here, so the opening screen leaves without a tap.
+      // tests/e2e/sound.spec.js plays with the rule that real browsers have.
+      args: [
+        "--use-angle=swiftshader",
+        "--enable-unsafe-swiftshader",
+        "--autoplay-policy=no-user-gesture-required",
+      ],
     },
   },
 };

@@ -696,7 +696,6 @@ export function createMenu(
       ],
       "settings",
     );
-    dialog.classList.toggle("home-settings", from === home);
     onBack(from);
   }
   return {
