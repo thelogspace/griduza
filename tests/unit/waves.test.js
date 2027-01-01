@@ -108,6 +108,20 @@ it.each(["two-metros", "night-hub", "grand-network"])(
     }
   },
 );
+it.each(["monsoon", "double-peak"])(
+  "%s gives no three stars to what was drawn in the first turn alone",
+  (id) => {
+    for (const { steps } of Object.values(waves[id])) {
+      const s = playOut(
+        whole(
+          id,
+          steps.filter(([at]) => !at),
+        ),
+      );
+      expect(passed(s) && starsFor(s.level, paid(s)) === 3).toBe(false);
+    }
+  },
+);
 it("stops with half of the crates at both speeds, and in the same turn", () => {
   const stop = (speed) => {
     const s = createState(level("two-metros"));

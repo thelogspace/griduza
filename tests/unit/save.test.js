@@ -1,7 +1,18 @@
 import { it, expect } from "vitest";
 import level from "../../src/levels/intro.json";
-import { createState, applyCommand, route, tick } from "../../src/game.js";
+import {
+  applyCommand,
+  createState,
+  missed,
+  paid,
+  passed,
+  route,
+  tick,
+} from "../../src/game.js";
+import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
+import { play } from "./maps.js";
+import former from "./former.json";
 function memory() {
   const data = new Map();
   return {
@@ -178,3 +189,37 @@ it("protects the newer tab if storage becomes unreadable during notification", (
   save.write(sample());
   expect(read(key)).toBeNull();
 });
+// The waves of some maps changed in 1.5.25. These networks and what they came to were
+// measured with 1.5.24.
+it.each(Object.entries(former))(
+  "a game of 1.5.24 on %s goes on with its own waves",
+  (id, { version, steps, paid: price, miss }) => {
+    const storage = memory(),
+      save = openSave(storage),
+      today = levels.find((l) => l.id === id),
+      half = today.stages.reduce((v, a) => v + a.ticks, 0) >> 1,
+      // A game on this map as the older version stored it.
+      begin = (s) => {
+        save.openAll();
+        save.select(id, save.state);
+        openSave(storage).write(s);
+        const data = JSON.parse(storage.getItem("griduza.2.kampanya"));
+        data.levels[id].state.levelVersion = version;
+        storage.setItem("griduza.2.kampanya", JSON.stringify(data));
+      };
+    expect(today.version).toBe(version + 1);
+    begin(createState(today));
+    let s = openSave(storage).state;
+    expect(s.levelVersion).toBe(version);
+    // Stored again half way, and not touched by the page that opens next.
+    play(s, steps, half);
+    expect(openSave(storage).write(s)).toBe(true);
+    s = openSave(storage).state;
+    expect([s.tick, s.levelVersion]).toEqual([half, version]);
+    play(s, steps);
+    expect([passed(s), paid(s), missed(s)]).toEqual([true, price, miss]);
+    // A new start has the waves of today.
+    applyCommand(s, { type: "RESET_LEVEL" });
+    expect([s.levelVersion, s.level]).toEqual([today.version, today]);
+  },
+);

@@ -172,7 +172,7 @@ describe("a line that goes to another city in one step", () => {
           ? []
           : [[at, kind, a, b, ...rest]];
       });
-  it("ends every known network the way a sale and a new line do", () => {
+  it("ends every known network like a sale and a new line, only cheaper", () => {
     const seen = [];
     for (const l of published.filter((l) => l.timed))
       for (const [name, { steps }] of Object.entries(networks[l.id] ?? {})) {
@@ -183,9 +183,13 @@ describe("a line that goes to another city in one step", () => {
           finish(s, list);
           return s;
         });
-        for (const k of ["edges", "nodes", "credits", "spent", "gate", "tick"])
+        for (const k of ["edges", "nodes", "gate", "tick"])
           expect([name, k, b[k]]).toEqual([name, k, a[k]]);
-        expect([b.tally, paid(b)]).toEqual([a.tally, paid(a)]);
+        expect(b.tally).toEqual(a.tally);
+        // The cells that both lines use are not sold and bought again.
+        expect(b.credits + b.spent).toBe(a.credits + a.spent);
+        expect(b.credits).toBeGreaterThanOrEqual(a.credits);
+        expect(paid(b)).toBeLessThanOrEqual(paid(a));
         seen.push(passed(a));
       }
     // Lost networks end the same way too.

@@ -1,6 +1,17 @@
 {
   "id": "rush-hour",
-  "version": 2,
+  "version": 3,
+  "was": {
+    "version": 2,
+    "stages": {
+      "3": {
+        "rate": {
+          "p1": 4,
+          "p2": 2
+        }
+      }
+    }
+  },
   "name": "Yük Saati",
   "place": "Gediz Ovası",
   "lab": true,
@@ -111,8 +122,8 @@
       "name": "Akşam yükü",
       "ticks": 120,
       "rate": {
-        "p1": 4,
-        "p2": 2
+        "p1": 5,
+        "p2": 1
       },
       "demand": {
         "c1": 2,

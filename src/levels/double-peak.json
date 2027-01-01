@@ -1,6 +1,21 @@
 {
   "id": "double-peak",
-  "version": 3,
+  "version": 4,
+  "was": {
+    "version": 3,
+    "stages": {
+      "5": {
+        "demand": {
+          "c2": 3
+        }
+      },
+      "6": {
+        "demand": {
+          "c2": 2
+        }
+      }
+    }
+  },
   "name": "Çifte Yoğunluk",
   "place": "Büyük Göller",
   "lab": true,
@@ -216,7 +231,7 @@
       },
       "demand": {
         "c1": 3,
-        "c2": 3
+        "c2": 4
       }
     },
     {
@@ -229,7 +244,7 @@
       },
       "demand": {
         "c1": 4,
-        "c2": 2
+        "c2": 4
       }
     }
   ]

@@ -52,6 +52,8 @@ import {
   twoWays,
   redraw,
   canRedraw,
+  receivers,
+  looksAhead,
   directLines,
   lastExit,
   blockade,
@@ -81,6 +83,7 @@ import {
   decisive,
   effect,
   heldBy,
+  labIdle,
   switches,
   timedCard,
 } from "./timed.js";
@@ -1516,16 +1519,20 @@ export function createInspection(
       panel.routes = { paths: [e.path, []], shown: e.path, by };
       return;
     }
-    const { command, cost, refund, net, later, own, free, gate, shut } = way,
+    const { command, cost, refund, toll, net, later, own, free, gate, shut } =
+        way,
+      // What the cities get is known where the level counts its packages.
+      then = s.level.timed && effect(s, command),
       lack = net - s.credits,
       body = element("div"),
       box = element("div"),
       note = element("div"),
       row = offerRow(box);
     box.className = "offer";
-    row("Yeni yol", "−" + cost);
-    row("Eski hattan gelen", "+" + refund);
-    row("Bugünkü fark", net > 0 ? "−" + net : net < 0 ? "+" + -net : "0");
+    row("Yeni kareler", cost ? "−" + cost : "0");
+    if (toll) row("Geçit", "−" + toll);
+    row("Bırakılan kareler", "+" + refund);
+    row("Fark", net > 0 ? "−" + net : net < 0 ? "+" + -net : "0");
     row(
       "Kredin",
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
@@ -1536,25 +1543,29 @@ export function createInspection(
     // The later saving is only real for a player who builds that line as well.
     note.textContent =
       miss +
-      (!later
-        ? "Sonraki hatlar yaklaşık aynı."
-        : later.cost === null
-          ? name(later.id) +
-            (later.second ? " için ikinci hatta" : " hattına") +
-            " yer kalmaz."
-          : "Tahmin: " +
-            (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
-            name(later.id) +
-            (later.second ? " için ikinci hat " : " hattı ") +
-            later.was +
-            " → " +
-            later.cost +
-            " kredi.\nOnu da kurarsan toplam " +
-            (later.total
-              ? Math.abs(later.total) +
-                " kredi daha " +
-                (later.total < 0 ? "ucuz." : "pahalı.")
-              : "aynı."));
+      (then
+        ? then.by.size
+          ? then.text
+          : "Aynı kareler yeniden ödenmez. Taşıdığı paket değişmez."
+        : !later
+          ? "Aynı kareler yeniden ödenmez."
+          : later.cost === null
+            ? name(later.id) +
+              (later.second ? " için ikinci hatta" : " hattına") +
+              " yer kalmaz."
+            : "Tahmin: " +
+              (later.stage > s.stage ? later.stage + 1 + ". aşamada " : "") +
+              name(later.id) +
+              (later.second ? " için ikinci hat " : " hattı ") +
+              later.was +
+              " → " +
+              later.cost +
+              " kredi.\nOnu da kurarsan toplam " +
+              (later.total
+                ? Math.abs(later.total) +
+                  " kredi daha " +
+                  (later.total < 0 ? "ucuz." : "pahalı.")
+                : "aynı."));
     body.append(box, note);
     modal(
       name(e.to) + " · kareye dokun",
@@ -1591,6 +1602,7 @@ export function createInspection(
       via: way.cell,
       later: later?.path,
     });
+    if (then) rehearse(then.by);
     panel.routes = {
       paths: [e.path, path],
       shown: path,
@@ -1799,7 +1811,7 @@ export function createInspection(
           (again && c === first ? c.cost + refund : c.cost) + " kredi",
         );
     if (at && refund)
-      row(again ? "Eski hattan gelen" : "Eski hattan gelen", "+" + refund);
+      row(again ? "Bırakılan kareler" : "Eski hattan gelen", "+" + refund);
     if (steps.length > 1) row("Toplam", total + " kredi");
     row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
     if (left < 0) row("Eksik", -left + " kredi");
@@ -2133,7 +2145,10 @@ export function createInspection(
       body.append(
         element(
           "p",
-          "Her tur " +
+          (e.flow >= e.cap && !s.edited
+            ? "Yol dolu · " + e.flow + "/" + e.cap + ". "
+            : "") +
+            "Her tur " +
             (sample([e]).length ? "ortalama " + mean([e]) + ", " : "") +
             "en çok " +
             e.cap +
@@ -2204,6 +2219,7 @@ export function createInspection(
                 () => timedLine(e, o.key),
               ])
           : []),
+        ...redrawing(e),
         ...branch(e, at),
         ...(s.completed ? [] : [["Hattı sil", () => remove(e)]]),
       ],
@@ -2215,6 +2231,11 @@ export function createInspection(
       panel.first = { from: e.from, id: e.first ? null : e.id };
     rehearse(picked.by);
   }
+  // Another way for this line. One that the map gave keeps the way it has.
+  const redrawing = (e) =>
+    canRedraw(s, e)
+      ? [["Yolu değiştir", () => showDetour(e, detour(s, e))]]
+      : [];
   // A new line out of this one, from the cell that was touched or the nearest that will do.
   function branch(e, [x, y] = e.path[e.path.length >> 1]) {
     const far = ([u, v]) => Math.abs(u - x) + Math.abs(v - y),
@@ -2240,8 +2261,9 @@ export function createInspection(
   // What a city can get beside a line: a terminal, and what leaves through it.
   function terminal(n) {
     if (s.completed || !n.active || n.type !== "C") return [];
+    const { now, later } = receivers(s, n);
     if (!n.relay)
-      return opened(s, "relay")
+      return opened(s, "relay") && now.length + later.length
         ? [
             [
               "Terminal kur · " + rules.relay.price + " kredi",
@@ -2262,8 +2284,7 @@ export function createInspection(
           resume();
           ui.startLine(n);
         },
-        siblings(s, { from: n.id }).length > 1 ||
-          !s.nodes.some((o) => o.type === "C" && o.active && o !== n),
+        !now.length,
       ],
       ...(validateCommand(s, c).ok
         ? [["Terminali kaldır", () => send(c)]]
@@ -2298,7 +2319,11 @@ export function createInspection(
       element("p", "Yol ayrımlarında paketler nasıl dağıtılsın?"),
       choices(all, mode),
     );
-    if (picked.text) box.append(element("p", picked.text, "aim"));
+    const vain = labIdle(s, mode);
+    if (vain ?? picked.text)
+      box.append(
+        element("p", vain ?? picked.text, "aim" + (vain ? " held" : "")),
+      );
     if (mode !== n.mode && s.credits < rules.lab.swap)
       box.append(
         element(
@@ -2387,7 +2412,7 @@ export function createInspection(
     // A line that can still grow. The trial then stands in the question about
     // removing it, so what the wider line brings stays in sight above the buttons.
     const room = (endless || s.level.wide) && !e.wide && !s.completed,
-      way = detour(s, e),
+      way = looksAhead(s) && detour(s, e),
       two = twoPlans(s, e),
       cuts = cutPlans(s, e),
       actions = [
@@ -2402,9 +2427,7 @@ export function createInspection(
                   () => showTrial(s.stage + Number(!!s.notice), e),
                 ],
               ]),
-        ...(canRedraw(s, e)
-          ? [["Yolu değiştir", () => showDetour(e, way)]]
-          : []),
+        ...redrawing(e),
         ...(s.levelId === "rewire" &&
         !e.cost &&
         !s.completed &&

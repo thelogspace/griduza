@@ -1,6 +1,19 @@
 {
   "id": "last-ferry",
-  "version": 3,
+  "version": 4,
+  "was": {
+    "version": 3,
+    "stages": {
+      "2": {
+        "demand": {
+          "c1": 1
+        },
+        "rate": {
+          "p1": 2
+        }
+      }
+    }
+  },
   "name": "Son Vapur",
   "place": "Van Gölü",
   "relay": true,
@@ -172,10 +185,10 @@
       "name": "Ara sefer",
       "ticks": 60,
       "rate": {
-        "p1": 2
+        "p1": 3
       },
       "demand": {
-        "c1": 1,
+        "c1": 2,
         "c2": 1
       }
     },

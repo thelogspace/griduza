@@ -282,16 +282,20 @@ function play(arrival = {}) {
     if (["RESET_LEVEL", "UNDO"].includes(c.type)) pass = debut = null;
     if (c.type === "PLACE_HUB") debut = s.nodes.at(-1).id;
     // A line that goes to another city now is a new one there.
-    const joins = built || (c.type === "REROUTE_EDGE" && c.to);
-    if (joins) maiden.add(s.edges.at(-1).id);
+    const joins = built || (c.type === "REROUTE_EDGE" && c.to),
+      // A line that only got another way is still the same one.
+      line = s.edges.find((e) => e.id === c.id) ?? s.edges.at(-1);
+    if (joins) maiden.add(line.id);
     if (c.type === "RESET_LEVEL") {
       second = null;
       greeted.clear();
     }
     if (["BUILD_EDGE", "REROUTE_EDGE"].includes(c.type)) {
       const shore = narrows(s).map(String),
-        // The new line is the last one, so it is not measured against itself.
-        over = bridgeCells({ edges: s.edges.slice(0, -1) }, c.path),
+        over = bridgeCells(
+          { edges: s.edges.filter((e) => e !== line) },
+          c.path,
+        ),
         cells =
           s.levelId === "rewire" && c.type === "REROUTE_EDGE"
             ? c.path.slice(1, -1)
@@ -301,13 +305,11 @@ function play(arrival = {}) {
               : s.level.endless
                 ? over
                 : c.path.filter((p) => shore.includes(String(p)));
-      // A changed line is a new one, so it is always the last.
-      if (cells.length) pass = { id: s.edges.at(-1).id, cells, from: s.tick };
-      if (over.length) view.raise(s.edges.at(-1).id);
+      if (cells.length) pass = { id: line.id, cells, from: s.tick };
+      if (over.length) view.raise(line.id);
     }
     if (joins) {
-      if (!s.level.endless && nodeOf(s, c.to).type === "C")
-        second = s.edges.at(-1).id;
+      if (!s.level.endless && nodeOf(s, c.to).type === "C") second = line.id;
       // The road comes up piece by piece towards its end.
       const cells = c.path.slice(1, -1),
         gap = Math.min(70, 560 / (cells.length || 1));
@@ -574,13 +576,13 @@ function play(arrival = {}) {
   function rides(dt) {
     if (s.total || s.level.timed || s.level.endless || still())
       return (way = null);
-    if (way?.key !== s.nextId) {
+    if (way?.key !== s.edges) {
       if (s.carry + dt * s.speed < rules.tickMs) return (way = null);
       const probe = structuredClone({ ...s, level: undefined });
       probe.level = s.level;
       turn(probe);
       if (!probe.total) return (way = null);
-      way = { key: s.nextId, ...firstWay(probe, time) };
+      way = { key: s.edges, ...firstWay(probe, time) };
       begins((e) => way.ahead.has(e.id));
     }
     return time < way.there;

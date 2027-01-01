@@ -353,13 +353,13 @@ it("leads a paid line of level 2 through a picked cell in one step", () => {
   // No other way is offered here, so only the player can find this one.
   expect(detour(s, edge)).toBeUndefined();
   const way = detour(s, edge, [6, 10]);
-  expect(way).toMatchObject({ cost: 14, refund: 7, net: 7 });
+  expect(way).toMatchObject({ cost: 12, refund: 6, net: 6 });
   expect(way.later).toMatchObject({ id: "c3", was: 26, cost: 14 });
   // The cells it has now are no change, and a closed cell has no way.
   expect(detour(s, edge, edge.path[2])).toBeUndefined();
   expect(detour(s, edge, [6, 6])).toBeUndefined();
   expect(applyCommand(s, way.command).ok).toBe(true);
-  expect(s.credits).toBe(credits - 7);
+  expect(s.credits).toBe(credits - 6);
   expect(reload(s).edges.at(-1).path).toEqual(way.path);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
   expect(s.credits).toBe(credits);
@@ -1919,14 +1919,14 @@ it("moves a line to its other way in one step that one undo takes back", () => {
     way = detour(s, edge);
   expect(s).toEqual(before);
   // Paid today, and apart from it what Bitlis asks in the last stage.
-  expect(way).toMatchObject({ cost: 26, refund: 19, net: 7 });
+  expect(way).toMatchObject({ cost: 24, refund: 18, net: 6 });
   expect(way.later).toMatchObject({
     id: "c2",
     second: true,
     stage: 2,
     was: 40,
     cost: 28,
-    total: -5,
+    total: -6,
   });
   // Left and taken cells never overlap, and both ends belong to neither.
   const was = edge.path.map(String);
@@ -1935,23 +1935,26 @@ it("moves a line to its other way in one step that one undo takes back", () => {
   expect(way.free.length).toBe(
     edge.path.length - way.path.length + way.own.length,
   );
-  // Selling and building by hand ends in the same game.
+  // Selling and building by hand ends in the same network, as a new line, and the
+  // cells that stay are sold and bought again.
   const hand = structuredClone(s);
   applyCommand(hand, { type: "DELETE_EDGE", id: edge.id });
   const { from, to } = edge;
   applyCommand(hand, { type: "BUILD_EDGE", from, to, path: way.path });
-  expect(applyCommand(s, way.command)).toMatchObject({ ok: true, cost: 7 });
-  expect({ ...s, undo: null }).toEqual({ ...hand, undo: null });
+  expect(applyCommand(s, way.command)).toMatchObject({ ok: true, cost: 6 });
+  expect({ ...s.edges.at(-1), id: 0 }).toEqual({ ...hand.edges.at(-1), id: 0 });
+  expect(s.edges.at(-1).id).toBe(edge.id);
+  expect(hand.credits).toBe(s.credits - 1);
   expect(reload(s).edges).toEqual(s.edges);
   // The way back is offered from the new line, at the same difference.
   const back = detour(s, s.edges.at(-1));
-  expect(back.net).toBe(7);
+  expect(back.net).toBe(6);
   // Bitlis pays more then, so both steps together cost more, not less.
-  expect(back.later.total).toBe(7 + 40 - 28);
+  expect(back.later.total).toBe(6 + 40 - 28);
   expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
   expect({ ...s, speed: 1 }).toEqual({ ...before, undo: null });
   // Refused without a change: too few credits, the same way, a line given free.
-  s.credits = 6;
+  s.credits = 5;
   const poor = structuredClone(s);
   expect(applyCommand(s, way.command).reasonKey).toBe("funds");
   expect(applyCommand(s, { ...way.command, path: edge.path }).reasonKey).toBe(
@@ -1963,7 +1966,7 @@ it("moves a line to its other way in one step that one undo takes back", () => {
   expect(
     applyCommand(s, { type: "REROUTE_EDGE", id: s.edges[0].id, path: [] })
       .reasonKey,
-  ).toBe("edge");
+  ).toBe("ready");
   const other = createState(levels["double-demand"]);
   link(other, "p1 h1");
   expect(
@@ -1972,7 +1975,7 @@ it("moves a line to its other way in one step that one undo takes back", () => {
       id: other.edges[0].id,
       path: [],
     }).reasonKey,
-  ).toBe("edge");
+  ).toBe("path");
 });
 it("prices both ways to feed the second city of level 1", () => {
   const start = (lines) => {
@@ -2034,9 +2037,9 @@ it("counts keeping and drawing an earlier line of level 2 again", () => {
     before = structuredClone(s),
     { plans, refund, edge } = redraw(s, city(s));
   expect(s).toEqual(before);
-  expect([edge.to, refund]).toEqual(["h2", 10]);
-  expect(plans.map((p) => p.steps.map((c) => c.cost))).toEqual([[26], [4, 14]]);
-  expect(plans.map((p) => p.total)).toEqual([26, 18]);
+  expect([edge.to, refund]).toEqual(["h2", 9]);
+  expect(plans.map((p) => p.steps.map((c) => c.cost))).toEqual([[26], [3, 14]]);
+  expect(plans.map((p) => p.total)).toEqual([26, 17]);
   // The lines of İzmir and Manisa stay where they are, and both plans are real.
   for (const { steps, total } of plans) {
     const run = structuredClone(s);
@@ -2045,7 +2048,7 @@ it("counts keeping and drawing an earlier line of level 2 again", () => {
     expect(run.edges.filter((e) => e.to.startsWith("c")).slice(0, 2)).toEqual(
       s.edges.filter((e) => e.to.startsWith("c")),
     );
-    expect(starsFor(s.level, run.spent)).toBe(total === 18 ? 3 : 1);
+    expect(starsFor(s.level, run.spent)).toBe(total === 17 ? 3 : 1);
   }
   // One undo brings the old way back, and a saved game keeps the new one.
   const run = structuredClone(s);
@@ -2085,7 +2088,7 @@ it("counts keeping and drawing an earlier line of level 2 again", () => {
   expect(redraw(barred, city(barred))).toEqual({ why: "none" });
   // Too few credits are told by the plan itself.
   s.credits = 10;
-  expect(redraw(s, city(s)).plans.map((p) => p.left)).toEqual([-16, -8]);
+  expect(redraw(s, city(s)).plans.map((p) => p.left)).toEqual([-16, -7]);
 });
 it("finds the cells of the pass that decide about the later line", () => {
   const s = createState(levels["far-point"]);
@@ -2141,7 +2144,9 @@ it("gives a city of level 7 another source in one step", () => {
   const poor = structuredClone(s),
     trunk = s.edges.find((e) => e.to === "h1");
   expect(applyCommand(s, change).reasonKey).toBe("funds");
-  expect(applyCommand(s, { ...change, from: old.from }).reasonKey).toBe("edge");
+  expect(applyCommand(s, { ...change, from: old.from }).reasonKey).toBe(
+    "ready",
+  );
   expect(applyCommand(s, { ...change, path: [] }).reasonKey).toBe("path");
   expect(applyCommand(s, { ...change, id: trunk.id }).reasonKey).toBe("edge");
   expect(s).toEqual(poor);

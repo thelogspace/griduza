@@ -11,7 +11,7 @@ import {
   sails,
   shelves,
 } from "./game.js";
-import { brings, swipe, timedTip } from "./timed.js";
+import { brings, labIdle, swipe, timedTip } from "./timed.js";
 import {
   producer,
   supplier,
@@ -27,6 +27,7 @@ import {
   lastExit,
   blockade,
   openPair,
+  receivers,
   sharedWay,
   weighed,
   arrived,
@@ -36,7 +37,12 @@ function placement(s, mode, selection, left) {
     { endless } = s.level;
 
   if (mode === "hub" && thing && !moving) {
-    const worth = command && s.level.timed ? brings(s, command) : "",
+    const worth =
+        command && thing !== "relay" && s.level.timed ? brings(s, command) : "",
+      aims = command && thing === "relay" && receivers(s, node(s, command.id)),
+      names = (list) => list.map((n) => nodeName(s, n.id)).join(", "),
+      // A terminal that could never send anything is not offered for sale.
+      vain = aims && !aims.now.length && !aims.later.length,
       [title, text] = (
         command
           ? {
@@ -46,13 +52,21 @@ function placement(s, mode, selection, left) {
               ],
               relay: () => [
                 "Terminal · " + nodeName(s, command.id),
-                "Fazla paket buradan başka şehre gider. Her tur en çok " +
-                  rules.relay.out +
-                  ".",
+                aims.now.length
+                  ? "Önce kendi paketini ayırır. Fazlası gidebilir: " +
+                    names(aims.now) +
+                    "."
+                  : aims.later.length
+                    ? "Şimdi yollayacak şehir yok. " +
+                      names(aims.later) +
+                      " açılınca işe yarar."
+                    : "Buradan başka şehre yol çıkmıyor. Başka bir şehir seç.",
               ],
               lab: () => [
                 "Araştırma merkezi",
-                worth || "Paketi en çok eksiği olan şehre yollar.",
+                labIdle(s, "need") ||
+                  worth ||
+                  "Paketi en çok eksiği olan şehre yollar.",
               ],
             }
           : {
@@ -74,7 +88,7 @@ function placement(s, mode, selection, left) {
       title,
       text,
       hub: true,
-      ...(command
+      ...(command && !vain
         ? { confirm: command, cost: result.cost }
         : { placing: true }),
     };

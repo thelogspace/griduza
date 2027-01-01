@@ -3589,6 +3589,10 @@ body:has(dialog.loss[open]) #hint {
   gap: 6px;
   width: 100%;
 }
+/* The open menu covers the corner buttons, so nothing of them looks out behind it. */
+body:has(#kit:not([hidden])) :is(#help, #fit) {
+  visibility: hidden;
+}
 #kit[hidden] {
   display: none;
 }

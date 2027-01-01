@@ -26,6 +26,7 @@ import {
   sources,
   starLimit,
   paid,
+  priced,
   starsFor,
   through,
   tick,
@@ -752,6 +753,8 @@ const errors = {
   loop: "Bu yol kendine dönüyor.",
   relay: "Bu şehirde terminal yok.",
   boat: "Vapur hattına yol bağlanmaz.",
+  ready: "Hazır hattın yolu değişmez.",
+  narrow: "Geniş hat vapura binemez. Karadan dolaştır.",
   lab: "Her haritada bir araştırma merkezi olur.",
   duplicate: "Bu hat zaten var. Başka bir yere çiz.",
   funds: "Kredin yetmiyor. Bir hattı silersen kredisinin çoğu geri gelir.",
@@ -1645,7 +1648,7 @@ export function redraw(s, city) {
     return {
       edge: change.edge,
       city: city.id,
-      refund: Math.floor(change.edge.cost * rules.refund),
+      refund: validateCommand(rich, change.steps[0]).refund,
       plans: [keep, change],
       later: [],
     };
@@ -1668,21 +1671,21 @@ export function redraw(s, city) {
   }
   return keep ? undefined : { why: "none" };
 }
-// Another way between the same two buildings, for a line that stands already.
-// Counts today's price apart from what a later line would cost then. Levels 2 and
-// 5 have the choice worth making: which passage stays free for the last line. With
+// Another way between the same two buildings, for a line that stands already. With
 // a cell it is the way through that cell instead.
-export const canRedraw = (s, edge) =>
-  ["short-path", "far-point"].includes(s.levelId) &&
-  edge.cost > 0 &&
-  !s.completed;
+export const canRedraw = (s, edge) => priced(edge) && !s.completed;
+// Levels 2 and 5 have a later line to think of: which passage stays free for it.
+export const looksAhead = (s) =>
+  ["short-path", "far-point"].includes(s.levelId);
 export function detour(s, edge, cell) {
   if (!canRedraw(s, edge)) return;
   const { id, from, to } = edge,
-    run = structuredClone(s);
-  run.credits = Infinity;
-  if (!applyCommand(run, { type: "DELETE_EDGE", id }).ok) return;
-  const first = route(run, from, to),
+    run = {
+      ...s,
+      credits: Infinity,
+      edges: s.edges.filter((e) => e.id !== id),
+    },
+    first = route(run, from, to),
     path = (
       cell
         ? [through(run, from, to, cell)]
@@ -1691,17 +1694,24 @@ export function detour(s, edge, cell) {
       (p) =>
         p &&
         String(p) !== String(edge.path) &&
-        validateCommand(run, { type: "BUILD_EDGE", from, to, path: p }).ok,
+        validateCommand(
+          { ...s, credits: Infinity },
+          { type: "REROUTE_EDGE", id, path: p },
+        ).ok,
     );
   if (!path) return;
   const command = { type: "REROUTE_EDGE", id, path },
-    cost = (path.length - 1) * rules.step,
-    refund = Math.floor(edge.cost * rules.refund),
+    {
+      build: cost,
+      refund,
+      toll = 0,
+      cost: net,
+    } = validateCommand({ ...s, credits: Infinity }, command),
     old = edge.path.map(String),
-    now = nextLines(s, [], 3),
-    net = cost - refund,
+    ahead = looksAhead(s),
+    now = ahead ? nextLines(s, [], 3) : [],
     twin = (l) => now.find((o) => o.id === l.id && o.second === l.second),
-    later = nextLines(s, command, 3)
+    later = (ahead ? nextLines(s, command, 3) : [])
       .map((l) => ({ ...l, was: twin(l)?.cost }))
       .find((l) => l.was && l.was !== l.cost);
   return {
@@ -1712,6 +1722,7 @@ export function detour(s, edge, cell) {
     path,
     cost,
     refund,
+    toll,
     net,
     own: path.filter((p) => !old.includes(String(p))),
     free: edge.path.filter((p) => !path.map(String).includes(String(p))),
@@ -2413,6 +2424,34 @@ export const countable = (s) =>
       s.edges.some((e) => String(e.id) === id),
     ),
   );
+// The cities that a terminal in this one could send to: those a line can reach today, and
+// those that only have to open first.
+export function receivers(s, { id }) {
+  const run = {
+      ...s,
+      credits: Infinity,
+      nodes: s.nodes.map((n) =>
+        n.type === "C"
+          ? { ...n, active: true, relay: n.relay || n.id === id }
+          : n,
+      ),
+    },
+    all = run.nodes.filter(
+      (n) =>
+        n.type === "C" &&
+        n.id !== id &&
+        validateCommand(run, {
+          type: "BUILD_EDGE",
+          from: id,
+          to: n.id,
+          path: route(run, id, n.id),
+        }).ok,
+    );
+  return {
+    now: all.filter((n) => node(s, n.id).active),
+    later: all.filter((n) => !node(s, n.id).active && opensAt(s, n)),
+  };
+}
 // Open cities that would be left without any line from a factory.
 export function cutOff(s, edge) {
   const before = supplied(s),

@@ -596,7 +596,7 @@ it("offers a goal only where the last network shows that it is open", () => {
   put("last-ferry", "stok geç", {
     state: play(
       today.find((l) => l.id === "last-ferry"),
-      waves["last-ferry"]["düz hat"].steps,
+      waves["last-ferry"]["depo"].steps,
     ),
   });
   expect(levels[nextGoal(levels, stop)].id).toBe("last-ferry");

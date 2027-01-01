@@ -12,6 +12,7 @@ import {
   validateCommand,
 } from "../../src/game.js";
 import { rules } from "../../src/config.js";
+import { receivers } from "../../src/guide.js";
 import { levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 const P = (id, x, y, more) => ({ id, type: "P", x, y, ...more }),
@@ -139,6 +140,34 @@ describe("a junction", () => {
     expect(got(s)).toEqual([["c1", 40]]);
     expect(sent.p1).toBe(sent.p2);
     expect(s.nodes.slice(0, 2).every((n) => n.stock >= n.cap - 2)).toBe(true);
+  });
+  it("keeps its turns when another road is built elsewhere", () => {
+    // Two factories into one narrow road, and a third one that has nothing to do with it.
+    const nodes = [
+        P("p1", 1, 6),
+        P("p2", 6, 1),
+        C("c1", 11, 6),
+        P("p3", 1, 12),
+        C("c2", 11, 12),
+        C("c3", 6, 10),
+      ],
+      demand = { c1: 2, c2: 1, c3: 1 },
+      sent = [false, true].map((also) => {
+        const s = createState(map(nodes, demand, { p1: 2, p2: 2, p3: 2 }));
+        done(s, "p1", "c1");
+        done(s, "p2", "6,6");
+        if (also) {
+          done(s, "p3", "c2");
+          done(s, "6,12", "c3");
+        }
+        const sum = { p1: 0, p2: 0 };
+        run(s, 60, () => {
+          for (const id in sum) sum[id] += flow(s, id, "j1");
+        });
+        return sum;
+      });
+    expect(sent[0].p1).toBe(sent[0].p2);
+    expect(sent[1]).toEqual(sent[0]);
   });
   it("joins two roads in one step", () => {
     const s = createState(
@@ -326,6 +355,47 @@ describe("a terminal", () => {
     expect(why(s, "c2", "3,6")).toBe("loop");
   });
 });
+describe("where a terminal could send to", () => {
+  const nodes = [
+      P("p1", 1, 6),
+      C("c1", 6, 6),
+      C("c2", 11, 6),
+      C("c3", 6, 11),
+      H("h1", 11, 1),
+    ],
+    rate = { p1: 4 };
+  it("names the cities a line can reach, and apart those that open later", () => {
+    const s = createState(
+      map(nodes, { c1: 1, c2: 1 }, rate, {
+        stages: [
+          { ticks: 90, rate, demand: { c1: 1, c2: 1, c3: 0 } },
+          { ticks: 90, rate, demand: { c1: 1, c2: 1, c3: 1 } },
+        ],
+      }),
+    );
+    done(s, "p1", "c1");
+    const before = structuredClone({ ...s, undo: null }),
+      { now, later } = receivers(s, node(s, "c1"));
+    expect([now, later].map((l) => l.map((n) => n.id))).toEqual([
+      ["c2"],
+      ["c3"],
+    ]);
+    expect({ ...s, undo: null }).toEqual(before);
+  });
+  it("names none where every way is shut", () => {
+    const s = createState(
+      map(nodes, { c1: 1, c2: 1, c3: 1 }, rate, {
+        obstacles: [
+          [7, 6],
+          [5, 6],
+          [6, 5],
+          [6, 7],
+        ],
+      }),
+    );
+    expect(receivers(s, node(s, "c1"))).toEqual({ now: [], later: [] });
+  });
+});
 describe("the research centre", () => {
   // A hub for a hungry city and for one that is fed already.
   const plant = (lab) => {
@@ -358,6 +428,25 @@ describe("the research centre", () => {
     const [before, after] = [false, true].map(plant).map((s) => got(s));
     expect(after[1]).toEqual(["c2", 60]);
     expect(after[0][1]).toBeGreaterThan(before[0][1] + 5);
+  });
+  it("counts a city once where two branches meet again", () => {
+    // The road to c1 splits, and a hub sends the other part there as well. Its need would
+    // look twice as large as the same need of c2.
+    const s = createState(
+      map(
+        [P("p1", 1, 6), C("c1", 11, 6), C("c2", 1, 12), H("h1", 8, 9)],
+        { c1: 2, c2: 2 },
+        { p1: 2 },
+      ),
+    );
+    done(s, "p1", "c1");
+    done(s, "5,6", "h1");
+    done(s, "h1", "c1");
+    done(s, "p1", "c2");
+    expect(applyCommand(s, { type: "PLACE_LAB", x: 8, y: 2 }).ok).toBe(true);
+    run(s, 80);
+    const [a, b] = got(s).map(([, v]) => v);
+    expect(Math.abs(a - b)).toBeLessThanOrEqual(2);
   });
   it("leaves the order of the player alone", () => {
     const s = plant(true),

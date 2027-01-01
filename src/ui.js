@@ -49,6 +49,7 @@ import {
 import { rules } from "./config.js";
 import { purposes, fund, region } from "./region.js";
 import {
+  receivers,
   budget,
   buildName,
   explain,
@@ -2720,7 +2721,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         "joint",
         "joint",
         "Kavşak",
-        "Yoldan dal çıkarır",
+        "Ortak kısım ücretsiz",
         each,
       ],
       (endless || hubsLeft(s) > 0) && [
@@ -3075,13 +3076,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       (cost && s.peak && !endless
         ? "\nGeri gelen kredi yıldızını değiştirmez."
         : "") +
+      (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "") +
       (loss
         ? loss.includes("hiçbir")
           ? "\nYerine hat çizmesen de sonuç aynı kalır."
           : "\nYerine hat çizmezsen " + loss[0].toLowerCase() + loss.slice(1)
-        : cities.length
-          ? "\nHiç paket alamayacak: " + cities.join(", ")
-          : "");
+        : "");
     modal(
       "Hat silinsin mi?",
       text,
@@ -3725,6 +3725,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     view.rebuild({
       hub: cell,
       thing: ui.thing,
+      // Where the spare packages of this city could go.
+      forks:
+        ui.thing === "relay"
+          ? receivers(s, node(command.id)).now.map((n) => [n.x, n.y])
+          : [],
       free: old
         ? [[old.x, old.y]]
         : (pair ?? back)

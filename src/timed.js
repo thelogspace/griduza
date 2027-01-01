@@ -5,6 +5,7 @@ import { element } from "./dom.js";
 import {
   allowed,
   before,
+  ends,
   gated,
   missed,
   node,
@@ -12,6 +13,7 @@ import {
   passed,
   playOut,
   rateOf,
+  rising,
   route,
   sails,
   siblings,
@@ -229,24 +231,18 @@ export function ahead(s) {
         .filter((n) => n.type === type && test(amount(now, n), amount(next, n)))
         .map((n) => nodeName(s, n.id))
         .join(", ")
-        .replace(/, ([^,]*)$/, " ve $1"),
-    more = who("C", (a, b) => a && b > a),
-    less = who("C", (a, b) => b < a);
-  return (
-    "Sırada: " +
-    [
-      [who("C", (a, b) => !a && b), " açılacak"],
-      [more, less ? " daha çok" : " daha çok paket isteyecek"],
-      [less, " daha az paket isteyecek"],
-      [who("P", (a, b) => !a && b), " çalışmaya başlayacak"],
-      [who("P", (a, b) => a && b > a), " hızlanacak"],
-      [who("P", (a, b) => b < a), " yavaşlayacak"],
-    ]
-      .filter(([name]) => name)
-      .map((words) => words.join(""))
-      .join(", ") +
-    "."
-  );
+        .replace(/, ([^,]*)$/, " ve $1");
+  // Only what asks for an answer first. The names on the map carry the other changes.
+  const [what, does] = [
+    [who("C", (a, b) => !a && b), " açılacak."],
+    [who("C", (a, b) => a && b > a), " daha çok paket isteyecek."],
+    [who("P", (a, b) => b < a), " yavaşlayacak."],
+    [who("P", (a, b) => !a && b), " çalışmaya başlayacak."],
+    [who("P", (a, b) => a && b > a), " hızlanacak."],
+    [who("C", (a, b) => b < a), " daha az paket isteyecek."],
+    ["Aşama değişiyor", "."],
+  ].find(([name]) => name);
+  return "Sırada: " + what + does;
 }
 // The last five real seconds of a timed level.
 export const lastCall = (s, speed) =>
@@ -505,6 +501,23 @@ const usual = (s, lines) =>
       }, 0),
     ) / 10
   ).toLocaleString("tr");
+// Why a choice of the research centre can change nothing in this network, if so.
+export function labIdle(s, mode) {
+  const from = [...s.nodes, ...s.joints];
+  if (mode === "wave")
+    return from.some(
+      (n) =>
+        n.store &&
+        outOf(s, n.id).some((e) =>
+          ends(s, node(s, e.to)).some((c) => rising(s, c)),
+        ),
+    )
+      ? undefined
+      : "Deponun önünde talebi artacak şehir yok. Bu seçim bir şey değiştirmez.";
+  return from.some((n) => outOf(s, n.id).length > 1)
+    ? undefined
+    : "Paketlerin ayrıldığı bir yer yok. Bir binadan ikinci hat çıkınca işe yarar.";
+}
 // The card of one building: its facts and, for a hub, the two things it has room for.
 // `act` pays for the choice and goes back to the board.
 export function timedCard(s, n, act, part) {
@@ -588,11 +601,24 @@ export function timedCard(s, n, act, part) {
         " paket var.",
     );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
-  if (n.relay)
+  // What leaves is what the city itself does not need, and that can be nothing.
+  if (n.relay) {
+    const spare = output(n);
     say(
-      "Terminalinden başka şehirlere her tur en çok " +
-        rules.relay.out +
-        " fazla paket gider.",
+      "Terminal önce şehrin " +
+        n.demand +
+        " paketini ayırır. " +
+        (spare
+          ? "Şimdi " + spare + " paket yollayabilir."
+          : "Fazlası yok, o yüzden paket çıkmıyor."),
+    );
+  }
+  if (n.stock > n.cap)
+    say(
+      "Raflar küçüldü. " +
+        (n.stock - n.cap) +
+        " paket çıkana kadar yenisi girmez.",
+      "aim",
     );
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };

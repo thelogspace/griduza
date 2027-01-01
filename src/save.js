@@ -361,6 +361,21 @@ const find = (id, seed, way) =>
     : id === "endless"
       ? makeEndless(seed ?? randomSeed())
       : levels.find((l) => l.id === id);
+// A game that was begun before the waves of its map changed is played to its end with
+// the waves it began with. Starting over brings the new ones.
+const begun = (level, version) =>
+  level.was && level.was.version === version
+    ? {
+        ...level,
+        version,
+        now: level,
+        stages: level.stages.map(({ rate, demand, ...a }, i) => ({
+          ...a,
+          rate: { ...rate, ...level.was.stages[i]?.rate },
+          demand: { ...demand, ...level.was.stages[i]?.demand },
+        })),
+      }
+    : level;
 function decode(raw) {
   const data = JSON.parse(raw);
   if (data?.schemaVersion > 1) return { future: true };
@@ -377,8 +392,9 @@ function decode(raw) {
   for (const id of new Set([...Object.keys(stored), active])) {
     const { state, best, keep, last } = stored[id] ?? {};
     if (id === "endless" && state) check(goodSeed(state.seed));
-    const level = find(id, state?.seed, state?.way);
-    if (!level || state?.levelVersion > level.version) return { future: true };
+    const today = find(id, state?.seed, state?.way);
+    if (!today || state?.levelVersion > today.version) return { future: true };
+    const level = begun(today, state?.levelVersion);
     // A redrawn map cannot continue an old game. Only that game is dropped.
     const usable = state && state.levelVersion === level.version;
     records[id] = {

@@ -3657,7 +3657,7 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   await expect(dialog).toContainText("Aydın hattı 26 kredi");
   // Looking at both ways is free, and each says its whole price.
   await answer("Diğer planı gör").tap();
-  await expect(dialog).toContainText("Eski hattan gelen +10");
+  await expect(dialog).toContainText("Bırakılan kareler +7");
   await expect(dialog).toContainText("Bu plan 8 kredi daha ucuz.");
   await expect(credits).toHaveText(String(before));
   await expect(answer("Değiştir · 4 kredi")).toBeInViewport({ ratio: 1 });
@@ -3921,12 +3921,12 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
   await expect(dialog).toContainText(
     "3. aşamada Bitlis için ikinci hat 40 → 28",
   );
-  await expect(dialog).toContainText("Bugünkü fark −7");
+  await expect(dialog).toContainText("Fark −6");
   await expect(dialog).toContainText(
-    "Onu da kurarsan toplam 5 kredi daha ucuz",
+    "Onu da kurarsan toplam 6 kredi daha ucuz",
   );
-  await expect(dialog).toContainText(before + " → " + (before - 7));
-  const change = dialog.getByText("Yolu değiştir · −7 kredi");
+  await expect(dialog).toContainText(before + " → " + (before - 6));
+  const change = dialog.getByText("Yolu değiştir · −6 kredi");
   for (const answer of await dialog.locator("#actions button").all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/detour.png" });
@@ -3942,12 +3942,12 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     await page.touchscreen.tap(...now);
   };
   await by("tile5,12");
-  await expect(dialog).toContainText("Bugünkü fark −11");
+  await expect(dialog).toContainText("Fark −10");
   await expect(dialog).toContainText("40 → 32 kredi");
   await by("tile8,8");
   await expect(dialog).toContainText("Bu kareden geçilemiyor");
-  await dialog.getByText("Yolu değiştir · −11 kredi").tap();
-  await expect(credits).toHaveText(String(before - 11));
+  await dialog.getByText("Yolu değiştir · −10 kredi").tap();
+  await expect(credits).toHaveText(String(before - 10));
   expect((await savedLines(page, "far-point"))[2][2]).toContain("5,12");
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(before));
@@ -3959,7 +3959,7 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
   await look("tile6,10");
   await change.tap();
   await expect(dialog).toBeHidden();
-  await expect(credits).toHaveText(String(before - 7));
+  await expect(credits).toHaveText(String(before - 6));
   const moved = await savedLines(page, "far-point");
   expect(moved.map((l) => l.slice(0, 2))).toEqual(
     lines.map((l) => l.slice(0, 2)),
@@ -4058,13 +4058,13 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
     watch();
   });
   await touch("tile8,11");
-  await expect(dialog).toContainText("Bugünkü fark");
+  await expect(dialog).toContainText("Bırakılan kareler");
   await spot("tile8,10");
   expect(await page.evaluate(() => window.__low)).toBeLessThan(high + 12);
   await expect(dialog).toContainText("40 → 28");
   await touch("tile8,10");
   await expect(dialog.getByText("Yolu değiştir")).toBeVisible();
-  await expect(dialog).not.toContainText("Bugünkü fark");
+  await expect(dialog).not.toContainText("Bırakılan kareler");
   await touch("tile8,11");
   await dialog.getByText("Vazgeç").tap();
   await expect(credits).toHaveText(String(before - 26));
@@ -4110,7 +4110,7 @@ test("level 5 offers the measured second line once and never builds it", async (
         ...(await page.evaluate(() => window.__stats().spots["tile6,10"])),
       );
       await dialog.getByText("Yolu değiştir").tap();
-      await dialog.getByText("Yolu değiştir · −7 kredi").tap();
+      await dialog.getByText("Yolu değiştir · −6 kredi").tap();
       await expect(step).toHaveText("Bitlis · ikinci hat");
       await expect(confirm).toHaveText("Hattı gör");
     };
@@ -4125,15 +4125,15 @@ test("level 5 offers the measured second line once and never builds it", async (
   await confirm.tap();
   await expect(step).toHaveText("Fabrika 2 → Bitlis");
   await expect(confirm).toHaveText("Hat kur · 28 kredi");
-  await expect(credits).toHaveText(String(before - 7));
+  await expect(credits).toHaveText(String(before - 6));
   // Leaving the preview answers the offer. The change itself stays.
   await page.locator("#build").tap();
   await expect(step).not.toContainText("ikinci hat");
-  await expect(credits).toHaveText(String(before - 7));
+  await expect(credits).toHaveText(String(before - 6));
   expect(await savedLines(page, "far-point")).toHaveLength(lines.length);
   await page.reload();
   await ready(page);
-  await expect(credits).toHaveText(String(before - 7));
+  await expect(credits).toHaveText(String(before - 6));
   await expect(page.locator("#purpose")).toContainText("kredi harcadın");
   expect(errors).toEqual([]);
 });

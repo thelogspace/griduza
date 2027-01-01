@@ -1269,6 +1269,66 @@ test("a line goes to the other city in one step, after a look at both", async ({
     "Kawasaki fabrikası → Yokohama",
   );
 });
+for (const width of [320, 390])
+  test(`a line gets another way, for the cells that change, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 780 });
+    const { steps } = waves["shared-factory"]["düz hat"];
+    await at(page, "shared-factory", steps.slice(0, 4), 126, undefined, {
+      today: true,
+    });
+    const dialog = page.locator("dialog"),
+      credits = page.locator("#credits"),
+      play = page.locator("#play"),
+      spot = (p) => page.evaluate((k) => window.__stats().spots[k], "tile" + p),
+      roads = () =>
+        page.evaluate(
+          () =>
+            JSON.parse(localStorage["griduza.2.kampanya"]).levels[
+              "shared-factory"
+            ].state.edges,
+        ),
+      pause = async () => {
+        if ((await play.textContent()) === "Duraklat") await play.tap();
+      };
+    await pause();
+    await page.waitForTimeout(500);
+    const before = Number(await credits.textContent()),
+      old = (await roads()).find((e) => e.to === "c3"),
+      look = async () => {
+        await page.touchscreen.tap(
+          ...(await spot(old.path[old.path.length >> 1])),
+        );
+        await expect(dialog).toBeVisible();
+        await act(page, "Yolu değiştir").tap();
+        await expect(dialog).toContainText("Bırakılan kareler");
+      };
+    // A look costs nothing and leaves the line where it is.
+    await look();
+    await act(page, "Vazgeç").tap();
+    await expect(credits).toHaveText(String(before));
+    await pause();
+    await look();
+    const pay = dialog.getByRole("button", { name: /^Yolu değiştir · / }),
+      [sign, cost] = (await pay.textContent()).match(/([−+]?)(\d+)/).slice(1);
+    await pay.tap();
+    await expect(dialog).toBeHidden();
+    await expect(credits).toHaveText(
+      String(before + (sign === "+" ? +cost : -cost)),
+    );
+    await expect
+      .poll(async () => {
+        const e = (await roads()).find(({ id }) => id === old.id);
+        return [e.from, e.to, String(e.path) !== String(old.path)];
+      })
+      .toEqual([old.from, old.to, true]);
+    await page.locator("#undo").tap();
+    await expect(credits).toHaveText(String(before));
+    await expect
+      .poll(async () => (await roads()).find(({ id }) => id === old.id).path)
+      .toEqual(old.path);
+  });
 test("a card closed at once does not let the next one be paid by a second tap", async ({
   page,
 }) => {
@@ -1638,7 +1698,7 @@ test("a terminal sends on what its city does not need", async ({ page }) => {
   await page.locator("#confirm").tap();
   await expect(credits).toHaveText(String(before - 14));
   await press(page, "c1");
-  await expect(page.locator("dialog")).toContainText("en çok 2 fazla paket");
+  await expect(page.locator("dialog")).toContainText("Terminal önce şehrin");
   await act(page, "Başka şehre hat çiz").tap();
   await press(page, "c2");
   await expect(page.locator("#step")).toContainText("Karamürsel → Gölcük");
