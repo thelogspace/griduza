@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.21 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.21) · Oyun ve etiket a5a644e. 1.5.20 (fb255cf) ve 1.5.19 (38c9e39) ayrı etiketle yayımlandı. **Sıra Codex’te.** [Sonraki paket için adaylar](CLAUDE_TASKS.md).
+**1.5.21 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.21) · Oyun ve etiket a5a644e. **Sıra Claude’da.** [1.5.22 · Liman vardiyası](CLAUDE_TASKS.md) · [İnceleme ve denge ölçümleri](ANALIZ_1520_VE_SONRAKI_PLAN.md).
 
 ## Çalışma düzeni
 
@@ -42,6 +42,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.21 incelemesi
+
+- Otomasyon raporu yerel projeye gelmedi. 1.5.20 ve 1.5.21 yayınları kontrol edildi, rapor ve yeni görevler burada hazırlandı. Canlı 1.5.21’de iki hat arasına 5,6 sn koyunca 1/40 ve 106 kredi görüldü.
+- Son belge gönderiminin 06 çift dokunma kontrolü kırmızıydı. İki dokunuş arasını testte 120 ms’ye sabitledim. Hedefli Chrome testi geçti. Oyun kodu ve sürümü değişmedi.
+- 32 haritadaki ucuz bağlantı deneyi son altı bölümün beşini geçti. 28 için iki ★★★ çözümünü koruyan aday var. 32’de Bursa sözünü bozan ayar elendi. Yeni paketin ana hedefi isteğe bağlı uzun vardiya, üretim görselleri ve haritada yardım. İnsan gözlemi, fiziksel cihaz ve ses dinleme açık.
+
 ### 1 Ocak 2027 · Claude · 1.5.20 ve 1.5.21 · Şehri yakından gör
 
 - **Harita.** Açılış kadrajı telefonda yaklaşık 1,5 kat yakın. Merkez yerleştirilecek bölümlerde bütün tahta görünür. Gölgeler yere düşüyor, kareler yalnız çizerken var, beslenen şehir büyüyor. Akış sürerken yalnız adlar, sayılar ve düğmeler kalıyor. Kaybedince “Haritaya bak” tek düğme bırakır.
@@ -53,9 +59,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Bölüm ve rakip raporu.** 32 bölüm için 668.981 hesaplanmış oyun. Akış 1× hızda bölüm başına 14–42 saniye, toplam yaklaşık 14 dakika. 6 bölümde tek ★★★ şeması bulundu (07, 09, 15, 17, 19, 20). Son altı bölümün beşini en basit kural kazanıyor (27, 28 ve 32’yi ★★★ ile), 02–08’de ise takılıyor. Zorluk eğrisi ters. Bulunan şema sayısı en az değerdir. Yerel rapor `tmp/1520/rapor/index.html`, araçlar `tmp/1520`.
 - **Yapılmadı.** 29’un iki anı (isteğe bağlıydı). İnsan gözlemi, ses dinleme ve gerçek telefon yok. Uyarı görüntüsünde “nerede” ve “neden” görünüyor, “hangi hamle” için hâlâ karta dokunmak gerekiyor.
 - **Kullanıcıya tek soru:** “Hattı taşırken hangi şehrin desteği kaybedeceği belli oldu mu?”
-
-### 1 Ocak 2027 · Claude · 1.5.19 · Hattı taşı, yükü izle
-
-- Süreli bölümde hat tek ücretli adımla başka şehre taşınır. Onaydan önce iki adın üstünde kazanç ve kayıp yazar. Geri al tek adım.
-- Vapurdan inen koliler iskelede yığılır, yola öteki hatların hızıyla tek tek çıkar. Fabrikaların haritada küçük simgesi ve kısa adı var. Kartlar kısaldı. 30’da da Şehir Sözü var.
-- Develop’un bütün parçaları yeşildi. Canlıda ilk teslimat ve eski kayıt doğrulandı.

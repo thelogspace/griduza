@@ -130,9 +130,15 @@ test("level 6 names the full hub and ends with one upgrade", async ({
   // must not pay for anything on it.
   const credits = await page.locator("#credits").textContent(),
     price = page.locator("dialog button").getByText("Yükselt").first();
+  // Keep the two real touches inside the guard even on a slow browser worker.
+  const now = Date.now();
+  await page.clock.install({ time: new Date(now) });
+  await page.clock.pauseAt(new Date(now + 1000));
   await tap(page, "h2");
+  await page.clock.runFor(120);
   const b = await price.boundingBox();
   await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await page.clock.resume();
   await expect(price).toBeVisible();
   await expect(page.locator("#credits")).toHaveText(credits);
   await page.screenshot({ path: info.outputPath("6kart.png") });

@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 1 Ocak 2027 · Claude · 1.5.19 · Hattı taşı, yükü izle
+
+- Süreli bölümde hat tek ücretli adımla başka şehre taşınır. Onaydan önce iki adın üstünde kazanç ve kayıp yazar. Geri al tek adım.
+- Vapurdan inen koliler iskelede yığılır, yola öteki hatların hızıyla tek tek çıkar. Fabrikaların haritada küçük simgesi ve kısa adı var. Kartlar kısaldı. 30’da da Şehir Sözü var.
+- Develop’un bütün parçaları yeşildi. Canlıda ilk teslimat ve eski kayıt doğrulandı.
+
 ### 1 Ocak 2027 · Codex · 1.5.18 · İskeleden kapıya
 
 - Yük, kalkıştaki gerçek akıştan geliyor. Aşama değişirken güvertede kalıyor. Her koli iskeleye indiği anda aynı saatle kara yoluna geçiyor. Önceki kayıtlar için akış geçmişi okunuyor. Ekonomi ve talep değişmedi.
