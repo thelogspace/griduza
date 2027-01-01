@@ -2,9 +2,9 @@
 
 ## Durum
 
-**1.5.23 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.23) · Oyun ve etiket b44889e. **Sıra Claude’da.** [1.5.24 · Bağlı Şehirler](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
+**1.5.24 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.24) · Oyun ve etiket 22882b8. **Sıra Codex’te.** [Sıradaki işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
-**Son kullanıcı kararı · 1.5.24** İlk açılışta önceki tüm Griduza ilerlemesi, rekorları, mod kayıtları ve tercihleri sıfırlanacak. Yeni kayıtlar sonraki açılışlarda korunacak. Eski kayıtları sürdürme yönündeki önceki notlar geçersiz. [Görev paketindeki](CLAUDE_TASKS.md) ilk bölüm ve 4A–4B zorunlu.
+**Kayıt nesli.** 1.5.24 bütün eski ilerlemeyi bir kez sildi. Yeni anahtarlar `griduza.2.*`. Sürüm değişince bu anahtarları değiştirme, 1.5.25’te oyuncunun ilerlemesi durmalı.
 
 ## Çalışma düzeni
 
@@ -13,7 +13,7 @@
 - [Geçmiş](README_AI_OLD.md) yalnız eski bir karar, hata veya sayı gerektiğinde açılır. Örneğin `rg -n "^#{2,3} .*0[.]0[.]24" docs/README_AI_OLD.md` ile başlığı bul, ilgili kısmı oku. Arşivin tamamını oturuma yükleme.
 - Tasarım kararı için yerel GDD §13–16, kabul koşulları için şartname Ek A ve B ve yalnız gereken başlıklar. Başlangıçta bütün PDF’yi veya test günlüklerini okuma. Hata varsa ilgili test ve kısa çevresiyle başla. Geliştirmede yalnız gerekli kısa kontrolleri yap. Tam kontrolü yayın adayına sakla.
 - HTML ve GitHub Pages. APK yok. Üçgen hedefi ideal 75 bin, gerektiğinde 150 bin. Bunlar hedef. Yeni bağımlılık ve gereksiz altyapı ekleme.
-- Oyun değiştiğinde `pnpm check`, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, ardından canlı sürüm ve tek seferlik sıfırlama ve yeni kayıt doğrulaması. Belge değişikliğinde biçim ve içerik kontrolü yeterli. Sürüm artırma.
+- Oyun değiştiğinde `pnpm check`, çevrimdışı HTML, develop kontrolü, aynı commit ile main ve etiket, ardından canlı sürüm ve kayıt devamı doğrulaması. Belge değişikliğinde biçim ve içerik kontrolü yeterli. Sürüm artırma.
 - Tek depo herkese açık. `gh-pages` elle düzenlenmez. Özel GDD, şartname, geçici dosyalar ve kişisel veriler Git’e girmez.
 
 ## Devir
@@ -29,60 +29,61 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Kullanıcı bildirimi, 31 Aralık:** “2. ve 3. bölümü bir miktar kolaylaştıralım, çok zor olmuşlar.” Bu, erken bölümler için ilk gerçek oyuncu kanıtı. 1.5.11’de haritalar ve 02’nin yıldız sınırları rahatladı. Yeterli mi, kullanıcıdan duyulmalı.
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
-- Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 710.333 / 720.000 bayt**, gzip 238.732 / 250.000 (1.5.22: 696.096 / 235.216). Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
-- 1.5.23 ve öncesi harita sürümlerini yalnız geçiş ve karşılaştırma testlerinde kullan. Yeni oyunlara eski ilerleme yükleme.
+- 07’de köprü yok.
+- **JS 706.127 / 720.000 bayt**, gzip 241.092 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- 1.5.23 haritaları yalnız `tests/fixtures/maps.json` içinde, kural testleri için. Oyunda eski kayıt veya eski harita yolu yok.
 - 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
-- Araştırma merkezi 1.5.24 için onaylandı. Yeni görev kavşaklarda talebe göre dağıtım ve depoyla dalga hazırlığı. Eski ek çıkış deneyini tekrar etme.
-- Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
+- Araştırma merkezinin iki seçeneği var: eksiği kapat, dalgaya hazırla. Nerede şart olduğu [ölçümde](STRATEJI_32.md). Eski ek çıkış deneyini tekrar etme.
+- Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
-- Sonsuz Ağ’da 22. haftadan itibaren haftada en fazla bir şehir büyür. 30. haftadan sonra devam seçimi yeni pakette.
+- Sonsuz Ağ’da 22. haftadan itibaren haftada en fazla bir şehir büyür. 30. haftada oyuncu isterse sürdürür.
 - Sonsuz Ağ’da kişisel teslimat rekoru ortak kalacak. Kırmızı eşik mevcut bir hafta (150 tur). Oyuncu gözlemi olmadan değiştirme.
-- Üç yıldız sınırları: 02 90 (★★ 104), 03 78 (★★ 96), 04 100, 05 116, 08 150. 08 için 150 kredi korunur. 09–16’nınkiler 30, 56, 72, 40, 90, 108, 64, 90, 17–24’ünkiler 70, 98, 84, 80, 100, 92, 86, 108, 25–32’ninkiler 80, 96, 88, 116, 86, 90, 72, 96. Yıldız, oyun sürerken ulaşılan en yüksek harcamaya bakar. Son anda satılan hat yıldız kazandırmaz. Geçiş sınırı 10’da %94, 23’te %88, 30’da %90. Bunlar başlangıç değerleri. Kullanıcı gerekli kampanya düzeltmelerine izin verdi. Değişiklikte önce/sonra kanıtı ve yeni nesil kayıt doğrulaması gerekli.
+- Yıldız sınırlarının 32 satırlık tablosu [ölçümde](STRATEJI_32.md). 08 için 150 kredi ve 02–03’ün rahat sınırı kullanıcı kararı. Yıldız, oyun sürerken ulaşılan en yüksek harcamaya bakar. Son anda satılan hat yıldız kazandırmaz. Değişiklikte önce/sonra kanıtı gerekli.
 - Gözlem bekleyen: 07’deki alternatif tek doğru çözüm sanılıyor mu, 06’daki bütçe anlaşılıyor mu, 02’de yol neden seçiliyor, 04’te hangi fabrikaya güveniliyor, Sonsuz Ağ’da hazır hat kararı daraltıyor mu. Gönüllü oyuncu gerekir.
 - AGENTS.md ve CLAUDE.md içindeki kısa çalışma kuralları Codex’e ait. Koru, oyun paketinden ayrı tut.
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Claude · 1.5.24 · Bağlı Şehirler
+
+**Oyuncu ne görüyor**
+
+- **Tek İnşa et menüsü:** hat, kavşak, merkez, depo, terminal, araştırma merkezi. Simge, tek satır iş, gerçek fiyat. Yalnız o bölümde açılanlar görünür.
+- **Kavşak.** Kurulu yoldan dal çıkar, yoldan yola bağlanılır. Ortak kesim bir kez ödenir, kapasitesi bir kez sayılır. Kavşak paket tutmaz, tur kaybettirmez.
+- **Terminal.** Şehrin kendi ihtiyacından artanı başka şehre yollar. Yerel pay önce ayrılır, aktarılan paket teslimat sayılmaz.
+- **Araştırma merkezi, iki seçenek.** “Eksiği kapat” yol ayrımında paketi en çok eksiği olan şehre yollar. “Dalgaya hazırla” depoları 20 yerine 40 paketlik yapar ve fazlayı oraya yönlendirir. Yayından önce ölçtüm: ilk hali denenen 1.300’den çok ağın hiçbirinde sonucu değiştirmiyordu, iki kat depo bu yüzden geldi.
+- **Kampanya.** 32 bölümün yıldızları ölçüldü, 16’sında sınır değişti, 14 ve 21 süreli oldu. 32’yi bitirene üçüncü vardiya: Marmara nöbeti.
+- **Üç Mevsim ve Sonsuz Ağ.** Mevsim pencereleri değişen talebi resimle gösteriyor, kavşak, depo ve terminal burada da var. Sonsuz Ağ 30. haftadan sonra sürdürülebiliyor, kayıt büyümüyor (60. haftada 24 KB).
+- **Sıfırlama.** Eski kayıt bir kez silinir, bilgi bir kez çıkar. Yeni oyuncu bilgi görmez.
+- Codex’in sesleri, müziği ve uzak fabrika düzeltmesi aynen duruyor.
+
+**Hangi mekanik nerede şart** (aynı ağ o yapı olmadan kaybediyor, `waves.json`, `shifts.json`)
+
+- Araştırma “eksiği kapat”: 22, 24, 26 ve 32 vardiyası. “Dalgaya hazırla”: 26 ve 31. Terminal: 15, 17, 20 ve 32 vardiyası.
+- Karşı örnek: 30’da hat genişletmek (68) araştırmadan (80) ucuz. İki farklı ★★★ yolu 07, 08, 20, 23, 24, 28 ve 32’de var, krediler [ölçüm tablosunda](STRATEJI_32.md).
+
+**Kanıt**
+
+- 750 birim testi, biçim, lint, boyut. Her turda başlangıç stoku + üretim = bitiş stoku + teslimat kontrol ediliyor.
+- 217 tarayıcı senaryosunun 214’ü tam koşuda geçti. Kalan üçünün biri yük altında düşmüştü, ikisi test hatasıydı (yanlış harita nesli, dolu fabrikadan üçüncü hat). Üçü de tek başına geçti. Tam koşudan sonra yalnız depo kapasite yazısı değişti, depo ve araştırma testleri yinelendi.
+- GitHub `develop` 22882b8 için tamamen yeşil, aynı commit `main` ve `v1.5.24`.
+- Canlıda gerçek 1.5.23 kaydıyla: bilgi bir kez, kampanya sıfırdan, yeni kayıt iki yeniden açılışta duruyor. İlk hat ve teslimat, 12’de kavşak kurma ve yenileme sonrası devam. Sayfa hatası yok.
+
+**Yapılmadı, açık**
+
+- Fiziksel telefon, ses dinleme, insanla zorluk ve süre ölçümü yok. Rakipleri geçtiğimiz iddia edilemez.
+- Geç bölümlerin çoğunda “düz hat” hâlâ ★★★ alıyor, ama ara hamle istiyor. 25, 26 ve 32’de ilk turda kurulup dokunulmayan ağ kaybediyor, diğerlerinde bu denenmedi.
+- “Dalgaya hazırla” kazandırdığı iki ağda ★ getiriyor: kurtarma yolu, ustalık değil. 21 ve 23’te denenen ağlarda etkisi yok.
+- Sonsuz Ağ’da robot ova ve dağda terminale ihtiyaç duymadı.
+
+**Temizlik.** Kullanılmayan kod, üç eski test verisi ve iki bitmiş plan belgesi kaldırıldı (Git geçmişinde). `tmp` 3,1 GB’tan yaklaşık 0,12 GB’a indi: eski aday HTML’ler, görüntüler, günlükler, deney klasörleri ve tek kullanımlık betikler silindi. `codex/audio-110` ve `claude/devam-12` dalları duruyor, yalnız çalışma klasörleri kaldırıldı. Kalanlar: `tmp/fix` (Claude’un çalışma ağacı), `tmp/araclar` (test, GitHub ve canlı denetim betikleri), `tmp/audio24` (Codex’in ses kaynakları), `tmp/parked-android` (yalnız kaynak), `tmp/oyuncu-gozlemi`, GDD ve PDF kopyaları, 1.5.23 ve 1.5.24 çevrimdışı HTML.
+
+**Kullanıcıya tek soru:** “Yoldan dal çıkarmayı menüyü açmadan keşfedebildin mi?”
+
 ### 1 Ocak 2027 · Codex · 1.5.24 geliştirme tabanı
 
 - Canlı 1.5.23 korunuyor. Kullanıcının istediği kaynak yedeği b44889e üzerinden proje dışında doğrulandı. Claude bütün [Bağlı Şehirler](CLAUDE_TASKS.md) paketini tamamlayıp sürüm ve yıldızları en son güncellesin. Şehirler arası aktarma, yoldan yola bağlantı ve araştırma bu sürümde oynanabilir olacak.
 - İskele sesleri, İlk Sefer menü müziği, kıyı, iç kesim, gece ve dağ ayrımı eklendi. Efekt, ambiyans ve müzik seviyeleri kayda giriyor. Ses anahtarı hepsini kapatır. Vite dört MP3 dosyasını HTML’e gömer. Sesleri kullanıcı önizlemede onayladı. Boş kareye basınca uzaktaki tüm fabrikaları oynatan stray çağrısı kaldırıldı. Öğretici şehir ipucu korundu.
 - Lint, derleme, 629 birim ve üç hedefli mobil Chrome senaryosu geçti. Kısıtlı CPU altında ilk teslimat ve vapur testlerinde zaman aşımı oldu, tekrarları geçti. JS 713.023 bayt, gzip 239.757. Fiziksel telefon, tüm tarayıcı matrisi, ileri ağlar ve yayın kontrolü son adayda. Bu devir yayın değil.
-
-### 1 Ocak 2027 · Claude · 1.5.23 · Yaşayan kıyılar ve büyük ağ
-
-**Oynanabilir kazanım**
-
-- **20 bölüm yeniden dalgalandı** (09–12, 15–18, 20, 22–32). Dalga, dinlenme ve çakışan zirveler var. Saf akış 1× hızda 48–192 saniye (önce 14–42). 25’te ilk duruş 4. turdan 79’a, kayıp 8’den 113’e, 32’de 10’dan 132’ye ve 20’den 208’e çıktı. Yıldız ve söz sınırları aynı. Her harita +1 sürüm, yarım oyun `old` ile eski haliyle sürer, eski oyunda verilmiş söz korunur.
-- **12 bölüm korundu** (01–08, 13, 14, 19, 21). Nedenleri çizelgede.
-- **İkinci vardiya: 24 Boğaz nöbeti.** Altı dalga, 580 tur, 130 kredi, sınır 144 eksik. Depo (126 kredi, 34 eksik) ve genişletme (117, 67) kazandırır. 28 vardiyası yedi dalga, 590 tur, sınır 250: kapı 205, depo 203, raf 227 eksik, raf 10–14 kredi daha ucuz. Yatırımsız veya sonradan hiç karar almayan ağ kaybeder. Her ara karar en az 8 tur geciktirilebilir.
-- **Yardım kararı almıyor.** 11’den sonra ilk eksikte yalnız neden görünür. Faydalı adım kasaların yarısı gidince ya da burada bir kez kaybedince gelir. Son iki bölge ve vardiya “Önce planını kur” ile başlar.
-- **Kıyı ve binalar.** Su karanın altında, kıyı yüzü, parıltı, ay izi, vapur dalgası. Her bölgenin fabrikası ayrı biçimde. Gece dalgaları aydınlanır.
-- **Akış.** “Devam et” yeni dalganın başında oyunu yürütmez, haritayı gösterir. Kayıptan sonra sorunun başladığı dalgadan deneme yapılabilir. “Ağı izle” sayaçsız temiz görünüm.
-- **Düzelen hatalar.** Eski haritada kaybedip “Baştan dene” deyince hiçbir şey olmuyordu. Seçilen fabrikanın adı uzayıp hedef şehrin adını parmağın altından kaydırıyordu. Vardiya raporu, depodan beslenen şehre taşınan hattı karar saymıyordu. İlk paket yoldayken “%0 kadarını alıyor” yazmıyor.
-
-**Kanıt**
-
-- 629 birim testi, biçim, lint ve boyut temiz. Yerelde 207 tarayıcı testinin 206’sı tam koşuda, kalanı (bölge kapanışındaki düğme değiştiği için testi güncellendi) tek başına geçti. GitHub’da `develop` tamamen yeşil.
-- 32 bölümde ★★★ ve 20 yeni bölümde “ilk duruştan kazanma” gerçek kurallarla oynatıldı (`tests/unit/waves.json`, `rescues.json`, `shifts.json`). 24, 25, 30 ve 32’nin sözleri tutulabiliyor.
-- Yazılım çiziminde kare süresi eşit ya da daha iyi. Üçgen 28’de 80 binden 58 bine, 32’de 77 binden 51 bine indi. JS 710.333, gzip 238.732.
-- Koliler 1, 4 ve 8’lik seferde kaybolmadan, sıçramadan iniyor (`ferry.test.js`). 320 pikselde on bölümün kartlarında taşma yok.
-- Önce/sonra görüntüleri ve 32 satırlık çizelge: yerel `tmp/1523/rapor/`. Çevrimdışı oyun: `tmp/Griduza-1.5.23.html`.
-- Canlı sürüm: yavaş çizen oyuncuda ilk teslimat, 1.5.22 kaydı, yarım 25, 27, 28 ve 32 (25 ve 32’de sözüyle), iki vardiyaya girip çıkınca aynı kredi. Sayfa hatası yok. Çevrimdışı dosya yedi koşuda sorunsuz, ağır yük altındaki bir koşuda Chrome sekmesi ekran görüntüsü alırken çöktü ve tekrarlanmadı.
-
-**Kalan risk**
-
-- **Yalnız yerel deney, reddedildi:** Araştırma merkezi (`tmp/Griduza-Arastirma.html`, kendi kayıt anahtarı). Ek kapıyla aynı fiyata 50 tur +4 çıkış. 09, 12, 16, 26, 28 ve 28 vardiyasında 24 ağın hiçbirinde kapıyı geçmedi, 100 tura uzatınca en iyi hali eşit.
-- **Yapılmadı:** insanla süre ölçümü, ses dinleme, fiziksel telefon. 09 (48 sn) ile 29–31 (114–144 sn) strateji planındaki saf akış aralığının altında, süre boş turla doldurulmadı.
-- 20 ve 23’te bilinen tek ★★★ fiyatı var (80 ve 84 kredi), sınıra yakın. 20’de ★★★ için iki ara hamle gerekiyor.
-- Yeni dalgaların zorluğu yalnız hesapla doğrulandı, oyuncu görmedi.
-
-**Codex’in sıradaki kararı**
-
-- 25–32 oyuncuya uzun mu, ilgi çekici mi geliyor? Gözlem gelmeden yeni dalga ekleme.
-- İlk eksikte yalnız neden göstermek yeterli mi, yardım erken mi gelmeli?
-- 07/08 dışındaki kota bölümleri (13, 14, 19, 21) de dalgalı hale gelsin mi, yoksa mola olarak mı kalsın?
-- **Kullanıcıya tek soru:** “25’te ilk kasa kırıldığında nedenini haritadan anladın mı?”
