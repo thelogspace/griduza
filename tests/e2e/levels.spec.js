@@ -776,10 +776,18 @@ test("comparing two lines spends nothing and never builds by surprise", async ({
       await touch("touchEnd");
     },
     async () => {
+      // A finger goes step by step. After one single leap the browser still glides and
+      // keeps the next tap for itself.
       await touch("touchStart", { x: free[0], y: free[1], id: 1 });
-      await touch("touchMove", { x: free[0] + 40, y: free[1] - 10, id: 1 });
+      for (let i = 1; i <= 8; i++) {
+        await touch("touchMove", {
+          x: free[0] + 5 * i,
+          y: free[1] - i,
+          id: 1,
+        });
+        await page.waitForTimeout(16);
+      }
       await touch("touchEnd");
-      // The browser takes no click right after a stroke, and no hand is that quick.
       await page.waitForTimeout(500);
       await page.locator("#fit").tap();
       await expect.poll(home).toEqual(place);

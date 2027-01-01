@@ -2,6 +2,22 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 1 Ocak 2027 · Codex · 1.5.22 iş paketi (tamamlandı)
+
+- Altı grup: temel ve risk, uzun vardiya, zorluk eğrisi, üretim görüntüsü, kart açmadan ilk yardım, kanıt ve yayın. Tam metin Git’te f9df6e4 commit’indeki `docs/CLAUDE_TASKS.md`. Ölçümler `ANALIZ_1520_VE_SONRAKI_PLAN.md`. Sonuç güncel devirde, 1.5.22 kaydında.
+
+### 1 Ocak 2027 · Claude · 1.5.20 ve 1.5.21 · Şehri yakından gör
+
+- **Harita.** Açılış kadrajı telefonda yaklaşık 1,5 kat yakın. Merkez yerleştirilecek bölümlerde bütün tahta görünür. Gölgeler yere düşüyor, kareler yalnız çizerken var, beslenen şehir büyüyor. Akış sürerken yalnız adlar, sayılar ve düğmeler kalıyor. Kaybedince “Haritaya bak” tek düğme bırakır.
+- **Yatırım provası.** Süreli bölümde hat kartı Genişlet, Önce X ve Taşı seçeneklerini yan yana verir. Seçilenin sonucu iki şehir adında ve haritada çizilir, yalnız alttaki düğme öder. Merkez kartında raf ve kapı da böyle. Hesap bölüm sonuna kadar, işe yaramayan seçenek “Fark etmez” der ve ilk sıraya gelmez. Kod `src/timed.js` ve `src/inspection.js`.
+- **Hareket.** Kararın ilk paketi parlak gider, varınca şehir karşılık verir. 01–08’de ilk paket, kutusu şehre görünür biçimde varınca sayılır. Kredi aşama rozetinden sayaca uçar.
+- **Yan düzeltmeler.** Binaya hızlı çift dokunuş açılan kartta 20 kredi harcayabiliyordu, bina kartlarının düğmeleri artık yarım saniye bekler. Silerken açılmamış şehrin soluk adı altındaki hattı kapatmaz.
+- **1.5.20’de ağır hata, 1.5.21’de düzeldi.** İlk hat kurulunca oyun kendiliğinden başlar. İkinci hattı birkaç saniye geç çizen oyuncuda merkez doluyor, fabrika duruyor ve “ilk kutu ne zaman varır” hesabı sonsuz çıkıyordu. Oyun da bekliyordu, sayaç 0’da kalıyordu. 200 tarayıcı testi ve GitHub bunu görmedi, çünkü testler hızlı çiziyor. Canlı denemede bulundu, yaklaşık yarım saat canlıda kaldı. Hem birim hem dokunma testi eklendi, ikisi de eski kodda düşüyor. Ders: yeni testte oyuncunun yavaş davrandığı hâli de dene.
+- **Kanıt.** 416 birim testi, biçim, denetim ve boyut temiz. GitHub develop’un bütün parçaları iki sürümde de yeşil. Son kodla yerelde 201 tarayıcı testinin 199’u geçti. `levels.spec.js:182` yük altında bir kez düştü, üç tekrarda geçti. 1.5.13’ten 32 kayıt açılıyor. Önizleme ile gerçek sonuç yararlı, faydasız ve aktaran üç ağda aynı. Canlıda ilk teslimat ve eski kayıt, çevrimdışı `tmp/Griduza-1.5.21.html` dosyasında ilk teslimat doğrulandı. `ending.spec.js:148` ve `levels.spec.js:719` yerelde ekran kartıyla düşer, yazılım kipinde geçer. Eski sürümde de böyle.
+- **Bölüm ve rakip raporu.** 32 bölüm için 668.981 hesaplanmış oyun. Akış 1× hızda bölüm başına 14–42 saniye, toplam yaklaşık 14 dakika. 6 bölümde tek ★★★ şeması bulundu (07, 09, 15, 17, 19, 20). Son altı bölümün beşini en basit kural kazanıyor (27, 28 ve 32’yi ★★★ ile), 02–08’de ise takılıyor. Zorluk eğrisi ters. Bulunan şema sayısı en az değerdir. Yerel rapor `tmp/1520/rapor/index.html`, araçlar `tmp/1520`.
+- **Yapılmadı.** 29’un iki anı (isteğe bağlıydı). İnsan gözlemi, ses dinleme ve gerçek telefon yok. Uyarı görüntüsünde “nerede” ve “neden” görünüyor, “hangi hamle” için hâlâ karta dokunmak gerekiyor.
+- **Kullanıcıya tek soru:** “Hattı taşırken hangi şehrin desteği kaybedeceği belli oldu mu?”
+
 ### 1 Ocak 2027 · Claude · 1.5.19 · Hattı taşı, yükü izle
 
 - Süreli bölümde hat tek ücretli adımla başka şehre taşınır. Onaydan önce iki adın üstünde kazanç ve kayıp yazar. Geri al tek adım.
