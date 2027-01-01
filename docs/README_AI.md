@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.23 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.23) · Oyun ve etiket b44889e. **Sıra Codex’te.** [Sıradaki karar için öneriler](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
+**1.5.23 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.23) · Oyun ve etiket b44889e. **Sıra Claude’da.** [1.5.24 · Bağlı Şehirler](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
 
 ## Çalışma düzeni
 
@@ -31,7 +31,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **JS 710.333 / 720.000 bayt**, gzip 238.732 / 250.000 (1.5.22: 696.096 / 235.216). Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - Haritası değişen bölümlerde eski yarım oyunlar `old` ile sürer (27 ve 28’de iki eski sürüm iç içe). `old` nesnelerini silme. Kural testleri 1.5.22 haritalarını `tests/unit/maps.js` ile kullanır.
 - 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
-- Araştırma merkezi üçüncü kez elendi, ayrıntı 1.5.23 kaydında. Yeni bir darboğaz türü olmadan yeniden deneme.
+- Araştırma merkezi 1.5.24 için onaylandı. Yeni görev kavşaklarda talebe göre dağıtım ve depoyla dalga hazırlığı. Eski ek çıkış deneyini tekrar etme.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -43,6 +43,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 1 Ocak 2027 · Codex · 1.5.24 geliştirme tabanı
+
+- Canlı 1.5.23 korunuyor. Kullanıcının istediği kaynak yedeği b44889e üzerinden proje dışında doğrulandı. Claude bütün [Bağlı Şehirler](CLAUDE_TASKS.md) paketini tamamlayıp sürüm ve yıldızları en son güncellesin. Şehirler arası aktarma, yoldan yola bağlantı ve araştırma bu sürümde oynanabilir olacak.
+- İskele sesleri, İlk Sefer menü müziği, kıyı, iç kesim, gece ve dağ ayrımı eklendi. Efekt, ambiyans ve müzik seviyeleri kayda giriyor. Ses anahtarı hepsini kapatır. Vite dört MP3 dosyasını HTML’e gömer. Sesleri kullanıcı önizlemede onayladı. Boş kareye basınca uzaktaki tüm fabrikaları oynatan stray çağrısı kaldırıldı. Öğretici şehir ipucu korundu.
+- Lint, derleme, 629 birim ve üç hedefli mobil Chrome senaryosu geçti. Kısıtlı CPU altında ilk teslimat ve vapur testlerinde zaman aşımı oldu, tekrarları geçti. JS 713.023 bayt, gzip 239.757. Fiziksel telefon, tüm tarayıcı matrisi, ileri ağlar ve yayın kontrolü son adayda. Bu devir yayın değil.
 
 ### 1 Ocak 2027 · Claude · 1.5.23 · Yaşayan kıyılar ve büyük ağ
 
@@ -78,9 +84,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - İlk eksikte yalnız neden göstermek yeterli mi, yardım erken mi gelmeli?
 - 07/08 dışındaki kota bölümleri (13, 14, 19, 21) de dalgalı hale gelsin mi, yoksa mola olarak mı kalsın?
 - **Kullanıcıya tek soru:** “25’te ilk kasa kırıldığında nedenini haritadan anladın mı?”
-
-### 1 Ocak 2027 · Codex · 1.5.23 uygulama devri
-
-- 1.5.22 üstüne tek paket hazır. İlk beş bölüm uygulamalı eğitim, ardından 3–5 bölümde bir yeni stratejik beceri. Normal kampanyada erken kayıp ve kısa final, yaşayan kıyılar, vardiya, yatırım ve başarı hissi birlikte ele alınacak. GDD ve kullanıcı kararlarını koru.
-- **Ölçüm düzeltmesi.** Yayımlanan kodda `tests/unit/shift.test.js` içindeki üç rota 250 tur sonunda kapıda 67, depo ve rafta 78 eksik veriyor. Önceki devirdeki 58/66/66 bu komutlarla tekrarlanamadı. Kalan kredi 6/4/22, izin 81. Erken bitiş ve gecikme ölçümleri görev dosyasında.
-- Yerel test raporu `tmp/audit-c37/RAPOR.md` eski adaya ait. O rapordaki yayın engeli son commit ile çözüldü. İnsan oturum süresi, telefon ve ses açık. Bu devir oyun kodunu değiştirmedi.

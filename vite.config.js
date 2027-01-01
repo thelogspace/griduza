@@ -1,3 +1,16 @@
+import { readFileSync } from "node:fs";
+// Keep the four recordings available in the standalone HTML without network requests.
+const recordings = {
+  name: "griduza-sound",
+  transformIndexHtml() {
+    return ["dock", "grove", "orchard", "menu"].map((id) => ({
+      tag: "script",
+      attrs: { type: "application/octet-stream", id: "audio-" + id },
+      children: readFileSync("assets/audio/" + id + ".mp3").toString("base64"),
+      injectTo: "body",
+    }));
+  },
+};
 import { shorten } from "./src/short.js";
 // The game shows the last five notes, so the older ones stay out of the bundle.
 const recentNotes = {
@@ -120,7 +133,7 @@ const flatShaders = {
 };
 export default {
   base: "./",
-  plugins: [recentNotes, shortMaps, flatShaders],
+  plugins: [recordings, recentNotes, shortMaps, flatShaders],
   build: {
     target: "es2022",
     assetsInlineLimit: 0,

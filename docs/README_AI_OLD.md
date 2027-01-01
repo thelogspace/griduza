@@ -1,5 +1,11 @@
 # Griduza · Geçmiş kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.23 uygulama devri
+
+- 1.5.22 üstüne tek paket hazır. İlk beş bölüm uygulamalı eğitim, ardından 3–5 bölümde bir yeni stratejik beceri. Normal kampanyada erken kayıp ve kısa final, yaşayan kıyılar, vardiya, yatırım ve başarı hissi birlikte ele alınacak. GDD ve kullanıcı kararlarını koru.
+- **Ölçüm düzeltmesi.** Yayımlanan kodda `tests/unit/shift.test.js` içindeki üç rota 250 tur sonunda kapıda 67, depo ve rafta 78 eksik veriyor. Önceki devirdeki 58/66/66 bu komutlarla tekrarlanamadı. Kalan kredi 6/4/22, izin 81. Erken bitiş ve gecikme ölçümleri görev dosyasında.
+- Yerel test raporu `tmp/audit-c37/RAPOR.md` eski adaya ait. O rapordaki yayın engeli son commit ile çözüldü. İnsan oturum süresi, telefon ve ses açık. Bu devir oyun kodunu değiştirmedi.
+
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
 ### 1 Ocak 2027 · Claude · 1.5.22 · Liman vardiyası

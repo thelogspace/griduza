@@ -1,7 +1,7 @@
 import { element } from "./dom.js";
 import { journey, silhouette } from "./journey.js";
 import { clues, codeOf, known, outline } from "./maps.js";
-import { sameMap } from "./save.js";
+import { sameMap, volumeDefaults } from "./save.js";
 import { newest, randomSeed } from "./endless.js";
 import {
   aboutContent,
@@ -648,7 +648,7 @@ export function createMenu(
   function preferences(from) {
     const rows = element("div");
     for (const [key, name] of [
-      ["sound", "Ses efektleri"],
+      ["sound", "Ses"],
       ["guide", "Oyun rehberi"],
       ["reduced", "Hareketi azalt"],
     ]) {
@@ -667,6 +667,28 @@ export function createMenu(
       };
       label.append(name, input);
       rows.append(label);
+      if (key === "sound") {
+        for (const [channel, title] of [
+          ["effects", "Efektler"],
+          ["ambience", "Ambiyans"],
+          ["music", "Menü müziği"],
+        ]) {
+          const row = element("label"),
+            slider = element("input"),
+            value = element("span");
+          slider.type = "range";
+          slider.ariaLabel = title;
+          slider.value = settings[channel] ?? volumeDefaults[channel];
+          value.textContent = "%" + slider.value;
+          slider.oninput = () => {
+            settings[channel] = +slider.value;
+            value.textContent = "%" + slider.value;
+          };
+          slider.onchange = () => save.write(s);
+          row.append(title, slider, value);
+          rows.append(row);
+        }
+      }
       if (input.disabled) rows.append("Cihazın hareket azaltma ayarı açık.");
     }
     // Inside the region its own menu starts it over.
@@ -680,6 +702,7 @@ export function createMenu(
       ],
       "settings",
     );
+    dialog.classList.toggle("home-settings", from === home);
     onBack(from);
   }
   return {

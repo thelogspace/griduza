@@ -113,6 +113,14 @@ function play(arrival = {}) {
   const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
   const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
   sound.enter(save.settings);
+  document.addEventListener(
+    "input",
+    (e) => {
+      if (e.target.matches(".settings input[type=range]"))
+        sound.volumes(save.settings);
+    },
+    { signal },
+  );
   let onward = null;
   // One visual sequence for simultaneous openings, on both maps and weekly gifts.
   // The game has already moved on. Only the poses use the delay.
@@ -541,7 +549,10 @@ function play(arrival = {}) {
     const dt = Math.min(100, now - last);
     last = now;
     if (document.hidden) return;
-    sound.scene(s);
+    sound.scene(
+      s,
+      !!document.querySelector("dialog[open]:is(.home,.home-settings)"),
+    );
     if (
       onward &&
       now >= onward.at &&

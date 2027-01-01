@@ -1,5 +1,4 @@
-// Small physical sounds. The first impact and the resonances have independent
-// envelopes. A shared noise buffer supplies paper, wind, surf and distant wheels.
+// Griduza • İskele. One mono sound bank, decoded once per audio session.
 export function createSound() {
   let settings,
     audio,
@@ -7,14 +6,23 @@ export function createSound() {
     noise,
     mix,
     bed,
+    fx,
+    nature,
+    music,
+    background,
+    inMenu = false,
     next,
-    call,
+    water,
+    bank,
+    delivery,
     traffic,
     quiet,
     last,
     previous;
   const random = Math.random;
   function stop() {
+    water?.stop();
+    background = water = bank = null;
     audio?.close().catch(() => {});
     audio = limit = mix = bed = null;
   }
@@ -23,6 +31,10 @@ export function createSound() {
     settings = options;
     if (!settings.sound) return stop();
     if (audio) {
+      water?.stop();
+      water = null;
+      if (background?.buffer) background.stop();
+      background = null;
       mix.disconnect();
       connect();
     }
@@ -32,11 +44,18 @@ export function createSound() {
     mix.gain.value = 2.1;
     mix.connect(limit);
     bed = audio.createGain();
-    bed.gain.value = 1.15;
-    bed.connect(mix);
+    bed.gain.value = 0.57;
+    fx = audio.createGain();
+    nature = audio.createGain();
+    music = audio.createGain();
+    fx.connect(mix);
+    nature.connect(mix);
+    music.connect(mix);
+    bed.connect(nature);
+    volumes(settings);
     quiet = false;
     next = 0;
-    call = audio.currentTime + 2;
+    delivery = -1;
     traffic = audio.currentTime + 4;
     last = -1;
     previous = "";
@@ -46,6 +65,20 @@ export function createSound() {
     try {
       if (!audio || audio.state === "closed") {
         audio = new AudioContext();
+        const context = audio;
+        const data = document.getElementById("audio-dock")?.textContent.trim();
+        if (data)
+          context
+            .decodeAudioData(
+              Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer,
+            )
+            .then((b) => {
+              if (audio === context) {
+                bank = b;
+                next = 0;
+              }
+            })
+            .catch(() => {});
         // Leave room for a building, a delivery and a reward on the same frame.
         limit = audio.createDynamicsCompressor();
         limit.threshold.value = -6;
@@ -79,7 +112,7 @@ export function createSound() {
     amp.linearRampToValueAtTime(volume, at + attack);
     amp.exponentialRampToValueAtTime(volume * 0.025, until - 0.008);
     amp.linearRampToValueAtTime(0, until);
-    const dest = ambient ? bed : mix;
+    const dest = ambient ? bed : fx;
     if (pan) {
       const side = audio.createStereoPanner();
       side.pan.value = pan;
@@ -124,10 +157,46 @@ export function createSound() {
     voice(hz * 2.014, at, length * 0.52, level * 0.38, hz * 2, 0.003, pan);
     voice(hz * 3.93, at, length * 0.22, level * 0.14, hz * 3.93, 0.002, pan);
   }
+
+  // Encoder delay and decoder delay together are 1105 samples at 24 kHz.
+  function sample(id, level, delay = 0, rate = 1, pan = 0) {
+    if (!bank) return false;
+    const source = audio.createBufferSource(),
+      amp = audio.createGain(),
+      side = audio.createStereoPanner();
+    source.buffer = bank;
+    source.playbackRate.value = rate;
+    side.pan.value = pan;
+    amp.gain.value = level;
+    source
+      .connect(amp)
+      .connect(side)
+      .connect(id === 10 ? bed : fx);
+    const offset = 1105 / 24000 + id * 0.5;
+    if (id === 10) {
+      water = source;
+      source.loop = true;
+      source.loopStart = offset;
+      source.loopEnd = offset + 8;
+      amp.gain.setValueAtTime(0, audio.currentTime);
+      amp.gain.linearRampToValueAtTime(level, audio.currentTime + 1.8);
+      source.start(0, offset + random() * 7);
+    } else source.start(audio.currentTime + delay, offset, 0.48);
+    return true;
+  }
   function play(kind) {
     if (!kind || !audio || !settings.sound || audio.state !== "running") return;
     const now = audio.currentTime;
     if (now - last < 0.07 && (kind === previous || kind === "tap")) return;
+    if (kind === "delivery") {
+      if (now - delivery < 0.42) return;
+      delivery = now;
+    }
+    if (["win", "loss", "credit", "upgrade", "growth"].includes(kind)) {
+      bed.gain.cancelScheduledValues(now);
+      bed.gain.setTargetAtTime(0.09, now, 0.04);
+      bed.gain.setTargetAtTime(quiet ? 0.15 : 0.57, now + 0.55, 0.35);
+    }
     previous = kind;
     last = now;
     const pitch = 0.965 + random() * 0.07;
@@ -144,7 +213,7 @@ export function createSound() {
           );
         break;
       case "tile":
-        knock(243 * pitch, 0, 0.036);
+        if (!sample(5, 0.072, 0, pitch * 1.45)) knock(243 * pitch, 0, 0.036);
         break;
       case "locked":
       case "rock":
@@ -152,12 +221,11 @@ export function createSound() {
         knock(183 * pitch, 0, 0.045);
         break;
       case "factory":
-        knock(191, 0, 0.07);
-        voice(-2700, 0.026, 0.19, 0.04, -810);
+        if (!sample(3, 0.14, 0, pitch * 0.78)) knock(191, 0, 0.07);
         break;
       case "hub":
-        knock(310, 0, 0.07);
-        knock(460, 0.046, 0.048);
+        if (!sample(2, 0.13, 0, pitch)) knock(310, 0, 0.07);
+        ring(440, 0.08, 0.023, 0.34);
         break;
       case "city":
       case "landmark":
@@ -165,124 +233,169 @@ export function createSound() {
         break;
       case "edge":
       case "tap":
-        knock(395 * pitch, 0, 0.064);
+        if (!sample(4, 0.107, 0, pitch * 1.14)) knock(395 * pitch, 0, 0.052);
         break;
       case "invalid":
         voice(-1250, 0, 0.21, 0.1, -410, 0.022);
         voice(267, 0, 0.26, 0.062, 146, 0.013);
         break;
       case "line":
-        knock(281 * pitch, 0, 0.115);
-        voice(-700, 0, 0.17, 0.09, -3400, 0.058);
-        ring(662 * pitch, 0.063, 0.061, 0.32);
+        if (!sample(1, 0.18, 0, pitch, -0.12)) knock(281, 0, 0.094);
+        sample(5, 0.13, 0.095, pitch * 1.22, 0.12);
+        ring(660, 0.14, 0.037, 0.38);
         break;
       case "delivery":
-        knock(508 * pitch, 0, 0.04);
-        ring(907 * pitch, 0.023, 0.029, 0.26);
+        if (!sample(random() < 0.5 ? 5 : 6, 0.102, 0, pitch * 1.18))
+          knock(508, 0, 0.036);
+        ring(880, 0.04, 0.019, 0.25);
         break;
       case "credit":
-        for (let i = 0; i < 3; i++) {
-          const at = i * 0.061;
-          voice(-3600, at, 0.052, 0.054);
-          ring([1321, 1780, 1583][i], at, 0.046, 0.43, i * 0.25 - 0.25);
-        }
+        sample(3, 0.085, 0, 1.32);
+        ring(1318, 0.025, 0.032, 0.32, -0.16);
+        ring(1760, 0.117, 0.027, 0.45, 0.16);
         break;
       case "growth":
+        if (!sample(7, 0.18, 0, 0.82)) knock(160, 0, 0.093);
+        sample(8, 0.094, 0.06, 0.94);
+        ring(440, 0.23, 0.04, 0.55);
+        break;
       case "upgrade":
-        voice(-380, 0, 0.48, 0.15, -2100, 0.14);
-        knock(158, 0, 0.14);
-        knock(302, 0.11, 0.1);
-        ring(kind === "upgrade" ? 785 : 587, 0.21, 0.074, 0.68);
+        if (!sample(7, 0.18)) knock(196, 0, 0.1);
+        sample(0, 0.135, 0.105, 1.05);
+        sample(4, 0.11, 0.181, 1.21);
+        ring(660, 0.24, 0.046, 0.58, -0.16);
+        ring(990, 0.34, 0.036, 0.68, 0.16);
         break;
       case "win":
-        voice(-440, 0, 1.2, 0.135, -4200, 0.29);
-        ring(330, 0, 0.11, 1.25, -0.25);
-        ring(495, 0.075, 0.088, 1.32, 0.25);
-        ring(827, 0.24, 0.075, 1.48);
-        ring(1320, 0.32, 0.047, 1.61, -0.2);
+        sample(6, 0.16);
+        voice(-440, 0, 1.2, 0.034, -4200, 0.29);
+        ring(330, 0, 0.063, 1.25, -0.25);
+        ring(495, 0.075, 0.048, 1.32, 0.25);
+        ring(827, 0.24, 0.029, 1.48);
+        ring(1320, 0.32, 0.014, 1.61, -0.2);
         break;
       case "loss":
-        voice(-1100, 0, 0.9, 0.092, -250, 0.11);
-        voice(368, 0, 0.73, 0.071, 284, 0.04);
-        voice(231, 0.09, 1.1, 0.085, 164, 0.08);
+        if (!sample(7, 0.14, 0, 0.74)) knock(174, 0, 0.082);
+        ring(329, 0, 0.046, 0.65);
+        ring(220, 0.18, 0.059, 1.04);
     }
   }
-
-  // Long overlapping swells do not restart with the game clock. Only the
-  // soundscape is ducked for a pause, never the reward for the last action.
-  function scene(s) {
+  function scene(s, home) {
     if (!audio) return;
     if (!settings.sound) return stop();
     if (audio.state !== "running") return;
     const now = audio.currentTime;
+    if (home !== inMenu) {
+      inMenu = home;
+      const old = mix;
+      old.gain.setTargetAtTime(0, now, 0.055);
+      if (background?.buffer) background.stop(now + 0.32);
+      water?.stop(now + 0.32);
+      background = water = null;
+      connect();
+    }
+    if (home) {
+      if (!background) track("menu");
+      return;
+    }
     if (quiet !== !s.speed) {
       quiet = !s.speed;
-      bed.gain.setTargetAtTime(quiet ? 0.45 : 1.15, now, 0.22);
+      bed.gain.cancelScheduledValues(now);
+      bed.gain.setTargetAtTime(quiet ? 0.15 : 0.57, now, 0.22);
     }
     if (now < next) return;
     const coast = s.level.endless
       ? s.level.seed % 3 === 0
       : s.level.land
         ? s.level.land[5] === "beacon"
-        : !["intro", "tight-network", "master"].includes(s.levelId);
-    const pan = random() - 0.5,
-      swell = 0.78 + random() * 0.44;
-    // A broad bed, then the moving edge of foam or a gust in the canopy.
-    voice(-265, 0, 7.6, 0.107, -420 * swell, 1.65, pan, true);
+        : ["far-point", "rewire"].includes(s.level.id);
+    const night = ["night-hub", "night-shift"].includes(s.level.id);
+    if (coast && !water) sample(10, night ? 0.032 : 0.043, 0, 0.94);
+    const snow =
+      s.level.land?.[5] === "snow" ||
+      s.level.id === "master" ||
+      (s.level.endless && s.level.seed % 3 === 2);
+    if (!coast && !snow) track(night ? "orchard" : "grove");
+    const pan = random() - 0.5;
+    voice(-260, 0, 8, 0.033, -370, 1.86, pan, true);
     voice(
-      coast ? -820 : -560,
-      0.32,
-      4.8,
-      coast ? 0.084 : 0.058,
-      (coast ? -1380 : -980) * swell,
-      1.4 * swell,
+      coast ? -870 : -620,
+      0.25,
+      5,
+      night ? 0.01 : 0.016,
+      -1150,
+      1.7,
       -pan,
       true,
     );
-    voice(
-      coast ? -3600 : -2400,
-      0.8,
-      3.85,
-      (coast ? 0.028 : 0.017) * swell,
-      -1260,
-      1.1 * swell,
-      pan,
-      true,
-    );
-    next = now + 2.22 + random() * 1.15;
-    // Small bubbles after the crest, or the rustle at the end of a gust.
-    if (swell > 1) {
-      for (let i = 0; i < 4; i++) {
-        const at = 1.7 + i * 0.12 + random() * 0.09;
-        if (coast) {
-          const hz = 510 + random() * 590;
-          voice(hz, at, 0.09, 0.004, hz * 1.48, 0.008, pan, true);
-        } else voice(-3100, at, 0.21, 0.013, -1380, 0.046, pan, true);
-      }
-    }
-    if (now > call) {
-      const hz = (coast ? 1150 : 2180) * (0.92 + random() * 0.16);
-      voice(hz, 0, 0.29, 0.006, hz * 1.28, 0.065, pan, true);
-      if (!coast)
-        voice(hz * 0.93, 0.42, 0.12, 0.004, hz * 1.16, 0.022, pan, true);
-      voice(
-        hz * 1.2,
-        0.2,
-        coast ? 0.52 : 0.21,
-        0.005,
-        hz * 0.8,
-        0.055,
-        pan,
-        true,
-      );
-      call = now + 8 + random() * 14;
+    next = now + 2.5 + random();
+    if (night && coast) {
+      for (let i = 0; i < 3; i++)
+        voice(
+          3400 + i * 34,
+          0.55 + i * 0.099,
+          0.081,
+          0.0016,
+          3480,
+          0.018,
+          pan,
+          true,
+        );
+    } else if (!coast && random() < 0.45) sampleRustle();
+    function sampleRustle() {
+      for (let i = 0; i < 3; i++)
+        voice(-2400, 0.18 * i, 0.41, 0.019, -1370, 0.058, pan, true);
     }
     if (s.speed && s.total && now > traffic) {
-      voice(-460, 0, 3, 0.08, -240, 1.32, -0.6, true);
-      voice(-720, 0.67, 2.8, 0.058, -370, 1, 0.6, true);
-      voice(176, 0, 3.6, 0.013, 124, 1.5, 0, true);
-      traffic = now + 7 + random() * 9;
+      voice(-460, 0, 3, 0.031, -240, 1.32, -0.55, true);
+      voice(-720, 0.67, 2.8, 0.021, -370, 1, 0.55, true);
+      traffic = now + 10 + random() * 12;
     }
   }
-  return { enter, wake, play, stop, scene };
+
+  function volumes(v) {
+    if (!audio) return;
+    for (const [node, key, base] of [
+      [fx, "effects", 80],
+      [nature, "ambience", 40],
+      [music, "music", 45],
+    ]) {
+      const level = Math.max(0, Math.min(100, v[key] ?? base)) / base;
+      if (audio.currentTime === 0) node.gain.value = level;
+      else node.gain.setTargetAtTime(level, audio.currentTime, 0.024);
+    }
+  }
+  async function track(id) {
+    if (!audio || background) return;
+    const data = document.getElementById("audio-" + id)?.textContent.trim();
+    if (!data) return;
+    const ctx = audio,
+      src = ctx.createBufferSource();
+    background = src;
+    try {
+      const b = await ctx.decodeAudioData(
+        Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer,
+      );
+      if (ctx !== audio || background !== src) return;
+      const gain = ctx.createGain(),
+        at = ctx.currentTime;
+      const menu = id === "menu";
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(
+        menu ? 0.103 : id === "grove" ? 0.052 : 0.033,
+        at + (menu ? 0.45 : 1.8),
+      );
+      src.buffer = b;
+      src.loop = true;
+      src.loopStart = 1105 / 32000;
+      src.loopEnd =
+        src.loopStart + (menu ? 30.038 : id === "grove" ? 14.2 : 12.2);
+      src.playbackRate.value = menu ? 1 : 0.9 + random() * 0.15;
+      src.connect(gain).connect(menu ? music : bed);
+      src.start(at, src.loopStart + (menu ? 0 : random() * 8));
+    } catch {
+      if (background === src) background = null;
+    }
+  }
+  return { enter, wake, play, stop, scene, volumes };
 }

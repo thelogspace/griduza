@@ -475,25 +475,22 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     },
     // From now on the name of this city shows what really arrives, for a while.
     count: (id) => (counting = { id, from: s.tick - 1 }),
-    // Before the first line a tap beside the factories only shows where to begin.
-    // In the first level that is also so for a city, whose card says nothing yet.
+    // Only an explicit city tap needs this hint. Empty ground never calls factories.
     stray(n, edge) {
       if (
+        !intro ||
+        n?.type !== "C" ||
         ui.mode !== "build" ||
         endless ||
         s.level.hubs ||
         s.edges.length ||
-        edge ||
-        (n && !(intro && n.type === "C"))
+        edge
       )
         return false;
-      for (const p of s.nodes)
-        if (p.type === "P" && p.active) view.play(p.id, "factory");
-      if (n)
-        message(
-          "Paketi fabrika gönderir. Şimdi fabrikaya dokun.",
-          name(n.id) + " seçildi",
-        );
+      message(
+        "Paketi fabrika gönderir. Şimdi fabrikaya dokun.",
+        name(n.id) + " seçildi",
+      );
       return true;
     },
     // The building a warning is about. A tap on it opens the reasons at once.

@@ -233,10 +233,14 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
 
   await expect(page.getByRole("switch")).toHaveCount(0);
   await page.getByLabel("Ayarlar").tap();
-  const sound = page.getByRole("switch", { name: "Ses efektleri" });
+  const sound = page.getByRole("switch", { name: "Ses" });
+  const ambience = page.getByRole("slider", { name: "Ambiyans" });
+  await expect(page.getByRole("slider")).toHaveCount(3);
+  await ambience.fill("17");
   await expect(sound).toBeChecked();
   await sound.tap();
   await expect(sound).not.toBeChecked();
+  await expect(ambience).toHaveValue("17");
   await page.screenshot({ path: "test-results/settings-small.png" });
   await page.locator("#actions").getByText("Geri").tap();
   await page.getByText("Devam et", { exact: true }).tap();
@@ -271,6 +275,7 @@ test("onboarding leads to delivery, remembers settings and resumes", async ({
 
   await page.getByLabel("Ayarlar").tap();
   await expect(sound).not.toBeChecked();
+  await expect(ambience).toHaveValue("17");
   await expect(
     page.getByRole("switch", { name: "Oyun rehberi" }),
   ).toBeChecked();
@@ -358,7 +363,7 @@ test("settings pause the game and preserve speed; thin lines are selectable", as
   await page.getByLabel("Ayarlar").tap();
   await expect(page.getByRole("switch")).toHaveCount(3);
   await page.getByRole("switch", { name: "Oyun rehberi" }).tap();
-  await page.getByRole("switch", { name: "Ses efektleri" }).tap();
+  await page.getByRole("switch", { name: "Ses" }).tap();
   await page.locator("#actions").getByText("Geri").tap();
   await page.getByText("Devam et", { exact: true }).tap();
   await expect(page.locator("#play")).toHaveText("Duraklat");

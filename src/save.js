@@ -25,6 +25,7 @@ import { shiftKey } from "./shift.js";
 // Opens every level for trying them. Not part of the save, so no star comes from it.
 const openKey = "griduza.open";
 let first, key, backup;
+export const volumeDefaults = { effects: 80, ambience: 40, music: 45 };
 const defaults = { guide: true, sound: true, reduced: false };
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
 // An endless map is its seed and the rules it grows by, nothing else.
@@ -363,6 +364,10 @@ function decode(raw) {
   check(
     Object.keys(defaults).every((k) => typeof data.settings[k] === "boolean"),
   );
+  for (const key of Object.keys(volumeDefaults)) {
+    const v = data.settings[key];
+    if (!Number.isInteger(v) || v < 0 || v > 100) delete data.settings[key];
+  }
   const stored = {
     ...data.levels,
     [first.id]: { state: data.state, best: data.best },
@@ -458,7 +463,12 @@ export function openSave(_first, storage, brought) {
   const save = {
     status,
     state: record(active).state ?? createState(find(active)),
-    settings: { ...defaults, ...current?.settings, ...brought },
+    settings: {
+      ...defaults,
+      ...volumeDefaults,
+      ...current?.settings,
+      ...brought,
+    },
     get best() {
       return record(active).best;
     },
