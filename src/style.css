@@ -3386,6 +3386,7 @@ dialog.dock::before {
   text-wrap: balance;
 }
 @media (max-width: 360px) {
+  dialog.detour #actions button,
   dialog.dock.swap #actions button {
     padding-inline: 4px;
     font-size: 13px;

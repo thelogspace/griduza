@@ -182,6 +182,7 @@ test("a second fast tap stays out of the game behind a window", async ({
 }) => {
   await page.goto("/");
   await ready(page);
+  await expect(page.locator("#opening")).toHaveCount(0);
   const b = await page.locator("#actions .primary").boundingBox(),
     at = [b.x + b.width / 2, b.y + b.height / 2];
   await page.touchscreen.tap(...at);

@@ -3657,11 +3657,11 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   await expect(dialog).toContainText("Aydın hattı 26 kredi");
   // Looking at both ways is free, and each says its whole price.
   await answer("Diğer planı gör").tap();
-  await expect(dialog).toContainText("Bırakılan kareler +7");
-  await expect(dialog).toContainText("Bu plan 8 kredi daha ucuz.");
+  await expect(dialog).toContainText("Bırakılan +7");
+  await expect(dialog).toContainText("Bu plan 9 kredi daha ucuz.");
   await expect(credits).toHaveText(String(before));
-  await expect(answer("Değiştir · 4 kredi")).toBeInViewport({ ratio: 1 });
-  await expect(dialog).toContainText("Toplam 18 kredi");
+  await expect(answer("Değiştir · 3 kredi")).toBeInViewport({ ratio: 1 });
+  await expect(dialog).toContainText("Toplam 17 kredi");
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await answer("Vazgeç").tap();
   await expect(credits).toHaveText(String(before));
@@ -3669,8 +3669,8 @@ test("level 2 lets an earlier line be drawn again for Aydın", async ({
   await tap(page, "c3");
   await answer("İki yolu gör").tap();
   await answer("Diğer planı gör").tap();
-  await answer("Değiştir · 4 kredi").tap();
-  await expect(credits).toHaveText(String(before - 4));
+  await answer("Değiştir · 3 kredi").tap();
+  await expect(credits).toHaveText(String(before - 3));
   // Aydın waits for an answer of its own, and one undo brings the old way back.
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
   await page.locator("#cancel").tap();
@@ -3942,12 +3942,12 @@ test("level 5 moves a standing line aside once and takes it back once", async ({
     await page.touchscreen.tap(...now);
   };
   await by("tile5,12");
-  await expect(dialog).toContainText("Fark −10");
+  await expect(dialog).toContainText("Fark −8");
   await expect(dialog).toContainText("40 → 32 kredi");
   await by("tile8,8");
   await expect(dialog).toContainText("Bu kareden geçilemiyor");
-  await dialog.getByText("Yolu değiştir · −10 kredi").tap();
-  await expect(credits).toHaveText(String(before - 10));
+  await dialog.getByText("Yolu değiştir · −8 kredi").tap();
+  await expect(credits).toHaveText(String(before - 8));
   expect((await savedLines(page, "far-point"))[2][2]).toContain("5,12");
   await page.locator("#undo").tap();
   await expect(credits).toHaveText(String(before));
@@ -4058,13 +4058,13 @@ test("level 5 lets a finger choose the way through the narrow shore", async ({
     watch();
   });
   await touch("tile8,11");
-  await expect(dialog).toContainText("Bırakılan kareler");
+  await expect(dialog).toContainText("Bırakılan");
   await spot("tile8,10");
   expect(await page.evaluate(() => window.__low)).toBeLessThan(high + 12);
   await expect(dialog).toContainText("40 → 28");
   await touch("tile8,10");
   await expect(dialog.getByText("Yolu değiştir")).toBeVisible();
-  await expect(dialog).not.toContainText("Bırakılan kareler");
+  await expect(dialog).not.toContainText("Bırakılan");
   await touch("tile8,11");
   await dialog.getByText("Vazgeç").tap();
   await expect(credits).toHaveText(String(before - 26));

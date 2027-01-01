@@ -111,7 +111,6 @@ import {
 } from "./levels.js";
 import {
   ahead as nextPeriod,
-  brings,
   decisive,
   effect,
   firstHelp,
@@ -3059,9 +3058,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const c = { type: "DELETE_EDGE", id: e.id },
       refund = -validateCommand(s, c).cost,
       cost = sold(s, e).reduce((v, o) => v + o.cost, 0),
-      cities = cutOff(s, e).map((n) => name(n.id)),
+      cut = cutOff(s, e),
+      cities = cut.map((n) => name(n.id)),
       // Against the clock only what is left of the level counts.
-      loss = s.level.timed ? brings(s, c) : "";
+      rest = s.level.timed && effect(s, c),
+      loss = rest?.text ?? "",
+      // The cities that go short say so on the board as well.
+      by = rest?.by ?? new Map(cut.map((n) => [n.id, -n.demand]));
     const text =
       name(e.from) +
       " → " +
@@ -3076,7 +3079,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       (cost && s.peak && !endless
         ? "\nGeri gelen kredi yıldızını değiştirmez."
         : "") +
-      (cities.length ? "\nHiç paket alamayacak: " + cities.join(", ") : "") +
+      (cities.length && !rest?.by.size
+        ? "\nHiç paket alamayacak: " + cities.join(", ")
+        : "") +
       (loss
         ? loss.includes("hiçbir")
           ? "\nYerine hat çizmesen de sonuç aynı kalır."
@@ -3117,6 +3122,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "inspect pinned sale",
     );
     onBoard(e);
+    if (by.size) rehearse(by);
   }
   // The cities a hub panel counts lines for stay in sight above it: the panel
   // goes to the bottom and the board moves up as far as that takes.
@@ -5203,6 +5209,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     sheet,
     offerLater,
     inspectLine,
+    rehearse,
     openStep,
     future,
     inspect,

@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.25",
+    "title": "Akışı gör, ağı değiştir",
+    "items": [
+      "Kurduğun hattın yolunu değiştirebilirsin. Hatta dokun, Yolu değiştir’i seç, yeni kareye dokun. Aynı kalan kareleri yeniden ödemezsin. Geri al da son değişikliklerini sırayla geri alır.",
+      "Menü müziği ilk dokunuşta başlıyor. Ayarlarda ve bölüm listesinde çalmaya devam ediyor, oyuna girince duruyor. Açılışta yeni bir yükleme ekranı var.",
+      "Bir hattı silmeden veya değiştirmeden önce hangi şehrin kaç paket kazanıp kaybedeceği haritada görünür.",
+      "18, 22, 29 ve 30. bölümlerde ilk kurduğun ağ artık yetmeyebilir, sonradan bir karar daha verirsin. Yıldız sınırları aynı. Yarım kalan oyunun eski haliyle sürer.",
+      "Terminal yalnız paket yollayabileceği bir şehir varsa önerilir. Ortak yolu paylaşan fabrikalar sırayı eşit bölüşür."
+    ]
+  },
+  {
     "version": "1.5.24",
     "title": "Bağlı şehirler",
     "items": [

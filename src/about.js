@@ -15,6 +15,8 @@ const helpTopics = {
     "Bölümler birkaç aşamadan oluşur. Her aşamada şehirlerin istediği paket değişir. Süreli bölümde yeni aşama başlayınca oyun durur. Ağını düzelt, sonra Başlat’a dokun.",
   "Hat nasıl çizilir?":
     "Önce fabrikaya, sonra şehre dokun. Fiyatı görürsün, Hat kur’a basınca kurulur. Daha hızlısı: parmağını fabrikadan şehre sürükle, bırakınca hat kurulur. Beğenmezsen Geri al’a dokun.",
+  "Kurduğum hattın yolunu nasıl değiştiririm?":
+    "Hatta dokun, Yolu değiştir’i seç, sonra geçmesini istediğin kareye dokun. Yalnız yeni kareleri ödersin, bıraktığın karelerin dörtte üçü geri gelir. Oyun dururken Geri al, son değişikliklerini sırayla geri alır.",
   "Merkez ne işe yarar?":
     "Paketleri toplar, en çok iki hatla dağıtır. Yükseltince her tur iki kat paket gönderir.",
   "Depo ne işe yarar?":

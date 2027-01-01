@@ -766,6 +766,7 @@ test("five taps on the name open every level, five more lock them", async ({
       for (let i = 0; i < 5; i++) await logo.tap();
     },
     last = page.locator('[data-id="grand-network"]');
+  await expect(page.locator("#opening")).toHaveCount(0);
   await five(page.locator("dialog img"));
   await expect(page.locator(".chosen")).toContainText("Bütün bölümler açık");
   await act(page, "Geri").tap();
@@ -942,7 +943,7 @@ test("with every star earned a map offers another way and follows it", async ({
   await crowned(
     page,
     "last-ferry",
-    waves["last-ferry"]["terminal"].steps,
+    waves["last-ferry"]["depo"].steps,
     undefined,
     true,
   );
@@ -1274,8 +1275,8 @@ for (const width of [320, 390])
     page,
   }) => {
     await page.setViewportSize({ width, height: 780 });
-    const { steps } = waves["shared-factory"]["düz hat"];
-    await at(page, "shared-factory", steps.slice(0, 4), 126, undefined, {
+    const { steps } = waves["last-prep"]["geniş"];
+    await at(page, "last-prep", steps.slice(0, 2), 126, undefined, {
       today: true,
     });
     const dialog = page.locator("dialog"),
@@ -1285,9 +1286,8 @@ for (const width of [320, 390])
       roads = () =>
         page.evaluate(
           () =>
-            JSON.parse(localStorage["griduza.2.kampanya"]).levels[
-              "shared-factory"
-            ].state.edges,
+            JSON.parse(localStorage["griduza.2.kampanya"]).levels["last-prep"]
+              .state.edges,
         ),
       pause = async () => {
         if ((await play.textContent()) === "Duraklat") await play.tap();
@@ -1295,14 +1295,12 @@ for (const width of [320, 390])
     await pause();
     await page.waitForTimeout(500);
     const before = Number(await credits.textContent()),
-      old = (await roads()).find((e) => e.to === "c3"),
+      old = (await roads()).find((e) => e.to === "c2"),
       look = async () => {
-        await page.touchscreen.tap(
-          ...(await spot(old.path[old.path.length >> 1])),
-        );
+        await page.touchscreen.tap(...(await spot(old.path.at(-4))));
         await expect(dialog).toBeVisible();
         await act(page, "Yolu değiştir").tap();
-        await expect(dialog).toContainText("Bırakılan kareler");
+        await expect(dialog).toContainText("Bırakılan");
       };
     // A look costs nothing and leaves the line where it is.
     await look();

@@ -1531,7 +1531,7 @@ export function createInspection(
     box.className = "offer";
     row("Yeni kareler", cost ? "−" + cost : "0");
     if (toll) row("Geçit", "−" + toll);
-    row("Bırakılan kareler", "+" + refund);
+    row("Bırakılan", "+" + refund);
     row("Fark", net > 0 ? "−" + net : net < 0 ? "+" + -net : "0");
     row(
       "Kredin",
@@ -1811,7 +1811,7 @@ export function createInspection(
           (again && c === first ? c.cost + refund : c.cost) + " kredi",
         );
     if (at && refund)
-      row(again ? "Bırakılan kareler" : "Eski hattan gelen", "+" + refund);
+      row(again ? "Bırakılan" : "Eski hattan gelen", "+" + refund);
     if (steps.length > 1) row("Toplam", total + " kredi");
     row("Kredin", s.credits + (left < 0 ? "" : " → " + left));
     if (left < 0) row("Eksik", -left + " kredi");
@@ -1910,7 +1910,8 @@ export function createInspection(
             ui.mode = "build";
             if (at) {
               send(first);
-              if (String(s.edges.at(-1)?.path) !== String(first.path)) return;
+              if (!s.edges.some((e) => String(e.path) === String(first.path)))
+                return;
               if (mine?.cost < theirs?.cost)
                 ui.leave(mine.id, first.path, mine.path.length, e.path);
             }
@@ -3258,6 +3259,7 @@ export function createInspection(
     sheet,
     offerLater,
     inspectLine,
+    rehearse,
     openStep,
     future,
     inspect,
