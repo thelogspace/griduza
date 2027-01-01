@@ -12,9 +12,9 @@
   "tip": "Fabrikaya dokun, ne zaman hızlanıp yavaşlayacağını gör. Depoyu yaz gelmeden doldur.",
   "size": 20,
   "grant": 90,
-  "pass": 94,
-  "goldBudget": 82,
-  "starBudget": 64,
+  "pass": 96,
+  "goldBudget": 78,
+  "starBudget": 60,
   "water": 31,
   "obstacles": [
     [8, 6],

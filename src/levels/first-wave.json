@@ -13,8 +13,8 @@
   "size": 18,
   "grant": 80,
   "pass": 92,
-  "goldBudget": 80,
-  "starBudget": 72,
+  "goldBudget": 70,
+  "starBudget": 56,
   "obstacles": [
     [7, 0],
     [7, 1],

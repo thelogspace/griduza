@@ -4,14 +4,16 @@
   "name": "İkinci Şans",
   "place": "Amanos Dağları",
   "joints": true,
+  "timed": true,
   "architecture": "hillside",
   "land": ["#cdd08c", "#c0c37c", "#e9e6ac", "#858348", "#ffdcae", "mill"],
   "peaks": true,
-  "decision": "Kuzey geçidinden tek hat geçer. Kime ayırırsın?",
+  "decision": "Kuzeydeki fabrika iki kez yavaşlayacak. O günlerin paketi nerede beklesin?",
   "size": 20,
-  "grant": 110,
-  "goldBudget": 125,
-  "starBudget": 108,
+  "grant": 130,
+  "pass": 91,
+  "goldBudget": 130,
+  "starBudget": 116,
   "obstacles": [
     [9, 0],
     [9, 1],
@@ -88,46 +90,70 @@
   ],
   "stages": [
     {
-      "name": "Bağla",
+      "name": "Hazırlık",
+      "ticks": 80,
       "rate": {
-        "p1": 2,
-        "p2": 1
+        "p1": 5,
+        "p2": 4
       },
       "demand": {
         "c1": 1,
         "c2": 0,
         "c3": 0
-      },
-      "target": 40,
-      "min": 90
+      }
     },
     {
-      "name": "Sıkışma",
+      "name": "Fabrika bakımda",
+      "ticks": 50,
       "rate": {
-        "p1": 4,
-        "p2": 1
+        "p1": 1,
+        "p2": 2
       },
       "demand": {
         "c1": 2,
-        "c2": 2,
+        "c2": 1,
         "c3": 0
-      },
-      "target": 120,
-      "min": 90
+      }
     },
     {
-      "name": "Toparlan",
+      "name": "Yol açıldı",
+      "ticks": 90,
       "rate": {
-        "p1": 4,
-        "p2": 3
+        "p1": 5,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2,
+        "c3": 1
+      }
+    },
+    {
+      "name": "İkinci bakım",
+      "ticks": 40,
+      "rate": {
+        "p1": 1,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 2
+      }
+    },
+    {
+      "name": "Dağ pazarı",
+      "ticks": 80,
+      "rate": {
+        "p1": 5,
+        "p2": 4
       },
       "demand": {
         "c1": 2,
         "c2": 2,
-        "c3": 2
-      },
-      "target": 260,
-      "min": 95
+        "c3": 1
+      }
     }
-  ]
+  ],
+  "tip": "Fabrikan hızlıyken hattının üstüne depo kur. Fabrika yavaşlayınca şehirler oradan paket alır."
 }

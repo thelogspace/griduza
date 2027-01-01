@@ -190,11 +190,23 @@ export function createSeasons(o) {
     save.write(s);
     guide();
   }
+  // The one thing that sets two networks apart: the largest difference of the three.
+  function decides([a, b]) {
+    const less = change(kept.runs).less,
+      apart = [
+        ["spent", Math.abs(a.spent - b.spent) / a.spent],
+        ["met", Math.abs(a.met - b.met) / 10],
+        ["worst", Math.abs(less) / Math.max(8, a.worst, b.worst)],
+      ].sort((x, y) => y[1] - x[1])[0];
+    return apart[1] ? apart[0] : null;
+  }
   function table(runs) {
     const box = part("table", "", "plan runs"),
       values = runs.map(measure),
-      row = (label, of) => {
+      key = decides(values),
+      row = (label, of, id) => {
         const tr = box.insertRow();
+        if (id && id === key) tr.className = "key";
         tr.append(part("th", label));
         for (const v of of) tr.insertCell().textContent = v;
       };
@@ -209,14 +221,17 @@ export function createSeasons(o) {
     row(
       "Harcanan kredi",
       values.map((v) => v.spent),
+      "spent",
     );
     row(
       "Teslimat",
       values.map((v) => percent(v.met)),
+      "met",
     );
     row(
       "En uzun eksik, tur",
       values.map((v) => v.worst),
+      "worst",
     );
     return box;
   }
@@ -252,19 +267,22 @@ export function createSeasons(o) {
     const now = looking ? null : measure(done),
       body = part("div", "");
     if (runs.length > 1) {
-      const { text } = change(runs),
-        [a, b] = runs.map((r) => r.spent);
+      const [a, b] = runs.map(measure),
+        key = decides([a, b]);
       body.append(
         table(runs),
         part(
           "p",
-          text +
-            (a === b
-              ? " İki ağ aynı krediyi harcadı."
-              : " Yeni ağ " +
-                Math.abs(a - b) +
-                " kredi " +
-                (b < a ? "ucuz." : "pahalı.")),
+          key === "spent"
+            ? "Yeni ağ " +
+                Math.abs(a.spent - b.spent) +
+                " kredi daha " +
+                (b.spent < a.spent ? "ucuz." : "pahalı.")
+            : key === "met"
+              ? "Teslimat " + percent(a.met) + " yerine " + percent(b.met) + "."
+              : key
+                ? change(runs).text
+                : "İki ağ aynı sonucu verdi.",
         ),
       );
     } else if (now)

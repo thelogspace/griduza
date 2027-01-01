@@ -14,6 +14,9 @@ const names = {
   depot: "Depo",
   rack: "Ek raf",
   wide: "Geniş hat",
+  joint: "Ortak yol",
+  relay: "Terminal",
+  lab: "Araştırma",
 };
 const own = (level) => level.shift ?? level;
 const read = () => {
@@ -33,7 +36,14 @@ export function shiftBest(level) {
 export const snapshot = (s) => [
   ...s.edges.map((e) => e.from + ">" + e.to),
   ...s.edges.filter((e) => e.wide).map(() => "wide"),
-  ...s.nodes.flatMap((n) => (n.store ? ["depot"] : (n.part ?? []))),
+  ...s.nodes.flatMap((n) =>
+    n.store
+      ? ["depot"]
+      : n.type === "R"
+        ? ["lab"]
+        : [n.part ?? [], n.relay ? "relay" : []].flat(),
+  ),
+  ...s.joints.map(() => "joint"),
 ];
 // Keeps a win and tells what was there before it.
 export function keepShift(s) {
@@ -62,17 +72,17 @@ export function keepShift(s) {
   return before;
 }
 const count = (list, k) => list.filter((v) => v === k).length;
-// The cities a building sends to. A depot on the way belongs to its line.
+// The cities a building sends to. A depot or a fork on the way belongs to its line.
 const cities = (net, from) =>
   net
     .filter((l) => l.startsWith(from + ">"))
     .map((l) => l.slice(from.length + 1))
-    .flatMap((to) => (to[0] === "b" ? cities(net, to) : to))
+    .flatMap((to) => (/^[bj]/.test(to) ? cities(net, to) : to))
     .filter((to) => to[0] === "c");
 const sources = (net) => [
   ...new Set(
     net
-      .filter((l) => l.includes(">") && l[0] !== "b")
+      .filter((l) => l.includes(">") && !/^[bj]/.test(l))
       .map((l) => l.split(">")[0]),
   ),
 ];

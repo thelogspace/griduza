@@ -32,6 +32,9 @@ const shapes = {
   rack: "M4 3v18M20 3v18M4 9h16M4 16h16",
   move: "M3 18h6c6 0 5-11 11-11M16 3l4 4-4 4",
   add: "M3 19h6c6 0 4-9 8-9M17 3v10M12 8h10",
+  joint: "M3 12h8l9-6M11 12l9 6",
+  relay: "M5 21V10l7-6 7 6v11zM9 21v-6h6v6M1 14h3M20 14h3",
+  lab: "M8 3h8M10 3v6L5 20h14L14 9V3M8 15h8",
   first: "M3 7h9M3 17h18M17 13l4 4-4 4M18 9V3l-2 1.5",
 };
 export function icon(kind) {

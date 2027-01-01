@@ -13,9 +13,9 @@
   "tip": "İskeleden geçen hat vapurla taşınır. Vapur arada bir kalkar, köprüden her tur paket geçer.",
   "size": 16,
   "grant": 120,
-  "pass": 92,
-  "goldBudget": 96,
-  "starBudget": 70,
+  "pass": 95,
+  "goldBudget": 106,
+  "starBudget": 78,
   "water": 45,
   "ferry": {
     "every": 5,
@@ -110,7 +110,7 @@
       "rate": 4,
       "demand": {
         "c1": 1,
-        "c2": 1
+        "c2": 0
       }
     },
     {

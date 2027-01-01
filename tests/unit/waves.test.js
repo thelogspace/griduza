@@ -23,7 +23,8 @@ const level = (id) => levels.find((l) => l.id === id),
     play(Object.assign(createState(level(id)), { whole: true }, more), steps);
 describe.each(Object.keys(waves))("%s", (id) => {
   const nets = Object.entries(waves[id]),
-    turns = (l) => l.stages.reduce((n, a) => n + a.ticks, 0);
+    turns = (l) => l.stages.reduce((n, a) => n + a.ticks, 0),
+    was = published.find((l) => l.id === id);
   it.each(nets)("is won with: %s", (name, { steps, ...known }) => {
     // Without the rest of the level behind the last crate, as a player has it.
     const s = play(createState(level(id)), steps);
@@ -33,6 +34,11 @@ describe.each(Object.keys(waves))("%s", (id) => {
       known.miss,
     ]);
     expect(starsFor(level(id), paid(s))).toBe(known.stars);
+    if (known.without) {
+      // The same network loses as soon as this one building is left out.
+      const less = play(createState(level(id)), steps, Infinity, known.without);
+      expect(passed(less)).toBe(false);
+    }
     if (name.startsWith("hedef")) expect(mastery(s).met).toBe(true);
     if (!name.startsWith("söz")) return;
     const city = name.split(" ")[1];
@@ -45,12 +51,11 @@ describe.each(Object.keys(waves))("%s", (id) => {
       Object.keys(vowsOf(level(id))?.to ?? {}).length,
     );
   });
-  it("asks for more turns and more stages than before, and for the same stars", () => {
-    const was = published.find((l) => l.id === id),
-      now = level(id);
+  it.runIf(was.timed)("asks for more turns and more stages than before", () => {
+    const now = level(id);
     expect(turns(now)).toBeGreaterThan(turns(was) * 1.4);
     expect(now.stages.length).toBeGreaterThan(was.stages.length);
-    expect([now.starBudget, now.grant]).toEqual([was.starBudget, was.grant]);
+    expect(now.grant).toBe(was.grant);
     expect([now.nodes, now.obstacles]).toEqual([was.nodes, was.obstacles]);
   });
   // One line from the nearest factory to the first city is a beginning, not a loss.
@@ -93,16 +98,16 @@ describe.each(Object.keys(waves))("%s", (id) => {
     expect([passed(s), paid(s), missed(s)]).toEqual([true, price, miss]);
   });
 });
-it("needs more than the cheapest lines on the last map", () => {
-  const ends = ["en ucuz", "üç yıldız"].map((name) => {
-    const net = waves["grand-network"][name];
-    return net && net.steps.filter(([at]) => at).length;
-  });
-  // Every known way to three stars moves or adds something later on.
-  expect(ends.filter(Boolean).length).toBeGreaterThan(0);
-  const still = waves["grand-network"]["üç yıldız"].steps.filter(([at]) => !at);
-  expect(passed(playOut(whole("grand-network", still)))).toBe(false);
-});
+// What is drawn in the first turn is a beginning there, and never the whole answer.
+it.each(["two-metros", "night-hub", "grand-network"])(
+  "%s is not won by a network that nobody touches again",
+  (id) => {
+    for (const { steps } of Object.values(waves[id])) {
+      const still = steps.filter(([at]) => !at);
+      expect(passed(playOut(whole(id, still)))).toBe(false);
+    }
+  },
+);
 it("stops with half of the crates at both speeds, and in the same turn", () => {
   const stop = (speed) => {
     const s = createState(level("two-metros"));

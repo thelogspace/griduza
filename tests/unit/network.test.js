@@ -379,7 +379,9 @@ describe("the research centre", () => {
       applyCommand(s, { type: "MOVE_HUB", id: "lab", x: 3, y: 3 }),
     ).toEqual({ ok: true, cost: 0 });
     expect([labOf(s).x, labOf(s).y]).toEqual([3, 3]);
-    expect(applyCommand(s, { type: "REMOVE_HUB", id: "lab" }).cost).toBe(-Math.floor(rules.lab.price * rules.refund));
+    expect(applyCommand(s, { type: "REMOVE_HUB", id: "lab" }).cost).toBe(
+      -Math.floor(rules.lab.price * rules.refund),
+    );
     expect(labOf(s)).toBeUndefined();
   });
 });

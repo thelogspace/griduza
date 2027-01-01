@@ -14,8 +14,8 @@
   "size": 22,
   "grant": 110,
   "pass": 94,
-  "goldBudget": 110,
-  "starBudget": 90,
+  "goldBudget": 104,
+  "starBudget": 84,
   "water": 30,
   "obstacles": [
     [10, 14],

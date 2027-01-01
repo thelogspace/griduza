@@ -25,7 +25,7 @@ export const ways = {
       rate: { p1: 6, p2: 0 },
       demand: { c1: 2, c2: 2, c3: 2 },
       target: 220,
-      min: 85,
+      min: 92,
     },
   ],
   // Inland first. By autumn a second factory opens on the coast.
@@ -42,7 +42,7 @@ export const ways = {
       rate: { p1: 5, p2: 3 },
       demand: { c1: 2, c2: 2, c3: 3 },
       target: 220,
-      min: 85,
+      min: 95,
     },
   ],
 };
@@ -54,6 +54,11 @@ const base = {
   goldBudget: 9999,
   hold: true,
   grant: 60,
+  // A road can branch from the first season on, a depot comes with the summer and a
+  // terminal with the autumn, when a city gets more than it asks for.
+  joints: true,
+  store: 2,
+  relay: 3,
   obstacles: wall,
   nodes: [
     { id: "p1", type: "P", x: 5, y: 3, name: "Isparta fabrikası" },

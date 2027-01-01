@@ -22,7 +22,7 @@
   "grant": 200,
   "pass": 94,
   "goldBudget": 130,
-  "starBudget": 96,
+  "starBudget": 100,
   "water": 71,
   "ferry": {
     "every": 5,
@@ -294,5 +294,127 @@
         "c3": 2
       }
     }
-  ]
+  ],
+  "shift": {
+    "title": "Marmara nöbeti",
+    "edition": 1,
+    "ways": ["lab", "relay", "joint", "wide", "depot"],
+    "decision": "Gebze fabrikası bakımda. Bursa’nın payı hangi yoldan gelsin?",
+    "grant": 170,
+    "pass": 92,
+    "stages": [
+      {
+        "name": "Gebze duruyor",
+        "ticks": 90,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 2
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1,
+          "c3": 0
+        }
+      },
+      {
+        "name": "Güney kalabalık",
+        "ticks": 80,
+        "rate": {
+          "p1": 6,
+          "p2": 0,
+          "p3": 2
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 3,
+          "c3": 2
+        }
+      },
+      {
+        "name": "Bandırma limanı",
+        "ticks": 80,
+        "rate": {
+          "p1": 6,
+          "p2": 0,
+          "p3": 2
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2,
+          "c3": 2
+        }
+      },
+      {
+        "name": "Bursa fuarı",
+        "ticks": 100,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 4
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 3,
+          "c3": 1
+        }
+      },
+      {
+        "name": "Yoğun iskele",
+        "ticks": 90,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 4
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2,
+          "c3": 2
+        }
+      },
+      {
+        "name": "Gece yolu",
+        "ticks": 70,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 2
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 3,
+          "c3": 1
+        }
+      },
+      {
+        "name": "İstanbul sabahı",
+        "ticks": 100,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 3
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2,
+          "c3": 1
+        }
+      },
+      {
+        "name": "Son tur",
+        "ticks": 70,
+        "rate": {
+          "p1": 5,
+          "p2": 0,
+          "p3": 2
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 3,
+          "c3": 2
+        }
+      }
+    ]
+  }
 }

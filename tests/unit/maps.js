@@ -17,11 +17,15 @@ export function usePublished() {
 }
 // One step of a known network: [turn, what, where, ...]. A line is told by its bends.
 export function command(s, [, kind, ...a]) {
-  const node = (id) => s.nodes.find((n) => n.id === id),
+  // A line may begin or end on a road too. Such a place is told as "x,y".
+  const at = (id) => {
+      const n = [...s.nodes, ...s.joints].find((n) => n.id === id);
+      return n ? [n.x, n.y] : id.split(",").map(Number);
+    },
     edge = (from, to) => s.edges.find((e) => e.from === from && e.to === to),
     cells = (from, to, bends) => {
-      const path = [[node(from).x, node(from).y]];
-      for (const [x, y] of [...bends, [node(to).x, node(to).y]])
+      const path = [at(from)];
+      for (const [x, y] of [...bends, at(to)])
         while (String(path.at(-1)) !== String([x, y])) {
           const [u, v] = path.at(-1);
           path.push([u + Math.sign(x - u), v + Math.sign(y - v)]);
@@ -46,18 +50,23 @@ export function command(s, [, kind, ...a]) {
     widen: (from, to) => ({ type: "WIDEN_LINE", id: edge(from, to).id }),
     depot: (x, y) => ({ type: "PLACE_HUB", store: true, x, y }),
     fit: (id, part) => ({ type: "FIT_HUB", id, part }),
+    relay: (id) => ({ type: "ADD_RELAY", id }),
+    lab: (x, y, mode) => ({ type: "PLACE_LAB", x, y, mode }),
+    study: (mode) => ({ type: "SET_LAB", mode }),
   }[kind](...a);
 }
 // Plays the steps on their turns up to one turn, or to the end. A game that is held
 // against the whole level goes on behind the last crate.
-export function play(s, steps, until = Infinity) {
+// With lose the steps of one investment are left out, and what rests on them fails.
+export function play(s, steps, until = Infinity, lose) {
   const left = steps.filter(([at]) => at >= s.tick);
   while (!s.completed && s.tick < until) {
     while (left[0]?.[0] <= s.tick) {
       s.speed = 0;
-      const step = left.shift(),
-        { ok, error } = applyCommand(s, command(s, step));
-      if (!ok) throw new Error(step.join(" ") + ": " + error);
+      const step = left.shift();
+      if (step[1] === lose) continue;
+      const { ok, error } = applyCommand(s, command(s, step));
+      if (!ok && !lose) throw new Error(step.join(" ") + ": " + error);
     }
     s.speed = 1;
     tick(s);

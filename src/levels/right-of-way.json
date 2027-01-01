@@ -13,9 +13,9 @@
   "tip": "Hattı silince kredisinin dörtte üçü geri gelir. Şehre dokun, ne zaman daha çok isteyeceğini gör.",
   "size": 19,
   "grant": 110,
-  "pass": 92,
-  "goldBudget": 98,
-  "starBudget": 80,
+  "pass": 93,
+  "goldBudget": 108,
+  "starBudget": 96,
   "water": 5,
   "obstacles": [
     [9, 11],

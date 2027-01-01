@@ -5,15 +5,17 @@
   "place": "Orta Anadolu",
   "lab": true,
   "joints": true,
+  "timed": true,
   "architecture": "avenue",
   "land": ["#e3d08a", "#d8c47b", "#f7eab0", "#a08646", "#cfe4f2", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Sivas büyüyecek. Tek hat ona yeter mi?",
+  "decision": "Yoğunluk iki şehir arasında gidip gelecek. Ortak yolda paket kime gitsin?",
   "size": 19,
   "grant": 110,
-  "goldBudget": 118,
-  "starBudget": 100,
+  "pass": 95,
+  "goldBudget": 96,
+  "starBudget": 80,
   "water": 35,
   "obstacles": [
     [6, 10],
@@ -115,33 +117,59 @@
   "stages": [
     {
       "name": "İlk seferler",
-      "rate": 2,
+      "ticks": 70,
+      "rate": {
+        "p1": 4
+      },
       "demand": {
         "c1": 1,
         "c2": 0
-      },
-      "target": 30,
-      "min": 90
+      }
     },
     {
-      "name": "Yozgat bağlanır",
-      "rate": 4,
+      "name": "İki şehir birden",
+      "ticks": 80,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Sivas kalabalık",
+      "ticks": 60,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Yozgat pazarı",
+      "ticks": 70,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Son yük",
+      "ticks": 60,
+      "rate": {
+        "p1": 4
+      },
       "demand": {
         "c1": 2,
         "c2": 1
-      },
-      "target": 100,
-      "min": 90
-    },
-    {
-      "name": "Yoğun günler",
-      "rate": 6,
-      "demand": {
-        "c1": 4,
-        "c2": 1
-      },
-      "target": 260,
-      "min": 95
+      }
     }
-  ]
+  ],
+  "tip": "Araştırma merkezi, yol ayrımında paketi önce eksik kalan şehre gönderir. İki ayrı hat da işini görür."
 }

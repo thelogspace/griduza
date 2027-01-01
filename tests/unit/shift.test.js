@@ -21,6 +21,17 @@ import {
 import { keys } from "../../src/storage.js";
 import { command, play as run } from "./maps.js";
 import nets from "./shifts.json";
+// The steps of a network that are one kind of investment.
+const fork = (place) => /^j|,/.test(place),
+  parts = {
+    door: ([, k]) => k === "fit",
+    rack: ([, k]) => k === "fit",
+    depot: ([, k]) => k === "depot",
+    wide: ([, k]) => k === "widen",
+    lab: ([, k]) => k === "lab",
+    relay: ([, k]) => k === "relay",
+    joint: ([, k, from, to]) => k === "line" && (fork(from) || fork(to)),
+  };
 const map = (id) => levels.find((l) => l.id === id),
   port = map("one-port"),
   data = {};
@@ -31,6 +42,7 @@ beforeEach(() => {
     setItem: (k, v) => (data[k] = v),
   });
 });
+const spot = (s, id) => [...s.nodes, ...s.joints].some((n) => n.id === id);
 // The network as it stood when each wave began to run, as the screen keeps it.
 function play(id, steps, sure = true) {
   const s = createState(shiftOf(map(id))),
@@ -40,7 +52,10 @@ function play(id, steps, sure = true) {
   while (!s.completed) {
     s.speed = 0;
     while (left[0]?.[0] <= s.tick) {
-      const { ok } = applyCommand(s, command(s, left.shift()));
+      const step = left.shift();
+      // Without an investment a later step may have nothing to stand on.
+      if (!sure && /^[bj]\d/.test(step[2]) && !spot(s, step[2])) continue;
+      const { ok } = applyCommand(s, command(s, step));
       if (sure) expect(ok).toBe(true);
     }
     waves[s.stage] = snapshot(s);
@@ -67,10 +82,7 @@ describe.each(all)("%s with %s", (id, kind, net) => {
     expect(shiftOf(map(id)).ways).toContain(kind);
   });
   it("is lost without the investment and without the later decisions", () => {
-    // A move to a city that has a line already is not possible without the depot.
-    const bare = net.steps.filter(
-      ([, k]) => !["fit", "depot", "widen"].includes(k),
-    );
+    const bare = net.steps.filter((step) => !parts[kind](step));
     for (const steps of [bare, net.steps.filter(([at]) => !at)])
       expect(passed(play(id, steps, false).s)).toBe(false);
   });
@@ -110,7 +122,8 @@ it("is a longer way than the level itself, and tells each turn a wave ahead", ()
     shift.stages.slice(1).forEach(({ demand }, i) =>
       Object.values(demand).forEach((need, c) => {
         const was = Object.values(shift.stages[i].demand)[c];
-        if (need !== was)
+        // A city that opens is told by its own sign.
+        if (was && need !== was)
           expect([id, i, c, Math.abs(told[i][c])]).toEqual([id, i, c, need]);
       }),
     );
