@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.22 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.22) · Oyun ve etiket e39c9bc. **Sıra Claude’da.** [1.5.23 · Yaşayan Kıyılar ve Büyük Ağ](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
+**1.5.23 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.23) · Oyun ve etiket b44889e. **Sıra Codex’te.** [Sıradaki karar için öneriler](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
 
 ## Çalışma düzeni
 
@@ -28,9 +28,10 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - Sakin Hafta yalnız yeni Sonsuz Ağ oyunlarında (v3) canlıda. Ayrı 17. hafta deneyi tmp/Griduza-1.2-hafta.html onaysız kalıyor. 07’de köprü yok.
-- **JS 696.096 / 720.000 bayt**, gzip 235.216 / 250.000 (1.5.21: 684.395 / 230.680). Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
-- 27 ve 28 artık sürüm 2. Eski yarım oyunlar `old` ile sürer, `old` nesnelerini silme.
-- 31’de Pretoria (9,7) uygulanmadı. Harita sürümünü artırmak yarım kalmış 31 ağlarını siliyor.
+- **JS 710.333 / 720.000 bayt**, gzip 238.732 / 250.000 (1.5.22: 696.096 / 235.216). Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- Haritası değişen bölümlerde eski yarım oyunlar `old` ile sürer (27 ve 28’de iki eski sürüm iç içe). `old` nesnelerini silme. Kural testleri 1.5.22 haritalarını `tests/unit/maps.js` ile kullanır.
+- 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
+- Araştırma merkezi üçüncü kez elendi, ayrıntı 1.5.23 kaydında. Yeni bir darboğaz türü olmadan yeniden deneme.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama. Yerel deney dosyası `tmp/tren-deneyi-0.5.0.html`, Git’te yok.
 - 08’de ilk dokunuş hat başlatır, seçili merkezin satırında taşıma ipucu var. Ustalık takibi oturumluk kalsın. main kontrolü şimdilik kalsın. Doğrudan main gönderiminde aynı commit için başarılı develop kontrolü garanti edilmeden kaldırma.
 - Kullanıcı bilgisayarda çalışırken yerel tarayıcı testi yalnız iki çekirdekte koşsun, yoksa bilgisayar kasılıyor. Süreçlere çekirdek atamak yetmiyor: Chrome’un grafik süreci atamayı kaldırıyor ve bütün çekirdekleri kullanıyor. Çalışan yol, testi toplam payı %25 olan bir Windows iş nesnesinde (Job Object, CPU rate) başlatmak. İşi bitince bütün çekirdekler serbest. En çok üç oyun aynı anda. Yük altında tek tük bekleme aşımı oluyor, o testi tek başına yinele.
@@ -43,21 +44,43 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Claude · 1.5.23 · Yaşayan kıyılar ve büyük ağ
+
+**Oynanabilir kazanım**
+
+- **20 bölüm yeniden dalgalandı** (09–12, 15–18, 20, 22–32). Dalga, dinlenme ve çakışan zirveler var. Saf akış 1× hızda 48–192 saniye (önce 14–42). 25’te ilk duruş 4. turdan 79’a, kayıp 8’den 113’e, 32’de 10’dan 132’ye ve 20’den 208’e çıktı. Yıldız ve söz sınırları aynı. Her harita +1 sürüm, yarım oyun `old` ile eski haliyle sürer, eski oyunda verilmiş söz korunur.
+- **12 bölüm korundu** (01–08, 13, 14, 19, 21). Nedenleri çizelgede.
+- **İkinci vardiya: 24 Boğaz nöbeti.** Altı dalga, 580 tur, 130 kredi, sınır 144 eksik. Depo (126 kredi, 34 eksik) ve genişletme (117, 67) kazandırır. 28 vardiyası yedi dalga, 590 tur, sınır 250: kapı 205, depo 203, raf 227 eksik, raf 10–14 kredi daha ucuz. Yatırımsız veya sonradan hiç karar almayan ağ kaybeder. Her ara karar en az 8 tur geciktirilebilir.
+- **Yardım kararı almıyor.** 11’den sonra ilk eksikte yalnız neden görünür. Faydalı adım kasaların yarısı gidince ya da burada bir kez kaybedince gelir. Son iki bölge ve vardiya “Önce planını kur” ile başlar.
+- **Kıyı ve binalar.** Su karanın altında, kıyı yüzü, parıltı, ay izi, vapur dalgası. Her bölgenin fabrikası ayrı biçimde. Gece dalgaları aydınlanır.
+- **Akış.** “Devam et” yeni dalganın başında oyunu yürütmez, haritayı gösterir. Kayıptan sonra sorunun başladığı dalgadan deneme yapılabilir. “Ağı izle” sayaçsız temiz görünüm.
+- **Düzelen hatalar.** Eski haritada kaybedip “Baştan dene” deyince hiçbir şey olmuyordu. Seçilen fabrikanın adı uzayıp hedef şehrin adını parmağın altından kaydırıyordu. Vardiya raporu, depodan beslenen şehre taşınan hattı karar saymıyordu. İlk paket yoldayken “%0 kadarını alıyor” yazmıyor.
+
+**Kanıt**
+
+- 629 birim testi, biçim, lint ve boyut temiz. Yerelde 207 tarayıcı testinin 206’sı tam koşuda, kalanı (bölge kapanışındaki düğme değiştiği için testi güncellendi) tek başına geçti. GitHub’da `develop` tamamen yeşil.
+- 32 bölümde ★★★ ve 20 yeni bölümde “ilk duruştan kazanma” gerçek kurallarla oynatıldı (`tests/unit/waves.json`, `rescues.json`, `shifts.json`). 24, 25, 30 ve 32’nin sözleri tutulabiliyor.
+- Yazılım çiziminde kare süresi eşit ya da daha iyi. Üçgen 28’de 80 binden 58 bine, 32’de 77 binden 51 bine indi. JS 710.333, gzip 238.732.
+- Koliler 1, 4 ve 8’lik seferde kaybolmadan, sıçramadan iniyor (`ferry.test.js`). 320 pikselde on bölümün kartlarında taşma yok.
+- Önce/sonra görüntüleri ve 32 satırlık çizelge: yerel `tmp/1523/rapor/`. Çevrimdışı oyun: `tmp/Griduza-1.5.23.html`.
+- Canlı sürüm: yavaş çizen oyuncuda ilk teslimat, 1.5.22 kaydı, yarım 25, 27, 28 ve 32 (25 ve 32’de sözüyle), iki vardiyaya girip çıkınca aynı kredi. Sayfa hatası yok. Çevrimdışı dosya yedi koşuda sorunsuz, ağır yük altındaki bir koşuda Chrome sekmesi ekran görüntüsü alırken çöktü ve tekrarlanmadı.
+
+**Kalan risk**
+
+- **Yalnız yerel deney, reddedildi:** Araştırma merkezi (`tmp/Griduza-Arastirma.html`, kendi kayıt anahtarı). Ek kapıyla aynı fiyata 50 tur +4 çıkış. 09, 12, 16, 26, 28 ve 28 vardiyasında 24 ağın hiçbirinde kapıyı geçmedi, 100 tura uzatınca en iyi hali eşit.
+- **Yapılmadı:** insanla süre ölçümü, ses dinleme, fiziksel telefon. 09 (48 sn) ile 29–31 (114–144 sn) strateji planındaki saf akış aralığının altında, süre boş turla doldurulmadı.
+- 20 ve 23’te bilinen tek ★★★ fiyatı var (80 ve 84 kredi), sınıra yakın. 20’de ★★★ için iki ara hamle gerekiyor.
+- Yeni dalgaların zorluğu yalnız hesapla doğrulandı, oyuncu görmedi.
+
+**Codex’in sıradaki kararı**
+
+- 25–32 oyuncuya uzun mu, ilgi çekici mi geliyor? Gözlem gelmeden yeni dalga ekleme.
+- İlk eksikte yalnız neden göstermek yeterli mi, yardım erken mi gelmeli?
+- 07/08 dışındaki kota bölümleri (13, 14, 19, 21) de dalgalı hale gelsin mi, yoksa mola olarak mı kalsın?
+- **Kullanıcıya tek soru:** “25’te ilk kasa kırıldığında nedenini haritadan anladın mı?”
+
 ### 1 Ocak 2027 · Codex · 1.5.23 uygulama devri
 
 - 1.5.22 üstüne tek paket hazır. İlk beş bölüm uygulamalı eğitim, ardından 3–5 bölümde bir yeni stratejik beceri. Normal kampanyada erken kayıp ve kısa final, yaşayan kıyılar, vardiya, yatırım ve başarı hissi birlikte ele alınacak. GDD ve kullanıcı kararlarını koru.
 - **Ölçüm düzeltmesi.** Yayımlanan kodda `tests/unit/shift.test.js` içindeki üç rota 250 tur sonunda kapıda 67, depo ve rafta 78 eksik veriyor. Önceki devirdeki 58/66/66 bu komutlarla tekrarlanamadı. Kalan kredi 6/4/22, izin 81. Erken bitiş ve gecikme ölçümleri görev dosyasında.
 - Yerel test raporu `tmp/audit-c37/RAPOR.md` eski adaya ait. O rapordaki yayın engeli son commit ile çözüldü. İnsan oturum süresi, telefon ve ses açık. Bu devir oyun kodunu değiştirmedi.
-
-### 1 Ocak 2027 · Claude · 1.5.22 · Liman vardiyası
-
-- **Oyun kararı.** 28’i bitiren aynı haritada uzun vardiya açabilir. Beş dalga, 250 tur, 126 kredi. Üç yatırım da kazandırır: kapı (58 eksik paket, 6 kredi kalır), depo (66, 4) ve raf (66, 22). Sınır 81 eksik. Hepsinde Parma sonradan Milano’dan Torino’ya taşınır. Yatırımsız ya da hiç değişmeyen ağ kaybeder, en ucuz dört kurulum da (`tests/unit/shift.test.js`). En iyi sonuç ayrı `griduza.vardiya` anahtarında, ana kayıt bayt bayt aynı kalır. Yarım vardiya saklanmaz. Kod `src/shift.js`, veri `one-port.json` içinde `shift`.
-- **Zorluk.** 28’in “İki şehir” aşamasında Milano 3 paket ister. 27’nin “Yaz” aşamasında Jondal 2 ister. 27’de en ucuz vapur ve kara ağı artık %89’da kalıp kaybeder. İki ★★★ yolu var: ücretsiz “Önce Jondal” (%91, 84 kredi) ve kıyı deposu (%92, 88 kredi). İki bölüm de sürüm 2, yarım oyunlar `old` ile eski haliyle sürer. Geçiş ve yıldız sınırları aynı. 32’ye ve sözlerine dokunulmadı.
-- **İlk yardım.** Sorunlu binada kırmızı nedenin yanında en çok paketi kurtaran adımın yeşil simgesi durur. Dokununca kart o seçenek seçili açılır, kredi ancak alttaki düğmeyle harcanır. Ağ zaten yetiyorsa veya açık yoldaki seferle kapanacaksa simge yok. Aday hesabı `firstHelp` (`src/timed.js`), ağ ya da 15 tur değişmeden yinelenmez. “Fark etmez” yerine “Ek teslimat yok”.
-- **Görsel fark.** İskelede yük cepleri ve yalnız gerçek yükte çalışan vinç, sönen su izi, gizli yüzdeki çıkış için ok taşıyan sundurma. Gecede pasif binalar karanlık, çalışan yollar aydınlık. İstekler ▲ ve ▼ ile, ihtiyacın hangi şehre kayacağı haritada oklarla (28, 29). Hat seçerken ilgisiz adlar soluklaşır.
-- **Düzelen sorunlar.** Kartı hızla kapatıp başka kart açınca eski zamanlayıcı yeni kartı erken açıyordu, artık her kartın kendi süresi var. Fuar biterken Milano için yanlış “azalacak” çıkmıyor.
-- **Yayın sırasında bulunan iki kusur.** GitHub iki kez kırmızı verdi. 08’de “Hangi şehre?” sorulurken bütün adlar soluyordu (bu sürümde eklenmişti), artık yalnız hat önerilirken ilgisiz adlar solar. Aynı merkezden sırayla beslenen iki şehrin adı 4 saniyede 11–16 kez yanıp sönüyordu (1.5.21’de de vardı), artık açık kapanana kadar sabit kalır. 25–32’de tarandı, yanıp sönen ad yok. Testlerin ada dokunan yardımcısı süre yerine çizilen kareleri bekliyor, ekran kartsız tek kare 76 ms sürebiliyor.
-- **Kanıt.** 427 birim testi, denetim ve boyut temiz. Yerelde son oyun koduyla 205 tarayıcı testinin 204’ü geçti. Düşen `levels.spec.js:726` oyun hatası değildi: testin tek adımlık sürüklemesini Chrome savurma sayıp sonraki dokunuşu yutuyordu. Adım adım sürüklemeyle iki kipte de 3/3 geçiyor, eski “yerelde düşer” notu kapandı. Ekran kartsız kare süresi 1.5.21 ile aynı, üçgen en çok %3 arttı (28’de yaklaşık 80 bin). 1.5.21’de yarım kalan 27 ve 28 eski talepleriyle açılıyor. Vardiya 360 × 800 ve 320 × 568’de gerçek dokunuşla hem kazanıldı hem kaybedildi. 6.600 rastgele yavaş oyunda ilk teslimat hep bitiyor. Canlı: yavaş çizen oyuncuda ilk teslimat, eski kayıt, yarım 27 ve 28, uzun vardiyaya girip çıkınca aynı ağ ve kredi. Çevrimdışı `tmp/Griduza-1.5.22.html` dosyasında ilk teslimat doğrulandı.
-- **Süre.** 1× hızda saf akış 50 saniye. Düşünme ve duraklatma insanla ölçülmedi, 3–5 dakika hedefi doğrulanmadı.
-- **Yapılmadı.** 09 ve 19’da ikinci ★★★ yolu aranmadı. İnsan gözlemi, ses dinleme ve fiziksel telefon yok. Telefon boyutları bilgisayardaki Chrome’da denendi.
-- **Kullanıcıya tek soru:** “Parma’yı ne zaman taşıman gerektiğini haritadan anladın mı?”
