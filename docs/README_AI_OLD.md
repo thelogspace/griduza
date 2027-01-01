@@ -2,6 +2,25 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 1 Ocak 2027 · Codex · 1.5.18 · İskeleden kapıya
+
+- Yük, kalkıştaki gerçek akıştan geliyor. Aşama değişirken güvertede kalıyor. Her koli iskeleye indiği anda aynı saatle kara yoluna geçiyor. Önceki kayıtlar için akış geçmişi okunuyor. Ekonomi ve talep değişmedi.
+- 407 birim testi ve develop kontrolü geçti. 1, 4, 8 kolide 5 ms aralıklarla teslim zinciri sayıldı. Chrome’da dört hedefli test ve dört küçük ekran incelemesi geçti. İlk Sefer’de altı an yakından incelendi. Çevrimdışı sürüm `tmp/Griduza-1.5.18.html`. Canlıya 1.5.17 kaydıyla geçiş denendi. ADB cihaz göstermedi. Fiziksel telefon, dinleme ve gerçek oyuncu gözlemi açık.
+- **Yalnız deney.** `tmp/Griduza-Hatti-Tasi.html` 25’te hazır ağla açılır. Hat değiştirip geri almada 86 → 82 → 86 kredi. 12 ağda 13 gerçek hamle karşılaştırıldı. `tmp/transfer19.patch` çalışma alanında 4cb725e üzerine uygulanabilir. Küçük kartın alt satırı ve kısa yoldaki koli aralığı son inceleme istiyor. Ayrıntılar görev dosyasında. Deneme dosyalarını Git’e ekleme.
+
+### 31 Aralık 2026 · Claude · 1.5.17 · Şehir Sözü
+
+- **Oyuncunun yeni kararı.** 24, 25 ve 32’yi geçmiş oyuncu “Bölümler” kartındaki kapalı satırdan bir şehre söz verebilir: o şehre hiç eksik gönderme, kredi sınırını aşma. Satır açılmazsa dokunuş sayısı aynı. Söz yıldızı, kilidi ve bölümü etkilemez. Tablo ve hesap `src/vow.js`, kayıtta yalnız seçilen şehir (`s.vow`).
+- **Karşıt çözümler.** 24 Beşiktaş “vapur doğu+ikinci”, Üsküdar “ikinci+depo”. 25 Tokyo “taşı 48”, Yokohama “taşı 24”. 32 İstanbul “iki kez taşı”, Bursa “ikisine Gebze, kara”. Altısında da doğru söz tutuluyor, karşısı kalıyor. 25’te “geniş Yokohama + ek” iki şehri de besliyor ama sınırı 20 kredi aşıyor.
+- **Haritada.** Seçilen şehrin adında kalkan. İlk eksikte kalkan ve kapı bir kez tepki verir, kalkan kırık kalır. Sınır aşılırsa kredi göstergesi tepki verir. Şehir kartı, aşama planı ve sonuç aynı tek gerekçeyi gösterir. Sonuçtan öteki şehre söz verilebilir.
+- **Bulunan ve düzelen hata (1.5.16’da da vardı).** Kasaların yarısı kırılınca oyun yardım için kendisi duruyor, ama ekran bazen yenilenmiyordu: düğmede “Duraklat” kalıyor, uyarı çıkmıyor, oyun donmuş gibi görünüyordu. Kullanıcının “neden bitiyor anlamıyorum” sözüyle ilgili olabilir.
+- **Kaybetme kartında eksik neden.** 281 kayıp ağın 19’unda kart “şehir paketsiz kaldı” diyor ama neden resmi çıkmıyordu (23, 26, 28 ve 31). Şimdi hepsinde çıkıyor: merkeze hiç hat girmiyorsa işaret merkezin üstünde, bu aşama kâğıt üstünde yetiyorsa aynı şehrin kısa kalan öteki aşaması, komşu fabrika da en çok ürettiği kadar sayılıyor (`src/loss.js`). Önceden neden gösterilen 262 ağdan yalnız birinin metni değişti (“Parma Milano + kapı”, ilk adım eksik), daha doğru fabrikayı gösteriyor.
+- **Görsel düzeltmeler.** Paket sayısı dolup düzen eksik kalınca koliye tik (01–08). Üstteki koli 1.5.15 kolisiyle aynı bantlı. “→ ← ↓ ↗” artık yazıyla aynı kalınlıkta (`src/arrows.woff2`, 476 bayt). Aynı turda kutlayan şehirler 70 ms arayla başlar. 25’te taşınan hatta hayalet koli yok, 30 ve 26’da aşama geçişinde parlama yok, bu yüzden dokunulmadı.
+- **Atölye deneyi durduruldu, yayımlanmadı.** Merkez fiyatına (50) iki yuvalı yapı altı haritada denendi (20, 22, 24, 29, 30, 31). Sayım doğru, kaybolan veya çoğalan paket yok. Ama aynı krediyle hep doğrudan hattan kötü: 29’da 144 krediyle 1 eksik, doğrudan hat 92 krediyle eksiksiz. Neden: her şehrin iki kapısı var, iki fabrika ayrı hatla aynı 4 paketi atölyesiz taşıyor. 20’de atölyeye yer bile kalmıyor. Yalnız baştan kurulan ağlar arandı, sonradan taşıma denenmedi. HTML hazırlanmadı.
+- **Kanıt.** Yerel: 406 birim testi, biçim, denetim, derleme ve çevrimdışı paket temiz. 32/32 bölümde bilinen ★★★ ağları duruyor. İlgili tarayıcı testleri 59/59, neden düzeltmesinden sonra kaybetme testleri 10/10. 1.5.13’ten 32 kayıt yeni sürümde açılıyor. GitHub: ilk aday a1d6111 kırmızıydı (yeni ok daha dar olduğu için 8. bölümde satır kaydı, bir de yeni testin süresi 30 saniyeye sığmadı). Ok eski genişliğine getirildi, teste süre verildi. İkinci gönderim 975e83b de kırmızıydı: oyunla ilgisiz iki uzun test (`levels.spec.js`, “ten real turns…” ve “a line that starves…”) yavaş makinede 30 saniyeyi aştı, sonraki iki koşuda geçti. Yayından sonra ikisine 120 saniye verildi, beklentiler aynı. Yayımlanan b9a5f3f’te develop’un bütün parçaları yeşil. Canlıda ilk bölüm dokunarak oynandı, ilk teslimatlar geldi, 1.5.13 kaydı açıldı, sayfa hatası yok.
+- **Ölçülmeyen.** Telefon bağlı değildi: 26’nın sonu yalnız benzetimde dikey ve yatay görüldü. Ses dinlenmedi, teslimat seslerinin yığıldığı bir an kaydedilmedi. Oyuncunun kalkanı ve sözü ne kadar anladığı bilinmiyor.
+- **Kullanıcıya tek soru:** “Hangi şehrin neden eksik kaldığını haritadan anlayabildin mi?”
+
 ### 31 Aralık 2026 · Codex · 1.5.16 · Doğru hat ve vapur yükü
 
 - Duraklatıldığında ve hareket azaltıldığında öncelik işareti artık doğru çıkışta. Hareket azaltıldığında boş vapur hattına koli çizilmiyor. Simülasyon ve kayıt biçimi değişmedi.
