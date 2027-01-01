@@ -2,6 +2,7 @@
 // turn by turn with the rules of the game.
 import { describe, expect, it } from "vitest";
 import {
+  advance,
   createState,
   missed,
   paid,
@@ -17,6 +18,7 @@ import { openSave } from "../../src/save.js";
 import { vow, vowsOf } from "../../src/vow.js";
 import { play, published } from "./maps.js";
 import waves from "./waves.json";
+import rescues from "./rescues.json";
 const level = (id) => levels.find((l) => l.id === id),
   whole = (id, steps, more) =>
     play(Object.assign(createState(level(id)), { whole: true }, more), steps);
@@ -74,7 +76,22 @@ describe.each(Object.keys(waves))("%s", (id) => {
     play(s, []);
     // Before, level 25 was over after 8 turns and level 32 after 20.
     expect(s.tick).toBeGreaterThanOrEqual(75);
-    expect(s.warned).toBeTruthy();
+    expect(passed(s)).toBe(false);
+  });
+  // The same beginning, and the game stops with half of its crates. From there real
+  // steps with the credits that are left still win, some turns later as well.
+  it("can be won from the warning on", () => {
+    const { warned, steps, paid: price, miss } = rescues[id],
+      later = steps.filter(([at]) => at),
+      s = play(createState(level(id)), steps, warned);
+    expect([s.warned, s.speed, s.stage < level(id).stages.length - 1]).toEqual([
+      true,
+      0,
+      true,
+    ]);
+    expect(later[0][0]).toBeGreaterThanOrEqual(warned);
+    play(s, later);
+    expect([passed(s), paid(s), missed(s)]).toEqual([true, price, miss]);
   });
 });
 it("keeps a half finished game on the waves it began with", () => {
@@ -107,4 +124,23 @@ it("needs more than the cheapest lines on the last map", () => {
   expect(ends.filter(Boolean).length).toBeGreaterThan(0);
   const still = waves["grand-network"]["üç yıldız"].steps.filter(([at]) => !at);
   expect(passed(playOut(whole("grand-network", still)))).toBe(false);
+});
+it("stops with half of the crates at both speeds, and in the same turn", () => {
+  const stop = (speed) => {
+    const s = createState(level("two-metros"));
+    applyCommand(s, {
+      type: "BUILD_EDGE",
+      from: "p3",
+      to: "c1",
+      path: route(s, "p3", "c1"),
+    });
+    for (let i = 0; i < 9000 && !s.warned; i++) {
+      s.speed = speed;
+      // A slow phone draws late. One picture never holds more than a turn.
+      advance(s, 400);
+    }
+    return [s.tick, s.speed, s.completed, missed(s)];
+  };
+  expect(stop(1)).toEqual(stop(2));
+  expect(stop(2).slice(1, 3)).toEqual([0, false]);
 });

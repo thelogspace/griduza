@@ -85,6 +85,7 @@ import {
   cutOff,
   lossCause,
   lossScene,
+  supplied,
 } from "./guide.js";
 import {
   earned,
@@ -1233,7 +1234,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (!s.completed) fault = null;
     const now =
       fault ??
-      (!endless && !intro && !s.completed && !s.choosing ? culprit() : null);
+      (!endless && !intro && !s.completed && !s.choosing
+        ? (culprit() ?? unfed())
+        : null);
     if (now && !fault) Object.assign(now, helpFor(now));
     markPlace(
       panel.stuck ??
@@ -1265,8 +1268,25 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (unmet > 0) lacking.set(id, s.tick);
     return Math.abs(s.tick - lacking.get(id)) < 3;
   }
+  // A city that no line reaches, once the first one is drawn and before the clock runs:
+  // nothing is missing yet, so it is a quiet sign.
+  function unfed() {
+    if (s.tick || !s.level.timed || !s.edges.some((e) => e.cost)) return null;
+    const fed = supplied(s),
+      n = s.nodes.find((n) => n.demand && !fed.has(n.id));
+    return n
+      ? { kind: "none", id: n.id, nodes: [n.id], lines: [], cell: [n.x, n.y] }
+      : null;
+  }
+  // First the reason alone, the answer is the player's. The step that helps stands beside
+  // it on the first two maps with a clock, once half of the crates are gone, and for
+  // whoever lost here before.
+  const ownMove = () =>
+    !["harvest", "plain"].includes(s.levelId) && !s.warned && !beaten;
+  let beaten = false;
   function helpFor({ id }) {
     if (!s.level.timed) return {};
+    if (!s.tick) return { calm: true };
     const key = [
       id,
       s.stage,
@@ -1282,7 +1302,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         calm: passing(s, id),
       };
     const { help, calm } = helped;
-    return { help, calm };
+    return { help: ownMove() ? undefined : help, calm };
   }
   function markPlace(link) {
     const help = link?.help,
@@ -1316,6 +1336,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       stuck.el.role = "button";
       stuck.el.ariaLabel = words + " seçeneğini gör";
       stuck.go = () => openStep(help);
+    } else if (link.id) {
+      // The reason by itself leads to the card of its place.
+      const [e] = link.lines,
+        line = ["line", "boat"].includes(link.kind) && e;
+      stuck.el.role = "button";
+      stuck.el.ariaLabel = name(link.id) + " neden bekliyor?";
+      stuck.go = () =>
+        line ? inspect(null, line) : inspect(node(link.nodes[0] ?? link.id));
     }
     position();
   }
@@ -4298,6 +4326,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // the sign at the place that held it back. Under it the same as a picture: what
   // could pass there, what was asked for, and what helps. Nothing is built or stored.
   function showLoss(gap = worst(s)) {
+    beaten = true;
     const link = cause(s, gap),
       { kind, can, need, nodes: at = [] } = link ?? {},
       start = startFor(starts, gap),

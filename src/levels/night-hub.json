@@ -125,14 +125,14 @@
       "ticks": 120,
       "rate": { "p1": 3, "p2": 1 },
       "demand": { "c1": 3, "c2": 1 },
-      "light": 0
+      "light": 1
     },
     {
       "name": "Pazar günü",
       "ticks": 90,
       "rate": { "p1": 3, "p2": 3 },
       "demand": { "c1": 2, "c2": 2 },
-      "light": 0
+      "light": 1
     }
   ],
   "old": {
@@ -156,7 +156,7 @@
         "ticks": 30,
         "rate": { "p1": 3, "p2": 1 },
         "demand": { "c1": 1, "c2": 2 },
-        "light": 0
+        "light": 1
       }
     ]
   }

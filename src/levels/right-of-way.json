@@ -11,7 +11,7 @@
   "tip": "Hattı silince kredisinin dörtte üçü geri gelir. Şehre dokun, ne zaman daha çok isteyeceğini gör.",
   "size": 19,
   "grant": 110,
-  "pass": 91,
+  "pass": 92,
   "goldBudget": 98,
   "starBudget": 80,
   "water": 5,
@@ -73,13 +73,13 @@
   "stages": [
     {
       "name": "Batı vadisi",
-      "ticks": 100,
+      "ticks": 90,
       "rate": { "p1": 3, "p2": 2 },
       "demand": { "c1": 2, "c2": 1 }
     },
     {
       "name": "Doğu vadisi",
-      "ticks": 110,
+      "ticks": 64,
       "rate": { "p1": 2, "p2": 2 },
       "demand": { "c1": 1, "c2": 4 }
     },
