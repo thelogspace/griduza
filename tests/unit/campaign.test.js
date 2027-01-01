@@ -19,6 +19,8 @@ import { openSave } from "../../src/save.js";
 import { vow, vowIn } from "../../src/vow.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
+import waves from "./waves.json";
+import { published } from "./maps.js";
 const at = (s, id) => {
     const { x, y } = s.nodes.find((n) => n.id === id);
     return [x, y];
@@ -86,15 +88,8 @@ const plans = {
     ["b1 c2 10,5", "b2 c4 9,12", "+b1", "+b2"],
     ["p1 c6 1,5", "p2 c7 18,12"],
   ],
-  harvest: [[depot(9, 5)]],
-  plain: [[depot(12, 3)], [], [], [short("h1", "c2"), door]],
-  "first-wave": [[short("p1", "c2"), on("p1", "c2")]],
-  "night-shift": [[short("p2", "h1")], [door]],
   ford: [["p1 > h1", "h1 > c1"], ["h1 > c2"], ["p2 > c3", "+h1"]],
   "second-chance": [["p1 > c1"], ["p1 > c2"], ["p2 > c3"]],
-  "turning-season": [[on("p1", "c1"), on("p2", "h1")]],
-  "two-gates": [[], [short("h1", "c2"), door], [short("p2", "c3")]],
-  "first-ferry": [[ferry("c1", false), ferry("c2", true)]],
 };
 function command(s, step) {
   if (typeof step === "function") return step(s);
@@ -126,8 +121,9 @@ const kinds = {
   fit: (_, id, part) => ({ type: "FIT_HUB", id, part }),
   up: (_, id) => ({ type: "UPGRADE_HUB", id }),
 };
-// The cheapest known network of a later level that is worth three stars.
+// A known network of a later level that is worth three stars.
 const best = ({ id, pass }) =>
+  waves[id]?.["üç yıldız"].steps ??
   Object.values({ ...third, ...fourth }[id])
     .filter(({ got, stars }) => stars === 3 && (got === true || got >= pass))
     .sort((a, b) => a.spent - b.spent)[0].steps;
@@ -196,7 +192,7 @@ it("can complete the campaign on an earlier map when it is the last missing win"
 
 describe("a line that goes to another city in one step", () => {
   const networks = { ...third, ...fourth },
-    level = (id) => levels.find((l) => l.id === id),
+    level = (id) => published.find((l) => l.id === id),
     // A sale followed by a line out of the same building becomes one step.
     moving = (steps) =>
       steps.flatMap(([at, kind, a, b, ...rest], i) => {
@@ -210,7 +206,7 @@ describe("a line that goes to another city in one step", () => {
       });
   it("ends every known network the way a sale and a new line do", () => {
     const seen = [];
-    for (const l of levels.filter((l) => l.timed))
+    for (const l of published.filter((l) => l.timed))
       for (const [name, { steps }] of Object.entries(networks[l.id] ?? {})) {
         const short = moving(steps);
         if (short.length === steps.length) continue;
@@ -341,7 +337,7 @@ describe("a line that goes to another city in one step", () => {
 });
 
 describe("a promise to one city", () => {
-  const level = (id) => levels.find((l) => l.id === id),
+  const level = (id) => published.find((l) => l.id === id),
     networks = { ...third, ...fourth },
     run = (id, network, city) => {
       const s = createState(level(id));
@@ -410,7 +406,7 @@ describe("a promise to one city", () => {
       save = openSave(null, storage);
     expect(save.select("two-metros", save.state)).toBe(true);
     const { steps } = networks["two-metros"]["taşı 24"],
-      s = load();
+      s = Object.assign(load(), createState(level("two-metros")));
     s.vow = "c1";
     finish(s, steps, 40);
     const half = vow(s);
@@ -426,6 +422,8 @@ describe("a promise to one city", () => {
       expect(load().vow).toBeUndefined();
     }
     expect(vowIn(level("intro"), "c1")).toBeUndefined();
-    expect(vowIn({ ...level("two-metros"), now: {} }, "c1")).toBeUndefined();
+    expect(
+      vowIn({ ...level("two-metros"), now: { version: 9 } }, "c1"),
+    ).toBeUndefined();
   });
 });

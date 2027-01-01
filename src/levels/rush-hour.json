@@ -1,6 +1,6 @@
 {
   "id": "rush-hour",
-  "version": 1,
+  "version": 2,
   "name": "Yük Saati",
   "place": "Gediz Ovası",
   "timed": true,
@@ -11,7 +11,7 @@
   "tip": "Hatta dokunup genişletirsen iki kat paket taşır. Depoyu şehre yakın kur, aradaki kısa hattı genişlet.",
   "size": 18,
   "grant": 130,
-  "pass": 94,
+  "pass": 90,
   "goldBudget": 108,
   "starBudget": 92,
   "water": 17,
@@ -39,83 +39,71 @@
     [15, 14]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 7,
-      "y": 3,
-      "name": "Bağ fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 16,
-      "y": 4,
-      "name": "Kula fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 4,
-      "y": 14,
-      "name": "Turgutlu"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 13,
-      "y": 15,
-      "name": "Salihli"
-    }
+    { "id": "p1", "type": "P", "x": 7, "y": 3, "name": "Bağ fabrikası" },
+    { "id": "p2", "type": "P", "x": 16, "y": 4, "name": "Kula fabrikası" },
+    { "id": "c1", "type": "C", "x": 4, "y": 14, "name": "Turgutlu" },
+    { "id": "c2", "type": "C", "x": 13, "y": 15, "name": "Salihli" }
   ],
   "stages": [
     {
       "name": "Sabah",
-      "ticks": 30,
-      "rate": {
-        "p1": 4,
-        "p2": 2
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 100,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Yük saati",
-      "ticks": 30,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 4,
-        "c2": 1
-      }
+      "ticks": 120,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 3, "c2": 1 }
     },
     {
       "name": "Öğle",
-      "ticks": 30,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
+      "ticks": 70,
+      "rate": { "p1": 2, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Akşam yükü",
-      "ticks": 20,
-      "rate": {
-        "p1": 3,
-        "p2": 2
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
+      "ticks": 120,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 2, "c2": 3 }
+    },
+    {
+      "name": "Son sefer",
+      "ticks": 90,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 3, "c2": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 94,
+    "stages": [
+      {
+        "name": "Sabah",
+        "ticks": 30,
+        "rate": { "p1": 4, "p2": 2 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Yük saati",
+        "ticks": 30,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 4, "c2": 1 }
+      },
+      {
+        "name": "Öğle",
+        "ticks": 30,
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 1, "c2": 2 }
+      },
+      {
+        "name": "Akşam yükü",
+        "ticks": 20,
+        "rate": { "p1": 3, "p2": 2 },
+        "demand": { "c1": 1, "c2": 2 }
+      }
+    ]
+  }
 }

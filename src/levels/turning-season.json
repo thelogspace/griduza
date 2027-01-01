@@ -1,6 +1,6 @@
 {
   "id": "turning-season",
-  "version": 1,
+  "version": 2,
   "name": "Mevsim Geçişi",
   "place": "Göller Yöresi",
   "timed": true,
@@ -10,7 +10,7 @@
   "tip": "Fabrikaya dokun, ne zaman hızlanıp yavaşlayacağını gör. Depoyu yaz gelmeden doldur.",
   "size": 20,
   "grant": 90,
-  "pass": 95,
+  "pass": 94,
   "goldBudget": 82,
   "starBudget": 64,
   "water": 31,
@@ -53,40 +53,11 @@
     [17, 5]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 3,
-      "name": "Dere fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 3,
-      "y": 16,
-      "name": "Yayla fabrikası"
-    },
-    {
-      "id": "h1",
-      "type": "H",
-      "x": 12,
-      "y": 11
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 15,
-      "y": 4,
-      "name": "Burdur"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 16,
-      "y": 14,
-      "name": "Eğirdir"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 3, "name": "Dere fabrikası" },
+    { "id": "p2", "type": "P", "x": 3, "y": 16, "name": "Yayla fabrikası" },
+    { "id": "h1", "type": "H", "x": 12, "y": 11 },
+    { "id": "c1", "type": "C", "x": 15, "y": 4, "name": "Burdur" },
+    { "id": "c2", "type": "C", "x": 16, "y": 14, "name": "Eğirdir" }
   ],
   "edges": [
     {
@@ -152,39 +123,57 @@
   "stages": [
     {
       "name": "İlkbahar",
-      "ticks": 40,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 90,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Yaz",
-      "ticks": 50,
-      "rate": {
-        "p1": 1,
-        "p2": 4
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 2
-      }
+      "ticks": 90,
+      "rate": { "p1": 1, "p2": 3 },
+      "demand": { "c1": 3, "c2": 1 }
     },
     {
       "name": "Sonbahar",
-      "ticks": 40,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 2
-      }
+      "ticks": 80,
+      "rate": { "p1": 3, "p2": 2 },
+      "demand": { "c1": 1, "c2": 2 }
+    },
+    {
+      "name": "Kış",
+      "ticks": 80,
+      "rate": { "p1": 2, "p2": 2 },
+      "demand": { "c1": 2, "c2": 1 }
+    },
+    {
+      "name": "İkinci bahar",
+      "ticks": 90,
+      "rate": { "p1": 2, "p2": 4 },
+      "demand": { "c1": 2, "c2": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 95,
+    "stages": [
+      {
+        "name": "İlkbahar",
+        "ticks": 40,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Yaz",
+        "ticks": 50,
+        "rate": { "p1": 1, "p2": 4 },
+        "demand": { "c1": 2, "c2": 2 }
+      },
+      {
+        "name": "Sonbahar",
+        "ticks": 40,
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 2, "c2": 2 }
+      }
+    ]
+  }
 }

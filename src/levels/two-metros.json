@@ -1,6 +1,6 @@
 {
   "id": "two-metros",
-  "version": 1,
+  "version": 2,
   "name": "İki Metropol",
   "place": "Tokyo Körfezi",
   "timed": true,
@@ -10,11 +10,11 @@
   "wide": true,
   "serves": "p3",
   "news": ["Bu fabrikanın hattı taşınabilir", [13, 14]],
-  "decision": "Önce Tokyo, sonra Yokohama büyüyecek. Kawasaki kime bağlansın?",
+  "decision": "Önce Tokyo, sonra Yokohama, en sonda ikisi birden büyüyecek. Kawasaki kime bağlansın?",
   "tip": "Bir şehrin isteği azalınca hattına dokun, “Hattı taşı” ile öteki şehre ver. Eski kredinin dörtte üçü geri gelir.",
   "size": 20,
   "grant": 150,
-  "pass": 93,
+  "pass": 92,
   "goldBudget": 98,
   "starBudget": 80,
   "water": 42,
@@ -67,81 +67,72 @@
     [12, 18]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 4,
-      "name": "Saitama fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 3,
-      "y": 16,
-      "name": "Yokosuka fabrikası"
-    },
-    {
-      "id": "p3",
-      "type": "P",
-      "x": 13,
-      "y": 10,
-      "name": "Kawasaki fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 15,
-      "y": 4,
-      "name": "Tokyo"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 15,
-      "y": 16,
-      "name": "Yokohama"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 4, "name": "Saitama fabrikası" },
+    { "id": "p2", "type": "P", "x": 3, "y": 16, "name": "Yokosuka fabrikası" },
+    { "id": "p3", "type": "P", "x": 13, "y": 10, "name": "Kawasaki fabrikası" },
+    { "id": "c1", "type": "C", "x": 15, "y": 4, "name": "Tokyo" },
+    { "id": "c2", "type": "C", "x": 15, "y": 16, "name": "Yokohama" }
   ],
   "stages": [
     {
-      "name": "Tokyo uyanır",
-      "ticks": 24,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 3,
-        "c2": 1
-      }
+      "name": "Sakin körfez",
+      "ticks": 90,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
-      "name": "İki şehir birden",
-      "ticks": 16,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 3,
-        "c2": 3
-      }
+      "name": "Tokyo uyanır",
+      "ticks": 150,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 1 }
+    },
+    {
+      "name": "Nefes",
+      "ticks": 50,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Yokohama’nın sırası",
-      "ticks": 32,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 3
-      }
+      "ticks": 100,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 3 }
+    },
+    {
+      "name": "Tokyo gecesi",
+      "ticks": 80,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 1 }
+    },
+    {
+      "name": "İki şehir birden",
+      "ticks": 60,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 3 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 93,
+    "stages": [
+      {
+        "name": "Tokyo uyanır",
+        "ticks": 24,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 3, "c2": 1 }
+      },
+      {
+        "name": "İki şehir birden",
+        "ticks": 16,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 3, "c2": 3 }
+      },
+      {
+        "name": "Yokohama’nın sırası",
+        "ticks": 32,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 1, "c2": 3 }
+      }
+    ]
+  }
 }

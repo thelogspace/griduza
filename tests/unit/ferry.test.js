@@ -16,7 +16,7 @@ import {
 import { boatNow, boatOffer, bridges, lanes, ready } from "../../src/ferry.js";
 import { cause, gaps } from "../../src/loss.js";
 import { openSave } from "../../src/save.js";
-import { levels } from "../../src/levels.js";
+import { published as levels } from "./maps.js";
 const level = levels.find((l) => l.id === "first-ferry"),
   store = (data = {}) => ({
     getItem: (k) => data[k] ?? null,

@@ -9,8 +9,10 @@ const vows = {
   "double-peak": { limit: 88, to: { c1: "Toronto’ya", c2: "Chicago’ya" } },
   "grand-network": { limit: 96, to: { c1: "İstanbul’a", c2: "Bursa’ya" } },
 };
-// Not on the former shape of a map, the limits belong to the present one.
-export const vowsOf = (level) => (level.now ? undefined : vows[level.id]);
+// A game that was begun before the last change of its map keeps the promise it was given,
+// with the same limit. An older shape never had one.
+export const vowsOf = ({ id, version, now }) =>
+  now && version !== now.version - 1 ? undefined : vows[id];
 // The city as it was chosen, or nothing when this map has no such choice.
 export const vowIn = (level, id) =>
   Object.keys(vowsOf(level)?.to ?? {}).find((k) => k === id);

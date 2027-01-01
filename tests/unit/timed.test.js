@@ -16,7 +16,7 @@ import {
   sums,
   tick,
 } from "../../src/game.js";
-import { levels } from "../../src/levels.js";
+import { published as levels } from "./maps.js";
 import { openSave } from "../../src/save.js";
 import { brings, coming, timedTip } from "../../src/timed.js";
 const level = (id) => levels.find((l) => l.id === id),

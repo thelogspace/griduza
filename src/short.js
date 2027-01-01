@@ -35,6 +35,8 @@ export function shorten(level) {
   };
 }
 export function unfold(level) {
+  // Of an older map only what was different is kept, and below it may be one in short form.
+  if (level.old) unfold(level.old);
   if (typeof level.obstacles !== "string") return level;
   level.obstacles = (level.obstacles.match(/../g) ?? []).map((p) =>
     [...p].map(read),
@@ -65,7 +67,6 @@ export function unfold(level) {
       a.demand = full(a.demand, "C");
     }
   }
-  if (level.old) unfold(level.old);
   return level;
 }
 // A map that was drawn again names in "old" what was different before, and that one may

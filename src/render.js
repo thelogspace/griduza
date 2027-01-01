@@ -45,7 +45,8 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { reachOf } from "./endless.js";
-import { ashore, boats, bridges as crossingsOf, harbour } from "./ferry.js";
+import { ashore, boats, harbour, surface } from "./ferry.js";
+import { createWater } from "./water.js";
 import { createTraffic, ease, exitTable, shutter } from "./parcels.js";
 import { fedBy, growsTo, narrows, shifting, upstream } from "./guide.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -131,12 +132,11 @@ export function createView(
   sun.position.set(-4, 9, 5);
   const dome = new HemisphereLight(0xfffaff, 0xb5c6fb, 1.75);
   scene.add(sun, dome);
-  // The lake in Double Peak also has street lamps, but no night shift.
-  const shift = s.level.id === nights[0],
-    dusk = nights.includes(s.level.id);
+  const dusk = nights.includes(s.level.id);
   let shadeAt;
   function lighting(dt, reduce) {
-    const target = !s.stage ? 0.62 : !shift && s.stage === 2 ? 0 : 1;
+    const night = s.stage ? 1 : 0.62,
+      target = 1 - (s.level.stages[s.stage].light ?? 1 - night);
     if (shadeAt === target) return false;
     const step = dt / 1150;
     shadeAt =
@@ -193,8 +193,13 @@ export function createView(
   // Room for the scenery and for everything that stands on the closed cells.
   const closedCells = s.level.obstacles.length,
     land = batch(0, 1100 + 2 * closedCells, ground),
-    // Plain tiles without a gap, so the ground stays behind what is built on it.
-    floor = batch(6, size * size, ground),
+    // Plain tiles without a gap, so the ground stays behind what is built on it. Water
+    // takes a few more of them for its depth and its banks.
+    floor = batch(
+      6,
+      size * size + 9 * (closedCells + (s.level.ferry?.cells.length ?? 0) + 8),
+      ground,
+    ),
     detail = batch(6, 1200 + closedCells),
     round = batch(2, 400),
     pine = batch(3, 280 + 2 * closedCells),
@@ -271,10 +276,17 @@ export function createView(
     rewire: [0xe5a677, 0xd9976d, 0xffc687, 0xc25736, "#f69982", "beacon"],
     master: [0xd6edf8, 0xc2dfef, 0xffffff, 0x55849f, "#88b4eb", "snow"],
   };
-  const [light, dark, accent, shadowTint, sky, landmark] = landscapes[
-    region || s.level.id
-  ] ??
-    s.level.land ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"];
+  const palette = landscapes[region || s.level.id] ??
+      s.level.land ?? [0xa2dc5a, 0x94d34d, 0xc9ee7b, 0x75ae45, "#7adcea"],
+    [light, dark, accent, shadowTint, sky, landmark] = palette,
+    water = createWater(s, {
+      add,
+      floor,
+      crown,
+      glints: batch(6, 120, flat),
+      tones: palette,
+      dusk,
+    });
   document.body.style.setProperty("--sky", sky);
   document.body.classList.toggle("shift", dusk);
   document.body.classList.remove("after-dark");
@@ -286,8 +298,10 @@ export function createView(
     : coast
       ? [0x30c7df, 0x127cb8]
       : [0x25b798, 0x276680];
-  add(land, mid, -0.54, mid, size - 0.04, 0.66, size - 0.04, base);
-  add(land, mid, -0.35, mid, size - 0.03, 0.47, size - 0.03, rim);
+  // Under water the ground goes deeper, or it would close the lake again.
+  const bed = water.lake.length ? 0.2 : 0;
+  add(land, mid, -0.54 - bed, mid, size - 0.04, 0.66, size - 0.04, base);
+  add(land, mid, -0.35 - bed, mid, size - 0.03, 0.47, size - 0.03, rim);
   // What lies around the grid gives every map its own outline. It has no cells and
   // stays below the board or behind it, so it never looks buildable. Sides: 0 and 1
   // are the far ones on the left and right, 2 and 3 the near ones right and left.
@@ -360,7 +374,23 @@ export function createView(
             along = i + more / 2,
             [x, z] = side % 2 ? [along, out] : [out, along],
             [w, d] = side % 2 ? [1 + more, reach] : [reach, 1 + more];
-          add(land, x, -0.4 - drop * layer, z, w, 0.12 + drop * 1.5, d, tint);
+          // Where the water of the map meets the sea there is no beach between them.
+          const mouth =
+            tints === sea &&
+            water.wet(
+              side % 2 ? i : side ? size - 1 : 0,
+              side % 2 ? (side < 2 ? 0 : size - 1) : i,
+            );
+          add(
+            coast && !cliff ? floor : land,
+            x,
+            -0.4 - drop * layer,
+            z,
+            w,
+            0.12 + drop * 1.5,
+            d,
+            mouth && !layer ? sea[1] : tint,
+          );
         }
       }
   // A row of mountains behind the board. Nothing on the grid stands behind it.
@@ -516,27 +546,25 @@ export function createView(
                 : "coast",
           (x + z) % 2,
         ]);
-      add(floor, x, -0.16, z, 1, 0.32, 1, tint);
+      if (water.wet(x, z)) water.cell(x, z);
+      else add(floor, x, -0.16, z, 1, 0.32, 1, tint);
       if (random() < 0.32) {
-        for (let j = 0; j < 3; j++)
-          add(
-            detail,
-            x - 0.33 + j * 0.09,
-            0.006,
-            z + 0.24 + random() * 0.1,
-            0.065,
-            0.01,
-            0.065,
-            accent,
-          );
+        for (let j = 0; j < 3; j++) {
+          const [u, v] = [x - 0.33 + j * 0.09, z + 0.24 + random() * 0.1];
+          if (!water.wet(x, z))
+            add(detail, u, 0.006, v, 0.065, 0.01, 0.065, accent);
+        }
       }
     }
   fx.end();
   // Trees and rocks stand on the ledge, leaving the entire routing grid free.
   // On the near edges they keep away from buildings, which they would hide.
-  const open = (x, z) =>
-    (x < size - 1 && z < size - 1) ||
-    s.nodes.every((n) => Math.hypot(n.x - x, n.y - z) >= 2.1);
+  // Nothing grows where the water runs out.
+  const brim = (v) => Math.min(size - 1, Math.max(0, Math.round(v))),
+    open = (x, z) =>
+      !water.wet(brim(x), brim(z)) &&
+      ((x < size - 1 && z < size - 1) ||
+        s.nodes.every((n) => Math.hypot(n.x - x, n.y - z) >= 2.1));
   const mill = landmark === "mill",
     lx = Math.round(size * 0.53),
     lz = -1.65;
@@ -797,30 +825,6 @@ export function createView(
     add(crown, x + 0.2, 0.12, z + 0.24, 0.37, 0.36, 0.36, 0xe2dbc0);
     fx.end();
   }
-  // Water fills its own cells and joins the next one. A pale rim shows the shore.
-  const lake = [
-      ...s.level.obstacles.slice(0, s.level.water ?? 0),
-      ...(s.level.ferry?.cells ?? []),
-      ...crossingsOf(s.level),
-    ],
-    lakes = new Set(lake.map(([x, z]) => x + "," + z));
-  function pool(x, z) {
-    const wet = (u, v) => (lakes.has(x + u + "," + (z + v)) ? 0.5 : 0.36),
-      [w, e, n, south] = [wet(-1, 0), wet(1, 0), wet(0, -1), wet(0, 1)];
-    // After dark the shore keeps quiet, the light belongs to the lines.
-    add(land, x, 0.01, z, 1, 0.06, 1, dusk ? 0x4f9fc0 : 0x7fe3e0);
-    add(
-      land,
-      x + (e - w) / 2,
-      0.03,
-      z + (south - n) / 2,
-      w + e,
-      0.06,
-      n + south,
-      0x1f9fcb,
-    );
-  }
-  for (const [x, z] of lake) pool(x, z);
   if (s.level.ferry) harbour(s, add, { detail, round });
   for (const [i, [x, z]] of s.level.obstacles.entries()) {
     if (seasons) {
@@ -836,29 +840,13 @@ export function createView(
     // Keep the shoreline inside the same blocked cells as the route finder.
     if (s.levelId === "rewire") {
       const length = s.level.obstacles.length;
-      if (!i) {
-        const center = x + (length - 1) / 2;
-        add(land, center, 0.01, z, length, 0.08, 0.99, 0x53dbdc);
-        add(round, center, 0.05, z, length - 0.09, 0.04, 0.91, 0x168fce);
-      }
       const bank = i === 0 || i === length - 1;
       fx.group("block" + i, "rock", x, z, 0.18);
-      add(
-        detail,
-        x - 0.11,
-        0.085,
-        z + (i % 2 ? -0.14 : 0.14),
-        0.26,
-        0.02,
-        0.046,
-        0xb4ffff,
-        0.78,
-      );
       if (!bank) {
         // The islands of the sea of Marmara, low enough to see the cells behind.
-        add(round, x, 0.09, z, 0.8, 0.08, 0.56, 0xf8d79a);
-        add(crown, x - 0.13, 0.19, z, 0.42, 0.36, 0.36, 0x5ba563);
-        add(crown, x + 0.19, 0.15, z + 0.03, 0.3, 0.24, 0.28, 0x7cbf6b);
+        add(round, x, -0.1, z, 0.8, 0.18, 0.56, 0xf8d79a);
+        add(crown, x - 0.13, 0.08, z, 0.42, 0.36, 0.36, 0x5ba563);
+        add(crown, x + 0.19, 0.04, z + 0.03, 0.3, 0.24, 0.28, 0x7cbf6b);
       }
       if (bank) {
         const side = i ? 1 : -1;
@@ -882,12 +870,11 @@ export function createView(
     }
     if (i < s.level.water) {
       fx.group("block" + i, "rock", x, z, 0.18);
-      if (i % 3 === 0)
-        add(detail, x - 0.1, 0.07, z + 0.12, 0.3, 0.02, 0.05, 0xb4ffff, 0.78);
       if (i % 14 === 7 && !s.level.ferry) {
-        add(detail, x, 0.15, z, 0.66, 0.16, 0.28, i % 4 ? 0xe44332 : 0xffb234);
-        add(detail, x, 0.24, z, 0.74, 0.05, 0.34, white);
-        add(pine, x, 0.56, z, 0.5, 0.58, 0.1, white);
+        const y = surface + 0.05;
+        add(detail, x, y, z, 0.66, 0.16, 0.28, i % 4 ? 0xe44332 : 0xffb234);
+        add(detail, x, y + 0.09, z, 0.74, 0.05, 0.34, white);
+        add(pine, x, y + 0.41, z, 0.5, 0.58, 0.1, white);
       }
       fx.end();
       continue;
@@ -895,30 +882,13 @@ export function createView(
     if (s.levelId === "far-point" && z > 6 && z < 10) {
       // The lake fills exactly its nine blocked cells, so its shore is the edge of
       // the first free one. A boat and reeds, and nothing a line could stand on.
-      if (x === 8 && z === 8) {
-        // A beach along the border cells, so the closed ground ends in one line.
-        add(land, x, 0.01, z, 2.98, 0.08, 2.98, 0xf6d590);
-        add(land, x, 0.03, z, 2.74, 0.08, 2.74, 0x8fe6ee);
-        add(land, x, 0.05, z, 2.5, 0.08, 2.5, 0x35bfe0);
-        add(land, x, 0.07, z, 2, 0.08, 2, 0x168fce);
-      }
       fx.group("block" + i, "rock", x, z, 0.18);
-      add(
-        detail,
-        x + (i % 2 ? 0.2 : -0.16),
-        0.1,
-        z + (i % 3 ? 0.18 : -0.2),
-        0.34,
-        0.02,
-        0.05,
-        0xb4ffff,
-        0.78,
-      );
       if (x === 8 && z === 8) {
-        add(detail, x, 0.17, z, 0.7, 0.16, 0.28, 0xe44332);
-        add(detail, x, 0.26, z, 0.78, 0.05, 0.34, white);
-        add(detail, x, 0.6, z, 0.05, 0.7, 0.05, 0x975026);
-        add(pine, x + 0.05, 0.62, z, 0.5, 0.56, 0.1, white);
+        const y = surface + 0.06;
+        add(detail, x, y, z, 0.7, 0.16, 0.28, 0xe44332);
+        add(detail, x, y + 0.09, z, 0.78, 0.05, 0.34, white);
+        add(detail, x, y + 0.43, z, 0.05, 0.7, 0.05, 0x975026);
+        add(pine, x + 0.05, y + 0.45, z, 0.5, 0.56, 0.1, white);
       } else if (x === 7 && z !== 8)
         // Stones at one end of the shore, reeds at the other.
         for (const [dx, dz, size] of [
@@ -929,7 +899,7 @@ export function createView(
           add(
             crown,
             x + dx,
-            0.14,
+            surface + 0.05,
             z + (z - 8) * dz,
             size,
             size * 0.7,
@@ -942,7 +912,7 @@ export function createView(
           add(
             detail,
             x + (x - 8) * (0.2 + 0.09 * k),
-            0.24,
+            surface + 0.2,
             z + (z - 8) * (0.36 - 0.1 * k),
             0.055,
             0.46 - k * 0.09,
@@ -2723,6 +2693,7 @@ export function createView(
     }
     if (seen !== looks()) buildings();
     cargo.count = 0;
+    water.shine(time, reduce, dusk ? shadeAt : 0);
     // The end of the way answers when the first parcel of a new decision arrives.
     for (const id of traffic.step(time, reduce, faded, ahead)) fx.play(id);
     goods(time, reduce);

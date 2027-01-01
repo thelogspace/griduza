@@ -1,6 +1,6 @@
 {
   "id": "monsoon",
-  "version": 1,
+  "version": 2,
   "name": "Yön Değişimi",
   "place": "Muson Yolu",
   "timed": true,
@@ -8,7 +8,7 @@
   "land": ["#f2b77c", "#e8a869", "#ffe0a3", "#8a5a3c", "#ffe3b8", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Haydarabad kısa bir süre çok paket isteyecek.",
+  "decision": "Haydarabad, Agra, sonra yine Haydarabad yoğunlaşacak. Nagpur kime çalışsın?",
   "tip": "Hatta dokunup taşıyabilirsin. Her taşımada kredinin dörtte biri gider. Genişletmek daha pahalıdır ama kalıcıdır.",
   "size": 22,
   "grant": 150,
@@ -70,81 +70,71 @@
     [3, 15]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 3,
-      "name": "Delhi fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 3,
-      "y": 19,
-      "name": "Pune fabrikası"
-    },
-    {
-      "id": "p3",
-      "type": "P",
-      "x": 18,
-      "y": 8,
-      "name": "Nagpur fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 12,
-      "y": 4,
-      "name": "Agra"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 13,
-      "y": 18,
-      "name": "Haydarabad"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 3, "name": "Delhi fabrikası" },
+    { "id": "p2", "type": "P", "x": 3, "y": 19, "name": "Pune fabrikası" },
+    { "id": "p3", "type": "P", "x": 18, "y": 8, "name": "Nagpur fabrikası" },
+    { "id": "c1", "type": "C", "x": 12, "y": 4, "name": "Agra" },
+    { "id": "c2", "type": "C", "x": 13, "y": 18, "name": "Haydarabad" }
   ],
   "stages": [
     {
       "name": "Kurak mevsim",
-      "ticks": 30,
-      "rate": {
-        "p1": 2,
-        "p2": 2,
-        "p3": 2
-      },
-      "demand": {
-        "c1": 3,
-        "c2": 1
-      }
+      "ticks": 120,
+      "rate": { "p1": 2, "p2": 2, "p3": 2 },
+      "demand": { "c1": 2, "c2": 1 }
     },
     {
       "name": "Muson",
-      "ticks": 30,
-      "rate": {
-        "p1": 1,
-        "p2": 3,
-        "p3": 2
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 4
-      }
+      "ticks": 140,
+      "rate": { "p1": 2, "p2": 3, "p3": 2 },
+      "demand": { "c1": 2, "c2": 4 }
     },
     {
       "name": "Yağmur diner",
-      "ticks": 30,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 2
-      },
-      "demand": {
-        "c1": 4,
-        "c2": 1
-      }
+      "ticks": 140,
+      "rate": { "p1": 3, "p2": 2, "p3": 2 },
+      "demand": { "c1": 3, "c2": 1 }
+    },
+    {
+      "name": "Ara mevsim",
+      "ticks": 60,
+      "rate": { "p1": 2, "p2": 2, "p3": 2 },
+      "demand": { "c1": 1, "c2": 1 }
+    },
+    {
+      "name": "İkinci muson",
+      "ticks": 140,
+      "rate": { "p1": 1, "p2": 3, "p3": 2 },
+      "demand": { "c1": 1, "c2": 3 }
+    },
+    {
+      "name": "Hasat yolu",
+      "ticks": 120,
+      "rate": { "p1": 3, "p2": 4, "p3": 2 },
+      "demand": { "c1": 3, "c2": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Kurak mevsim",
+        "ticks": 30,
+        "rate": { "p1": 2, "p2": 2, "p3": 2 },
+        "demand": { "c1": 3, "c2": 1 }
+      },
+      {
+        "name": "Muson",
+        "ticks": 30,
+        "rate": { "p1": 1, "p2": 3, "p3": 2 },
+        "demand": { "c1": 1, "c2": 4 }
+      },
+      {
+        "name": "Yağmur diner",
+        "ticks": 30,
+        "rate": { "p1": 3, "p2": 3, "p3": 2 },
+        "demand": { "c1": 4, "c2": 1 }
+      }
+    ]
+  }
 }

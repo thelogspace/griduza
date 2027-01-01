@@ -1,6 +1,6 @@
 {
   "id": "last-ferry",
-  "version": 2,
+  "version": 3,
   "name": "Son Vapur",
   "place": "Van Gölü",
   "timed": true,
@@ -11,7 +11,7 @@
   "tip": "Vapur her seferde en çok 8 paket taşır. Van tarafına depo kurarsan fazla paketler orada birikir.",
   "size": 18,
   "grant": 130,
-  "pass": 93,
+  "pass": 92,
   "goldBudget": 108,
   "starBudget": 98,
   "water": 57,
@@ -121,104 +121,93 @@
     [11, 1]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 1,
-      "y": 8,
-      "name": "Tatvan fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 16,
-      "y": 10,
-      "name": "Van"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 9,
-      "y": 2,
-      "name": "Erciş"
-    }
+    { "id": "p1", "type": "P", "x": 1, "y": 8, "name": "Tatvan fabrikası" },
+    { "id": "c1", "type": "C", "x": 16, "y": 10, "name": "Van" },
+    { "id": "c2", "type": "C", "x": 9, "y": 2, "name": "Erciş" }
   ],
   "stages": [
     {
       "name": "Sakin sular",
-      "ticks": 30,
-      "rate": {
-        "p1": 3
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 90,
+      "rate": { "p1": 3 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Van yoğunluğu",
-      "ticks": 30,
-      "rate": {
-        "p1": 4
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "ticks": 100,
+      "rate": { "p1": 4 },
+      "demand": { "c1": 2, "c2": 1 }
     },
     {
       "name": "Ara sefer",
-      "ticks": 15,
-      "rate": {
-        "p1": 4
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 60,
+      "rate": { "p1": 2 },
+      "demand": { "c1": 1, "c2": 1 }
+    },
+    {
+      "name": "Erciş pazarı",
+      "ticks": 110,
+      "rate": { "p1": 5 },
+      "demand": { "c1": 1, "c2": 2 }
     },
     {
       "name": "Son vapur",
-      "ticks": 40,
-      "rate": {
-        "p1": 4
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 2
-      }
+      "ticks": 90,
+      "rate": { "p1": 4 },
+      "demand": { "c1": 2, "c2": 2 }
     }
   ],
   "old": {
-    "version": 1,
+    "version": 2,
+    "pass": 93,
     "stages": [
       {
-        "name": "Yaz başı",
+        "name": "Sakin sular",
+        "ticks": 30,
+        "rate": { "p1": 3 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Van yoğunluğu",
+        "ticks": 30,
+        "rate": { "p1": 4 },
+        "demand": { "c1": 2, "c2": 1 }
+      },
+      {
+        "name": "Ara sefer",
+        "ticks": 15,
+        "rate": { "p1": 4 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Son vapur",
         "ticks": 40,
-        "rate": 3,
-        "demand": {
-          "c1": 1,
-          "c2": 1
-        }
-      },
-      {
-        "name": "Van büyür",
-        "ticks": 50,
-        "rate": 4,
-        "demand": {
-          "c1": 2,
-          "c2": 1
-        }
-      },
-      {
-        "name": "Son vapurlar",
-        "ticks": 20,
-        "rate": 4,
-        "demand": {
-          "c1": 2,
-          "c2": 2
-        }
+        "rate": { "p1": 4 },
+        "demand": { "c1": 2, "c2": 2 }
       }
-    ]
+    ],
+    "old": {
+      "version": 1,
+      "stages": [
+        {
+          "name": "Yaz başı",
+          "ticks": 40,
+          "rate": 3,
+          "demand": { "c1": 1, "c2": 1 }
+        },
+        {
+          "name": "Van büyür",
+          "ticks": 50,
+          "rate": 4,
+          "demand": { "c1": 2, "c2": 1 }
+        },
+        {
+          "name": "Son vapurlar",
+          "ticks": 20,
+          "rate": 4,
+          "demand": { "c1": 2, "c2": 2 }
+        }
+      ]
+    }
   }
 }

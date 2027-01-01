@@ -97,6 +97,11 @@ const ways = {
     success: "Haydarabad’a geniş bir hatla paket gönderdin.",
     lines: [{ to: "c2", wide: true }],
   },
+  "two-gates": {
+    goal: "Fethiye’ye Ova fabrikasından hat çek.",
+    success: "Fethiye’ye Ova fabrikasından paket gönderdin.",
+    lines: [{ from: "p1", to: "c3" }],
+  },
   "last-prep": {
     goal: "Pretoria’ya da George’a da Kimberley’den hat çek.",
     success: "Kimberley iki şehre birden paket gönderdi.",
@@ -165,7 +170,7 @@ function byWay(s, { goal, success, lines }) {
   };
 }
 const boatOnly = {
-  goal: "Van’ı yalnız vapurla besle. Van yoğunluğunda en çok 2 tur eksik kalsın.",
+  goal: "Van’ı yalnız vapurla besle. Van yoğunluğunda en çok 12 tur eksik kalsın.",
   success: "Van’ı iki sefer arasında depodan besledin.",
   lines: [{ to: "c1", boat: true, only: true }],
 };
@@ -177,11 +182,6 @@ const stores = {
     goal: "Hasadı sakla: Panayırda 40 paketi depodan gönder.",
     success: "Panayırı sakladığın hasatla geçirdin.",
     need: { 1: 40 },
-  },
-  "two-gates": {
-    goal: "İlk ve son dalgada 30’ar paketi depodan gönder.",
-    success: "İki dalgayı da depodaki paketlerle geçirdin.",
-    need: { 1: 30, 3: 30 },
   },
 };
 function byStore(s, { goal, success, need }) {
@@ -231,7 +231,7 @@ export function mastery(s) {
   ) {
     const way = byWay(s, boatOnly),
       short = s.tally[1].c1?.short ?? 0,
-      met = way.met && s.stage > 1 && short <= 2;
+      met = way.met && s.stage > 1 && short <= 12;
     // A finished boat network that missed it is offered the other way, which is also
     // what the empty map asks for on the next try.
     if (met || !s.completed)

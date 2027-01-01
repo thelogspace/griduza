@@ -16,7 +16,9 @@ import {
   widening,
 } from "../../src/game.js";
 import { openSave } from "../../src/save.js";
-import { levels } from "../../src/levels.js";
+import { levels as today } from "../../src/levels.js";
+import { published as levels } from "./maps.js";
+import waves from "./waves.json";
 import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
 import { cause, gaps, reason, tightest } from "../../src/loss.js";
 import {
@@ -356,9 +358,6 @@ it("asks for what a store really gave, and Van by boat for the gap between trips
   expect(mastery(b).met).toBe(false);
   const van = third["last-ferry"];
   expect(storage("last-ferry", "stok", van.stok.steps).met).toBe(true);
-  expect(storage("last-ferry", "stok geç", van["stok geç"].steps).met).toBe(
-    false,
-  );
   // The land way keeps the goal it always had.
   const land = storage(
     "last-ferry",
@@ -531,7 +530,6 @@ const ready = (id, ...lines) => {
 };
 it("asks for another way through four earlier levels", () => {
   const goals = {
-    "last-ferry": ["kıyı yolu Van", "stok geç"],
     "main-artery": ["two branches", "widened"],
     bosphorus: ["vapur doğu+ikinci", "ikinci+depo"],
   };
@@ -592,7 +590,13 @@ it("offers a goal only where the last network shows that it is open", () => {
   // Every star is there but no network is known.
   expect(nextGoal(levels, stop)).toBe(-1);
   put("bosphorus", "ikinci+depo");
-  put("last-ferry", "stok geç");
+  // By boat with a gap that is too long, on the waves of today.
+  put("last-ferry", "stok geç", {
+    state: play(
+      today.find((l) => l.id === "last-ferry"),
+      waves["last-ferry"]["üçüncü üç yıldız"].steps,
+    ),
+  });
   expect(levels[nextGoal(levels, stop)].id).toBe("last-ferry");
   put("last-ferry", "kıyı yolu Van");
   expect(levels[nextGoal(levels, stop)].id).toBe("bosphorus");

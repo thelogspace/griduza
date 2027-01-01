@@ -1,6 +1,6 @@
 {
   "id": "first-wave",
-  "version": 1,
+  "version": 2,
   "name": "Önce Hangisi?",
   "place": "Yukarı Fırat",
   "timed": true,
@@ -10,7 +10,7 @@
   "tip": "Şehre dokun, ne zaman daha çok paket isteyeceğini gör. Kısa geçitten tek hat geçer.",
   "size": 18,
   "grant": 80,
-  "pass": 91,
+  "pass": 92,
   "goldBudget": 80,
   "starBudget": 72,
   "obstacles": [
@@ -34,34 +34,10 @@
     [3, 14]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 2,
-      "y": 5,
-      "name": "Fırat fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 3,
-      "y": 12,
-      "name": "Kayısı fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 11,
-      "y": 3,
-      "name": "Malatya"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 14,
-      "y": 9,
-      "name": "Elazığ"
-    }
+    { "id": "p1", "type": "P", "x": 2, "y": 5, "name": "Fırat fabrikası" },
+    { "id": "p2", "type": "P", "x": 3, "y": 12, "name": "Kayısı fabrikası" },
+    { "id": "c1", "type": "C", "x": 11, "y": 3, "name": "Malatya" },
+    { "id": "c2", "type": "C", "x": 14, "y": 9, "name": "Elazığ" }
   ],
   "edges": [
     {
@@ -86,51 +62,63 @@
   "stages": [
     {
       "name": "Sakin",
-      "ticks": 40,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 60,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 1, "c2": 0 }
     },
     {
       "name": "Malatya büyür",
-      "ticks": 20,
-      "rate": {
-        "p1": 2,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "ticks": 70,
+      "rate": { "p1": 2, "p2": 1 },
+      "demand": { "c1": 2, "c2": 1 }
     },
     {
       "name": "Ara",
-      "ticks": 40,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 50,
+      "rate": { "p1": 2, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Elazığ büyür",
-      "ticks": 60,
-      "rate": {
-        "p1": 2,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
+      "ticks": 80,
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 1, "c2": 2 }
+    },
+    {
+      "name": "İki şehir birden",
+      "ticks": 70,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 2, "c2": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 91,
+    "stages": [
+      {
+        "name": "Sakin",
+        "ticks": 40,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Malatya büyür",
+        "ticks": 20,
+        "rate": { "p1": 2, "p2": 1 },
+        "demand": { "c1": 2, "c2": 1 }
+      },
+      {
+        "name": "Ara",
+        "ticks": 40,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Elazığ büyür",
+        "ticks": 60,
+        "rate": { "p1": 2, "p2": 1 },
+        "demand": { "c1": 1, "c2": 2 }
+      }
+    ]
+  }
 }

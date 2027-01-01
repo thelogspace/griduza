@@ -68,7 +68,7 @@ body {
   opacity: var(--dusk, 0);
   background:
     radial-gradient(
-      circle at 12% 37%,
+      circle at 89% 21%,
       #fff7cc 0 13px,
       #ffe9b637 14px,
       transparent 48px
@@ -675,6 +675,26 @@ body:not(.reduced) .sign.cause .why:last-child {
 .waves .short {
   background: linear-gradient(90deg, #ffe08a var(--got), #ffb9a8 var(--got));
 }
+.waves th button {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  align-content: end;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+}
+.waves th button[aria-pressed="true"] {
+  background: #c8f5e6;
+}
+.scene details[open] .told {
+  min-height: 60px;
+}
 .invests {
   display: flex;
   justify-content: center;
@@ -692,6 +712,9 @@ body:not(.reduced) .sign.cause .why:last-child {
   border: 2px solid #00a894;
   background: #dcfaf1;
   color: #00695f;
+}
+.invests .fresh {
+  animation: pop 0.5s;
 }
 .invests .won:after {
   content: "✓";

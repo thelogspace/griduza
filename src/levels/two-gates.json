@@ -1,6 +1,6 @@
 {
   "id": "two-gates",
-  "version": 1,
+  "version": 2,
   "name": "Büyük Sevkiyat",
   "place": "Menteşe Kıyısı",
   "timed": true,
@@ -8,10 +8,10 @@
   "land": ["#efb9b4", "#e5aaa8", "#ffdbd2", "#a9666e", "#a4d8f5", "beacon"],
   "peaks": true,
   "decision": "Kıyıdan tek hat geçer. Muğla mı, Fethiye mi?",
-  "tip": "Yeni şehir açılınca oyun durur, hat çizmeye vaktin olur. Depo kurarsan son aşamada daha rahat edersin.",
+  "tip": "Yeni şehir açılınca oyun durur, hat çizmeye vaktin olur. Merkeze Ek kapı kurarsan her tur daha çok paket çıkar.",
   "size": 22,
   "grant": 110,
-  "pass": 93,
+  "pass": 94,
   "goldBudget": 110,
   "starBudget": 90,
   "water": 30,
@@ -71,47 +71,12 @@
     [19, 7]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 6,
-      "name": "Ova fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 4,
-      "y": 15,
-      "name": "Liman fabrikası"
-    },
-    {
-      "id": "h1",
-      "type": "H",
-      "x": 13,
-      "y": 7
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 17,
-      "y": 3,
-      "name": "Denizli"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 18,
-      "y": 10,
-      "name": "Muğla"
-    },
-    {
-      "id": "c3",
-      "type": "C",
-      "x": 15,
-      "y": 16,
-      "name": "Fethiye"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 6, "name": "Ova fabrikası" },
+    { "id": "p2", "type": "P", "x": 4, "y": 15, "name": "Liman fabrikası" },
+    { "id": "h1", "type": "H", "x": 13, "y": 7 },
+    { "id": "c1", "type": "C", "x": 17, "y": 3, "name": "Denizli" },
+    { "id": "c2", "type": "C", "x": 18, "y": 10, "name": "Muğla" },
+    { "id": "c3", "type": "C", "x": 15, "y": 16, "name": "Fethiye" }
   ],
   "edges": [
     {
@@ -153,55 +118,63 @@
   "stages": [
     {
       "name": "Hazırlık",
-      "ticks": 30,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 0,
-        "c3": 0
-      }
+      "ticks": 60,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 1, "c2": 0, "c3": 0 }
     },
     {
-      "name": "İlk dalga",
-      "ticks": 40,
-      "rate": {
-        "p1": 2,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1,
-        "c3": 0
-      }
+      "name": "Muğla yolu",
+      "ticks": 100,
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 2, "c2": 1, "c3": 0 }
     },
     {
       "name": "Nefes",
-      "ticks": 40,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1,
-        "c3": 1
-      }
+      "ticks": 60,
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1, "c3": 0 }
+    },
+    {
+      "name": "Fethiye yolu",
+      "ticks": 100,
+      "rate": { "p1": 3, "p2": 2 },
+      "demand": { "c1": 1, "c2": 1, "c3": 1 }
     },
     {
       "name": "Son dalga",
-      "ticks": 30,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 2,
-        "c3": 1
-      }
+      "ticks": 80,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 1, "c2": 2, "c3": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 93,
+    "stages": [
+      {
+        "name": "Hazırlık",
+        "ticks": 30,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 1, "c2": 0, "c3": 0 }
+      },
+      {
+        "name": "İlk dalga",
+        "ticks": 40,
+        "rate": { "p1": 2, "p2": 1 },
+        "demand": { "c1": 2, "c2": 1, "c3": 0 }
+      },
+      {
+        "name": "Nefes",
+        "ticks": 40,
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1, "c3": 1 }
+      },
+      {
+        "name": "Son dalga",
+        "ticks": 30,
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 2, "c2": 2, "c3": 1 }
+      }
+    ]
+  }
 }

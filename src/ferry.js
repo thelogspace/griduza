@@ -3,6 +3,8 @@
 import { nextTrip, node, sails } from "./game.js";
 import { rules } from "./config.js";
 const key = String;
+// How high the water stands. The land is at zero, so piers and bridges keep its height.
+export const surface = -0.2;
 // The stretches of open water between two piers.
 export function lanes({ ferry }) {
   const list = [];
@@ -147,7 +149,7 @@ export function harbour(s, add, { detail, round }) {
           );
         for (const k of [-0.4, 0.4]) {
           const [a, b] = [x + 0.1 * u + k * v, z + 0.1 * v + k * u];
-          add(round, a, 0.24, b, 0.14, 0.5, 0.14, 0x6e3d1b);
+          add(round, a, 0.13, b, 0.14, 0.72, 0.14, 0x6e3d1b);
           add(round, a, 0.5, b, 0.2, 0.1, 0.2, 0xffffff);
         }
       }
@@ -161,7 +163,7 @@ export function harbour(s, add, { detail, round }) {
           [a, b] = dock.size(w, d);
         add(detail, x, y, z, a, h, b, tint);
       };
-      put(0, 0.96, 0.05, 1.12, 0.14, 0.84, 0x8796a8);
+      put(0, 0.96, -0.05, 1.12, 0.34, 0.84, 0x8796a8);
       put(0, 0.96, 0.14, 1.04, 0.05, 0.76, 0xe9eef2);
       put(0, 0.56, 0.16, 1.04, 0.05, 0.07, 0xffb52e);
       for (let k = 0; k < 8; k++) {
@@ -180,20 +182,34 @@ export function harbour(s, add, { detail, round }) {
       for (const k of [-0.42, 0.42]) {
         const [u, v] = [x + (across ? 0.5 : k), z + (across ? k : 0.5)];
         if (i < lane.length - 1)
-          add(round, u, 0.12, v, 0.13, 0.16, 0.13, k < 0 ? 0xe44332 : 0x2fae5f);
+          add(
+            round,
+            u,
+            surface + 0.07,
+            v,
+            0.13,
+            0.18,
+            0.13,
+            k < 0 ? 0xe44332 : 0x2fae5f,
+          );
       }
     }
   for (const [x, z, across] of bridges(s.level)) {
-    add(
-      detail,
-      x,
-      0.05,
-      z,
-      across ? 1.04 : 0.86,
-      0.08,
-      across ? 0.86 : 1.04,
-      0xe9eef2,
-    );
+    // The deck lies on two stone heads, and the water runs through below it.
+    const beam = (along, out, y, w, h, d, tint) =>
+      add(
+        detail,
+        x + (across ? along : out),
+        y,
+        z + (across ? out : along),
+        across ? w : d,
+        h,
+        across ? d : w,
+        tint,
+      );
+    beam(0, 0, 0.03, 1.04, 0.12, 0.9, 0xe9eef2);
+    beam(0, 0, -0.05, 1, 0.05, 0.84, 0x8796a8);
+    for (const k of [-0.42, 0.42]) beam(k, 0, -0.12, 0.2, 0.18, 0.84, 0xa9a294);
     for (const k of [-0.42, 0.42]) {
       const [u, v] = across ? [0, k] : [k, 0];
       add(
@@ -310,7 +326,9 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
           : full * Math.max(0, 1 - (phase - there) / (empty - there)),
       knock = (phase - (phase < empty ? there : back)) / 0.09,
       sunk =
-        -0.07 * (heavy / room) -
+        surface +
+        0.03 -
+        0.07 * (heavy / room) -
         (reduce || !full || knock < 0 || knock > 1
           ? 0
           : 0.06 * Math.sin(2 * Math.PI * knock) * (1 - knock)),
@@ -354,13 +372,26 @@ export function boats(s, add, mesh, part, reduce, rolling = () => 0) {
         add(
           mesh,
           x + (along ? -ahead * (0.85 + 0.24 * k) : side * (0.2 + 0.11 * k)),
-          0.07,
+          surface + 0.03,
           z + (along ? side * (0.2 + 0.11 * k) : -ahead * (0.85 + 0.24 * k)),
           foam * (along ? 0.22 : 0.09 - 0.02 * k),
           0.02,
           foam * (along ? 0.09 - 0.02 * k : 0.22),
           0xffffff,
         );
+    // The bow pushes a small wave to both sides.
+    for (const side of !reduce && sailing ? [-1, 1] : [])
+      add(
+        mesh,
+        x + (along ? ahead * 0.76 : side * 0.26),
+        surface + 0.04,
+        z + (along ? side * 0.26 : ahead * 0.76),
+        foam * (along ? 0.08 : 0.26),
+        0.03,
+        foam * (along ? 0.26 : 0.08),
+        0xffffff,
+        side * ahead * (along ? 0.5 : -0.5),
+      );
     box(0, 0.2, 0, 1.44, 0.3, 0.72, 0xe44332);
     box(0, 0.38, 0, 1.52, 0.07, 0.8, 0xffffff);
     // One marked place for every package that fits.

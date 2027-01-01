@@ -1,17 +1,17 @@
 {
   "id": "double-peak",
-  "version": 2,
+  "version": 3,
   "name": "Çifte Yoğunluk",
   "place": "Büyük Göller",
   "timed": true,
   "architecture": "skyline",
   "land": ["#a9cfe0", "#97c1d6", "#dcf0f5", "#4b7592", "#cfe9f4", "lamps"],
   "wide": true,
-  "decision": "Toronto önce rahatlayacak. Onun hattı sonra kime gitsin?",
+  "decision": "Toronto ile Chicago farklı zamanlarda yoğunlaşacak. Detroit kime çalışsın?",
   "tip": "Depoyu yoğunluktan önce kur. Geç kaldıysan önce en çok eksik alan şehre hat çek.",
   "size": 22,
   "grant": 170,
-  "pass": 90,
+  "pass": 92,
   "goldBudget": 106,
   "starBudget": 90,
   "water": 80,
@@ -102,151 +102,113 @@
     [8, 12]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 3,
-      "name": "Milwaukee fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 19,
-      "y": 19,
-      "name": "Buffalo fabrikası"
-    },
-    {
-      "id": "p3",
-      "type": "P",
-      "x": 10,
-      "y": 12,
-      "name": "Detroit fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 12,
-      "y": 3,
-      "name": "Toronto"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 10,
-      "y": 19,
-      "name": "Chicago"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 3, "name": "Milwaukee fabrikası" },
+    { "id": "p2", "type": "P", "x": 19, "y": 19, "name": "Buffalo fabrikası" },
+    { "id": "p3", "type": "P", "x": 10, "y": 12, "name": "Detroit fabrikası" },
+    { "id": "c1", "type": "C", "x": 12, "y": 3, "name": "Toronto" },
+    { "id": "c2", "type": "C", "x": 10, "y": 19, "name": "Chicago" }
   ],
   "stages": [
     {
       "name": "Hazırlık",
-      "ticks": 25,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 110,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Toronto yoğunluğu",
-      "ticks": 20,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 4,
-        "c2": 1
-      }
+      "ticks": 130,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 1 }
     },
     {
       "name": "Çifte yoğunluk",
-      "ticks": 15,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 4,
-        "c2": 4
-      }
+      "ticks": 70,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 3 }
+    },
+    {
+      "name": "Durgun göl",
+      "ticks": 60,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Chicago yoğunluğu",
-      "ticks": 30,
-      "rate": {
-        "p1": 3,
-        "p2": 3,
-        "p3": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 4
-      }
+      "ticks": 150,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 1, "c2": 4 }
+    },
+    {
+      "name": "Kış öncesi",
+      "ticks": 120,
+      "rate": { "p1": 3, "p2": 3, "p3": 1 },
+      "demand": { "c1": 3, "c2": 3 }
+    },
+    {
+      "name": "Son yükleme",
+      "ticks": 80,
+      "rate": { "p1": 4, "p2": 3, "p3": 1 },
+      "demand": { "c1": 4, "c2": 2 }
     }
   ],
   "old": {
-    "version": 1,
+    "version": 2,
+    "pass": 90,
     "stages": [
       {
-        "name": "Sakin hafta",
-        "ticks": 30,
-        "rate": {
-          "p1": 3,
-          "p2": 3,
-          "p3": 1
-        },
-        "demand": {
-          "c1": 1,
-          "c2": 1
-        }
+        "name": "Hazırlık",
+        "ticks": 25,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 1, "c2": 1 }
       },
       {
-        "name": "Toronto yoğun",
+        "name": "Toronto yoğunluğu",
+        "ticks": 20,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 4, "c2": 1 }
+      },
+      {
+        "name": "Çifte yoğunluk",
         "ticks": 15,
-        "rate": {
-          "p1": 3,
-          "p2": 3,
-          "p3": 1
-        },
-        "demand": {
-          "c1": 4,
-          "c2": 1
-        }
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 4, "c2": 4 }
       },
       {
-        "name": "İkisi birden",
-        "ticks": 20,
-        "rate": {
-          "p1": 3,
-          "p2": 2,
-          "p3": 1
-        },
-        "demand": {
-          "c1": 4,
-          "c2": 4
-        }
-      },
-      {
-        "name": "Chicago yoğun",
-        "ticks": 20,
-        "rate": {
-          "p1": 3,
-          "p2": 3,
-          "p3": 1
-        },
-        "demand": {
-          "c1": 1,
-          "c2": 4
-        }
+        "name": "Chicago yoğunluğu",
+        "ticks": 30,
+        "rate": { "p1": 3, "p2": 3, "p3": 1 },
+        "demand": { "c1": 1, "c2": 4 }
       }
-    ]
+    ],
+    "old": {
+      "version": 1,
+      "stages": [
+        {
+          "name": "Sakin hafta",
+          "ticks": 30,
+          "rate": { "p1": 3, "p2": 3, "p3": 1 },
+          "demand": { "c1": 1, "c2": 1 }
+        },
+        {
+          "name": "Toronto yoğun",
+          "ticks": 15,
+          "rate": { "p1": 3, "p2": 3, "p3": 1 },
+          "demand": { "c1": 4, "c2": 1 }
+        },
+        {
+          "name": "İkisi birden",
+          "ticks": 20,
+          "rate": { "p1": 3, "p2": 2, "p3": 1 },
+          "demand": { "c1": 4, "c2": 4 }
+        },
+        {
+          "name": "Chicago yoğun",
+          "ticks": 20,
+          "rate": { "p1": 3, "p2": 3, "p3": 1 },
+          "demand": { "c1": 1, "c2": 4 }
+        }
+      ]
+    }
   }
 }

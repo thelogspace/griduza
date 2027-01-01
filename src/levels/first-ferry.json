@@ -1,6 +1,6 @@
 {
   "id": "first-ferry",
-  "version": 1,
+  "version": 2,
   "name": "İlk Sefer",
   "place": "İzmit Körfezi",
   "timed": true,
@@ -11,7 +11,7 @@
   "tip": "İskeleden geçen hat vapurla taşınır. Vapur arada bir kalkar, köprüden her tur paket geçer.",
   "size": 16,
   "grant": 120,
-  "pass": 93,
+  "pass": 92,
   "goldBudget": 96,
   "starBudget": 70,
   "water": 45,
@@ -79,55 +79,64 @@
     [9, 14]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 7,
-      "y": 3,
-      "name": "Gebze fabrikası"
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 3,
-      "y": 13,
-      "name": "Karamürsel"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 12,
-      "y": 13,
-      "name": "Gölcük"
-    }
+    { "id": "p1", "type": "P", "x": 7, "y": 3, "name": "Gebze fabrikası" },
+    { "id": "c1", "type": "C", "x": 3, "y": 13, "name": "Karamürsel" },
+    { "id": "c2", "type": "C", "x": 12, "y": 13, "name": "Gölcük" }
   ],
   "stages": [
     {
       "name": "Sakin günler",
-      "ticks": 40,
-      "rate": 3,
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 90,
+      "rate": 4,
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Karamürsel büyür",
-      "ticks": 50,
+      "ticks": 100,
       "rate": 3,
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "demand": { "c1": 2, "c2": 1 }
+    },
+    {
+      "name": "Durgun su",
+      "ticks": 50,
+      "rate": 2,
+      "demand": { "c1": 1, "c2": 1 }
+    },
+    {
+      "name": "Gölcük büyür",
+      "ticks": 110,
+      "rate": 4,
+      "demand": { "c1": 1, "c2": 2 }
     },
     {
       "name": "İki kıyı birden",
-      "ticks": 20,
+      "ticks": 70,
       "rate": 4,
-      "demand": {
-        "c1": 2,
-        "c2": 2
-      }
+      "demand": { "c1": 2, "c2": 2 }
     }
-  ]
+  ],
+  "old": {
+    "version": 1,
+    "pass": 93,
+    "stages": [
+      {
+        "name": "Sakin günler",
+        "ticks": 40,
+        "rate": 3,
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Karamürsel büyür",
+        "ticks": 50,
+        "rate": 3,
+        "demand": { "c1": 2, "c2": 1 }
+      },
+      {
+        "name": "İki kıyı birden",
+        "ticks": 20,
+        "rate": 4,
+        "demand": { "c1": 2, "c2": 2 }
+      }
+    ]
+  }
 }

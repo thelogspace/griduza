@@ -1,6 +1,6 @@
 {
   "id": "harbour",
-  "version": 2,
+  "version": 3,
   "name": "Aktarma Limanı",
   "place": "İskenderun Körfezi",
   "timed": true,
@@ -11,7 +11,7 @@
   "tip": "Liman ilk aşamada dolar. Ek rafı ya da depoyu yoğunluk gelmeden kur.",
   "size": 20,
   "grant": 130,
-  "pass": 88,
+  "pass": 95,
   "goldBudget": 104,
   "starBudget": 86,
   "water": 71,
@@ -148,29 +148,54 @@
   "stages": [
     {
       "name": "Rahat liman",
-      "ticks": 45,
-      "rate": { "p1": 3, "p2": 1 },
+      "ticks": 90,
+      "rate": { "p1": 2, "p2": 2 },
       "demand": { "c1": 1, "c2": 0 }
     },
     {
-      "name": "Yük ikiye ayrılır",
-      "ticks": 30,
-      "rate": { "p1": 3, "p2": 1 },
+      "name": "İlk yoğunluk",
+      "ticks": 50,
+      "rate": { "p1": 2, "p2": 2 },
+      "demand": { "c1": 2, "c2": 1 }
+    },
+    {
+      "name": "Durgun deniz",
+      "ticks": 60,
+      "rate": { "p1": 2, "p2": 2 },
+      "demand": { "c1": 1, "c2": 1 }
+    },
+    {
+      "name": "Kırıkhan büyür",
+      "ticks": 60,
+      "rate": { "p1": 2, "p2": 2 },
+      "demand": { "c1": 2, "c2": 1 }
+    },
+    {
+      "name": "Antakya büyür",
+      "ticks": 120,
+      "rate": { "p1": 2, "p2": 3 },
+      "demand": { "c1": 1, "c2": 2 }
+    },
+    {
+      "name": "Ara",
+      "ticks": 50,
+      "rate": { "p1": 2, "p2": 2 },
       "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Yoğun hafta",
-      "ticks": 15,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 2, "c2": 1 }
+      "ticks": 60,
+      "rate": { "p1": 3, "p2": 3 },
+      "demand": { "c1": 2, "c2": 2 }
     }
   ],
   "old": {
-    "version": 1,
+    "version": 2,
+    "pass": 88,
     "stages": [
       {
         "name": "Rahat liman",
-        "ticks": 50,
+        "ticks": 45,
         "rate": { "p1": 3, "p2": 1 },
         "demand": { "c1": 1, "c2": 0 }
       },
@@ -182,11 +207,34 @@
       },
       {
         "name": "Yoğun hafta",
-        "ticks": 10,
+        "ticks": 15,
         "rate": { "p1": 3, "p2": 1 },
         "demand": { "c1": 2, "c2": 1 }
       }
     ],
-    "pass": 90
+    "old": {
+      "version": 1,
+      "stages": [
+        {
+          "name": "Rahat liman",
+          "ticks": 50,
+          "rate": { "p1": 3, "p2": 1 },
+          "demand": { "c1": 1, "c2": 0 }
+        },
+        {
+          "name": "Yük ikiye ayrılır",
+          "ticks": 30,
+          "rate": { "p1": 3, "p2": 1 },
+          "demand": { "c1": 1, "c2": 1 }
+        },
+        {
+          "name": "Yoğun hafta",
+          "ticks": 10,
+          "rate": { "p1": 3, "p2": 1 },
+          "demand": { "c1": 2, "c2": 1 }
+        }
+      ],
+      "pass": 90
+    }
   }
 }

@@ -2840,10 +2840,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     again(createState(level), { shift: true, nets: [] });
     starts = [];
     rate = 1;
-    announce(
-      "Uzun vardiya",
-      level.stages.length + " dalga · Ana ağın bekliyor",
-    );
+    announce(level.title, level.stages.length + " dalga · Ana ağın bekliyor");
   }
   // A won network goes on as a copy with its last demand and the credits that are left.
   const canFree = () =>
@@ -4188,7 +4185,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     s.trial.nets[s.stage] = snapshot(s);
     s.trial.before ??= { best: keepShift(s) };
     modal(
-      "Vardiya tamamlandı",
+      s.level.title + " tamamlandı",
       shiftResult(s, s.trial.before.best, name),
       [
         ["Başka yatırımla dene", startShift],
@@ -4498,7 +4495,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ]);
     // The same night with another decision. Nothing of it is written down.
     if ((s.level.now ?? s.level).shift)
-      actions.splice(1, 0, ["Uzun vardiya", startShift]);
+      actions.splice(1, 0, [(s.level.now ?? s.level).shift.title, startShift]);
     if (nights.includes(s.levelId) && starts[0]?.stage)
       actions.push(["Geceyi yeniden dene", () => again(starts[0])]);
     modal(
@@ -5059,7 +5056,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         { menu } = handlers;
       if (shift())
         modal(
-          "Uzun vardiya",
+          s.level.title,
           "Vardiya yarım kalırsa kaydedilmez. Ana ağın ve yıldızların duruyor.",
           [
             ["Devam et", resume],
@@ -5092,7 +5089,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                 ? [
                     ["Bölümler", () => chooseLevel(menu)],
                     ...(s.level.shift && (save.best || save.tester)
-                      ? [["Uzun vardiya", startShift]]
+                      ? [[s.level.shift.title, startShift]]
                       : []),
                   ]
                 : canSwitch() && maps().length

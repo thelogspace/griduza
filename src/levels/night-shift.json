@@ -1,6 +1,6 @@
 {
   "id": "night-shift",
-  "version": 2,
+  "version": 3,
   "name": "Gece Vardiyası",
   "place": "Güneydoğu",
   "timed": true,
@@ -10,7 +10,7 @@
   "tip": "Merkeze Ek kapı kur ya da bir şehre fabrikadan ayrı bir hat çek.",
   "size": 18,
   "grant": 90,
-  "pass": 95,
+  "pass": 92,
   "goldBudget": 62,
   "starBudget": 40,
   "obstacles": [
@@ -33,40 +33,11 @@
     [11, 14]
   ],
   "nodes": [
-    {
-      "id": "p1",
-      "type": "P",
-      "x": 3,
-      "y": 4,
-      "name": "Antep fabrikası"
-    },
-    {
-      "id": "p2",
-      "type": "P",
-      "x": 3,
-      "y": 13,
-      "name": "Güney fabrikası"
-    },
-    {
-      "id": "h1",
-      "type": "H",
-      "x": 8,
-      "y": 7
-    },
-    {
-      "id": "c1",
-      "type": "C",
-      "x": 15,
-      "y": 3,
-      "name": "Şanlıurfa"
-    },
-    {
-      "id": "c2",
-      "type": "C",
-      "x": 12,
-      "y": 8,
-      "name": "Gaziantep"
-    }
+    { "id": "p1", "type": "P", "x": 3, "y": 4, "name": "Antep fabrikası" },
+    { "id": "p2", "type": "P", "x": 3, "y": 13, "name": "Güney fabrikası" },
+    { "id": "h1", "type": "H", "x": 8, "y": 7 },
+    { "id": "c1", "type": "C", "x": 15, "y": 3, "name": "Şanlıurfa" },
+    { "id": "c2", "type": "C", "x": 12, "y": 8, "name": "Gaziantep" }
   ],
   "edges": [
     {
@@ -118,116 +89,105 @@
   "stages": [
     {
       "name": "Akşam",
-      "ticks": 25,
-      "rate": {
-        "p1": 4,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "ticks": 60,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Şanlıurfa vardiyası",
-      "ticks": 12,
-      "rate": {
-        "p1": 2,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
+      "ticks": 70,
+      "rate": { "p1": 2, "p2": 2 },
+      "demand": { "c1": 2, "c2": 1 }
     },
     {
-      "name": "Ara",
-      "ticks": 20,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 1
-      }
+      "name": "Gece yarısı",
+      "ticks": 50,
+      "rate": { "p1": 3, "p2": 1 },
+      "demand": { "c1": 1, "c2": 1 }
     },
     {
       "name": "Gaziantep vardiyası",
-      "ticks": 35,
-      "rate": {
-        "p1": 2,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 1,
-        "c2": 2
-      }
+      "ticks": 70,
+      "rate": { "p1": 2, "p2": 1 },
+      "demand": { "c1": 1, "c2": 3 }
     },
     {
       "name": "Ortak vardiya",
-      "ticks": 30,
-      "rate": {
-        "p1": 3,
-        "p2": 1
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 2
-      }
+      "ticks": 60,
+      "rate": { "p1": 4, "p2": 2 },
+      "demand": { "c1": 2, "c2": 2 }
+    },
+    {
+      "name": "Sabah",
+      "ticks": 40,
+      "rate": { "p1": 4, "p2": 1 },
+      "demand": { "c1": 1, "c2": 2 },
+      "light": 0
     }
   ],
   "old": {
-    "version": 1,
+    "version": 2,
+    "pass": 95,
     "stages": [
       {
         "name": "Akşam",
-        "ticks": 40,
-        "rate": {
-          "p1": 4,
-          "p2": 1
-        },
-        "demand": {
-          "c1": 1,
-          "c2": 1
-        }
+        "ticks": 25,
+        "rate": { "p1": 4, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1 }
       },
       {
-        "name": "Uzak vardiya",
-        "ticks": 40,
-        "rate": {
-          "p1": 2,
-          "p2": 1
-        },
-        "demand": {
-          "c1": 2,
-          "c2": 1
-        }
+        "name": "Şanlıurfa vardiyası",
+        "ticks": 12,
+        "rate": { "p1": 2, "p2": 1 },
+        "demand": { "c1": 2, "c2": 1 }
       },
       {
-        "name": "Gece yarısı",
+        "name": "Ara",
         "ticks": 20,
-        "rate": {
-          "p1": 2,
-          "p2": 1
-        },
-        "demand": {
-          "c1": 2,
-          "c2": 2
-        }
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 1, "c2": 1 }
       },
       {
-        "name": "Sabaha karşı",
-        "ticks": 40,
-        "rate": {
-          "p1": 2,
-          "p2": 2
-        },
-        "demand": {
-          "c1": 1,
-          "c2": 2
-        }
+        "name": "Gaziantep vardiyası",
+        "ticks": 35,
+        "rate": { "p1": 2, "p2": 1 },
+        "demand": { "c1": 1, "c2": 2 }
+      },
+      {
+        "name": "Ortak vardiya",
+        "ticks": 30,
+        "rate": { "p1": 3, "p2": 1 },
+        "demand": { "c1": 2, "c2": 2 }
       }
-    ]
+    ],
+    "old": {
+      "version": 1,
+      "stages": [
+        {
+          "name": "Akşam",
+          "ticks": 40,
+          "rate": { "p1": 4, "p2": 1 },
+          "demand": { "c1": 1, "c2": 1 }
+        },
+        {
+          "name": "Uzak vardiya",
+          "ticks": 40,
+          "rate": { "p1": 2, "p2": 1 },
+          "demand": { "c1": 2, "c2": 1 }
+        },
+        {
+          "name": "Gece yarısı",
+          "ticks": 20,
+          "rate": { "p1": 2, "p2": 1 },
+          "demand": { "c1": 2, "c2": 2 }
+        },
+        {
+          "name": "Sabaha karşı",
+          "ticks": 40,
+          "rate": { "p1": 2, "p2": 2 },
+          "demand": { "c1": 1, "c2": 2 }
+        }
+      ]
+    }
   }
 }
