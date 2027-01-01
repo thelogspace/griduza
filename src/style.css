@@ -120,6 +120,7 @@ button,
 .cash,
 section,
 dialog {
+  user-select: none;
   background: linear-gradient(#fffdf5, var(--paper));
   border: 2px solid #fffdf7;
   box-shadow:

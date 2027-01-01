@@ -485,12 +485,11 @@ export function guidance(
       ),
       steady: true,
     };
-  const actual =
-      s.ratio === null
-        ? "Şehre varınca sayılırlar."
-        : "Şehirler istediği paketin %" +
-          Math.floor(100 * s.ratio) +
-          " kadarını alıyor.",
+  const actual = !s.ratio
+      ? "Şehre varınca sayılırlar."
+      : "Şehirler istediği paketin %" +
+        Math.floor(100 * s.ratio) +
+        " kadarını alıyor.",
     soon = 2 * s.stageDelivered >= s.level.stages[s.stage].target && outlook(s);
   return {
     ...step(
