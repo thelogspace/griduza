@@ -20,6 +20,7 @@ import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
 import { makeEndless, randomSeed } from "./endless.js";
 import { former } from "./short.js";
 import { vowIn } from "./vow.js";
+import { shiftKey } from "./shift.js";
 // Which of the two games is saved, set again each time a save is opened.
 // Opens every level for trying them. Not part of the save, so no star comes from it.
 const openKey = "griduza.open";
@@ -509,6 +510,9 @@ export function openSave(_first, storage, brought) {
       }
       return all;
     },
+    get tester() {
+      return all;
+    },
     unlocked(id) {
       if (all) return true;
       const { won, open } = doors[id] ?? {},
@@ -580,6 +584,7 @@ export function openSave(_first, storage, brought) {
           runsKey,
           lastKey,
           openKey,
+          shiftKey,
         ])
           storage.removeItem?.(k);
         closed = true;

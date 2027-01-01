@@ -1256,3 +1256,161 @@ test("a line goes to the other city in one step, after a look at both", async ({
     "Kawasaki fabrikası → Yokohama",
   );
 });
+test("a card closed at once does not let the next one be paid by a second tap", async ({
+  page,
+}) => {
+  await at(page, "one-port", networks["one-port"].geniş.steps.slice(0, 4));
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    before = await credits.textContent(),
+    port = async () => {
+      const b = await page.locator("#label-h1").boundingBox();
+      await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+      await page.clock.runFor(60);
+    },
+    now = Date.now();
+  await page.waitForTimeout(700);
+  await page.clock.install({ time: new Date(now) });
+  await page.clock.pauseAt(new Date(now + 1000));
+  await port();
+  await expect(dialog).toBeVisible();
+  await page.clock.runFor(300);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await port();
+  await expect(dialog).toBeVisible();
+  // The wait of the first card would be over by now, that of the second is not.
+  await page.clock.runFor(250);
+  const pay = dialog.getByRole("button", { name: /^Kur · / }),
+    b = await pay.boundingBox(),
+    tap = () => page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await tap();
+  await expect(dialog).toBeVisible();
+  await expect(credits).toHaveText(before);
+  // One tap on purpose is enough.
+  await page.clock.runFor(400);
+  await tap();
+  await page.clock.resume();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText(String(before - 12));
+});
+// Two names, and the line that the game proposes between them.
+async function name(page, id) {
+  await page.waitForTimeout(400);
+  const b = await page.locator("#label-" + id).boundingBox();
+  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+}
+async function link(page, ...ends) {
+  for (const id of ends) await name(page, id);
+  await page.locator("#confirm").tap();
+}
+const shiftOn = (page) =>
+  page.evaluate(() => JSON.parse(localStorage["griduza.vardiya"] ?? "null"));
+test("a long shift is won with one investment and one move, beside the record", async ({
+  page,
+}) => {
+  test.setTimeout(200000);
+  page.setDefaultTimeout(15000);
+  await at(
+    page,
+    "one-port",
+    networks["one-port"]["iki geçit, limansız"].steps,
+    84,
+  );
+  const dialog = page.locator("dialog"),
+    title = page.locator("#title"),
+    play = page.locator("#play");
+  await finish(page);
+  await act(page, "Uzun vardiya").tap();
+  await expect(dialog).toBeHidden();
+  const before = await stored(page);
+  await expect(page.locator("#credits")).toHaveText("126");
+  // What comes first stands on the cities with its direction.
+  await expect(page.locator("#label-c1")).toHaveText("Milano ▲1→4");
+  for (const ends of [
+    ["p1", "h1"],
+    ["p2", "h1"],
+    ["h1", "c1"],
+    ["h1", "c2"],
+    ["p3", "c1"],
+  ])
+    await link(page, ...ends);
+  await name(page, "h1");
+  await page.locator(".pick button", { hasText: "Ek kapı" }).tap();
+  await dialog.getByRole("button", { name: /^Kur · / }).tap();
+  await expect(page.locator("#credits")).toHaveText("12");
+  if (!(await page.locator("#speed").textContent()).includes("2"))
+    await page.locator("#speed").tap();
+  let moved = false;
+  while (!(await dialog.isVisible())) {
+    const stage = await page.locator("#plan").getAttribute("data-now"),
+      stands = (await play.textContent()) !== "Duraklat";
+    if (stage === "4/5" && stands && !moved) {
+      moved = true;
+      await name(page, "c1");
+      await dialog.getByRole("button", { name: /← Parma/ }).tap();
+      await act(page, "Torino için taşı").tap();
+      await dialog.getByRole("button", { name: /^Hattı taşı · / }).tap();
+      await expect(dialog).toBeHidden();
+    } else if (stands) await play.tap({ timeout: 2000 }).catch(() => {});
+    await page.waitForTimeout(200);
+  }
+  await expect(title).toHaveText("Vardiya tamamlandı");
+  await expect(dialog.locator(".waves .door")).toHaveCount(1);
+  await expect(dialog.locator(".waves .move")).toHaveCount(1);
+  await expect(dialog.locator(".invests .won")).toHaveText("Ek kapı");
+  for (const text of ["Başka yatırımla dene", "Ağıma dön"])
+    await expect(act(page, text)).toBeInViewport({ ratio: 1 });
+  expect((await shiftOn(page))["one-port"].won).toEqual(["door"]);
+  // The result of the level comes back, and nothing in the record has moved.
+  await act(page, "Ağıma dön").tap();
+  await expect(title).toHaveText("Tek Liman tamamlandı");
+  expect(await stored(page)).toBe(before);
+});
+test("a shift from the card of a level leaves the half finished one alone", async ({
+  page,
+}) => {
+  test.setTimeout(100000);
+  page.setDefaultTimeout(15000);
+  await at(
+    page,
+    "monsoon",
+    networks.monsoon["iki kez taşı"].steps.slice(0, 3),
+    12,
+  );
+  const dialog = page.locator("dialog"),
+    credits = page.locator("#credits"),
+    kept = () =>
+      page.evaluate(() => {
+        const { levels } = JSON.parse(localStorage["griduza.intro"]);
+        return [levels.monsoon.state.edges, levels["one-port"].best];
+      });
+  if ((await page.locator("#play").textContent()) === "Duraklat")
+    await page.locator("#play").tap();
+  const before = await kept(),
+    own = await credits.textContent();
+  expect(before[0]).toHaveLength(3);
+  await page.evaluate(() => {
+    localStorage["griduza.vardiya"] = '{"one-port":{"left":2,"won":["rack"]}}';
+  });
+  await page.locator("#menu").tap();
+  await act(page, "Bölümler").tap();
+  await page.locator('[data-id="one-port"]').tap();
+  const entry = act(page, "Uzun vardiya");
+  await expect(entry.locator("..")).toContainText("En iyin 2 kasa");
+  await entry.tap();
+  await expect(dialog).toBeHidden();
+  await expect(credits).toHaveText("126");
+  // One line to one city breaks every crate.
+  await link(page, "p3", "c1");
+  await finish(page);
+  await expect(page.locator("#title")).toHaveText(/paketsiz kaldı$/);
+  await act(page, "Ağıma dön").tap();
+  await expect(credits).not.toHaveText("126");
+  expect(await kept()).toEqual(before);
+  expect((await shiftOn(page))["one-port"]).toEqual({ left: 2, won: ["rack"] });
+  await page.locator("#menu").tap();
+  await act(page, "Bölümler").tap();
+  await page.locator('[data-id="monsoon"]').tap();
+  await expect(credits).toHaveText(own);
+});

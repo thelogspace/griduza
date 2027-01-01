@@ -709,7 +709,11 @@ function play(arrival = {}) {
         effect("loss");
       }
       // A week that was only tried has nothing to celebrate.
-      else if ((!notice && s.notice) || (s.completed && !s.trial) || paid) {
+      else if (
+        (!notice && s.notice) ||
+        (s.completed && (!s.trial || s.trial.shift)) ||
+        paid
+      ) {
         effect(s.completed ? "win" : "credit");
         document.body.classList.remove("celebrate");
         requestAnimationFrame(() => document.body.classList.add("celebrate"));

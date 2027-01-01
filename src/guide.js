@@ -138,7 +138,7 @@ export function budget(s, cost = 0) {
       cost && spent === s.spent + cost
         ? "Kurarsan toplam " + spent + " kredi · "
         : spent + " kredi harcadın · ";
-  if (s.level.hold)
+  if (s.level.hold || s.trial)
     return (
       text.replace(" · ", "") +
       ". " +
@@ -263,6 +263,13 @@ export function explain(s, short) {
 export function growsTo(s, n) {
   const next = s.level.stages[s.stage + 1]?.demand[n.id];
   return n.type === "C" && n.active && next > n.demand ? next : 0;
+}
+// The same when it is less. Only a timed level asks for less again.
+export function fallsTo(s, n) {
+  const next = s.level.stages[s.stage + 1]?.demand[n.id];
+  return s.level.timed && n.type === "C" && n.active && next < n.demand
+    ? next
+    : 0;
 }
 // A wider line only helps while the factories behind it can fill it.
 function enoughMade(s, n) {

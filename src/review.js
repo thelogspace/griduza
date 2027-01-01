@@ -88,9 +88,9 @@ const ways = {
     ],
   },
   "one-port": {
-    goal: "Parma’dan Milano’ya doğrudan hat çek.",
-    success: "Parma, Milano’ya doğrudan paket gönderdi.",
-    lines: [{ from: "p3", to: "c1" }],
+    goal: "Korsika’dan Torino’ya vapurla doğrudan hat çek.",
+    success: "Korsika, Torino’ya doğrudan paket gönderdi.",
+    lines: [{ from: "p1", to: "c2", boat: true }],
   },
   monsoon: {
     goal: "Haydarabad’a giden bir hattı genişlet.",

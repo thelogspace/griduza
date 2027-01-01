@@ -29,6 +29,9 @@ const shapes = {
   wide: "M3 7h18M3 17h18M8 12h8M13 9l3 3-3 3",
   second: "M3 7h18M3 17h18M18 4l3 3-3 3M18 14l3 3-3 3",
   door: "M4 21V5l9-3v19zM17 12h5M19.5 9.5v5",
+  rack: "M4 3v18M20 3v18M4 9h16M4 16h16",
+  move: "M3 18h6c6 0 5-11 11-11M16 3l4 4-4 4",
+  first: "M3 7h9M3 17h18M17 13l4 4-4 4M18 9V3l-2 1.5",
 };
 export function icon(kind) {
   const box = element("span", null, "why " + kind);

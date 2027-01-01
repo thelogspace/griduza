@@ -1,6 +1,6 @@
 {
   "id": "one-port",
-  "version": 1,
+  "version": 2,
   "name": "Tek Liman",
   "place": "Ligurya Kıyısı",
   "timed": true,
@@ -221,9 +221,90 @@
         "p3": 1
       },
       "demand": {
-        "c1": 2,
+        "c1": 3,
         "c2": 2
       }
     }
-  ]
+  ],
+  "shift": {
+    "decision": "Parma hangi şehre ne zaman bağlanmalı?",
+    "grant": 126,
+    "pass": 92,
+    "stages": [
+      {
+        "name": "Liman hazırlanıyor",
+        "ticks": 50,
+        "rate": { "p1": 2, "p2": 2, "p3": 1 },
+        "demand": { "c1": 1, "c2": 1 }
+      },
+      {
+        "name": "Fuar",
+        "ticks": 60,
+        "rate": { "p1": 2, "p2": 2, "p3": 1 },
+        "demand": { "c1": 4, "c2": 2 }
+      },
+      {
+        "name": "Sakin deniz",
+        "ticks": 60,
+        "rate": { "p1": 2, "p2": 2, "p3": 1 },
+        "demand": { "c1": 2, "c2": 1 }
+      },
+      {
+        "name": "Torino yoğun",
+        "ticks": 50,
+        "rate": { "p1": 2, "p2": 3, "p3": 1 },
+        "demand": { "c1": 1, "c2": 3 }
+      },
+      {
+        "name": "İki şehir birden",
+        "ticks": 30,
+        "rate": { "p1": 2, "p2": 3, "p3": 1 },
+        "demand": { "c1": 2, "c2": 4 }
+      }
+    ]
+  },
+  "old": {
+    "version": 1,
+    "stages": [
+      {
+        "name": "Bahar",
+        "ticks": 30,
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1
+        }
+      },
+      {
+        "name": "Fuar haftası",
+        "ticks": 30,
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 3,
+          "c2": 1
+        }
+      },
+      {
+        "name": "İki şehir",
+        "ticks": 25,
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 2
+        }
+      }
+    ]
+  }
 }

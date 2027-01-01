@@ -338,7 +338,7 @@
         [0, "widen", "h1", "c1"]
       ],
       "spent": 116,
-      "got": 60,
+      "got": 55,
       "stars": 3
     },
     "kapı": {
@@ -371,7 +371,7 @@
         [0, "fit", "h1", "door"]
       ],
       "spent": 100,
-      "got": 90,
+      "got": 82,
       "stars": 3
     },
     "Parma Milano + kapı": {
@@ -439,7 +439,7 @@
         [0, "fit", "h1", "door"]
       ],
       "spent": 128,
-      "got": 97,
+      "got": 89,
       "stars": 2
     },
     "iki geçit, limansız": {

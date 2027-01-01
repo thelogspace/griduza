@@ -30,6 +30,7 @@ import {
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
 import { vowChoice, vowsOf } from "./vow.js";
+import { shiftEntry } from "./shift.js";
 export function createMenu(
   s,
   save,
@@ -45,6 +46,7 @@ export function createMenu(
     review,
     svg,
     update,
+    startShift,
     isFirst,
     onBack,
   },
@@ -56,9 +58,10 @@ export function createMenu(
     !["unavailable", "broken", "future"].includes(save.status);
   // The next game takes the place of this one without a new page, see main.js. The
   // wish to look at a finished network goes along.
-  function open(id, look, map, vow) {
+  function open(id, look, map, vow, shift) {
     const anew = missed(save.stateOf(id));
-    if (save.select(id, s, look, map)) travel({ look, go: true, anew, vow });
+    if (save.select(id, s, look, map))
+      travel({ look, go: true, anew, vow, shift });
     else
       modal(
         map ? "Harita açılamadı" : "Bölüm açılamadı",
@@ -301,6 +304,16 @@ export function createMenu(
           box.addEventListener("toggle", more);
           info.after(box);
         }
+        if (level.shift)
+          info.after(
+            shiftEntry(level, () =>
+              follow(() =>
+                id === s.levelId
+                  ? startShift()
+                  : open(id, true, undefined, undefined, true),
+              ),
+            ),
+          );
         again.onclick = () => follow(() => enter(id, own));
         again.disabled = false;
         look.onclick = () =>

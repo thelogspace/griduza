@@ -599,6 +599,98 @@ body:not(.reduced) .sign.cause .why {
   height: 100%;
   background: linear-gradient(#2be2bc, #00b6ad);
 }
+/* The long shift: what was decided in each wave, and what every city went without. */
+.longer button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-block: 4px;
+  color: #00695f;
+  text-align: left;
+}
+.longer small {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+.waves {
+  width: 100%;
+  border-spacing: 4px;
+  table-layout: fixed;
+  font-size: 15px;
+}
+.waves th {
+  vertical-align: bottom;
+  color: #00695f;
+}
+.waves th:first-child {
+  width: 24%;
+  vertical-align: middle;
+  text-align: left;
+  color: inherit;
+}
+.waves small {
+  display: block;
+  font-size: 12px;
+}
+.told {
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+.scene > .crates {
+  display: flex;
+  gap: 3px;
+  justify-self: center;
+}
+.waves .why svg {
+  width: 22px;
+  height: 22px;
+}
+.waves td {
+  height: 34px;
+  border-radius: 9px;
+  background: #c8f5e6;
+  font-weight: 800;
+  text-align: center;
+}
+.waves .short {
+  background: linear-gradient(90deg, #ffe08a var(--got), #ffb9a8 var(--got));
+}
+.invests {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.invests .why {
+  position: relative;
+  flex: 1;
+  padding: 6px 2px;
+  border: 2px dashed #b9c6cc;
+  border-radius: 12px;
+  color: #6b7d8c;
+}
+.invests .won {
+  border: 2px solid #00a894;
+  background: #dcfaf1;
+  color: #00695f;
+}
+.invests .won:after {
+  content: "✓";
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  width: 20px;
+  border-radius: 50%;
+  background: #00a894;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 20px;
+}
 /* The place where it ended. */
 .course .ended {
   border-right: 4px solid #d92f17;
@@ -836,6 +928,14 @@ dialog.gift #actions {
 }
 .label.news:after {
   border-top-color: #ffce21;
+}
+/* Less will be asked: the same news in a calm colour. */
+.label.news.falls {
+  background: #c9efff;
+  border-color: #fff;
+}
+.label.news.falls:after {
+  border-top-color: #c9efff;
 }
 .label.news:before {
   outline: 1px solid var(--ink);

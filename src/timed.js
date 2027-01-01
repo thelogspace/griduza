@@ -20,7 +20,11 @@ import { row } from "./crates.js";
 export const swipe = "Fabrikadan şehre sürükle.";
 export const partNames = { rack: "Ek raf", door: "Ek kapı" };
 const until = (s) =>
-  s.trial?.free ? "Sonraki 20 turda" : "Bölüm sonuna kadar";
+  s.trial?.free
+    ? "Sonraki 20 turda"
+    : s.trial?.shift
+      ? "Vardiya sonuna kadar"
+      : "Bölüm sonuna kadar";
 // The biggest loss and the biggest gain, or the two that change most. The rest is in
 // the words, the board stays readable.
 export function decisive(by) {

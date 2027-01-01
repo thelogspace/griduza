@@ -363,7 +363,7 @@ it("asks for what a store really gave, and Van by boat for the gap between trips
 it("asks for another way through four levels of the last region", () => {
   const goals = {
     "two-metros": ["ikisine ek", "geniş Yokohama + ek"],
-    "one-port": ["Parma Milano + kapı", "geniş + kapı"],
+    "one-port": ["iki geçit, limansız", "Parma Milano + kapı"],
     monsoon: ["kuzey + geniş güney", "iki kez taşı"],
     "last-prep": ["merkez + kapı + bir geniş", "iki depo"],
   };
@@ -377,17 +377,17 @@ it("asks for another way through four levels of the last region", () => {
   }
   // A line that has carried nothing yet does not count.
   const s = createState(map("one-port"));
-  const own = fourth["one-port"]["Parma Milano + kapı"].steps;
+  const own = fourth["one-port"]["iki geçit, limansız"].steps;
   applyCommand(
     s,
     command(
       s,
-      own.find(([, , from]) => from === "p3"),
+      own.find(([, , from]) => from === "p1"),
     ),
   );
   expect(mastery(s)).toMatchObject({
     met: false,
-    now: "Parma fabrikası → Milano hattı henüz paket taşımadı",
+    now: "Korsika fabrikası → Torino hattı henüz paket taşımadı",
   });
 });
 it("finds the missing star that is the fewest credits away", () => {

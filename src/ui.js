@@ -53,6 +53,7 @@ import {
   needs,
   nextLine,
   served,
+  fallsTo,
   growsTo,
   makesNext,
   narrowNext,
@@ -131,6 +132,7 @@ import {
   timeline,
 } from "./crates.js";
 import { createSeasons } from "./seasons.js";
+import { keepShift, shiftOf, shiftResult, snapshot } from "./shift.js";
 import { createMenu } from "./menu.js";
 import { createInspection } from "./inspection.js";
 const icons = {
@@ -359,7 +361,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     sign,
     // A new period has begun and the player has not touched it yet.
     began() {
-      if (s.level.timed && !s.trial) starts = keep(starts, s);
+      if (shift()) s.trial.nets[s.stage - 1] = snapshot(s);
+      if (s.level.timed && (!s.trial || shift())) starts = keep(starts, s);
     },
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
@@ -1484,7 +1487,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         !endless &&
         !seasons &&
         s.stage === s.level.stages.length - 1 &&
-        !s.trial,
+        (!s.trial || shift()),
       wish = s.nodes.reduce((v, n) => v + n.demand, 0),
       left = a.target - s.stageDelivered,
       meter = get("fill").parentElement;
@@ -1539,7 +1542,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       );
       get("fill").style.width = Math.min(100, (percent * 100) / a.min) + "%";
     }
-    const trying = !!s.trial;
+    const trying = !!s.trial && !shift();
     document.body.classList.toggle("trying", trying);
     get("leave").hidden = !trying;
     if (endless) {
@@ -1582,7 +1585,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       get("plan").dataset.now = s.stage + 1 + "/" + s.level.stages.length;
       set(
         "stage",
-        s.trial
+        trying
           ? "Deneme"
           : last
             ? "Son aşama"
@@ -1678,7 +1681,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       suggestion.text = "Bütün şehirler istediği paketi alıyor.";
     }
     // The first words of a trial, until the player does something.
-    if (!endless && real?.start.tick === s.tick && !s.undo && !selection.source)
+    if (
+      !endless &&
+      !shift() &&
+      real?.start.tick === s.tick &&
+      !s.undo &&
+      !selection.source
+    )
       suggestion = {
         next: suggestion.next,
         title: "Deneme · Kaydın değişmez",
@@ -1711,7 +1720,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       };
     else if (s.completed)
       suggestion = {
-        title: s.trial
+        title: trying()
           ? "Deneme haritan"
           : endless || !passed(s)
             ? "Son haritan"
@@ -1968,7 +1977,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       played = !endless && !started(s);
     const own = vow(s),
       drafted = selection.target && selection.result.ok;
-    if (own ? played && !drafted : save.best && played)
+    if (!s.trial && (own ? played && !drafted : save.best && played))
       purpose = own?.goal ?? standing();
     if (goal && !s.notice && !needsRatio)
       purpose =
@@ -2019,7 +2028,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     set(
       "confirm",
       suggestion.result
-        ? s.trial
+        ? trying()
           ? "Deneme sonucu"
           : browsing
             ? "Bölümlere dön"
@@ -2291,7 +2300,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         news =
           coming &&
           !(s.level.hold && !s.stage) &&
-          (opensNext(s, n) || growsTo(s, n) > 0),
+          (opensNext(s, n) || growsTo(s, n) > 0 || fallsTo(s, n) > 0),
+        falls = news && fallsTo(s, n),
         actual = !news && counting?.id === n.id && received(n),
         room = news && n.active ? narrowNext(s, n) : 0,
         change = changes.get(n.id),
@@ -2315,7 +2325,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           : "") +
         (news
           ? n.active
-            ? " " + n.demand + "→" + growsTo(s, n) + (room ? " · hat dar" : "")
+            ? " " +
+              (s.level.timed ? (falls ? "▼" : "▲") : "") +
+              n.demand +
+              "→" +
+              (falls || growsTo(s, n)) +
+              (room ? " · hat dar" : "")
             : (n.type === "C" && s.choosing && looking
                 ? " 0→" + s.level.stages[s.stage + 1].demand[n.id]
                 : "") + " · yakında"
@@ -2414,6 +2429,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       el.classList.toggle("gain", change > 0);
       el.classList.toggle("lose", change < 0);
       el.classList.toggle("calmer", calmer && !cause);
+      el.classList.toggle("falls", !!falls);
       el.classList.toggle(
         "news",
         (news && !low?.critical) || makes.get(n.id) > n.rate,
@@ -2594,14 +2610,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // Whether this run has more cubes than the record, and until when it is said.
     beating,
     topped = 0;
+  let settling;
   function modal(title, body, actions, layout = "") {
     if (!dialog.open) {
       if (!nested) {
         previous = s.speed;
-        // The second tap on a building must not press a button of its new card.
-        const box = dialog.querySelector("#actions");
-        if (layout.startsWith("inspect")) box.style.pointerEvents = "none";
-        setTimeout(() => (box.style.pointerEvents = ""), 500);
+        // The second tap on a building must not press a button of its new card. The
+        // wait belongs to this card alone, not to the one that was closed before it.
+        const { style } = dialog.querySelector("#actions");
+        clearTimeout(settling);
+        style.pointerEvents = layout.startsWith("inspect") ? "none" : "";
+        settling = setTimeout(() => (style.pointerEvents = ""), 500);
       }
       if (s.speed) send({ type: "SET_SPEED", speed: 0 });
     }
@@ -2681,6 +2700,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     view.fit();
   }
   function reset() {
+    if (shift()) return startShift();
     if (s.completed && !s.trial) anew = missed(s);
     rate = 1;
     clear();
@@ -2703,6 +2723,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function markWeek() {
     weekStart = endless ? copy(s) : null;
   }
+  const trying = () => !!s.trial && !shift();
   const canRetry = () =>
     !!s.lost &&
     !!weekStart &&
@@ -2710,7 +2731,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The lost week or period once more with the usual rules. The finished game waits
   // beside it.
   function again(start, how) {
-    real ??= { state: { ...s }, outcome, start };
+    real ??= { state: { ...s }, outcome, start, starts };
     const { state } = real;
     save.hold(state, s);
     clear();
@@ -2723,15 +2744,30 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       watcher?.destroy();
       watcher = new CloseWatcher();
       watcher.oncancel = (e) => {
-        if (get("cancel").hidden) return;
+        const draft = !get("cancel").hidden;
+        if (!draft && !shift()) return;
         e.preventDefault();
-        drop();
+        if (draft) drop();
+        else if (!dialog.open) handlers.menu();
       };
       watcher.onclose = leaveTrial;
     }
     guide();
   }
   const retryWeek = () => again(weekStart);
+  // The longer run on this map. It is a try of its own, so the network that stands here
+  // waits beside it and comes back afterwards.
+  const shift = () => !!s.trial?.shift;
+  function startShift() {
+    const level = shiftOf(s.level.now ?? s.level) ?? s.level;
+    again(createState(level), { shift: true, nets: [] });
+    starts = [];
+    rate = 1;
+    announce(
+      "Uzun vardiya",
+      level.stages.length + " dalga · Ana ağın bekliyor",
+    );
+  }
   // A won network goes on as a copy with its last demand and the credits that are left.
   const canFree = () =>
       !!suggestion?.result &&
@@ -2752,6 +2788,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function leaveTrial() {
     if (!real) return;
     const { state, outcome: told } = real;
+    starts = real.starts;
     real = null;
     watcher?.destroy();
     dialog.close();
@@ -2760,7 +2797,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     save.hold(null, s);
     guide();
     outcome = told;
-    finish();
+    if (s.completed) finish();
   }
   // A panel about one line stands below the board. The line is marked there, and
   // its ends and the cities without a line stay in sight.
@@ -4070,6 +4107,21 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       s.lost ? "ending loss" : "ending",
     );
   }
+  function finishShift() {
+    s.trial.nets[s.stage] = snapshot(s);
+    s.trial.before ??= { best: keepShift(s) };
+    modal(
+      "Vardiya tamamlandı",
+      shiftResult(s, s.trial.before.best, name),
+      [
+        ["Başka yatırımla dene", startShift],
+        ["Ağıma dön", leaveTrial],
+        ["Haritaya bak", review],
+      ],
+      "ending campaign",
+    );
+    escape = leaveTrial;
+  }
   function finishPeriod() {
     const { title, body } = periodResult(s, real.state, name),
       { start } = real;
@@ -4206,10 +4258,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       body,
       [
         ...(start
-          ? [[start.stage + 1 + ". aşamadan dene", () => again(start)]]
+          ? [
+              [
+                start.stage + 1 + ". aşamadan dene",
+                () => again(start, shift() ? copy(start).trial : undefined),
+              ],
+            ]
           : []),
         ["Baştan dene", reset],
-        ...(canSwitch() ? [["Bölümler", () => chooseLevel(finish)]] : []),
+        ...(shift()
+          ? [["Ağıma dön", leaveTrial]]
+          : canSwitch()
+            ? [["Bölümler", () => chooseLevel(finish)]]
+            : []),
         ["Haritaya bak", review],
       ],
       "gap inspect ending loss",
@@ -4265,6 +4326,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       finishEndless();
       return;
     }
+    if (shift()) return passed(s) ? finishShift() : showLoss();
     if (s.trial) return finishPeriod();
     if (!passed(s)) return showLoss();
     const spent = paid(s),
@@ -4358,6 +4420,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         () => chooseLevel(finish),
       ]);
     // The same night with another decision. Nothing of it is written down.
+    if ((s.level.now ?? s.level).shift)
+      actions.splice(1, 0, ["Uzun vardiya", startShift]);
     if (nights.includes(s.levelId) && starts[0]?.stage)
       actions.push(["Geceyi yeniden dene", () => again(starts[0])]);
     modal(
@@ -4399,7 +4463,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   const follows = () =>
     tracking ?? (anew && !!save.best && earned(s.level, save.best) === 3);
   const followed = () =>
-    follows() && !s.completed && !vow(s) ? mastery(s) : undefined;
+    follows() && !s.completed && !s.trial && !vow(s) ? mastery(s) : undefined;
   view.watch(() => followed()?.cells);
   const {
     canSwitch,
@@ -4427,14 +4491,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     review,
     svg,
     update,
+    startShift,
     isFirst: () => outcome?.first,
     onBack: (action) => {
       escape = action;
     },
   });
   // The name of a map that has just opened. It never takes a tap.
-  function arrive() {
-    const box = lines(
+  const arrive = () =>
+    announce(
       endless || seasons
         ? s.level.name
         : levelNumber(s.levelId) + ". " + s.level.name,
@@ -4444,6 +4509,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           ? "İlkbahar"
           : s.level.place + " · ★★★ en çok " + starLimit(s.level, 3) + " kredi",
     );
+  function announce(...words) {
+    document.querySelector(".arrival")?.remove();
+    const box = lines(...words);
     box.className = "arrival";
     get("menu").parentElement.append(box);
     const gone = () => box.remove();
@@ -4512,7 +4580,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
     // One aim beside the level at a time.
     const own = vow(s),
-      challenge = save.best && !own && mastery(s);
+      challenge = save.best && !own && !s.trial && mastery(s);
     if (own) {
       const line = vowLine(own);
       line.lastChild.textContent =
@@ -4789,8 +4857,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);
   }
-  function welcome({ look, go, home: menu, anew: was }) {
+  function welcome({ look, go, home: menu, anew: was, shift: long }) {
     anew = !!was;
+    if (long) return startShift();
     if (look) return review(true);
     if (save.status === "broken") {
       modal(
@@ -4910,7 +4979,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     menu: () => {
       const body = element("div"),
         { menu } = handlers;
-      if (s.trial)
+      if (shift())
+        modal(
+          "Uzun vardiya",
+          "Vardiya yarım kalırsa kaydedilmez. Ana ağın ve yıldızların duruyor.",
+          [
+            ["Devam et", resume],
+            ["Baştan başla", startShift],
+            ["Vardiyadan çık", leaveTrial],
+          ],
+          "menu",
+        );
+      else if (s.trial)
         modal(
           "Deneme",
           "Deneme kaydedilmez. Gerçek sonucun ve rekorun duruyor.",
@@ -4931,7 +5011,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ...(seasons
               ? seasons.ways()
               : !endless
-                ? [["Bölümler", () => chooseLevel(menu)]]
+                ? [
+                    ["Bölümler", () => chooseLevel(menu)],
+                    ...(s.level.shift && (save.best || save.tester)
+                      ? [["Uzun vardiya", startShift]]
+                      : []),
+                  ]
                 : canSwitch() && maps().length
                   ? [["Haritalar", () => chooseMap(menu)]]
                   : []),
