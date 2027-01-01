@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
+import { knownMaps } from "./maps.js";
 // How a level ends: what is heard and seen, and the network after a win.
 test.use({
   viewport: { width: 360, height: 800 },
@@ -38,6 +39,7 @@ async function at(page, id, steps, turn) {
         }).observe(document.body, { attributeFilter: ["class"] }),
     );
   });
+  await knownMaps(page);
   await page.goto("/icon.svg");
   await page.evaluate(
     async ({ id, steps, turn }) => {
@@ -45,9 +47,7 @@ async function at(page, id, steps, turn) {
         { levels } = await import("/src/levels.js"),
         { advance, applyCommand, createState, route, tick } =
           await import("/src/game.js"),
-        // The networks belong to the maps of 1.5.22.
-        { published } = await import("/tests/unit/maps.js"),
-        s = createState(published.find((l) => l.id === id)),
+        s = createState(levels.find((l) => l.id === id)),
         first = openSave();
       first.write(first.state);
       const spot = (id) => {
@@ -90,8 +90,7 @@ async function at(page, id, steps, turn) {
       delete s.whole;
       const data = JSON.parse(localStorage.getItem("griduza.2.kampanya")),
         i = levels.findIndex((l) => l.id === id);
-      data.best = { stars: 2, spent: 60 };
-      for (const l of levels.slice(1, i))
+      for (const l of levels.slice(0, i))
         data.levels[l.id] = { state: null, best: { stars: 2, spent: 400 } };
       data.levels[id] = { state: { ...s, level: undefined }, best: null };
       data.active = id;

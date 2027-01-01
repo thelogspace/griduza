@@ -529,7 +529,13 @@ export function openSave(storage, brought) {
         previous = target.state;
       active = id;
       if (map) target.state = createState(find(id, map.seed));
-      else if (!look && previous?.completed) target.state = null;
+      // Thirty weeks that were won can go on, until another map takes their place.
+      else if (
+        !look &&
+        previous?.completed &&
+        !(previous.level.endless && !previous.lost)
+      )
+        target.state = null;
       if (!save.write()) {
         active = old;
         target.state = previous;

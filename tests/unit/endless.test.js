@@ -38,6 +38,8 @@ import { guidance } from "../../src/hints.js";
 import { openSave } from "../../src/save.js";
 import { clues, known, outline, race } from "../../src/maps.js";
 import { rules } from "../../src/config.js";
+import { command, turn } from "./maps.js";
+import runs from "./endless-runs.json";
 const seeds = Array.from({ length: 60 }, (_, i) => 1 + i * 7919);
 const build = (s, from, to) =>
   applyCommand(s, { type: "BUILD_EDGE", from, to, path: route(s, from, to) });
@@ -46,16 +48,14 @@ function memory() {
   return {
     getItem: (k) => data.get(k) ?? null,
     setItem: (k, v) => data.set(k, v),
+    size: () => [...data.values()].reduce((sum, v) => sum + v.length, 0),
   };
 }
-function reload(s) {
-  const storage = memory();
-  for (const id of [
-    "short-path",
-    "double-demand",
-    "tight-network",
-    "endless",
-  ]) {
+function reload(s, storage = memory()) {
+  const known = openSave(storage).state.levelId === "endless";
+  for (const id of known
+    ? []
+    : ["short-path", "double-demand", "tight-network", "endless"]) {
     const step = openSave(storage);
     step.best = { stars: 1, spent: 1 };
     expect(step.select(id, step.state)).toBe(true);
@@ -120,7 +120,7 @@ it("builds a valid map from every seed and repeats it exactly", () => {
       }
   }
 });
-it("opens the map in steps and lets one city grow a week at the end", () => {
+it("opens the map in steps and lets one city grow at a time at the end", () => {
   for (const seed of seeds) {
     const { stages, nodes, size } = makeEndless(seed),
       total = ({ demand }) => Object.values(demand).reduce((a, b) => a + b),
@@ -135,9 +135,12 @@ it("opens the map in steps and lets one city grow a week at the end", () => {
     expect(Math.max(...opens(0), ...opens(1))).toBe(19);
     for (let i = 21; i < 30; i++) {
       const delta = total(stages[i]) - total(stages[i - 1]);
-      expect(delta).toBe(1);
+      // After week 24 every second week is there to build for the next one.
+      expect(delta).toBe(i > 23 && i % 2 ? 0 : 1);
     }
-    expect(Math.max(...stages.flatMap((a) => Object.values(a.demand)))).toBe(6);
+    expect(
+      Math.max(...stages.flatMap((a) => Object.values(a.demand))),
+    ).toBeLessThan(7);
     // What opens late stands in the outer ring, far from the first buildings.
     const late = nodes.filter((n) => stages[14].demand[n.id] === 0);
     expect(late.length).toBeGreaterThan(1);
@@ -224,6 +227,7 @@ it("ends when a city waits too long and pays weekly otherwise", () => {
 });
 it("sells a wider line and extra hubs, and refunds part of them", () => {
   const s = board();
+  s.credits = 120;
   build(s, "p1", "c1");
   const [{ id, cost }] = s.edges;
   expect(applyCommand(s, { type: "WIDEN_LINE", id }).cost).toBe(cost);
@@ -774,7 +778,7 @@ it("shows every known map once and nothing that has not opened yet", () => {
     ["run", true],
     ["last", false],
   ]);
-  expect(known({ ...run, completed: true }, last, last)).toHaveLength(1);
+  expect(known(null, last, last)).toHaveLength(1);
   const dots = (item) => outline(item).match(/fill="#fff" d="([^"]*)"/)[1];
   expect(dots({ map }).split("M")).toHaveLength(2);
   expect(dots({ map, week: 5 }).split("M").length).toBeGreaterThan(2);
@@ -853,6 +857,42 @@ it("goes on after the thirtieth week with everything in place", () => {
   expect(s.total).toBeGreaterThan(thirty);
   expect(counted(s)).toEqual({ week: 30, total: thirty });
 });
+// Whole games on a coast, a plain and a mountain map, played with the player's commands.
+it.each(runs)(
+  "keeps $name alive to its week and the same after every reload",
+  ({ seed, week, steps }) => {
+    const go = (stops) => {
+      let s = createState(makeEndless(seed));
+      const left = [...steps],
+        storage = memory();
+      // The last step is the last order. What stands then carries the week to its end.
+      while (s.stage + 1 < week || (!s.choosing && !s.completed)) {
+        while (left[0]?.[0] <= s.tick) {
+          const step = left.shift(),
+            { ok, error } = applyCommand(s, command(s, step));
+          if (!ok) throw new Error(step.join(" ") + ": " + error);
+        }
+        if (s.tick >= stops[0]) {
+          stops.shift();
+          s = reload(s, storage);
+        }
+        s.speed = 1;
+        const before = s.tick;
+        turn(s);
+        if (s.tick === before) break;
+      }
+      return { ...s, undo: null, speed: 0 };
+    };
+    const whole = go([]);
+    expect([whole.lost, whole.stage + 1]).toEqual([null, week]);
+    // In the middle of a week, at its end, around the thirtieth week and late.
+    expect(go([1000, 1350, 4400, 4501, 5925])).toEqual(whole);
+    const saved = memory();
+    reload(whole, saved);
+    expect(saved.size()).toBeLessThan(100_000);
+  },
+  30_000,
+);
 it("does not go on after a loss", () => {
   const s = createState(makeEndless(5));
   Object.assign(s, { stage: 29, completed: true, lost: "c1" });

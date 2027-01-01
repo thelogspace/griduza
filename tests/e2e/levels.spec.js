@@ -1542,7 +1542,7 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
     card = page.locator("#card");
   await page.locator("#build").tap();
   // No bridge in this level, so nothing about one.
-  await expect(page.locator("#kit button")).toHaveCount(2);
+  await expect(page.locator("#kit b")).toHaveText(["Hat", "Kavşak", "Merkez"]);
   await expect(page.locator("#kit-hub")).toContainText("1 hak");
   await page.locator("#kit-hub").tap();
   await cell("tile9,5");
@@ -1583,8 +1583,8 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
   await expect(page.locator("#credits")).toHaveText("120");
   const hub = await page.evaluate(() => {
     dispatchEvent(new Event("pagehide"));
-    const { nodes } = JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels
-      .master.state;
+    const { nodes } = JSON.parse(localStorage.getItem("griduza.2.kampanya"))
+      .levels.master.state;
     return nodes.filter((n) => n.built).map((n) => [n.x, n.y].join());
   });
   expect(hub).toEqual(["9,9"]);
@@ -1904,7 +1904,7 @@ test("deleting names the city it cuts off and a new line is fully refunded", asy
 for (const [seed, factory] of [
   [3, 4],
   [3, 5],
-  [8, 6],
+  [8, 5],
   [11, 1],
 ])
   test(
@@ -2769,7 +2769,6 @@ test("two hubs are planned in the endless network with the price of the second",
       n.active = n.rate + n.demand > 0;
     }
     for (const [from, to] of [
-      ["p3", "c1"],
       ["p1", "c2"],
       ["p2", "c3"],
     ])
@@ -2796,10 +2795,10 @@ test("two hubs are planned in the endless network with the price of the second",
     cell = async (id) => page.touchscreen.tap(...(await still(page, id)));
   await page.locator("#build").tap();
   await page.locator("#kit-hub").tap();
-  await cell("tile14,4");
+  await cell("tile14,11");
   await expect(via).toHaveText("İkinci merkezi dene");
   await via.tap();
-  await cell("tile10,14");
+  await cell("tile10,16");
   // One right is left, so the second hub is counted with its price.
   await page.locator("#other").tap();
   await expect(purpose).toContainText("Merkezler 50 · Hatlar ");
@@ -3286,7 +3285,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   test.setTimeout(90000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
-  await openWeek(page, 5, 4, [
+  await openWeek(page, 8, 4, [
     ["p1", "c1"],
     ["p1", "c2"],
     ["p2", "c3"],
@@ -3305,7 +3304,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await first.tap();
   await expect(dialog).toContainText("Her tur taşıdığı 2 → 4");
   await expect(dialog).toContainText("Tokyo 10 paket fazla");
-  await expect(first).toHaveText("Hattı genişlet · 22 kredi");
+  await expect(first).toHaveText("Hattı genişlet · 16 kredi");
   await first.tap();
   await page.locator("#play").tap();
   await expect(page.locator(".float.delivery")).toHaveText("Bekleme azalıyor", {
@@ -3315,7 +3314,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(dialog).toContainText("5. hafta bitti", { timeout: 60000 });
   const credits = await page.locator("#credits").textContent();
   await dialog.getByText("Önce haritaya bak").tap();
-  await expect(page.locator("#label-p3")).toContainText("yakında");
+  await expect(page.locator("#label-c5")).toContainText("yakında");
   await expect(page.locator("#play")).toBeDisabled();
   await page.locator("#cancel").tap();
   await expect(dialog).toContainText("5. hafta bitti");
@@ -3403,7 +3402,7 @@ test("the hint leads to a waiting city out of sight before it is looked into", a
 });
 
 // The end of a week, reached by a plain player: the cheapest line for every short
-// city and the first gift each week.
+// city and the first gift each week. A name stands for a known run instead.
 async function openGift(page, seed, count, credits) {
   await page.evaluate(
     async ([seed, count, credits]) => {
@@ -3412,13 +3411,23 @@ async function openGift(page, seed, count, credits) {
         await import("/src/game.js");
       const { feeder } = await import("/src/guide.js");
       const { makeEndless } = await import("/src/endless.js");
+      const { command } = await import("/tests/unit/maps.js");
+      const { default: runs } = await import("/tests/unit/endless-runs.json");
       let save = openSave();
       if (!save.select("endless", save.state)) throw Error("select");
       save = openSave();
-      const s = createState(makeEndless(seed)),
+      const known = runs.find((r) => r.name === seed),
+        steps = known?.steps.slice() ?? [],
+        s = createState(makeEndless(known?.seed ?? seed)),
         room = (n) =>
           s.edges.reduce((sum, e) => sum + (e.to === n.id ? e.cap : 0), 0);
-      for (let week = 1; ; week++) {
+      while (known && !(s.choosing && s.stage + 1 === count)) {
+        while (steps[0]?.[0] <= s.tick)
+          applyCommand(s, command(s, steps.shift()));
+        s.speed = 1;
+        tick(s);
+      }
+      for (let week = 1; !known; week++) {
         for (let i = 0; i < 4; i++) {
           const city = s.nodes.find(
               (n) => n.type === "C" && n.active && room(n) < n.demand,
@@ -3453,86 +3462,65 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
-  await openGift(page, 5, 8);
+  await openGift(page, "kıyı ağı", 12);
   const dialog = page.locator("dialog"),
     note = page.locator("#instruction"),
     credits = page.locator("#credits"),
     answers = page.locator("#actions button");
-  await expect(dialog).toContainText("Oslo 1 yerine 2 paket isteyecek.");
-  await expect(dialog).toContainText("Ayrıca Dubai yeni hat bekleyecek.");
+  await expect(dialog).toContainText("Miami 2 yerine 3 paket isteyecek.");
+  await expect(dialog).toContainText("Köprü hakkını alırsan ikisine de hat");
   // The city is in sight above its window, and so is every answer in it.
-  await expect(page.locator("#label-c6")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#label-c4")).toBeInViewport({ ratio: 1 });
   for (const answer of await answers.all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   const before = await credits.textContent();
   await dialog.getByText("Önce haritaya bak").tap();
-  await expect(note).toContainText("Merkezi denemek için");
-  await page.locator("#other").tap();
-  // The city that goes short already comes first, the other gets what is left.
-  await expect(note).toContainText("Oslo 24 kredi.");
-  await expect(page.locator("#label-c6")).toHaveText("1. Oslo 1→2");
-  await expect(page.locator("#label-c3")).toHaveText("2. Dubai 2→3");
-  await expect(page.locator(".sign")).toHaveText(["1", "2"]);
-  await expect(page.locator("#purpose")).toContainText(
-    "2. Dubai 14 yerine 34 kredi",
-  );
-  await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
-  // Both orders can be paid here, so neither is held out.
-  await expect(page.locator("#via")).toHaveText("Önce Dubai");
-  await expect(page.locator("#via")).toBeInViewport({ ratio: 1 });
-  await page.screenshot({ path: "test-results/gift-both.png" });
-  await page.locator("#via").tap();
-  await expect(note).toContainText("Bu hak olmadan 34 kredi.");
+  // No way leads there without the bridge, and money does not change that.
+  await expect(note).toContainText("Miami 36 kredi. Bu hak olmadan yol yok.");
+  await expect(page.locator("#label-c4")).toHaveText("1. Miami 2→3");
+  await expect(page.locator("#label-c8")).toHaveText(/^2\. Dakar 0→1/);
   await expect(page.locator(".sign")).toHaveText(["1 · Köprü", "2"]);
   await expect(page.locator("#purpose")).toContainText(
-    "2. Oslo 24 yerine 28 kredi",
+    "2. Dakar 44 kredi, 80 kalır. Sıra sonucu değiştirmez.",
   );
-  await page.screenshot({ path: "test-results/gift-two.png" });
+  // Both orders cost the same here, so neither is held out.
+  await expect(page.locator("#via")).toBeHidden();
+  await page.screenshot({ path: "test-results/gift-both.png" });
+  await page.locator("#other").tap();
+  await expect(note).toContainText("Şehre açık yol yok. Kredi bunu çözmez.");
+  await expect(page.locator("#confirm")).toHaveText("+25 krediyi al");
   // A look is free, is not saved, and the way back leads to the same two gifts.
   await expect(credits).toHaveText(before);
   await page.reload();
   await ready(page);
   if (!(await dialog.textContent()).includes("hafta bitti"))
     await answers.first().tap();
-  await expect(answers.nth(1)).toContainText("köprü hakkı");
+  await expect(answers.nth(0)).toContainText("köprü hakkı");
   await dialog.getByText("Önce haritaya bak").tap();
-  await page.locator("#other").tap();
   await page.locator("#cancel").tap();
-  await expect(dialog).toContainText("8. hafta bitti");
+  await expect(dialog).toContainText("12. hafta bitti");
   await dialog.getByText("Önce haritaya bak").tap();
-  // Where the first line shuts the way of the second one, a tap says so. The next
-  // one leaves that cell free, and both prices are counted again.
-  await page.locator("#via").tap();
-  await expect(page.locator("#via")).toHaveText("Önce Oslo");
-  const locked = await page.evaluate(() => window.__stats().spots["tile17,11"]);
-  await page.touchscreen.tap(...locked);
-  await expect(note).toContainText("1. yol burada Oslo yolunu kapatıyor.");
-  await page.touchscreen.tap(...locked);
-  await expect(note).toContainText("Dubai 18 kredi");
-  await page.locator("#via").tap();
-  await page.locator("#via").tap();
-  await expect(note).toContainText("Dubai 14 kredi");
-  // The gift that was looked at last is still shown. Two fast taps take it once.
+  // Two fast taps take the gift once.
   await expect(page.locator("#confirm")).toHaveText("Köprü hakkını al");
   const box = await page.locator("#confirm").boundingBox(),
     middle = [box.x + box.width / 2, box.y + box.height / 2];
   await page.touchscreen.tap(...middle);
   await page.touchscreen.tap(...middle);
-  await expect(page.locator("#goal")).toHaveText("9. hafta");
+  await expect(page.locator("#goal")).toHaveText("13. hafta");
   // The second tap finds the line under the finger and pays nothing either.
   await expect(credits).toHaveText(before);
-  await expect(page.locator("#confirm")).toHaveText("Hat kur · 14 kredi");
+  await expect(page.locator("#confirm")).toHaveText("Hat kur · 36 kredi");
   await expect(page.locator("#confirm")).toBeEnabled();
   await page.locator("#confirm").tap();
-  await expect(credits).toHaveText(String(before - 14));
+  await expect(credits).toHaveText(String(before - 36));
   // The second city keeps its number and its offer until its cubes come.
-  await expect(page.locator("#step")).toHaveText("2. Oslo hattını bekliyor");
-  await expect(page.locator("#label-c6")).toContainText("2. Oslo");
+  await expect(page.locator("#step")).toHaveText("2. Dakar hattını bekliyor");
+  await expect(page.locator("#label-c8")).toContainText("2. Dakar");
   await expect(page.locator("#confirm")).toHaveText("Hattı gör");
   await page.reload();
   await ready(page);
-  await expect(dialog).toContainText("9. hafta");
-  await expect(credits).toHaveText(String(before - 14));
+  await expect(dialog).toContainText("13. hafta");
+  await expect(credits).toHaveText(String(before - 36));
   expect(errors).toEqual([]);
 });
 test("the order that pays for both cities is held out before the other", async ({
@@ -3540,20 +3528,31 @@ test("the order that pays for both cities is held out before the other", async (
 }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
-  await openGift(page, 5, 8, 45);
-  const via = page.locator("#via");
+  await openGift(page, 233, 6, 27);
+  const via = page.locator("#via"),
+    note = page.locator("#instruction"),
+    locked = () => page.evaluate(() => window.__stats().spots["tile6,12"]);
   await page.locator("dialog").getByText("Önce haritaya bak").tap();
-  // Oslo first leaves too little for Dubai, the other way round there is enough.
-  if (!(await page.locator("#confirm").textContent()).includes("Köprü"))
-    await page.locator("#other").tap();
-  await expect(page.locator("#label-c6")).toContainText("1. Oslo");
-  await expect(via).toHaveText("Önce Dubai · ikisine de yeter");
+  // Lima first leaves too little for Tokyo, the other way round there is enough.
+  await expect(page.locator("#label-c5")).toContainText("1. Lima");
+  await expect(page.locator("#purpose")).toContainText(
+    "2. Tokyo 14 yerine 18 kredi, 2 eksik.",
+  );
+  await expect(via).toHaveText("Önce Tokyo · ikisine de yeter");
   await expect(via).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/gift-order.png" });
+  // Where the first line shuts the way of the second one, a tap says so. The next
+  // one leaves that cell free, and the better order is still held out.
+  await page.touchscreen.tap(...(await locked()));
+  await expect(note).toContainText("1. yol burada Tokyo yolunu kapatıyor.");
+  await page.touchscreen.tap(...(await locked()));
+  await expect(note).toContainText("Lima 36 kredi.");
+  await expect(via).toHaveText("Önce Tokyo · ikisine de yeter");
   await via.tap();
-  await expect(page.locator("#label-c3")).toContainText("1. Dubai");
-  await expect(via).toHaveText("Önce Oslo");
-  await expect(page.locator("#credits")).toHaveText("45");
+  await expect(page.locator("#label-c1")).toContainText("1. Tokyo");
+  await expect(page.locator("#purpose")).toContainText("2. Lima 36 kredi, 2 ");
+  await expect(via).toHaveText("Önce Lima");
+  await expect(page.locator("#credits")).toHaveText("27");
   expect(errors).toEqual([]);
 });
 test("a gift that is not enough promises nothing on a phone held sideways", async ({
@@ -3561,7 +3560,7 @@ test("a gift that is not enough promises nothing on a phone held sideways", asyn
 }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   const errors = await load(page, 3);
-  await openGift(page, 6, 2, 1);
+  await openGift(page, "kıyı ağı", 3, 10);
   const dialog = page.locator("dialog"),
     note = page.locator("#instruction");
   await expect(page.locator("#hint")).toBeHidden();
@@ -3569,12 +3568,12 @@ test("a gift that is not enough promises nothing on a phone held sideways", asyn
     await expect(answer).toBeInViewport({ ratio: 1 });
   await dialog.getByText("Önce haritaya bak").tap();
   await expect(note).toContainText("Ödülle bile 1 eksik.");
-  for (const id of ["cancel", "other", "confirm"])
+  for (const id of ["cancel", "confirm"])
     await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   await page.locator("#confirm").tap();
-  await expect(page.locator("#credits")).toHaveText("41");
+  await expect(page.locator("#credits")).toHaveText("35");
   // Nothing that cannot be paid is offered in the new week.
-  await expect(page.locator("#goal")).toHaveText("3. hafta");
+  await expect(page.locator("#goal")).toHaveText("4. hafta");
   await expect(page.locator("#confirm")).not.toContainText("Hat kur");
   expect(errors).toEqual([]);
 });
@@ -4182,7 +4181,7 @@ test("level 8 moves an empty hub without spending the last right", async ({
   await expect(step).toHaveText("Merkez 1 nereye taşınsın?");
   await expect(page.locator("#cancel")).toBeInViewport({ ratio: 1 });
   await cell("b1");
-  await expect(page.locator("#instruction")).toContainText("zaten burada");
+  await expect(page.locator("#instruction")).toContainText("Zaten burada");
   await cell("tile9,6");
   await expect(page.locator("#instruction")).toContainText("bir engel var");
   await cell("tile9,9");
@@ -4396,7 +4395,7 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   test.setTimeout(60000);
   await page.setViewportSize({ width: 320, height: 568 });
   const errors = await load(page, 3);
-  // The sixth week of a real map, with three lines and one right to cross.
+  // The ninth week of a real map, with three lines and one right to cross.
   await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js");
     const { applyCommand, createState, route, tick } =
@@ -4405,20 +4404,20 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
     let save = openSave();
     if (!save.select("endless", save.state)) throw Error("select");
     save = openSave();
-    const s = createState(makeEndless(7)),
-      { rate, demand } = s.level.stages[5];
-    s.stage = 5;
-    s.credits += 60;
-    s.earned += 60;
+    const s = createState(makeEndless(1)),
+      { rate, demand } = s.level.stages[8];
+    s.stage = 8;
+    s.credits += 180;
+    s.earned += 180;
     for (const n of s.nodes) {
       n.rate = rate[n.id] ?? 0;
       n.demand = demand[n.id] ?? 0;
       n.active = n.rate + n.demand > 0;
     }
     for (const [from, to] of [
-      ["p3", "c1"],
+      ["p3", "c5"],
       ["p1", "c2"],
-      ["p2", "c3"],
+      ["p2", "c6"],
     ])
       applyCommand(s, {
         type: "BUILD_EDGE",
@@ -4447,7 +4446,14 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   const [from, to] = await spots(["p1", "c1"]);
   // The choice of a bridge leads to a line. It costs nothing by itself.
   await page.locator("#build").tap();
-  await expect(page.locator("#kit button")).toHaveCount(3);
+  await expect(page.locator("#kit b")).toHaveText([
+    "Hat",
+    "Kavşak",
+    "Merkez",
+    "Depo",
+    "Terminal",
+    "Köprü",
+  ]);
   await page.screenshot({ path: "test-results/build-panel.png" });
   await page.locator("#kit-bridge").tap();
   await expect(page.locator("#step")).toHaveText("Köprülü hat");
@@ -4467,7 +4473,7 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
     return String(route(openSave().state, "p1", "c1")[4]);
   });
   await other.tap();
-  await expect(confirm).toHaveText("Hat kur · 60 kredi");
+  await expect(confirm).toHaveText("Hat kur · 52 kredi");
   await expect(words).toContainText("köprü hakkın 1 kalır.");
   await expect(other).toHaveText("Köprülü yol");
   await expect(credits).toHaveText(String(before));
@@ -4485,7 +4491,7 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
   await page.screenshot({ path: "test-results/bridge-lines.png" });
   await dialog.getByText("Kapat").tap();
   // A line drawn over another one now ends as the way round, still unpaid.
-  const finger = await spots(["p3", "tile1,14", "tile12,14", "c2"]);
+  const finger = await spots(["p2", "tile17,11", "tile5,11", "c3"]);
   await page.mouse.move(...finger[0]);
   await page.mouse.down();
   for (const [x, y] of finger.slice(1))
@@ -4513,7 +4519,7 @@ async function openBusy(page, both) {
     let save = openSave();
     if (!save.select("endless", save.state)) throw Error("select");
     save = openSave();
-    const s = createState(makeEndless(77)),
+    const s = createState(makeEndless(85)),
       send = (c) => {
         if (!applyCommand(s, c).ok) throw Error(JSON.stringify(c));
       },
@@ -4537,7 +4543,7 @@ async function openBusy(page, both) {
     }
     const old = s.edges.find((e) => e.to === "c2");
     send({ type: "DELETE_EDGE", id: old.id });
-    send({ type: "PLACE_HUB", x: 8, y: 5 });
+    send({ type: "PLACE_HUB", x: 13, y: 10 });
     lay(old.from, "b1");
     lay("b1", "c2");
     if (both) {
@@ -4567,7 +4573,8 @@ test("a busy city gets a second line from the source the player picks", async ({
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     answers = page.locator("#actions button"),
-    answer = (text) => answers.filter({ hasText: text });
+    answer = (text) => answers.filter({ hasText: text }),
+    had = Number(await credits.textContent());
   await tap(page, "c1");
   await expect(dialog).toContainText("3 istiyor · 2 geliyor");
   await answer("İkinci hattı dene").tap();
@@ -4583,24 +4590,24 @@ test("a busy city gets a second line from the source the player picks", async ({
     await expect(button).toBeInViewport({ ratio: 1 });
   // The wider line is one tap away and starts from the same credits.
   await answer("Genişletme").tap();
-  await expect(dialog).toContainText("Hattı genişlet · 24 kredi");
+  await expect(dialog).toContainText("Hattı genişlet · 16 kredi");
   await answer("İkinci hattı dene").tap();
   await expect(answer("Kur")).toHaveText(price);
-  await expect(credits).toHaveText("311");
+  await expect(credits).toHaveText(String(had));
   expect(await savedLines(page, "endless")).toHaveLength(6);
   // One line is paid once and taken back whole.
   await answer("Kur").tap();
-  await expect(credits).toHaveText(String(311 - parseInt(price.slice(6))));
+  await expect(credits).toHaveText(String(had - parseInt(price.slice(6))));
   expect(await savedLines(page, "endless")).toHaveLength(7);
   await page.locator("#undo").tap();
-  await expect(credits).toHaveText("311");
+  await expect(credits).toHaveText(String(had));
   // With no line at all both are planned, one is built and the other is dropped.
   await page.getByText("Sil", { exact: true }).tap();
   await page.touchscreen.tap(
-    ...(await page.evaluate(() => window.__stats().spots["tile13,8"])),
+    ...(await page.evaluate(() => window.__stats().spots["tile10,9"])),
   );
   await answer("Sil · ").tap();
-  await expect(credits).toHaveText("329");
+  await expect(credits).toHaveText(String(had + 12));
   const before = Number(await credits.textContent());
   await tap(page, "c1");
   await answer("İki hattı dene").tap();
@@ -4688,7 +4695,7 @@ test("a full hub leads along its lines to another source for one city", async ({
   await expect(dialog).toContainText("2 / 2 paket dağıtıyor, çıkışı dolu.");
   await expect(page.locator("#label-b1")).toBeInViewport({ ratio: 1 });
   await answer("Fabrikaya doğru").tap();
-  await expect(dialog).toContainText("Fabrika 1 her tur 4 paket üretiyor");
+  await expect(dialog).toContainText("Fabrika 1 her tur 6 paket üretiyor");
   await answer("Şehre dön").tap();
   await expect(dialog).toContainText("3 istiyor · 1 geliyor");
   await answer("İncele").tap();
@@ -5205,7 +5212,7 @@ test("the end of the first region leads on to the second one", async ({
     timeout: 45000,
   });
   await expect(stops).toHaveCount(8);
-  await expect(dialog.locator(".tour b")).toHaveText("8 durak · 23/24 ★");
+  await expect(dialog.locator(".tour b")).toHaveText("8 durak · 17/24 ★");
   await expect(stops.nth(0)).toHaveText("★★☆");
   await expect(stops.nth(7)).toHaveText("★★★");
   await expect(stops.nth(7)).toBeInViewport({ ratio: 1 });
@@ -5231,7 +5238,7 @@ async function openEndless(page, seed, weeks = 0, more = {}) {
       let save = openSave();
       if (!save.select("endless", save.state)) throw Error("select");
       save = openSave();
-      const s = createState(makeEndless(seed, more.version));
+      const s = createState(makeEndless(seed));
       for (let week = 0; week < weeks; week++) {
         for (let i = 0; i < 4; i++) {
           const city = s.nodes.find(
@@ -5335,7 +5342,7 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   await act("Devam et").tap();
   expect(await endlessSave(page)).toEqual({
     ...before,
-    keep: { seed: 7, version: 3 },
+    keep: { seed: 7, version: 1 },
   });
   // The running map is the kept one, so it stands there once beside the new one.
   await maps();
@@ -5395,14 +5402,13 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   expect("Harita " + fresh.seed.toString(36).toUpperCase()).toBe(picked);
   expect(fresh).toMatchObject({
     active: "endless",
-    // A new map is made by the newest rules, whatever the one before it was.
-    version: 3,
+    version: 1,
     week: 1,
-    credits: 120,
+    credits: 60,
     tick: 0,
     lines: 0,
     gifts: { hub: 0, bridge: 0 },
-    keep: { seed: 7, version: 3 },
+    keep: { seed: 7, version: 1 },
   });
   // The kept map waits there and begins again with its own seed.
   await page.locator("#menu").tap();
@@ -5413,10 +5419,8 @@ test("a kept map is looked at without losing the game and starts afresh when ask
   expect(await endlessSave(page)).toMatchObject({ seed: 7, week: 1, tick: 0 });
   expect(errors).toEqual([]);
 });
-test("an ended map of the old rules can be kept and played again", async ({
-  page,
-}) => {
-  const errors = await openEndless(page, 9, 0, { wait: 398, version: 1 }),
+test("an ended map can be kept and played again", async ({ page }) => {
+  const errors = await openEndless(page, 9, 0, { wait: 398 }),
     dialog = page.locator("dialog"),
     act = (name) => dialog.getByRole("button", { name });
   await act("Diğer modlar").tap();
@@ -5433,7 +5437,6 @@ test("an ended map of the old rules can be kept and played again", async ({
   await act("Sonsuz Ağ").tap();
   await expect(dialog.locator(".maps button")).toHaveCount(2);
   await dialog.locator(".maps button").first().tap();
-  await expect(dialog).toContainText("Eski büyüme kuralı");
   await act("Bu haritada başla").tap();
   await expect(dialog).toBeHidden();
   expect(await endlessSave(page)).toMatchObject({
@@ -5491,7 +5494,7 @@ test("the end of a week stands next to the last run on the same map only", async
   // Another map, other rules or a run without a history: nothing is made up.
   for (const last of [
     { gaps: [0, 1, 2, 3], seed: 6 },
-    { gaps: [0, 1, 2, 3], version: 1 },
+    { gaps: [0, 1, 2, 3], version: 2 },
     { gaps: [0, 1, 2, 3], weeks: undefined },
   ]) {
     await show({ last });
@@ -5509,8 +5512,8 @@ test("passing the record is said once and written only at the end", async ({
     record = () =>
       page.evaluate(
         () =>
-          JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels.endless.best
-            .total,
+          JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels.endless
+            .best.total,
       ),
     was = await record();
   await page.locator("#actions button").first().tap();
@@ -5538,13 +5541,34 @@ test("the thirtieth week ends with the record and offers no lost week", async ({
     act = (name) => dialog.getByRole("button", { name });
   // Going on starts the lines, and three turns later it is over.
   await act("Devam et").tap();
-  await expect(dialog).toContainText("Bütün haftaları tamamladın!");
+  await expect(dialog).toContainText("30 haftayı tamamladın!");
   await expect(dialog).toContainText("Yeni rekor!");
   await expect(dialog.locator(".figures dd").first()).toHaveText("30");
   await expect(act("Haftayı dene")).toHaveCount(0);
   await expect(dialog).not.toContainText("Bir dahaki sefere");
-  await expect(act("Yeni harita")).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "test-results/week-final.png" });
+  // The network can be looked at before the choice, and either way is one tap.
+  await expect(act("Ağı sürdür")).toBeInViewport({ ratio: 1 });
+  await act("Burada bitir").tap();
+  await expect(act("Yeni harita")).toBeInViewport({ ratio: 1 });
+  await expect(act("Ağı sürdür")).toHaveCount(0);
+  const thirty = await endlessSave(page);
+  // The page is opened again and the same network goes on, with one gift for the week.
+  await page.reload();
+  await ready(page);
+  await act("Diğer modlar").tap();
+  await act("Sonsuz Ağ").tap();
+  await act("Ağı sürdür").tap();
+  await expect(dialog).toContainText("30. hafta bitti");
+  await dialog.locator("#actions button").first().tap();
+  await expect(page.locator("#goal")).toHaveText("31. hafta");
+  const on = await endlessSave(page);
+  expect(on).toMatchObject({
+    week: 31,
+    lines: thirty.lines,
+    tick: thirty.tick,
+  });
+  expect(on.credits).toBeGreaterThan(thirty.credits);
   expect(errors).toEqual([]);
 });
 test("a lost week is tried another way and the real result stays", async ({
@@ -5564,7 +5588,7 @@ test("a lost week is tried another way and the real result stays", async ({
       }),
     // Without a line the second city gives up ten turns into its first week.
     lose = async () => {
-      await act("40 kredi").tap();
+      await act("+25 kredi").tap();
       await expect(dialog).toBeHidden();
       await page.locator("#play").tap();
     };
@@ -5593,7 +5617,7 @@ test("a lost week is tried another way and the real result stays", async ({
   await expect(dialog).toContainText("fabrikaya bağlı değildi");
   expect(await stored()).toBe(before);
   await act("Yeni bir deneme").tap();
-  await act("40 kredi").tap();
+  await act("+25 kredi").tap();
   const credits = Number(await page.locator("#credits").textContent());
   // Right after a gift a tap is let go, so a double one buys nothing.
   await expect(page.locator("#confirm")).toBeEnabled();
@@ -5631,7 +5655,7 @@ test("a lost week is tried another way and the real result stays", async ({
   expect(await stored()).toBe(before);
   // Closing the page in the middle of a trial does not carry it on.
   await act("Haftayı dene").tap();
-  await act("40 kredi").tap();
+  await act("+25 kredi").tap();
   await page.locator("#play").tap();
   await page.reload();
   await ready(page);

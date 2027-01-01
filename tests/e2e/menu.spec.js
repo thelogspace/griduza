@@ -208,3 +208,38 @@ test("a second fast tap stays out of the game behind a window", async ({
   await page.touchscreen.tap(...spot);
   expect(await page.evaluate(() => window.seen)).toBe(2);
 });
+test("a game from before is taken away once and the new one stays", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.seen) return;
+    sessionStorage.seen = 1;
+    localStorage["griduza.intro"] = '{"schemaVersion":9,"best":{"stars":3}}';
+    localStorage["griduza.intro.backup"] = "{}";
+    localStorage["baska.uygulama"] = "dursun";
+  });
+  await page.goto("/");
+  await ready(page);
+  const dialog = page.locator("dialog"),
+    news = dialog.locator(".news");
+  await expect(news).toHaveText(
+    "Ağ kuralları değişti. Bölümler, rekorlar ve ayarlar sıfırlandı.",
+  );
+  await expect(news).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/renewed.png" });
+  const store = () => page.evaluate(() => ({ ...localStorage }));
+  const now = await store();
+  expect(now["griduza.intro"]).toBeUndefined();
+  expect(now["griduza.intro.backup"]).toBeUndefined();
+  // Nothing of another app is touched.
+  expect(now["baska.uygulama"]).toBe("dursun");
+  await progress(page);
+  await page.reload();
+  await ready(page);
+  // Said once. What is won from now on stays.
+  await expect(dialog).toContainText("2/32");
+  await expect(news).toHaveCount(0);
+  await page.reload();
+  await ready(page);
+  await expect(dialog).toContainText("2/32");
+});

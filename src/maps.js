@@ -14,7 +14,7 @@ export function known(run, last, keep) {
     if (map && !list.some((o) => sameMap(o.map, map)))
       list.push({ kind, map, kept: sameMap(map, keep), ...more });
   };
-  if (run && !run.completed)
+  if (run)
     add(
       "run",
       { seed: run.seed, version: run.levelVersion },

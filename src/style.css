@@ -2704,11 +2704,6 @@ dialog.dock.beside.plans {
   display: block;
   font-size: 12px;
 }
-.offer .try-hub {
-  margin: 0;
-  color: #18436b;
-  background: #fff;
-}
 button.diagnosis {
   display: block;
   width: 100%;
@@ -3722,9 +3717,34 @@ body:has(dialog.inspect[open]) #credits::after {
 .way small {
   font-size: 13px;
 }
+.season .news {
+  display: grid;
+  gap: 4px;
+  justify-content: start;
+  font-weight: 700;
+}
+.season .news > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.season .news u {
+  flex: none;
+  width: 19px;
+}
+.season p + .news {
+  justify-content: center;
+}
+.season .news svg {
+  width: 24px;
+}
 .runs table,
 table.runs {
   width: 100%;
+}
+/* The row that tells the two networks apart. */
+.runs tr.key {
+  background: #c9f4ea;
 }
 /* The games beside the campaign. */
 .modes {

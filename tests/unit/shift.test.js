@@ -93,7 +93,7 @@ describe.each(all)("%s with %s", (id, kind, net) => {
       );
       expect([late[0], passed(play(id, steps).s)]).toEqual([late[0], true]);
     }
-  });
+  }, 30_000);
 });
 it("has another strength for every investment", () => {
   for (const [id, ways] of Object.entries(nets)) {

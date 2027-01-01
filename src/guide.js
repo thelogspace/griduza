@@ -69,7 +69,7 @@ const asked = (s, hub) =>
 // A hub that can hand out what this city asks for beside the cities it has.
 const room = (s, hub, city) => asked(s, hub) + city.demand <= output(hub);
 export const buildName = (s) =>
-  s.level.hubs || s.level.endless || s.level.timed ? "İnşa et" : "Hat çiz";
+  s.level.joints || s.level.endless ? "İnşa et" : "Hat çiz";
 // The cities of the endless map that lose time, the nearest loss first. Every
 // number is the city's own, over its last five turns: what came, and how many
 // turns are left at that pace. The labels, the hint and the panel all read this.
@@ -2253,8 +2253,6 @@ export const nextText = (s, line, other = null) =>
 // next line differs most, for each of them. It never says which one to take.
 // A line that is only needed later counts when the nearer ones cost the same,
 // and only once every open city has its lines. Before that it is a wild guess.
-export const compareNext = (s, commands) =>
-  compareLines(s, commands).map((n) => nextText(s, n));
 export function compareLines(s, commands, span = 2) {
   const [a, b] = commands.map((c) => nextLines(s, c, span)),
     twin = (city) =>

@@ -50,7 +50,7 @@ import {
   supplied,
   swing,
   compareLines,
-  compareNext,
+  nextText,
   linePlan,
   lineText,
   detour,
@@ -226,6 +226,8 @@ function command(s, line) {
     }
   return { type: "BUILD_EDGE", from, to, path };
 }
+const compareNext = (s, commands) =>
+  compareLines(s, commands).map((line) => nextText(s, line));
 function memory() {
   const data = new Map();
   return {
@@ -1444,7 +1446,7 @@ it("says which building has no room and how many credits are missing", () => {
     2 * (path.length - 1) + " kredi gerekiyor",
   );
 });
-it("gives levels 2, 3, 4, 5, 8 and 10 more room for the third star only", () => {
+it("keeps the star limits of the first ten levels", () => {
   const limits = Object.fromEntries(
     order.slice(0, 10).map((l) => [l.id, [starLimit(l, 3), starLimit(l, 2)]]),
   );
@@ -1458,7 +1460,7 @@ it("gives levels 2, 3, 4, 5, 8 and 10 more room for the third star only", () => 
     rewire: [138, 148],
     master: [150, 154],
     harvest: [30, 42],
-    plain: [56, 62],
+    plain: [46, 58],
   });
   expect(starsFor(levels["short-path"], 66)).toBe(3);
   expect(starsFor(levels["short-path"], 74)).toBe(1);

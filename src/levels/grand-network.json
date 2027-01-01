@@ -297,7 +297,6 @@
   ],
   "shift": {
     "title": "Marmara nöbeti",
-    "edition": 1,
     "ways": ["lab", "relay", "joint", "wide", "depot"],
     "decision": "Gebze fabrikası bakımda. Bursa’nın payı hangi yoldan gelsin?",
     "grant": 170,

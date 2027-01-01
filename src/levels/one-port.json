@@ -270,7 +270,6 @@
   ],
   "shift": {
     "title": "Uzun vardiya",
-    "edition": 2,
     "ways": ["door", "depot", "rack"],
     "decision": "Parma hangi şehre ne zaman bağlanmalı?",
     "grant": 126,

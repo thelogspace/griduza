@@ -65,7 +65,8 @@ test("both ways through the seasons end and stand side by side", async ({
   test.setTimeout(240000);
   const errors = await open(page),
     dialog = page.locator("dialog"),
-    main = () => page.evaluate(() => localStorage.getItem("griduza.2.kampanya"));
+    main = () =>
+      page.evaluate(() => localStorage.getItem("griduza.2.kampanya"));
   // A game of the first level is under way and has to stay as it is.
   await act(page, "Oyna").tap();
   await tap(page, "p");
@@ -93,6 +94,12 @@ test("both ways through the seasons end and stand side by side", async ({
   await expect.poll(() => credits(page)).toBe(before + 20);
   await build(page, "p1", "h1");
   await build(page, "h1", "c2");
+  // Opened again in the middle of the summer: the same network, and no second fund.
+  const summer = await credits(page);
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("#goal")).toContainText("130 paket");
+  expect(await credits(page)).toBe(summer);
   await until(page, "Sonbahar geliyor");
   await act(page, "Sonbahara geç").tap();
   await build(page, "h1", "c3");
@@ -101,6 +108,12 @@ test("both ways through the seasons end and stand side by side", async ({
   await dialog.getByRole("button", { name: "Yükselt" }).tap();
   await until(page, "Üç mevsim tamam");
   await expect(dialog).toContainText("92");
+  // The result comes back after the page was closed, and it counts as one network.
+  await page.reload();
+  await ready(page);
+  await expect(page.locator("dialog h2")).toHaveText("Üç mevsim tamam");
+  await expect(dialog).toContainText("92");
+  await expect(dialog.locator("table")).toHaveCount(0);
   // The same moment again: the same credits, and the fund is not paid twice.
   await act(page, "Diğer yolu dene").tap();
   await expect(page.locator("dialog h2")).toHaveText("Yaz geliyor");
@@ -113,7 +126,10 @@ test("both ways through the seasons end and stand side by side", async ({
   await build(page, "p1", "c3");
   await until(page, "Sonbahar geliyor");
   await act(page, "Sonbahara geç").tap();
+  // Isparta wants three now, and one line brings two.
   await build(page, "p2", "c2");
+  await build(page, "p1", "h1");
+  await build(page, "h1", "c3");
   await until(page, "Üç mevsim tamam");
   await expect(dialog.locator("tr").nth(1).locator("td")).toHaveText([
     "Kıyı",

@@ -20,11 +20,9 @@ test("the gate is paid once, after a question, and stays open without its line",
       save = openSave();
     save.write(save.state);
     const data = JSON.parse(localStorage.getItem("griduza.2.kampanya"));
-    data.best = { stars: 3, spent: 40 };
     for (const l of levels) {
       if (l.id === "mountain-road") break;
-      if (l.id !== "intro")
-        data.levels[l.id] = { state: null, best: { stars: 2, spent: 400 } };
+      data.levels[l.id] = { state: null, best: { stars: 2, spent: 400 } };
     }
     data.levels["mountain-road"] = { state: null, best: null };
     data.active = "mountain-road";

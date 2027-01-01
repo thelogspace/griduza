@@ -4,6 +4,8 @@ import { createState, node } from "./game.js";
 import { figures } from "./results.js";
 import { region, fund } from "./region.js";
 import { keys } from "./storage.js";
+import { row as boxes } from "./crates.js";
+import { shape } from "./about.js";
 const labels = { coast: "Kıyı", inland: "İç kesim" };
 const part = (tag, text, className = "") => {
   const el = document.createElement(tag);
@@ -14,7 +16,8 @@ const part = (tag, text, className = "") => {
 // How the seasons stand, for the menu of the other game. Only a look at their save.
 export function peek() {
   try {
-    const { state } = JSON.parse(localStorage.getItem(keys.seasons)),
+    const { state } = JSON.parse(localStorage.getItem(keys.seasons)).levels
+        .seasons,
       { stage, notice, completed } = state;
     return (
       state.spent && {
@@ -95,20 +98,35 @@ export function createSeasons(o) {
     o.grew(from);
     guide();
   }
+  // What a season changes, in the pictures of the board: the packages that a city asks
+  // for now and then, and a factory that opens.
+  function news(now, then) {
+    const list = part("span", "", "news");
+    for (const [id, n] of Object.entries(then.demand)) {
+      if (n <= now.demand[id]) continue;
+      const line = part("span", name(id) + " ");
+      if (now.demand[id])
+        line.append(boxes(now.demand[id], now.demand[id]), " → ");
+      line.append(boxes(n, n));
+      line.role = "img";
+      line.ariaLabel =
+        name(id) + " " + now.demand[id] + " yerine " + n + " paket ister";
+      list.append(line);
+    }
+    for (const id in then.rate)
+      if (then.rate[id] && !now.rate[id]) {
+        const line = part("span", name(id) + " açılıyor");
+        line.insertAdjacentHTML("afterbegin", shape("P"));
+        list.append(line);
+      }
+    return list;
+  }
   function choice(way) {
-    const [summer] = region(way).stages.slice(1),
-      box = part("button", "", "way " + way),
-      grows = Object.keys(summer.demand).filter(
-        (id) => summer.demand[id] > (s.level.stages[0].demand[id] ?? 0),
-      );
+    const [spring, summer] = region(way).stages,
+      box = part("button", "", "way " + way);
     box.append(
       part("b", labels[way]),
-      part(
-        "span",
-        "Yaz: " +
-          grows.map((id) => name(id) + " " + summer.demand[id]).join(", ") +
-          " paket ister",
-      ),
+      news(spring, summer),
       part(
         "small",
         way === "coast"
@@ -144,24 +162,15 @@ export function createSeasons(o) {
       modal("Yaz geliyor", body, [["Önce haritaya bak", resume]], "season");
       return;
     }
-    const stage = s.level.stages[2],
-      { demand } = s.level.stages[1],
-      news = Object.keys(stage.demand)
-        .filter((id) => stage.demand[id] > demand[id])
-        .map((id) =>
-          demand[id]
-            ? name(id) + " " + demand[id] + " → " + stage.demand[id]
-            : name(id) + " " + stage.demand[id] + " (yeni)",
-        ),
-      body = part("div", "");
+    const body = part("div", "");
     body.append(
       part("p", "Ağın, paketlerin ve " + s.credits + " kredin sende kalıyor."),
-      part("p", "Her turda istenen paket: " + news.join(", ") + "."),
+      news(s.level.stages[1], s.level.stages[2]),
       part(
         "p",
         s.way === "coast"
           ? "Isparta da aynı fabrikadan paket alıyor. Merkezin her tur 2 paket gönderiyor."
-          : "Kıyıda yeni bir fabrika açılıyor. Isparta’nın tek hattı 2 paket taşır.",
+          : "Isparta’nın tek hattı 2 paket taşır.",
       ),
     );
     modal(
@@ -236,7 +245,7 @@ export function createSeasons(o) {
     return box;
   }
   // The city whose longest wait changed most, told only as it was counted.
-  function change([a, b], here = "bu kez") {
+  function change([a, b]) {
     const [id, less] = Object.keys(a.log)
       .map((c) => [c, a.log[c].worst - (b.log[c]?.worst ?? a.log[c].worst)])
       .reduce((x, y) => (Math.abs(y[1]) > Math.abs(x[1]) ? y : x));
@@ -245,15 +254,27 @@ export function createSeasons(o) {
       less,
       text: less
         ? name(id) +
-          " " +
-          here +
-          " " +
+          " bu kez " +
           Math.abs(less) +
           " tur daha " +
           (less > 0 ? "az" : "uzun") +
           " eksik kaldı."
-        : "En uzun eksik süresi iki ağda da aynı.",
+        : "",
     };
+  }
+  // What sets the new network apart, in one sentence.
+  function verdict() {
+    const [a, b] = kept.runs.map(measure);
+    return {
+      spent:
+        "Yeni ağ " +
+        Math.abs(a.spent - b.spent) +
+        " kredi daha " +
+        (b.spent < a.spent ? "ucuz." : "pahalı."),
+      met: "Teslimat " + percent(a.met) + " yerine " + percent(b.met) + ".",
+      worst: change(kept.runs).text,
+      [null]: "İki ağ aynı sonucu verdi.",
+    }[decides([a, b])];
   }
   function finish() {
     const done = pack(s),
@@ -266,26 +287,8 @@ export function createSeasons(o) {
     }
     const now = looking ? null : measure(done),
       body = part("div", "");
-    if (runs.length > 1) {
-      const [a, b] = runs.map(measure),
-        key = decides([a, b]);
-      body.append(
-        table(runs),
-        part(
-          "p",
-          key === "spent"
-            ? "Yeni ağ " +
-                Math.abs(a.spent - b.spent) +
-                " kredi daha " +
-                (b.spent < a.spent ? "ucuz." : "pahalı.")
-            : key === "met"
-              ? "Teslimat " + percent(a.met) + " yerine " + percent(b.met) + "."
-              : key
-                ? change(runs).text
-                : "İki ağ aynı sonucu verdi.",
-        ),
-      );
-    } else if (now)
+    if (runs.length > 1) body.append(table(runs), part("p", verdict()));
+    else if (now)
       body.append(
         figures([
           ["Harcama", now.spent, "kredi"],
@@ -344,7 +347,8 @@ export function createSeasons(o) {
       own = (r) => r.edges.map((e) => String(e.path)),
       others = own(twin),
       { spent, met, worst } = measure(run),
-      { id, less, text } = change([twin, run], "bu ağda");
+      { id, less } = change([twin, run]),
+      decided = decides([twin, run].map(measure));
     put(run);
     looking = true;
     const fresh = s.edges.filter((e) => !others.includes(String(e.path))),
@@ -357,7 +361,7 @@ export function createSeasons(o) {
       ]),
       part(
         "p",
-        text +
+        verdict() +
           (fresh.length
             ? " Parlak " + fresh.length + " hat yalnız bu ağda var."
             : " İki ağın yolları aynı."),
@@ -373,7 +377,7 @@ export function createSeasons(o) {
       "runs inspect pinned",
       true,
     );
-    const better = id && less > 0 ? node(s, id) : null;
+    const better = decided === "worst" && less > 0 ? node(s, id) : null;
     mark(
       [],
       s.nodes.filter((n) => n.demand),

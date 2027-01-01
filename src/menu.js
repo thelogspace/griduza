@@ -136,13 +136,14 @@ export function createMenu(
     // Without a game to go on with, the player picks the map.
     if (id === "endless" && !running() && maps().length) chooseMap(modes);
     else if (id !== s.levelId) open(id, false, undefined, vow);
-    else if (s.completed) reset();
+    else if (s.completed) endless && running() ? finish() : reset();
     else proceed();
   }
-  // The endless game that can go on, open or saved, also between two weeks.
+  // The endless game that can go on, open or saved, also between two weeks and after
+  // the thirtieth one.
   function running() {
     const run = endless ? s : save.stateOf("endless");
-    return run && !run.completed ? run : null;
+    return run && !run.lost ? run : null;
   }
   const maps = () => known(running(), save.last, save.keep);
   // One new map for as long as the page is open, so a look never changes it.

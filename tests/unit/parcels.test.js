@@ -6,7 +6,7 @@ import {
   route,
   tick,
 } from "../../src/game.js";
-import { levels } from "../../src/levels.js";
+import { published as levels } from "./maps.js";
 import { createTraffic, firstWay, rhythm } from "../../src/parcels.js";
 import { afloat, boats, tripOf } from "../../src/ferry.js";
 import { rules } from "../../src/config.js";

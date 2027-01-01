@@ -18,7 +18,7 @@ import { vow, vowIn } from "../../src/vow.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
 import waves from "./waves.json";
-import { published, usePublished } from "./maps.js";
+import { command as known, published, usePublished } from "./maps.js";
 const at = (s, id) => {
     const { x, y } = s.nodes.find((n) => n.id === id);
     return [x, y];
@@ -36,8 +36,7 @@ const at = (s, id) => {
   },
   build = (from, to, path) => ({ type: "BUILD_EDGE", from, to, path }),
   edge = (s, a, b) => s.edges.find((e) => e.from === a && e.to === b),
-  short = (a, b) => (s) => build(a, b, route(s, a, b)),
-  depot = (x, y) => () => ({ type: "PLACE_HUB", store: true, x, y });
+  short = (a, b) => (s) => build(a, b, route(s, a, b));
 // Steps at the start of each stage. "a b 2,3" is a line with its corners, "a > b" the
 // shortest one, "+h" an upgrade, "-a b" a deleted line and "@5,4" a new hub.
 const plans = {
@@ -74,7 +73,6 @@ const plans = {
     ["p1 c6 1,5", "p2 c7 18,12"],
   ],
   ford: [["p1 > h1", "h1 > c1"], ["h1 > c2"], ["p2 > c3", "+h1"]],
-  "second-chance": [["p1 > c1"], ["p1 > c2"], ["p2 > c3"]],
 };
 function command(s, step) {
   if (typeof step === "function") return step(s);
@@ -92,23 +90,9 @@ function command(s, step) {
   const points = corners.map((c) => c.split(",").map(Number));
   return build(from, to, draw([at(s, from), ...points, at(s, to)]));
 }
-const kinds = {
-  line: (s, a, b, bends) => build(a, b, draw([at(s, a), ...bends, at(s, b)])),
-  cut: (s, a, b) => ({ type: "DELETE_EDGE", id: edge(s, a, b).id }),
-  move: (s, a, b, to, bends) => ({
-    ...kinds.line(s, a, to, bends),
-    type: "REROUTE_EDGE",
-    id: edge(s, a, b).id,
-  }),
-  first: (s, a, b) => ({ type: "PUT_FIRST", id: edge(s, a, b).id }),
-  widen: (s, a, b) => ({ type: "WIDEN_LINE", id: edge(s, a, b).id }),
-  depot: (_, x, y) => depot(x, y)(),
-  fit: (_, id, part) => ({ type: "FIT_HUB", id, part }),
-  up: (_, id) => ({ type: "UPGRADE_HUB", id }),
-};
 // A known network of a later level that is worth three stars.
 const best = ({ id, pass }) =>
-  waves[id]?.["üç yıldız"].steps ??
+  Object.values(waves[id] ?? {}).find(({ stars }) => stars === 3)?.steps ??
   Object.values({ ...third, ...fourth }[id])
     .filter(({ got, stars }) => stars === 3 && (got === true || got >= pass))
     .sort((a, b) => a.spent - b.spent)[0].steps;
@@ -131,8 +115,7 @@ function finish(s, network, until = Infinity) {
       (s.level.timed ? s.tick : s.stage) >= steps[0][0] &&
       !s.notice
     ) {
-      const [, kind, ...args] = steps.shift();
-      give(kinds[kind](s, ...args));
+      give(known(s, steps.shift()));
     }
     s.speed = 1;
     if (s.notice) advance(s, 100);
@@ -349,7 +332,7 @@ describe("a promise to one city", () => {
     for (const city of ["c1", "c2"]) {
       const s = run("two-metros", "geniş Yokohama + ek", city);
       expect(vow(s)).toMatchObject({ short: false, lost: true, met: false });
-      expect(vow(s).now).toBe("Sınırı 20 kredi aştın");
+      expect(vow(s).now).toBe("Sınırı 12 kredi aştın");
       // The level itself does not know about it.
       expect([s.total, s.spent]).toEqual([plain.total, plain.spent]);
     }
@@ -357,14 +340,12 @@ describe("a promise to one city", () => {
   it("stays lost after a sale, but not after an undo", () => {
     const s = createState(level("two-metros"));
     s.vow = "c1";
-    for (const [, kind, ...args] of networks["two-metros"][
-      "geniş Yokohama + ek"
-    ].steps)
-      expect(applyCommand(s, kinds[kind](s, ...args)).ok).toBe(true);
+    for (const step of networks["two-metros"]["geniş Yokohama + ek"].steps)
+      expect(applyCommand(s, known(s, step)).ok).toBe(true);
     expect(vow(s).lost).toBe(true);
     const sold = structuredClone(s);
     expect(applyCommand(s, { type: "UNDO" }).ok).toBe(true);
-    expect(vow(s).lost).toBe(paid(s) > 68);
+    expect(vow(s).lost).toBe(paid(s) > 76);
     sold.speed = 1;
     tick(sold);
     sold.speed = 0;

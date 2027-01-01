@@ -110,8 +110,11 @@ export function makeEndless(seed) {
       else rate[n.id] = open ? rate[n.id] || 2 : 0;
     }
     // The tenth week brings nothing. Later more cities want to grow than a player can
-    // follow, so from week 22 on they wait for their turn and one grows each week.
-    const many = week < 2 || week === 9 ? 0 : week < 15 || week > 18 ? 1 : 2;
+    // follow, so from week 22 on they wait for their turn, and after week 24 every
+    // second week is there to build for the next one.
+    const late = week > 23 && week % 2;
+    const many =
+      week < 2 || week === 9 || late ? 0 : week < 15 || week > 18 ? 1 : 2;
     for (let i = 0; i < many; i++) {
       const grown = nodes.filter(
         (n) =>
@@ -124,7 +127,7 @@ export function makeEndless(seed) {
     if (week < 21) {
       for (const id of waiting) demand[id]++;
       waiting = [];
-    } else if (waiting.length) demand[waiting.shift()]++;
+    } else if (waiting.length && !late) demand[waiting.shift()]++;
     const stage = {
       rate: { ...rate },
       demand: { ...demand },
@@ -151,6 +154,7 @@ export function makeEndless(seed) {
     seed,
     name: "Sonsuz Ağ",
     size,
+    grant: 60,
     hubs: 1,
     bridges: 1,
     // The week in which each thing can be built for the first time.

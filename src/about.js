@@ -19,6 +19,8 @@ const helpTopics = {
     "Paketleri toplar, en çok iki hatla dağıtır. Yükseltince her tur iki kat paket gönderir.",
   "Depo ne işe yarar?":
     "Fazla paketi saklar. Şehir daha çok isteyince saklanan paketler yola çıkar. Kurulu bir hattın üstüne, yoğunluk gelmeden kur.",
+  "Kavşak, terminal ve araştırma merkezi ne yapar?":
+    "Kavşak kurulu bir yoldan dal çıkarır, dallar yolun taşıdığı paketi paylaşır. Terminal, şehrin kendine yetenden fazla paketini başka şehre yollar. Araştırma merkezi yol ayrımlarında paketi önce eksiği çok olan şehre gönderir.",
   "Etiketlerdeki renk ve sayılar ne demek?":
     "Kırmızı: şehir eksik paket alıyor. “2/4” dört paket istedi, ikisi geldi demek. Sarı: yakında değişecek. “1→2” şimdi 1, sonra 2 paket demek. Nedenini görmek için etikete dokun.",
   "Yıldız nasıl kazanılır?":

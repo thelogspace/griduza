@@ -48,7 +48,11 @@ export function command(s, [, kind, ...a]) {
     cut: (from, to) => ({ type: "DELETE_EDGE", id: edge(from, to).id }),
     first: (from, to) => ({ type: "PUT_FIRST", id: edge(from, to).id }),
     widen: (from, to) => ({ type: "WIDEN_LINE", id: edge(from, to).id }),
+    hub: (x, y) => ({ type: "PLACE_HUB", x, y }),
+    gift: (gift) => ({ type: "CHOOSE_GIFT", gift }),
+    on: () => ({ type: "GO_ON" }),
     depot: (x, y) => ({ type: "PLACE_HUB", store: true, x, y }),
+    up: (id) => ({ type: "UPGRADE_HUB", id }),
     fit: (id, part) => ({ type: "FIT_HUB", id, part }),
     relay: (id) => ({ type: "ADD_RELAY", id }),
     lab: (x, y, mode) => ({ type: "PLACE_LAB", x, y, mode }),
@@ -69,7 +73,23 @@ export function play(s, steps, until = Infinity, lose) {
       if (!ok && !lose) throw new Error(step.join(" ") + ": " + error);
     }
     s.speed = 1;
-    tick(s);
+    turn(s);
   }
   return s;
+}
+// One turn, and nothing comes from nowhere or gets lost in it: not in a store, on a
+// line or where roads meet.
+export function turn(s) {
+  const stock = () => s.nodes.reduce((sum, n) => sum + n.stock, 0),
+    was = stock(),
+    { produced, delivered } = tick(s),
+    flow = (key, id) =>
+      s.edges.reduce((sum, e) => sum + (e[key] === id ? e.flow : 0), 0);
+  if (was + produced !== stock() + delivered)
+    throw new Error("turn " + s.tick + ": packages do not add up");
+  if (s.edges.some((e) => e.flow > e.cap))
+    throw new Error("turn " + s.tick + ": a line carries too much");
+  for (const { id } of s.joints)
+    if (flow("to", id) !== flow("from", id))
+      throw new Error("turn " + s.tick + ": a junction keeps packages");
 }

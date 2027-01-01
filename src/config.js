@@ -15,10 +15,10 @@ export const rules = {
   // Endless mode: a week lasts 30 seconds, a city without cubes gives up after 40.
   weekTicks: 150,
   weekIncome: 10,
-  cubesPerCredit: 150,
+  cubesPerCredit: 400,
   patience: 400,
   hubPrice: 50,
-  gifts: { credits: 30, hub: 1, bridge: 1 },
+  gifts: { credits: 25, hub: 1, bridge: 1 },
   // Timed levels: a depot on a standing line, and one of two fittings for a hub.
   store: { price: 30, cap: 20, out: 4 },
   part: { price: 12, rack: 8, door: 2 },

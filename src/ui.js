@@ -1295,6 +1295,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         !s.trial?.free &&
         !selection.source &&
         !selection.command &&
+        // A building that was picked says where it goes.
+        !suggestion.bridge &&
         ui.mode === "build",
     );
   }
@@ -2520,13 +2522,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                 ? " · " + opensAt(s, n) + ". hafta"
                 : intro
                   ? " · yakında"
-                  : seasons
-                    ? s.way
-                      ? " · güz"
-                      : " · sonra"
-                    : opensNext(s, n)
-                      ? " · yakında"
-                      : " · sonra");
+                  : seasons && !s.way
+                    ? " · sonra"
+                    : !s.level.stages
+                          .slice(s.stage + 1)
+                          .some((a) => rateOf(a, n) || a.demand[n.id])
+                      ? " · kapalı"
+                      : seasons
+                        ? " · güz"
+                        : opensNext(s, n)
+                          ? " · yakında"
+                          : " · sonra");
       // The crates that broke because of this city.
       const lost =
         s.level.timed && n.type === "C" && !s.trial?.free
@@ -2784,7 +2790,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     ui.cancel();
     ui.mode = "build";
     ui.thing = id in prices ? id : null;
-    ui.forking = ui.bridging = ui.forking = false;
+    ui.bridging = ui.forking = false;
     if (onRoad.includes(id) && !s.edges.length) {
       guide();
       return message(
@@ -4048,7 +4054,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         both.cost === cost(turned) &&
         back.cost === cost(plan),
       // Only the other order pays for both, so the way to it stands out.
-      better: !led && !!both && !both.ok && !!back?.ok,
+      better: !!both && !both.ok && !!back?.ok,
       title: main.title,
       text: (main.limit ? main.limit + " " : "") + plan.text,
       nodes: [id, plan.step?.from, plan.hub?.factory, second, both?.line?.from],

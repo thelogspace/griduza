@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
+import { knownMaps } from "./maps.js";
 test.use({
   viewport: { width: 320, height: 568 },
   hasTouch: true,
@@ -19,9 +20,16 @@ const ready = (page) =>
   page.waitForFunction(() => window.__stats?.().calls > 0);
 const act = (page, name) => page.locator("dialog button").getByText(name);
 // Every level before `id` is finished. `id` stands at this turn, built in these steps.
-// They belong to the maps of 1.5.22: whoever had begun one plays it to its end. With
-// `today` the level has the waves it has now.
-async function at(page, id, steps = [], turn = 0, skip, more = {}) {
+// They belong to the known waves. With `today` the level has those it has now.
+async function at(
+  page,
+  id,
+  steps = [],
+  turn = 0,
+  skip,
+  { today, ...more } = {},
+) {
+  if (!today) await knownMaps(page);
   await page.goto("/");
   await ready(page);
   // No game runs behind this page, so none writes its own state on the way out.
@@ -31,8 +39,7 @@ async function at(page, id, steps = [], turn = 0, skip, more = {}) {
       const { openSave } = await import("/src/save.js"),
         { levels } = await import("/src/levels.js"),
         { applyCommand, createState, tick } = await import("/src/game.js"),
-        { command, published } = await import("/tests/unit/maps.js"),
-        { today, ...rest } = more;
+        { command } = await import("/tests/unit/maps.js");
       while (openSave().state.levelId !== id) {
         const save = openSave(),
           i = levels.findIndex((l) => l.id === save.state.levelId);
@@ -52,15 +59,14 @@ async function at(page, id, steps = [], turn = 0, skip, more = {}) {
           s.speed = 0;
         };
       // A finished level starts again.
-      if (!today) s.level = published.find((l) => l.id === id);
-      if (s.completed || !today) Object.assign(s, createState(s.level));
+      if (s.completed) Object.assign(s, createState(s.level));
       for (const step of steps) {
         until(step[0]);
         if (!applyCommand(s, command(s, step)).ok) throw Error(step.join(" "));
       }
       until(turn);
       delete s.whole;
-      Object.assign(s, rest);
+      Object.assign(s, more);
       if (!save.write(s)) throw Error("write");
     },
     { id, steps, turn, skip, more },
@@ -722,11 +728,18 @@ test("the nearest missing star is two taps from the level list", async ({
   await again.tap();
   await expect(page.locator("dialog")).toBeHidden();
 });
-for (const id of Object.keys(networks))
+for (const id of [
+  "balanced",
+  "harvest",
+  "night-shift",
+  "two-gates",
+  "first-ferry",
+  ...Object.keys(networks),
+])
   test(id + " fits a small screen and asks one question", async ({ page }) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await at(page, id);
+    await at(page, id, [], 0, null, { today: true });
     const goal = page.locator("#purpose");
     await expect(goal).toContainText(/\S+ \S+/);
     await expect(goal).toBeInViewport({ ratio: 1 });
@@ -836,8 +849,7 @@ async function crowned(page, id, steps, missing, today) {
       const data = JSON.parse(localStorage["griduza.2.kampanya"]);
       for (const l of levels) {
         const best = l.id === missing ? null : { stars: 3, spent: 30 };
-        if (l.id === "intro") data.best = best;
-        else data.levels[l.id] = { state: null, ...data.levels[l.id], best };
+        data.levels[l.id] = { state: null, ...data.levels[l.id], best };
       }
       localStorage["griduza.2.kampanya"] = JSON.stringify(data);
     },
@@ -848,9 +860,8 @@ async function crowned(page, id, steps, missing, today) {
 }
 const kept = (page, id) =>
   page.evaluate((id) => {
-    const { state, best } = JSON.parse(localStorage["griduza.2.kampanya"]).levels[
-      id
-    ];
+    const { state, best } = JSON.parse(localStorage["griduza.2.kampanya"])
+      .levels[id];
     return { best, lines: state.edges.length, tick: state.tick };
   }, id);
 for (const [id, name, turns, title] of [
@@ -891,15 +902,17 @@ for (const [id, name, turns, title] of [
     },
   );
 test("a win whose card was never seen is kept once", async ({ page }) => {
-  await at(page, "last-ferry", networks["last-ferry"]["stok"].steps, 114);
+  await at(page, "last-ferry", networks["last-ferry"]["stok"].steps, 90);
   // Ends the level in the save alone, like a page closed at the last delivery.
   await page.goto("/icon.svg");
   await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js"),
       { tick } = await import("/src/game.js"),
       save = openSave();
-    save.state.speed = 1;
-    tick(save.state);
+    while (!save.state.completed) {
+      save.state.speed = 1;
+      tick(save.state);
+    }
     save.write(save.state);
   });
   await page.goto("/");
@@ -912,7 +925,6 @@ test("a win whose card was never seen is kept once", async ({ page }) => {
   expect((await kept(page, "last-ferry")).best).toEqual({
     stars: 3,
     spent: 92,
-    map: 2,
   });
   await page.reload();
   await ready(page);
@@ -924,7 +936,7 @@ test("with every star earned a map offers another way and follows it", async ({
   await crowned(
     page,
     "last-ferry",
-    waves["last-ferry"]["üçüncü üç yıldız"].steps,
+    waves["last-ferry"]["terminal"].steps,
     undefined,
     true,
   );
@@ -1127,7 +1139,7 @@ for (const [width, height] of [
     await expect(tokyo).toHaveAttribute("aria-pressed", "true");
     await expect(yokohama).toHaveAttribute("aria-pressed", "false");
     await expect(choice.locator("small")).toHaveText(
-      "Tokyo’ya eksiksiz teslim et · En çok 68 kredi",
+      "Tokyo’ya eksiksiz teslim et · En çok 76 kredi",
     );
     await act(page, "Yeniden oyna").tap();
     await expect(mark).toBeVisible();
@@ -1143,7 +1155,7 @@ for (const [width, height] of [
     await expect(page.locator("#step")).toContainText("Saitama");
     await expect(page.locator("#step")).toContainText("Tokyo");
     await expect(page.locator("#purpose")).toContainText(
-      "Sözün için en çok 68",
+      "Sözün için en çok 76",
     );
     await page.locator("#confirm").tap();
     // It is still there after a break and after a new start.
@@ -1203,7 +1215,8 @@ test("a line goes to the other city in one step, after a look at both", async ({
     state = () =>
       page.evaluate(
         () =>
-          JSON.parse(localStorage["griduza.2.kampanya"]).levels["two-metros"].state,
+          JSON.parse(localStorage["griduza.2.kampanya"]).levels["two-metros"]
+            .state,
       ),
     line = async (to) => {
       const { edges } = await state(),
@@ -1305,7 +1318,7 @@ test("a long shift is won with one investment and two moves, beside the record",
 }) => {
   test.setTimeout(300000);
   page.setDefaultTimeout(15000);
-  await at(page, "one-port", waves["one-port"]["en ucuz"].steps, 595, null, {
+  await at(page, "one-port", waves["one-port"]["ek raf"].steps, 595, null, {
     today: true,
   });
   const dialog = page.locator("dialog"),
@@ -1374,6 +1387,7 @@ test("a long shift is won with one investment and two moves, beside the record",
 for (const [id, title, credits, ends] of [
   ["one-port", "Uzun vardiya", "126", ["p3", "c1"]],
   ["bosphorus", "Boğaz nöbeti", "130", ["p2", "c3"]],
+  ["grand-network", "Marmara nöbeti", "170", ["p3", "c3"]],
 ])
   test(`a shift from the card of ${id} leaves the half finished level alone`, async ({
     page,
@@ -1398,10 +1412,9 @@ for (const [id, title, credits, ends] of [
     const before = await kept(),
       own = await purse.textContent();
     expect(before[0]).toHaveLength(3);
-    // A record of other waves: what won it counts, its crates are not compared.
     await page.evaluate((id) => {
       localStorage["griduza.2.vardiya"] = JSON.stringify({
-        [id]: { edition: 9, left: 2, won: ["depot"] },
+        [id]: { left: 2, won: ["depot"] },
       });
     }, id);
     await page.locator("#menu").tap();
@@ -1409,7 +1422,7 @@ for (const [id, title, credits, ends] of [
     if (id === "bosphorus") await act(page, "3. bölge").tap();
     await page.locator(`[data-id="${id}"]`).tap();
     const entry = act(page, title);
-    await expect(entry.locator("..")).toContainText("Yeni dalgalar · 1/");
+    await expect(entry.locator("..")).toContainText("1/");
     await entry.tap();
     await expect(dialog).toBeHidden();
     await expect(purse).toHaveText(credits);
@@ -1421,7 +1434,6 @@ for (const [id, title, credits, ends] of [
     await expect(purse).not.toHaveText(credits);
     expect(await kept()).toEqual(before);
     expect((await shiftOn(page))[id]).toEqual({
-      edition: 9,
       left: 2,
       won: ["depot"],
     });
@@ -1466,4 +1478,169 @@ test("the sign of a trouble opens the step that helps, and goes once it is taken
   await dialog.getByRole("button", { name: /^Kur · / }).tap();
   await expect(credits).toHaveText(String(before - 12));
   await expect(page.locator('.sign[aria-label^="Ek kapı"]')).toHaveCount(0);
+});
+// The three new buildings of 1.5.24, each from the one menu and with real touches.
+const spot = (page, place) =>
+    page.evaluate((k) => window.__stats().spots[k], place),
+  press = async (page, place) => {
+    await page.waitForTimeout(350);
+    await page.touchscreen.tap(...(await spot(page, place)));
+  },
+  saved = (page, id) =>
+    page.evaluate(
+      (id) => JSON.parse(localStorage["griduza.2.kampanya"]).levels[id].state,
+      id,
+    ),
+  rest = async (page) => {
+    const play = page.locator("#play");
+    if ((await play.textContent()) === "Duraklat") await play.tap();
+  },
+  pick = async (page, thing) => {
+    await page.locator("#build").tap();
+    await page
+      .locator("#kit button")
+      .filter({ has: page.getByText(thing, { exact: true }) })
+      .tap();
+  };
+test("a branch leaves a road that stands, and one step takes it back", async ({
+  page,
+}) => {
+  const today = { today: true };
+  await at(page, "night-shift", [], 0, undefined, today);
+  const credits = page.locator("#credits"),
+    title = page.locator("#step"),
+    confirm = page.locator("#confirm"),
+    before = Number(await credits.textContent());
+  // The words stay in sight while it runs, for they say what to touch next.
+  await page.locator("#play").tap();
+  await pick(page, "Kavşak");
+  await expect(title).toBeVisible();
+  await expect(title).toHaveText("Dal nereden çıksın?");
+  await press(page, "tile7,7");
+  await expect(title).toHaveText("Merkez yolu seçildi");
+  await press(page, "c2");
+  await expect(title).toHaveText("Merkez yolu → Gaziantep");
+  await expect(page.locator("#label-c2")).toContainText("▲");
+  await expect(confirm).toContainText("Hat kur · 12 kredi");
+  // Only the piece of road that is new has a price, and looking costs nothing.
+  await expect(credits).toContainText(String(before));
+  await confirm.tap();
+  await expect(credits).toHaveText(String(before - 12));
+  const net = async () => {
+    const state = await saved(page, "night-shift");
+    return [state.joints.length, state.edges.length];
+  };
+  expect(await net()).toEqual([1, 5]);
+  await page.screenshot({ path: "test-results/junction.png" });
+  // It is still there after the page was opened again.
+  await page.reload();
+  await ready(page);
+  expect(await net()).toEqual([1, 5]);
+  await page.locator("#actions button").first().tap();
+  await rest(page);
+  await expect(credits).toHaveText(String(before - 12));
+});
+test("the research centre is placed, asked another question and moved", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await at(
+    page,
+    "night-hub",
+    [
+      [
+        0,
+        "line",
+        "p1",
+        "c1",
+        [
+          [11, 9],
+          [11, 10],
+          [14, 10],
+        ],
+      ],
+      [0, "depot", 8, 9],
+    ],
+    0,
+    undefined,
+    { today: true },
+  );
+  await rest(page);
+  const credits = page.locator("#credits"),
+    dialog = page.locator("dialog"),
+    before = Number(await credits.textContent()),
+    has = async (n) =>
+      expect(credits).toHaveText(String(before + n), { timeout: 5000 });
+  await pick(page, "Araştırma");
+  await expect(page.locator("#step")).toHaveText("Araştırma merkezi nereye?");
+  await press(page, "tile3,3");
+  await expect(page.locator("#confirm")).toContainText("Kur · 12 kredi");
+  await page.locator("#confirm").tap();
+  await has(-12);
+  // Its card says what it does now and what the other question would bring.
+  await press(page, "tile3,3");
+  await expect(dialog).toContainText("Eksiği kapat");
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await act(page, "Dalgaya hazırla").tap();
+  await act(page, "Seç · 4 kredi").tap();
+  await has(-16);
+  await press(page, "tile3,3");
+  await act(page, "Taşı").tap();
+  await press(page, "tile2,2");
+  await expect(page.locator("#hint")).toContainText("Hakkın ve kredin");
+  await page.locator("#confirm").tap();
+  await has(-16);
+  await expect
+    .poll(async () => {
+      const { nodes } = await saved(page, "night-hub");
+      const { x, y, mode } = nodes.find((n) => n.id === "lab");
+      return [x, y, mode];
+    })
+    .toEqual([2, 2, "wave"]);
+  expect(errors).toEqual([]);
+});
+test("a terminal sends on what its city does not need", async ({ page }) => {
+  // The second city has opened, and the road of the first one goes on to it.
+  await at(
+    page,
+    "first-ferry",
+    [
+      [
+        0,
+        "line",
+        "p1",
+        "c1",
+        [
+          [8, 3],
+          [8, 13],
+        ],
+      ],
+    ],
+    90,
+    undefined,
+    { today: true },
+  );
+  await rest(page);
+  const credits = page.locator("#credits"),
+    before = Number(await credits.textContent());
+  await press(page, "c1");
+  await act(page, "Terminal kur · 14 kredi").tap();
+  await page.locator("#confirm").tap();
+  await expect(credits).toHaveText(String(before - 14));
+  await press(page, "c1");
+  await expect(page.locator("dialog")).toContainText("en çok 2 fazla paket");
+  await act(page, "Başka şehre hat çiz").tap();
+  await press(page, "c2");
+  await expect(page.locator("#step")).toContainText("Karamürsel → Gölcük");
+  await page.locator("#confirm").tap();
+  await expect(credits).not.toHaveText(String(before - 14));
+  // While a line leaves through it, it stands. Both steps can be taken back.
+  await press(page, "c1");
+  await expect(act(page, "Terminali kaldır")).toHaveCount(0);
+  await act(page, "Kapat").tap();
+  await page.locator("#undo").tap();
+  await press(page, "c1");
+  await act(page, "Terminali kaldır").tap();
+  await expect(credits).toHaveText(String(before - 14 + 10));
 });

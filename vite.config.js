@@ -73,8 +73,16 @@ const idle = {
   "function WebGLUniformsGroups( gl, info, capabilities, state )":
     "{ return { bind() {}, update() {}, dispose() {} }; }",
 };
+// The game draws straight to the screen and moves things by itself. So nothing is read
+// back or copied between pictures, and the animation player only waits for a call.
+const readBack =
+    /^\t\tthis\.(?:readRenderTargetPixels(?:Async)?|copy(?:Framebuffer|Texture)ToTexture|setRenderTarget(?:Textures|Framebuffer)|initRenderTarget|initTexture|compileAsync) = [\s\S]*?^\t\t\};\n/gm,
+  player =
+    /^(?:\w*KeyframeTrack|PropertyBinding)\.prototype\.\w+ = [\s\S]*?;\n/gm;
 function dropIdle(code, id) {
+  if (id.endsWith("/three.core.js")) return code.replace(player, "");
   if (!id.endsWith("/three.module.js")) return code;
+  code = code.replace(readBack, "");
   for (const [head, body] of Object.entries(idle)) {
     const from = code.indexOf("\n" + head + " {\n"),
       to = code.indexOf("\n}", from);

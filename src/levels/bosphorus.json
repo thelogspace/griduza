@@ -248,7 +248,6 @@
   ],
   "shift": {
     "title": "Boğaz nöbeti",
-    "edition": 1,
     "ways": ["depot", "wide"],
     "decision": "Yoğunluk kıyıdan kıyıya geçecek. Avrupa’nın ikinci hattı kime gitsin?",
     "grant": 130,

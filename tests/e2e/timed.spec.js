@@ -41,17 +41,14 @@ test("a save of eight levels opens level 9, keeps its depot half way and leads t
   await ready(page);
   // Exactly what a player of the first eight levels has stored.
   await page.evaluate(async () => {
-    const { createState } = await import("/src/game.js");
     const { levels } = await import("/src/levels.js");
     const best = { stars: 2, spent: 60 };
     const raw = JSON.stringify({
       schemaVersion: 1,
       settings: { guide: true, sound: false, reduced: true },
-      best,
-      state: { ...createState(levels[0]), level: undefined, undo: null },
       active: "master",
       levels: Object.fromEntries(
-        levels.slice(1, 8).map((l) => [l.id, { state: null, best }]),
+        levels.slice(0, 8).map((l) => [l.id, { state: null, best }]),
       ),
     });
     // The page saves once more on its way out.
@@ -124,15 +121,14 @@ test("the first trouble shows its reason, and the stop at half of the crates a w
       to: "c1",
       path: route(s, "p3", "c1"),
     });
-    play(s, [], 60);
+    play(s, [], 48);
     s.speed = 0;
     const data = JSON.parse(localStorage["griduza.2.kampanya"]);
     data.levels = Object.fromEntries(
       levels
-        .slice(1, 24)
+        .slice(0, 24)
         .map((l) => [l.id, { state: null, best: { stars: 2, spent: 200 } }]),
     );
-    data.best = { stars: 2, spent: 60 };
     data.levels[s.levelId] = { state: { ...s, level: undefined }, best: null };
     data.active = s.levelId;
     localStorage["griduza.2.kampanya"] = JSON.stringify(data);

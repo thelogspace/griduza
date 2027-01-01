@@ -104,20 +104,20 @@ test("a calm week is told before it comes, shown in it and gone after", async ({
       if (!save.write(s)) throw Error("write");
     }),
     dialog = page.locator("dialog"),
-    label = page.locator("#label-c3");
+    label = page.locator("#label-c1");
   await expect(dialog).toContainText("9. hafta bitti");
   await expect(dialog).toContainText(
-    "Dubai gelecek hafta daha az paket isteyecek. Sonra eski yoğunluğuna dönecek.",
+    "Tokyo gelecek hafta daha az paket isteyecek. Sonra eski yoğunluğuna dönecek.",
   );
-  await expect(label).toHaveText("Dubai · sakin");
+  await expect(label).toHaveText("Tokyo · sakin");
   await page.locator("#actions button").first().tap();
   await expect(dialog).toBeHidden();
   if ((await page.locator("#play").getAttribute("aria-label")) === "Duraklat")
     await page.locator("#play").tap();
   await expect(page.locator("#purpose")).toContainText(
-    "Dubai bu hafta daha az paket istiyor.",
+    "Tokyo bu hafta daha az paket istiyor.",
   );
-  await expect(label).toContainText("Dubai · sakin");
+  await expect(label).toContainText("Tokyo · sakin");
   // After a reload the city asks for the same, not for one less again.
   const asked = () =>
     page.evaluate(async () => {
@@ -126,10 +126,10 @@ test("a calm week is told before it comes, shown in it and gone after", async ({
       return [
         state.stage,
         state.levelVersion,
-        state.nodes.find((n) => n.id === "c3").demand,
+        state.nodes.find((n) => n.id === "c1").demand,
       ];
     });
-  await expect.poll(asked).toEqual([9, 3, 2]);
+  await expect.poll(asked).toEqual([9, 1, 3]);
   await page.reload();
   await expect
     .poll(() => page.evaluate(() => window.__stats?.().calls ?? 0))
@@ -137,10 +137,10 @@ test("a calm week is told before it comes, shown in it and gone after", async ({
   await page.locator("#actions button").first().tap();
   if ((await page.locator("#play").getAttribute("aria-label")) === "Duraklat")
     await page.locator("#play").tap();
-  await tap(page, "c3");
+  await tap(page, "c1");
   await expect(
-    dialog.getByText("Önce 3, bu hafta 2, sonra yine 3"),
+    dialog.getByText("Önce 4, bu hafta 3, sonra yine 4"),
   ).toBeInViewport();
-  expect(await asked()).toEqual([9, 3, 2]);
+  expect(await asked()).toEqual([9, 1, 3]);
   expect(errors).toEqual([]);
 });

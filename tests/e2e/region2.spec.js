@@ -27,7 +27,7 @@ async function at(page, id, turn = 0) {
       }
       const save = openSave(),
         s = save.state;
-      if (turn) play(s, waves[id]["üç yıldız"].steps, turn);
+      if (turn) play(s, waves[id]["düz hat"].steps, turn);
       s.speed = 0;
       // The page saves once more on its way out.
       addEventListener("pagehide", (e) => e.stopImmediatePropagation(), true);
@@ -53,7 +53,7 @@ test("level 11 tells when a city grows, goes on from a save and leads to level 1
   page,
 }) => {
   test.setTimeout(90000);
-  const errors = await at(page, "first-wave", 305),
+  const errors = await at(page, "first-wave", 325),
     credits = page.locator("#credits"),
     spent = await credits.textContent();
   await look(page, "c2");
@@ -79,7 +79,7 @@ test("the last level closes the second region, opens the third and its menu keep
   page,
 }) => {
   test.setTimeout(90000);
-  const errors = await at(page, "two-gates", 365),
+  const errors = await at(page, "two-gates", 395),
     title = page.locator("#title");
   await play(page);
   await expect(title).toHaveText("İkinci bölge tamamlandı", { timeout: 30000 });
