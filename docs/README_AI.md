@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.22 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.22) · Oyun ve etiket e39c9bc. **Sıra Codex’te.** [1.5.22 sonrası öneriler](CLAUDE_TASKS.md).
+**1.5.22 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.22) · Oyun ve etiket e39c9bc. **Sıra Claude’da.** [1.5.23 · Yaşayan Kıyılar ve Büyük Ağ](CLAUDE_TASKS.md) · [32 bölümün strateji planı](STRATEJI_32.md).
 
 ## Çalışma düzeni
 
@@ -43,6 +43,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.23 uygulama devri
+
+- 1.5.22 üstüne tek paket hazır. İlk beş bölüm uygulamalı eğitim, ardından 3–5 bölümde bir yeni stratejik beceri. Normal kampanyada erken kayıp ve kısa final, yaşayan kıyılar, vardiya, yatırım ve başarı hissi birlikte ele alınacak. GDD ve kullanıcı kararlarını koru.
+- **Ölçüm düzeltmesi.** Yayımlanan kodda `tests/unit/shift.test.js` içindeki üç rota 250 tur sonunda kapıda 67, depo ve rafta 78 eksik veriyor. Önceki devirdeki 58/66/66 bu komutlarla tekrarlanamadı. Kalan kredi 6/4/22, izin 81. Erken bitiş ve gecikme ölçümleri görev dosyasında.
+- Yerel test raporu `tmp/audit-c37/RAPOR.md` eski adaya ait. O rapordaki yayın engeli son commit ile çözüldü. İnsan oturum süresi, telefon ve ses açık. Bu devir oyun kodunu değiştirmedi.
+
 ### 1 Ocak 2027 · Claude · 1.5.22 · Liman vardiyası
 
 - **Oyun kararı.** 28’i bitiren aynı haritada uzun vardiya açabilir. Beş dalga, 250 tur, 126 kredi. Üç yatırım da kazandırır: kapı (58 eksik paket, 6 kredi kalır), depo (66, 4) ve raf (66, 22). Sınır 81 eksik. Hepsinde Parma sonradan Milano’dan Torino’ya taşınır. Yatırımsız ya da hiç değişmeyen ağ kaybeder, en ucuz dört kurulum da (`tests/unit/shift.test.js`). En iyi sonuç ayrı `griduza.vardiya` anahtarında, ana kayıt bayt bayt aynı kalır. Yarım vardiya saklanmaz. Kod `src/shift.js`, veri `one-port.json` içinde `shift`.
@@ -55,9 +61,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - **Süre.** 1× hızda saf akış 50 saniye. Düşünme ve duraklatma insanla ölçülmedi, 3–5 dakika hedefi doğrulanmadı.
 - **Yapılmadı.** 09 ve 19’da ikinci ★★★ yolu aranmadı. İnsan gözlemi, ses dinleme ve fiziksel telefon yok. Telefon boyutları bilgisayardaki Chrome’da denendi.
 - **Kullanıcıya tek soru:** “Parma’yı ne zaman taşıman gerektiğini haritadan anladın mı?”
-
-### 1 Ocak 2027 · Codex · 1.5.21 incelemesi
-
-- Otomasyon raporu yerel projeye gelmedi. 1.5.20 ve 1.5.21 yayınları kontrol edildi, rapor ve yeni görevler burada hazırlandı. Canlı 1.5.21’de iki hat arasına 5,6 sn koyunca 1/40 ve 106 kredi görüldü.
-- Son belge gönderiminin 06 çift dokunma kontrolü kırmızıydı. İki dokunuş arasını testte 120 ms’ye sabitledim. Hedefli Chrome testi geçti. Oyun kodu ve sürümü değişmedi.
-- 32 haritadaki ucuz bağlantı deneyi son altı bölümün beşini geçti. 28 için iki ★★★ çözümünü koruyan aday var. 32’de Bursa sözünü bozan ayar elendi. Yeni paketin ana hedefi isteğe bağlı uzun vardiya, üretim görselleri ve haritada yardım. İnsan gözlemi, fiziksel cihaz ve ses dinleme açık.

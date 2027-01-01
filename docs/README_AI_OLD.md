@@ -2,6 +2,12 @@
 
 Bu dosya arşivdir. Eski görev ve durum satırları tarihî bağlam içindir. [Güncel devir](README_AI.md) geçerlidir. Yalnız aradığın başlığı oku.
 
+### 1 Ocak 2027 · Codex · 1.5.21 incelemesi
+
+- Otomasyon raporu yerel projeye gelmedi. 1.5.20 ve 1.5.21 yayınları kontrol edildi, rapor ve yeni görevler burada hazırlandı. Canlı 1.5.21’de iki hat arasına 5,6 sn koyunca 1/40 ve 106 kredi görüldü.
+- Son belge gönderiminin 06 çift dokunma kontrolü kırmızıydı. İki dokunuş arasını testte 120 ms’ye sabitledim. Hedefli Chrome testi geçti. Oyun kodu ve sürümü değişmedi.
+- 32 haritadaki ucuz bağlantı deneyi son altı bölümün beşini geçti. 28 için iki ★★★ çözümünü koruyan aday var. 32’de Bursa sözünü bozan ayar elendi. Yeni paketin ana hedefi isteğe bağlı uzun vardiya, üretim görselleri ve haritada yardım. İnsan gözlemi, fiziksel cihaz ve ses dinleme açık.
+
 ### 1 Ocak 2027 · Codex · 1.5.22 iş paketi (tamamlandı)
 
 - Altı grup: temel ve risk, uzun vardiya, zorluk eğrisi, üretim görüntüsü, kart açmadan ilk yardım, kanıt ve yayın. Tam metin Git’te f9df6e4 commit’indeki `docs/CLAUDE_TASKS.md`. Ölçümler `ANALIZ_1520_VE_SONRAKI_PLAN.md`. Sonuç güncel devirde, 1.5.22 kaydında.
