@@ -74,13 +74,13 @@ it("brings nothing on an empty trip", () => {
 });
 // Every level before this one is finished, as in the save of a player.
 function reach(id, data) {
-  let save = openSave(level, store(data));
+  let save = openSave(store(data));
   while (save.state.levelId !== id) {
     save.best = { stars: 2, spent: 60 };
     const next =
       levels[levels.findIndex((l) => l.id === save.state.levelId) + 1];
     expect(save.select(next.id, save.state)).toBe(true);
-    save = openSave(level, store(data));
+    save = openSave(store(data));
   }
   return save;
 }
@@ -94,7 +94,7 @@ it("keeps the timetable through pause, save and forecast", () => {
   tick(s);
   expect(nextTrip(s)).toBe(3);
   expect(save.write(s)).toBe(true);
-  const again = openSave(level, store(data)).state;
+  const again = openSave(store(data)).state;
   expect(again.tick).toBe(7);
   expect(nextTrip(again)).toBe(3);
   expect(share(playOut(again))).toBe(share(playOut(s)));

@@ -237,14 +237,14 @@ function reload(s) {
   const storage = memory();
   // Open every earlier level so that this one can be selected.
   for (const { id } of order.slice(0, levelNumber(s.levelId) - 1)) {
-    const save = openSave(null, storage);
+    const save = openSave(storage);
     save.best = { stars: 1, spent: 1 };
     expect(save.select(nextLevel(id).id, save.state)).toBe(true);
   }
-  const active = openSave(null, storage);
+  const active = openSave(storage);
   expect(active.state.levelId).toBe(s.levelId);
   expect(active.write(s)).toBe(true);
-  const saved = openSave(null, storage);
+  const saved = openSave(storage);
   expect(saved.status).toBe("loaded");
   return saved.state;
 }

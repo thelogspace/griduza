@@ -13,12 +13,13 @@ import { completesCampaign, keyTo, levels } from "../../src/levels.js";
 import { openSave } from "../../src/save.js";
 import { useOldMaps } from "../fixtures/oldmaps.js";
 useOldMaps(levels);
-const key = "griduza.intro";
+const key = "griduza.2.kampanya";
 function memory() {
   const data = new Map();
   return {
     getItem: (k) => data.get(k) ?? null,
     setItem: (k, v) => data.set(k, v),
+    removeItem: (k) => data.delete(k),
   };
 }
 function connect(s, from, to) {
@@ -26,7 +27,7 @@ function connect(s, from, to) {
   expect(applyCommand(s, { type: "BUILD_EDGE", from, to, path }).ok).toBe(true);
 }
 function finishIntro(storage) {
-  const save = openSave(null, storage);
+  const save = openSave(storage);
   connect(save.state, "p", "h");
   save.best = { stars: 3, spent: 34 };
   expect(save.write(save.state)).toBe(true);
@@ -34,7 +35,7 @@ function finishIntro(storage) {
 }
 it("opens levels one by one", () => {
   const storage = memory(),
-    save = openSave(null, storage);
+    save = openSave(storage);
   expect(levels.map((l) => save.unlocked(l.id))).toEqual([
     true,
     ...Array(levels.length - 1).fill(false),
@@ -54,17 +55,16 @@ it("lets the way fork after level 3 and as soon as level 11 is open", () => {
         .map((id) => levels.findIndex((l) => l.id === id) + 1),
     // Only a won level is written down, the others are looked at from a new page.
     after = (...won) => {
-      const save = openSave(null, storage),
+      const save = openSave(storage),
         raw = JSON.parse(storage.getItem(key));
-      raw.best = best;
       raw.levels = Object.fromEntries(
-        won.map((n) => [levels[n - 1].id, { state: null, best }]),
+        [1, ...won].map((n) => [levels[n - 1].id, { state: null, best }]),
       );
       storage.setItem(key, JSON.stringify(raw));
       expect(save.status).not.toBe("broken");
-      return openSave(null, storage);
+      return openSave(storage);
     };
-  const first = openSave(null, storage);
+  const first = openSave(storage);
   first.write(first.state);
   expect(open(after())).toEqual([1, 2]);
   expect(open(after(2))).toEqual([1, 2, 3]);
@@ -95,26 +95,25 @@ it("does not open a region for a level that was lost", () => {
   const storage = memory(),
     save = finishIntro(storage);
   save.select("short-path", save.state);
-  const second = openSave(null, storage);
+  const second = openSave(storage);
   second.best = { stars: 1, spent: 90 };
   second.select("double-demand", second.state);
-  const third = openSave(null, storage);
+  const third = openSave(storage);
   for (let i = 0; i < 300; i++) {
     third.state.speed = 1;
     tick(third.state);
   }
   third.write(third.state);
-  expect(openSave(null, storage).unlocked("harvest")).toBe(false);
-  expect(openSave(null, storage).select("harvest", third.state)).toBe(false);
+  expect(openSave(storage).unlocked("harvest")).toBe(false);
+  expect(openSave(storage).select("harvest", third.state)).toBe(false);
 });
 it("opens every level for a try and locks them again without a star", () => {
   const storage = memory();
-  storage.removeItem = (k) => storage.setItem(k, null);
-  const save = openSave(null, storage);
+  const save = openSave(storage);
   expect(save.openAll()).toBe(true);
   expect(levels.every((l) => save.unlocked(l.id))).toBe(true);
   expect(save.select("grand-network", save.state)).toBe(true);
-  const last = openSave(null, storage);
+  const last = openSave(storage);
   expect([last.state.levelId, last.unlocked("ford")]).toEqual([
     "grand-network",
     true,
@@ -122,7 +121,7 @@ it("opens every level for a try and locks them again without a star", () => {
   expect(levels.some((l) => last.bestOf(l.id))).toBe(false);
   expect(last.openAll()).toBe(false);
   // The game that is open stays, the way to the others is closed again.
-  const locked = openSave(null, storage);
+  const locked = openSave(storage);
   expect([locked.state.levelId, locked.unlocked("ford")]).toEqual([
     "grand-network",
     false,
@@ -134,7 +133,7 @@ it("keeps every level's network and record apart", () => {
   expect(intro.select("short-path", intro.state)).toBe(true);
   // The page can still fire a late save while it unloads.
   expect(intro.write(intro.state)).toBe(true);
-  const second = openSave(null, storage);
+  const second = openSave(storage);
   expect(second.state.levelId).toBe("short-path");
   expect(second.state.credits).toBe(120);
   expect(second.best).toBe(null);
@@ -142,13 +141,13 @@ it("keeps every level's network and record apart", () => {
   second.state.speed = 1;
   tick(second.state);
   expect(second.select("intro", second.state)).toBe(true);
-  const back = openSave(null, storage);
+  const back = openSave(storage);
   expect(back.state.levelId).toBe("intro");
   expect(back.state.edges).toHaveLength(1);
   expect(back.best).toEqual({ stars: 3, spent: 34 });
   expect(back.started("short-path")).toBe(true);
   back.select("short-path", back.state);
-  expect(openSave(null, storage).state.tick).toBe(1);
+  expect(openSave(storage).state.tick).toBe(1);
 });
 it("starts a finished level afresh and keeps its record", () => {
   const storage = memory();
@@ -163,49 +162,27 @@ it("starts a finished level afresh and keeps its record", () => {
   Object.assign(save.state.nodes[2], { demand: 2 });
   Object.assign(save.state.nodes[3], { demand: 2, active: true });
   expect(save.select("short-path", save.state)).toBe(true);
-  const second = openSave(null, storage);
+  const second = openSave(storage);
   expect(second.select("intro", second.state)).toBe(true);
-  const replay = openSave(null, storage);
+  const replay = openSave(storage);
   expect(replay.state).toEqual(createState(levels[0]));
   expect(replay.best).toEqual({ stars: 3, spent: 34 });
-});
-it("reads saves made before level selection", () => {
-  const storage = memory();
-  finishIntro(storage);
-  const old = JSON.parse(storage.getItem(key));
-  delete old.active;
-  delete old.levels;
-  storage.setItem(key, JSON.stringify(old));
-  const save = openSave(null, storage);
-  expect(save.status).toBe("loaded");
-  expect(save.state.levelId).toBe("intro");
-  expect(save.unlocked("short-path")).toBe(true);
 });
 it("drops only the unfinished game when a map is redrawn", () => {
   const storage = memory();
   const save = finishIntro(storage);
   save.select("short-path", save.state);
-  const second = openSave(null, storage);
+  const second = openSave(storage);
   second.best = { stars: 2, spent: 58 };
   second.write(second.state);
   const old = JSON.parse(storage.getItem(key));
   Object.assign(old.levels["short-path"].state, { levelVersion: 1, tick: 9 });
   storage.setItem(key, JSON.stringify(old));
-  const next = openSave(null, storage);
+  const next = openSave(storage);
   expect(next.status).toBe("loaded");
   expect(next.state).toEqual(createState(levels[1]));
   expect(next.best).toEqual({ stars: 2, spent: 58 });
   expect(next.bestOf("intro")).toEqual({ stars: 3, spent: 34 });
-});
-it("stays readable for the Android store on every level", () => {
-  const storage = memory();
-  const save = finishIntro(storage);
-  save.select("short-path", save.state);
-  const raw = storage.getItem(key),
-    data = JSON.parse(raw);
-  expect(data.schemaVersion).toBe(1);
-  expect(data.state.levelId).toBe("intro");
-  expect(raw.length).toBeLessThan(65536);
 });
 it("rejects damaged level data and protects unknown levels", () => {
   const storage = memory();
@@ -215,11 +192,11 @@ it("rejects damaged level data and protects unknown levels", () => {
   const bad = JSON.parse(good);
   bad.levels["short-path"].state = { ...createState(levels[1]), credits: 999 };
   storage.setItem(key, JSON.stringify(bad));
-  expect(openSave(null, storage).status).toBe("backup");
+  expect(openSave(storage).status).toBe("backup");
   const future = JSON.parse(good);
   future.active = "level-99";
   storage.setItem(key, JSON.stringify(future));
-  const loaded = openSave(null, storage);
+  const loaded = openSave(storage);
   expect(loaded.status).toBe("future");
   expect(loaded.write(loaded.state)).toBe(false);
 });
@@ -228,13 +205,13 @@ it("erases levels, records and settings at once", () => {
   const save = finishIntro(storage);
   save.settings.sound = false;
   save.select("short-path", save.state);
-  const second = openSave(null, storage);
+  const second = openSave(storage);
   connect(second.state, "p1", "h1");
   second.write(second.state);
   expect(second.eraseAll()).toBe(true);
   // The page can still fire a late save while it unloads.
   second.write(second.state);
-  const fresh = openSave(null, storage);
+  const fresh = openSave(storage);
   expect(fresh.state).toEqual(createState(levels[0]));
   expect(fresh.best).toBe(null);
   expect(fresh.unlocked("short-path")).toBe(false);
@@ -242,7 +219,7 @@ it("erases levels, records and settings at once", () => {
   expect(fresh.settings.sound).toBe(true);
   // The backup must not bring the old progress back.
   storage.setItem(key, "broken");
-  expect(openSave(null, storage).best).toBe(null);
+  expect(openSave(storage).best).toBe(null);
 });
 it("compares both sources of the next city of level 3 without changing the game", () => {
   const s = createState(levels[2]);
@@ -282,11 +259,11 @@ it("keeps a finished network only when it is to be looked at", () => {
   }
   expect(s.completed).toBe(true);
   expect(save.select("short-path", save.state)).toBe(true);
-  const look = openSave(null, storage);
+  const look = openSave(storage);
   expect(look.stateOf("intro")?.completed).toBe(true);
   // If switching fails after the current level was saved, the completed
   // network must still be available in memory as well as on disk.
-  const blocked = openSave(null, {
+  const blocked = openSave({
     ...storage,
     setItem(k, value) {
       if (k === key && JSON.parse(value).active === "intro")
@@ -296,11 +273,9 @@ it("keeps a finished network only when it is to be looked at", () => {
   });
   expect(blocked.select("intro", blocked.state)).toBe(false);
   expect(blocked.stateOf("intro")).toEqual(look.stateOf("intro"));
-  expect(openSave(null, storage).stateOf("intro")).toEqual(
-    look.stateOf("intro"),
-  );
+  expect(openSave(storage).stateOf("intro")).toEqual(look.stateOf("intro"));
   expect(look.select("intro", look.state, true)).toBe(true);
-  expect(openSave(null, storage).state.completed).toBe(true);
+  expect(openSave(storage).state.completed).toBe(true);
 });
 const got = (net, id) => {
   const { delivered, need } = net.cities.find((c) => c.id === id);

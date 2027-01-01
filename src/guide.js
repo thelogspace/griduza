@@ -3,9 +3,11 @@ import {
   alternative,
   applyCommand,
   around,
+  behind,
   bridgeCells,
   bridgesLeft,
   diagnosis,
+  ends,
   fair,
   hubsLeft,
   kindOf,
@@ -20,6 +22,8 @@ import {
   trial,
   trialPay,
   shortageOf,
+  sold,
+  sources,
   starLimit,
   paid,
   starsFor,
@@ -61,9 +65,7 @@ export const supplier = (s, city) => {
 };
 // What the cities behind this hub ask for.
 const asked = (s, hub) =>
-  s.edges
-    .filter((e) => e.from === hub.id)
-    .reduce((sum, e) => sum + s.nodes.find((n) => n.id === e.to).demand, 0);
+  behind(s, hub.id).reduce((sum, n) => sum + n.demand, 0);
 // A hub that can hand out what this city asks for beside the cities it has.
 const room = (s, hub, city) => asked(s, hub) + city.demand <= output(hub);
 export const buildName = (s) =>
@@ -117,12 +119,7 @@ export const mostUrgent = (s, queue = waiting(s)) =>
 export function shortNow(s, queue) {
   if (!s.level.endless) return diagnosis(s);
   const city = s.bottleneck && !s.edited && mostUrgent(s, queue);
-  return city
-    ? shortageOf(
-        s,
-        s.nodes.find((n) => n.id === city.id),
-      )
-    : undefined;
+  return city ? shortageOf(s, node(s, city.id)) : undefined;
 }
 const canSend = (s, n, kind) =>
   n.active &&
@@ -360,7 +357,7 @@ export function needs(s) {
     return [];
   const urgent = waiting(s).filter((c) => c.critical),
     rank = (n) => {
-      const now = s.nodes.find((o) => o.id === n.id),
+      const now = node(s, n.id),
         late = urgent.findIndex((c) => c.id === n.id);
       return [
         now.active && !served(s, now) ? 0 : 1,
@@ -382,18 +379,19 @@ export const served = (s, city) =>
   roomOf(s, city.id) >= city.demand && supplied(s).has(city.id);
 // One more line, or a second lane where the source can fill it.
 export function nextLine(s, id) {
-  const city = s.nodes.find((n) => n.id === id);
+  const city = node(s, id);
   return (
     [
       feeder(s, id),
       ...s.edges
         .filter((e) => {
-          const from = s.nodes.find((n) => n.id === e.from);
           return (
             e.to === id &&
             !e.wide &&
             enoughMade(s, city) &&
-            (from.type === "P" || asked(s, from) <= output(from))
+            sources(s, node(s, e.from)).every(
+              (from) => from.type === "P" || asked(s, from) <= output(from),
+            )
           );
         })
         .map((e) => ({
@@ -423,10 +421,7 @@ export function giftOpens(s, gift, ids) {
             return (
               next &&
               applyCommand(run, next.line).ok &&
-              served(
-                run,
-                run.nodes.find((n) => n.id === id),
-              )
+              served(run, node(run, id))
             );
           });
         })
@@ -452,7 +447,7 @@ export function giftBoth(s, gift, { id: first, plan }, id) {
     )
       return;
   } else if (!step || !does(step)) return;
-  const city = run.nodes.find((n) => n.id === id);
+  const city = node(run, id);
   if (served(run, city)) return;
   const alone = structuredClone(s);
   applyCommand(alone, { type: "CHOOSE_GIFT", gift });
@@ -496,7 +491,7 @@ export function giftBoth(s, gift, { id: first, plan }, id) {
 export function giftPlan(s, gift, id, cell, led) {
   const run = structuredClone(s);
   if (!applyCommand(run, { type: "CHOOSE_GIFT", gift }).ok) return;
-  const city = run.nodes.find((n) => n.id === id),
+  const city = node(run, id),
     name = nodeName(s, id),
     enough = served(run, city);
   if (gift === "hub") return hubGift(s, run, city, cell, enough);
@@ -568,11 +563,9 @@ export function giftPlan(s, gift, id, cell, led) {
       what +
       (!used
         ? "Köprü gerekmiyor, hakkın sonraya kalır."
-        : used <= bridgesLeft(s)
-          ? "Köprü hakkın zaten var, yenisi sonraya kalır."
-          : plain
-            ? "Bu hak olmadan " + plain.cost + " kredi."
-            : "Bu hak olmadan yol yok.") +
+        : plain
+          ? "Bu hak olmadan " + plain.cost + " kredi."
+          : "Bu hak olmadan yol yok.") +
       (left < 0 ? " " + -left + " kredi eksik." : ""),
   };
 }
@@ -597,20 +590,15 @@ export function noLine(s, city) {
 // The gift of a hub on a cell the player picks, with both lines it would need. A hub
 // makes nothing, so its factory has to have cubes to spare.
 function hubGift(s, run, city, cell, enough) {
-  const had = hubsLeft(s),
-    [x, y] = cell ?? [],
+  const [x, y] = cell ?? [],
     kind = kindOf(run, city),
     covered = nodeName(s, city.id) + " için hat yeterli.";
   if (!cell)
     return {
       text:
         (enough ? covered + " " : "") +
-        "Merkezi denemek için boş bir kareye dokun. " +
-        (had > 0
-          ? "Zaten " + had + " hakkın var."
-          : enough
-            ? ""
-            : "Hakkın yoksa merkez " + rules.hubPrice + " kredi."),
+        "Merkezi denemek için boş bir kareye dokun." +
+        (enough ? "" : " Hakkın yoksa merkez " + rules.hubPrice + " kredi."),
     };
   if (!validateCommand(run, { type: "PLACE_HUB", x, y }).ok)
     return {
@@ -689,7 +677,7 @@ export function makesNext(s) {
 export function strained(s) {
   const next = s.level.stages[s.stage + 1];
   for (const [id, rate] of makesNext(s)) {
-    const factory = s.nodes.find((n) => n.id === id),
+    const factory = node(s, id),
       joined = network(s, factory),
       asked = joined.reduce((v, n) => v + (next.demand[n.id] ?? 0), 0);
     if (
@@ -733,12 +721,22 @@ function growth(s) {
   );
 }
 const introNames = { p: "Fabrika", h: "Merkez", c1: "Edirne", c2: "Tekirdağ" };
-const typeNames = { P: "Fabrika", H: "Merkez", C: "Şehir" };
+const typeNames = {
+  P: "Fabrika",
+  H: "Merkez",
+  C: "Şehir",
+  R: "Araştırma merkezi",
+};
 export function nodeName(s, id) {
   if (s.levelId === "intro") return introNames[id];
   const own = s.level.nodes.find((n) => n.id === id)?.name;
   if (own) return own;
-  const { type, store } = s.nodes.find((n) => n.id === id);
+  const { type, store, ...n } = node(s, id);
+  // A road is called by the city it leads to.
+  if (type === "J") {
+    const to = [...new Set(ends(s, { type, ...n }))];
+    return to.length === 1 ? nodeName(s, to[0].id) + " yolu" : "Ortak yol";
+  }
   const peers = s.nodes.filter((n) => n.type === type && n.store === store);
   return (
     (store ? "Depo" : typeNames[type]) +
@@ -748,8 +746,13 @@ export function nodeName(s, id) {
 const errors = {
   kind: "Renkler farklı. Aynı renkteki fabrika ve şehri bağla.",
   bridges: "Köprü hakkın yetmiyor. Başka bir uç seç.",
-  line: "Depo kurulu bir hattın üstüne kurulur. Hattın bir karesine dokun.",
-  linked: "Önce bu merkeze bağlı hatları sil.",
+  line: "Depoyu bir hattın üstüne kur.",
+  linked: "Önce buradan çıkan hatları sil.",
+  fork: "Buradan dal çıkmaz. Yolun başka bir karesini dene.",
+  loop: "Bu yol kendine dönüyor.",
+  relay: "Bu şehirde terminal yok.",
+  boat: "Vapur hattına yol bağlanmaz.",
+  lab: "Her haritada bir araştırma merkezi olur.",
   duplicate: "Bu hat zaten var. Başka bir yere çiz.",
   funds: "Kredin yetmiyor. Bir hattı silersen kredisinin çoğu geri gelir.",
   ports: "Bir binaya en çok 2 hat girer, 2 hat çıkar. Önce birini sil.",
@@ -761,9 +764,7 @@ const errors = {
 const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
 // The same refusal, with the building or the missing credits named.
 export function refusal(s, command, key) {
-  const [source, target] = [command.from, command.to].map((id) =>
-    s.nodes.find((n) => n.id === id),
-  );
+  const [source, target] = [command.from, command.to].map((id) => node(s, id));
   if (!source || !target) return errorText(key);
   if (!target.active)
     return (
@@ -773,6 +774,10 @@ export function refusal(s, command, key) {
         ? "Açılınca bağlayabilirsin."
         : opensAt(s, target) + inStage(s) + " bağlayabilirsin.")
     );
+  if (key === "relay")
+    return nodeName(s, source.id) + " şehrinde terminal yok.";
+  if (key === "ports" && [source, target].some((n) => n.type === "J"))
+    return "Bu kavşakta yer kalmadı.";
   if (key === "ports")
     return s.edges.filter((e) => e.from === source.id).length > 1
       ? nodeName(s, source.id) +
@@ -803,9 +808,9 @@ export function supplied(s, edges = s.edges) {
   const found = new Set(
     s.nodes.filter((n) => n.type === "P" && n.active).map((n) => n.id),
   );
-  // From a factory to a hub, then from the hub to a city.
-  for (let i = 0; i < 2; i++)
-    for (const e of edges) if (found.has(e.from)) found.add(e.to);
+  // A set goes on with what is added to it on the way.
+  for (const id of found)
+    for (const e of edges) if (e.from === id) found.add(e.to);
   return found;
 }
 // What the lines after this one would cost: first to the open buildings that
@@ -828,9 +833,7 @@ export function nextLines(s, command, span = 2) {
       load = (id) =>
         lines("from", id).reduce((total, e) => {
           const both = lines("to", e.to),
-            rest =
-              need(run.nodes.find((n) => n.id === e.to)) -
-              sum(both.slice(0, both.indexOf(e)));
+            rest = need(node(run, e.to)) - sum(both.slice(0, both.indexOf(e)));
           return total + Math.max(0, Math.min(e.cap, rest));
         }, 0);
     // A hub without a line in delivers nothing, so that line comes first.
@@ -897,10 +900,7 @@ function cheapestLine(
   prefer = (n) => !s.level.endless || hasSpare(s, n),
 ) {
   const fed = supplied(s),
-    kind = kindOf(
-      s,
-      s.nodes.find((n) => n.id === to),
-    );
+    kind = kindOf(s, node(s, to));
   let best;
   for (const n of s.nodes) {
     if (n.type === "C" || n.id === skip || n.id === to || !fed.has(n.id))
@@ -922,33 +922,58 @@ function cheapestLine(
   }
   return best;
 }
+// A line that touches a road uses what stands there already: the pieces up to the
+// building before it and down to those behind it, and the one of them that carries
+// least. Read from a copy on which the line stands.
+export function sharedWay(s, command) {
+  const run = { ...structuredClone(s), credits: Infinity };
+  if (!applyCommand(run, command).ok) return { lines: [] };
+  const line = run.edges.at(-1),
+    lines = [];
+  for (const [side, other] of [
+    ["from", "to"],
+    ["to", "from"],
+  ]) {
+    const way = new Set([line[side]]);
+    for (const at of way)
+      if (node(run, at).type === "J")
+        for (const e of run.edges)
+          if (e !== line && e[other] === at) {
+            lines.push(e);
+            way.add(e[side]);
+          }
+  }
+  return {
+    lines,
+    tight: lines.toSorted((a, b) => a.cap - b.cap)[0],
+    joints: ["from", "to"]
+      .map((side) => node(run, line[side]))
+      .filter((n) => n.type === "J")
+      .map((n) => [n.x, n.y]),
+  };
+}
 // This building and all that send cubes to it, from the nearest to the factories.
 export function upstream(s, id) {
-  const found = new Set([s.nodes.find((n) => n.id === id)]);
+  const found = new Set([node(s, id)]);
   for (const n of found)
-    for (const e of s.edges)
-      if (e.to === n.id) found.add(s.nodes.find((o) => o.id === e.from));
+    for (const e of s.edges) if (e.to === n.id) found.add(node(s, e.from));
   return [...found];
 }
 // This building and all that its lines reach.
 export function fedBy(s, id) {
-  const found = new Set([s.nodes.find((n) => n.id === id)]);
+  const found = new Set([node(s, id)]);
   for (const n of found)
-    for (const e of s.edges)
-      if (e.from === n.id) found.add(s.nodes.find((o) => o.id === e.to));
+    for (const e of s.edges) if (e.from === n.id) found.add(node(s, e.to));
   return found;
 }
 // More is made than asked for among the buildings joined to this one, and a hub
 // still has room in its output.
 function hasSpare(s, n) {
   const sum = (list, k) => list.reduce((v, n) => v + n[k], 0),
-    joined = network(s, n),
-    ends = s.edges
-      .filter((e) => e.from === n.id)
-      .map((e) => s.nodes.find((o) => o.id === e.to));
+    joined = network(s, n);
   return (
     sum(joined, "rate") > sum(joined, "demand") &&
-    (n.type !== "H" || sum(ends, "demand") < output(n))
+    (n.type !== "H" || asked(s, n) < output(n))
   );
 }
 // The line that helps this building, also when the credits do not reach yet.
@@ -1083,9 +1108,7 @@ export function cutPlans(s, edge) {
       line: next && { ...next.line, cost: next.cost },
       cost: net.cost,
       gets: net.cities.find((c) => c.id === edge.to),
-      later: nextLines(s, steps, 3).find(
-        (l) => !s.nodes.find((n) => n.id === l.id).active,
-      ),
+      later: nextLines(s, steps, 3).find((l) => !node(s, l.id).active),
     };
   });
   return plans.every((p) => p.line) ? { waits, plans } : undefined;
@@ -1342,10 +1365,7 @@ export function strain(s, city) {
   const { run, cities } = steady(s),
     { delivered, need } = cities.find((c) => c.id === city.id);
   if (delivered >= need) return;
-  return shortageOf(
-    run,
-    run.nodes.find((n) => n.id === city.id),
-  );
+  return shortageOf(run, node(run, city.id));
 }
 // One or two more lines into this city, each from a source the player picked and,
 // where one was picked, led through a cell or around it. They are laid on a copy in
@@ -1385,7 +1405,7 @@ export function feedPlan(s, city, picks) {
 }
 // One short reason why this building sends nothing more to that city.
 function noFeed(s, { from, to, path }, key) {
-  const n = s.nodes.find((o) => o.id === from),
+  const n = node(s, from),
     name = nodeName(s, from);
   return !n.active
     ? name + " henüz açılmadı."
@@ -1428,9 +1448,7 @@ export function directLines(s, hub) {
     lacks = (n) =>
       n.unmet > 0 ||
       (countable(s) && arrived(s, n) < s.history.length * n.demand);
-  return s.edges
-    .filter((e) => e.from === hub.id)
-    .map((e) => s.nodes.find((n) => n.id === e.to))
+  return behind(s, hub.id)
     .filter((n) => n.type === "C" && lacks(n))
     .flatMap(({ id }) => {
       const [best] = s.nodes
@@ -1468,11 +1486,7 @@ export function reroute(s, edge) {
 // `picks` holds the cell the player picked for the waiting city's line in each plan,
 // to lead through or to leave free. A cell without a way gives no plans.
 export function twoPlans(s, edge, picks = []) {
-  if (
-    s.levelId !== "rewire" ||
-    s.completed ||
-    s.nodes.find((n) => n.id === edge.to).type !== "C"
-  )
+  if (s.levelId !== "rewire" || s.completed || node(s, edge.to).type !== "C")
     return;
   const city = s.nodes.find(
       (n) => n.type === "C" && n.active && !s.edges.some((e) => e.to === n.id),
@@ -1765,7 +1779,7 @@ export function withHub(s, [x, y], line) {
   if (!ok) return run;
   const { id } = run.nodes.at(-1),
     lay = (from, to, path) => {
-      run.nodes.find((n) => n.id === to).active = true;
+      node(run, to).active = true;
       applyCommand(run, { type: "BUILD_EDGE", from, to, path });
     };
   if (line?.entry) {
@@ -1789,12 +1803,7 @@ export function nearEnds(s, cell, taken = {}, only) {
   for (const { id: factory } of open("P", "from", 2, taken.factory))
     for (const { id: city } of open("C", "to", 1, taken.city)) {
       if (only && only !== city) continue;
-      const [a, b] = [factory, city].map((id) =>
-        kindOf(
-          s,
-          s.nodes.find((n) => n.id === id),
-        ),
-      );
+      const [a, b] = [factory, city].map((id) => kindOf(s, node(s, id)));
       if (a !== b) continue;
       const line = hubLine(s, cell, city, factory);
       if (line) found.push({ city, factory, cost: line.cost });
@@ -1807,7 +1816,7 @@ export function hubLine(s, [x, y], city, factory, side = 0) {
   run.credits = Infinity;
   if (!applyCommand(run, { type: "PLACE_HUB", x, y }).ok) return;
   const { id } = run.nodes.at(-1);
-  run.nodes.find((n) => n.id === city).active = true;
+  node(run, city).active = true;
   const lay = (from, to, way) => {
     const path = way ?? route(run, from, to),
       { ok, cost } = applyCommand(run, { type: "BUILD_EDGE", from, to, path });
@@ -2131,16 +2140,11 @@ export function weighed(
       text: "Fabrikaya dokun, iki hattın toplamını gör.",
       next: city,
     };
-  const n = s.nodes.find((n) => n.id === city),
+  const n = node(s, city),
     later = n.active ? "" : " Şehir " + opensAt(s, n) + inStage(s) + " açılır.";
   if (factory) {
     const ends = nodeName(s, factory) + " → " + nodeName(s, city),
-      [made, wanted] = [factory, city].map((id) =>
-        kindOf(
-          s,
-          s.nodes.find((n) => n.id === id),
-        ),
-      ),
+      [made, wanted] = [factory, city].map((id) => kindOf(s, node(s, id))),
       full = (side, id) => s.edges.filter((e) => e[side] === id).length > 1;
     return {
       title: line
@@ -2282,7 +2286,7 @@ export const arrived = (
 // Why an endless run ended, only from what is known about the lost city.
 // One suggestion at the end, taken from the same numbers.
 export function lossReason(s) {
-  const city = s.nodes.find((n) => n.id === s.lost),
+  const city = node(s, s.lost),
     name = nodeName(s, city.id);
   if (!supplied(s).has(city.id))
     return (
@@ -2316,7 +2320,7 @@ export function lossReason(s) {
 }
 // The same as a picture: what kind of trouble, at which place, and what helps.
 export function lossScene(s) {
-  const city = s.nodes.find((n) => n.id === s.lost),
+  const city = node(s, s.lost),
     lines = s.edges.filter((e) => e.to === city.id);
   if (!supplied(s).has(city.id))
     return {
@@ -2360,7 +2364,7 @@ export function lossScene(s) {
 }
 // The same in one sentence without numbers, for a trial that has its own.
 export function lossCause(s) {
-  const city = s.nodes.find((n) => n.id === s.lost),
+  const city = node(s, s.lost),
     name = nodeName(s, city.id);
   if (!supplied(s).has(city.id)) return name + " bir fabrikaya bağlı değildi.";
   const short = shortageOf(s, city);
@@ -2416,7 +2420,7 @@ export function cutOff(s, edge) {
   const before = supplied(s),
     after = supplied(
       s,
-      s.edges.filter((e) => e !== edge),
+      s.edges.filter((e) => !sold(s, edge).includes(e)),
     );
   return s.nodes.filter(
     (n) => n.type === "C" && n.active && before.has(n.id) && !after.has(n.id),

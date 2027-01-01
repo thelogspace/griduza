@@ -3,6 +3,7 @@
   "version": 1,
   "name": "İkinci Şans",
   "place": "Amanos Dağları",
+  "joints": true,
   "architecture": "hillside",
   "land": ["#cdd08c", "#c0c37c", "#e9e6ac", "#858348", "#ffdcae", "mill"],
   "peaks": true,

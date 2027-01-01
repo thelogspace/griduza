@@ -16,9 +16,11 @@ import {
   sums,
   tick,
 } from "../../src/game.js";
-import { published as levels } from "./maps.js";
+import { levels } from "../../src/levels.js";
+import { usePublished } from "./maps.js";
 import { openSave } from "../../src/save.js";
 import { brings, coming, timedTip } from "../../src/timed.js";
+usePublished();
 const level = (id) => levels.find((l) => l.id === id),
   line = (from, to) => (s) => ({
     type: "BUILD_EDGE",
@@ -230,17 +232,16 @@ it("tells the turn and the size of the next change from the rules", () => {
     [70, 1],
   ]);
 });
-const key = "griduza.intro";
+const key = "griduza.2.kampanya";
 // A finished campaign of eight levels, and `id` halfway as the open one.
 function stored(id, state) {
   const box = storage(),
-    save = openSave(null, box);
+    save = openSave(box);
   save.write(save.state);
   const raw = JSON.parse(box.raw[key]),
     best = { stars: 2, spent: 60 };
-  raw.best = best;
   raw.levels = Object.fromEntries(
-    levels.slice(1, 8).map((l) => [l.id, { state: null, best }]),
+    levels.slice(0, 8).map((l) => [l.id, { state: null, best }]),
   );
   if (state) {
     raw.active = id;
@@ -255,11 +256,11 @@ it.each(networks)("%s goes on from a save with %s", (id, _, plan) => {
       if (s.tick % 7 && !s.completed) return;
       const box = stored(id, s);
       for (let i = 0; i < 2; i++) {
-        const save = openSave(null, box);
+        const save = openSave(box);
         expect(save.status).toBe("loaded");
         expect(save.write(save.state)).toBe(true);
       }
-      const { state } = openSave(null, box);
+      const { state } = openSave(box);
       expect([state.nodes, state.edges, state.stage, state.elapsed]).toEqual([
         s.nodes,
         s.edges,
@@ -278,7 +279,7 @@ it("refuses a half network that was paid or delivered twice", () => {
   applyCommand(s, fit("rack")());
   s.speed = 1;
   for (let i = 0; i < 60; i++) tick(s);
-  const { status, state } = openSave(null, stored("plain", s));
+  const { status, state } = openSave(stored("plain", s));
   expect([status, state.levelId]).toEqual(["loaded", "plain"]);
   const at = (o, id) => o.nodes.find((n) => n.id === id);
   for (const change of [
@@ -295,18 +296,18 @@ it("refuses a half network that was paid or delivered twice", () => {
   ]) {
     const broken = structuredClone(s);
     change(broken);
-    expect(openSave(null, stored("plain", broken)).status).toBe("broken");
+    expect(openSave(stored("plain", broken)).status).toBe("broken");
   }
 });
 it("opens level 9 for a save that knows eight levels", () => {
   const box = stored(),
-    save = openSave(null, box);
+    save = openSave(box);
   expect([save.unlocked("harvest"), save.unlocked("plain")]).toEqual([
     true,
     false,
   ]);
   expect(save.select("harvest", save.state)).toBe(true);
-  expect(openSave(null, box).state.levelId).toBe("harvest");
+  expect(openSave(box).state.levelId).toBe("harvest");
 });
 it("takes a depot back with its way, its load and its price", () => {
   const s = createState(level("harvest"));
@@ -430,7 +431,7 @@ it("sends first where the player says, without starving the other city", () => {
     tick(even);
   }
   even.speed = 0;
-  const back = openSave(null, stored("first-wave", even));
+  const back = openSave(stored("first-wave", even));
   expect(back.status).toBe("loaded");
   expect(lack({ ...back.state, whole: true })).toEqual(lack(even));
   applyCommand(even, { type: "DELETE_EDGE", id });
@@ -439,7 +440,7 @@ it("sends first where the player says, without starving the other city", () => {
   expect(first(even, "c2").ok).toBe(false);
   const wrong = structuredClone(back.state);
   wrong.edges.forEach((e) => (e.first = true));
-  expect(openSave(null, stored("first-wave", wrong)).status).toBe("broken");
+  expect(openSave(stored("first-wave", wrong)).status).toBe("broken");
 });
 it("promises for a depot what it really brings", () => {
   const s = createState(level("harvest")),

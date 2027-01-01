@@ -3,6 +3,9 @@
   "version": 2,
   "name": "Son Hazırlık",
   "place": "İki Okyanus",
+  "lab": true,
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "rows",
   "land": ["#c8d884", "#b8ca72", "#eef0a6", "#748a44", "#bfe6f0", "beacon"],
@@ -121,65 +124,102 @@
     [10, 2]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 3, "y": 11, "name": "Kap fabrikası" },
-    { "id": "p2", "type": "P", "x": 16, "y": 11, "name": "Durban fabrikası" },
-    { "id": "h1", "type": "H", "x": 10, "y": 11, "name": "Kimberley" },
-    { "id": "c1", "type": "C", "x": 13, "y": 4, "name": "Pretoria" },
-    { "id": "c2", "type": "C", "x": 9, "y": 17, "name": "George" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 3,
+      "y": 11,
+      "name": "Kap fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 16,
+      "y": 11,
+      "name": "Durban fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 10,
+      "y": 11,
+      "name": "Kimberley"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 13,
+      "y": 4,
+      "name": "Pretoria"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 9,
+      "y": 17,
+      "name": "George"
+    }
   ],
   "stages": [
     {
       "name": "İlk sefer",
       "ticks": 120,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Pretoria büyür",
       "ticks": 140,
-      "rate": { "p1": 2, "p2": 4 },
-      "demand": { "c1": 2, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1
+      }
     },
     {
       "name": "Sakin hafta",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Kıyının sırası",
       "ticks": 140,
-      "rate": { "p1": 2, "p2": 3 },
-      "demand": { "c1": 2, "c2": 3 }
+      "rate": {
+        "p1": 2,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 3
+      }
     },
     {
       "name": "İki kıyı birden",
       "ticks": 110,
-      "rate": { "p1": 3, "p2": 3 },
-      "demand": { "c1": 3, "c2": 2 }
-    }
-  ],
-  "old": {
-    "version": 1,
-    "stages": [
-      {
-        "name": "İlk sefer",
-        "ticks": 20,
-        "rate": { "p1": 3, "p2": 3 },
-        "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 3
       },
-      {
-        "name": "Pretoria büyür",
-        "ticks": 30,
-        "rate": { "p1": 2, "p2": 3 },
-        "demand": { "c1": 3, "c2": 1 }
-      },
-      {
-        "name": "Kıyının sırası",
-        "ticks": 25,
-        "rate": { "p1": 2, "p2": 3 },
-        "demand": { "c1": 2, "c2": 3 }
+      "demand": {
+        "c1": 3,
+        "c2": 2
       }
-    ]
-  }
+    }
+  ]
 }

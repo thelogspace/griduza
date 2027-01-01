@@ -3,6 +3,7 @@
   "version": 2,
   "name": "İki Dalga",
   "place": "Bozkır",
+  "joints": true,
   "timed": true,
   "architecture": "courtyard",
   "land": ["#c6d987", "#b7cb79", "#f2e6a4", "#7d9150", "#a8dcf0", "mill"],
@@ -35,11 +36,40 @@
     [13, 15]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 2, "y": 3, "name": "Ova fabrikası" },
-    { "id": "p2", "type": "P", "x": 2, "y": 12, "name": "Göl fabrikası" },
-    { "id": "h1", "type": "H", "x": 6, "y": 3 },
-    { "id": "c1", "type": "C", "x": 14, "y": 4, "name": "Aksaray" },
-    { "id": "c2", "type": "C", "x": 6, "y": 8, "name": "Karaman" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 2,
+      "y": 3,
+      "name": "Ova fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 2,
+      "y": 12,
+      "name": "Göl fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 4,
+      "name": "Aksaray"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 6,
+      "y": 8,
+      "name": "Karaman"
+    }
   ],
   "edges": [
     {
@@ -74,62 +104,62 @@
     {
       "name": "Sakin",
       "ticks": 70,
-      "rate": { "p1": 3, "p2": 0 },
-      "demand": { "c1": 1, "c2": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 0
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
     },
     {
       "name": "Kurak hafta",
       "ticks": 70,
-      "rate": { "p1": 1, "p2": 1 },
-      "demand": { "c1": 2, "c2": 0 }
+      "rate": {
+        "p1": 1,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 0
+      }
     },
     {
       "name": "Ara",
       "ticks": 40,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 1, "c2": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
     },
     {
       "name": "Karaman büyür",
       "ticks": 80,
-      "rate": { "p1": 4, "p2": 1 },
-      "demand": { "c1": 2, "c2": 2 }
+      "rate": {
+        "p1": 4,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      }
     },
     {
       "name": "Son kurak",
       "ticks": 50,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 2, "c2": 2 }
-    }
-  ],
-  "old": {
-    "version": 1,
-    "pass": 94,
-    "stages": [
-      {
-        "name": "Sakin",
-        "ticks": 50,
-        "rate": { "p1": 2, "p2": 0 },
-        "demand": { "c1": 1, "c2": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 1
       },
-      {
-        "name": "Kurak hafta",
-        "ticks": 60,
-        "rate": { "p1": 1, "p2": 1 },
-        "demand": { "c1": 2, "c2": 0 }
-      },
-      {
-        "name": "Ara",
-        "ticks": 40,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 0 }
-      },
-      {
-        "name": "Karaman büyür",
-        "ticks": 60,
-        "rate": { "p1": 4, "p2": 1 },
-        "demand": { "c1": 2, "c2": 2 }
+      "demand": {
+        "c1": 2,
+        "c2": 2
       }
-    ]
-  }
+    }
+  ]
 }

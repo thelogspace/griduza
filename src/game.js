@@ -1,6 +1,12 @@
 ﻿import { rules as r } from "./config.js";
+import { lengthen, weeks } from "./endless.js";
 export const cell = (n) => [n.x, n.y];
-export const node = (s, id) => s.nodes.find((n) => n.id === id);
+// Junctions stand apart from the buildings: they are a piece of road, they hold nothing
+// and have no name. A line may end at one like at a building.
+export const node = (s, id) =>
+  s.nodes.find((n) => n.id === id) ??
+  s.joints.find((n) => n.id === id) ??
+  spot(id);
 // A stage rate is one number for every producer, or a map keyed by producer id.
 export const rateOf = (stage, n) =>
   n.type !== "P"
@@ -8,7 +14,8 @@ export const rateOf = (stage, n) =>
     : typeof stage.rate === "number"
       ? stage.rate
       : stage.rate?.[n.id];
-const builtHubs = (s) => s.nodes.filter((n) => n.built && !n.store);
+const builtHubs = (s) =>
+  s.nodes.filter((n) => n.built && n.type === "H" && !n.store);
 export const hubsLeft = (s) =>
   (s.level.hubs ?? 0) +
   s.gifts.hub -
@@ -35,14 +42,14 @@ function crossings(s) {
     }
   return found;
 }
-// A producer and a city have a colour. A hub takes the colour of its first line.
+// A producer and a city have a colour. A hub and a junction take that of their network.
+const coloured = (n) => ["P", "C"].includes(n.type);
 export function kindOf(s, n) {
-  if (n.type !== "H") return n.kind ?? 0;
-  const e = s.edges.find((e) => e.from === n.id || e.to === n.id);
-  return e && (node(s, e.from === n.id ? e.to : e.from).kind ?? 0);
+  const own = coloured(n) ? n : network(s, n).find(coloured);
+  return own && (own.kind ?? 0);
 }
 export const isActive = (n) =>
-  n.type === "H" || (n.type === "C" ? n.demand : n.rate) > 0;
+  ["H", "R"].includes(n.type) || (n.type === "C" ? n.demand : n.rate) > 0;
 // True for a building that opens at the start of the next stage.
 export function opensNext(s, n) {
   const next = s.level.stages[s.stage + 1];
@@ -63,7 +70,7 @@ export const sails = ({ ferry }, path) =>
 export const capOf = (s, path, to) =>
   sails(s.level, path)
     ? s.level.ferry.load
-    : to.type === "H"
+    : ends(s, to).some((n) => n.type === "H")
       ? r.trunk
       : r.branch;
 // Turns from now to the next trip, at least one.
@@ -82,6 +89,12 @@ const dirs = [
   [-1, 0],
   [0, -1],
 ];
+// What a map has to build: always, never, or from one of its stages on,
+// counted from one.
+export const opened = ({ level, stage }, what) => {
+  const from = level[what] ?? (what === "store" && level.timed);
+  return from > 1 ? stage + 1 >= from : !!from;
+};
 // A cell with nothing on it.
 export const vacant = (s, p) => inside(s, p) && !blocked(s).has(String(p));
 // The line a depot can be put into. Its way stays, the depot stands in the middle.
@@ -92,6 +105,147 @@ export const under = (s, { x, y }) =>
       inner(e).includes(x + "," + y) &&
       ![e.from, e.to].some((id) => node(s, id).store),
   );
+// "x,y" stands for a place on a road, where a building has its name. It looks like the
+// junction that a line would make there.
+const spot = (id) => {
+  const [x, y] = String(id).split(",").map(Number);
+  return Number.isInteger(y)
+    ? { id, type: "J", x, y, active: true }
+    : undefined;
+};
+const joint = (s, p) => s.joints.find((n) => same(cell(n), p));
+// The line that a junction can be put into: a single one on plain ground. Boats, bridges
+// and the gate let nobody in.
+export const cuttable = (s, p) => {
+  const [line, more] = s.edges.filter((e) => inner(e).includes(String(p)));
+  return line &&
+    !more &&
+    opened(s, "joints") &&
+    !sails(s.level, line.path) &&
+    !s.level.gate?.cells.some((q) => same(p, q))
+    ? line
+    : undefined;
+};
+// Where a new line may begin or end on the road.
+export const forks = (s, p) => joint(s, p) ?? cuttable(s, p);
+const outs = (s, id) => s.edges.filter((e) => e.from === id),
+  ins = (s, id) => s.edges.filter((e) => e.to === id);
+// The buildings behind a junction, and those before it. A building is its own.
+export const ends = (s, n) =>
+  n.type === "J" ? onward(s, n).flatMap((e) => ends(s, node(s, e.to))) : [n];
+export const sources = (s, n) =>
+  n.type === "J"
+    ? onward(s, n, "to").flatMap((e) => sources(s, node(s, e.from)))
+    : [n];
+// The pieces of road that leave a junction, or that come in. At a place without one it
+// is the line that runs through.
+export const onward = (s, { id, x, y }, side = "from") => {
+  const here = joint(s, [x, y])?.id ?? id;
+  return here.includes(",")
+    ? s.edges.filter((e) => inner(e).includes(here))
+    : s.edges.filter((e) => e[side] === here);
+};
+// The buildings that the lines out of this one lead to, and those its lines come from.
+export const behind = (s, id) => [
+  ...new Set(outs(s, id).flatMap((e) => ends(s, node(s, e.to)))),
+];
+export const before = (s, id) => [
+  ...new Set(ins(s, id).flatMap((e) => sources(s, node(s, e.from)))),
+];
+// A line may begin here.
+export const sends = (n) => ["P", "H", "J"].includes(n.type) || !!n.relay;
+// Whether anything that leaves one place can come to the other.
+const reaches = (s, a, b) =>
+  a === b || outs(s, a).some((e) => reaches(s, e.to, b));
+// A line in two parts with something between them. Each keeps what was paid for its own
+// cells, its width and its order. The first one also keeps its name.
+function cut(s, line, p, id) {
+  const { to, path, wide, cost } = line,
+    k = path.findIndex((q) => same(q, p)),
+    free = cost === (wide ? widening(line) : 0),
+    part = (e) => ({
+      ...e,
+      cost: (free ? 0 : widening(e)) + (wide ? widening(e) : 0),
+    }),
+    rest = { ...line };
+  delete rest.first;
+  return [
+    ...s.edges.map((e) =>
+      e === line ? part({ ...line, to: id, path: path.slice(0, k + 1) }) : e,
+    ),
+    part({ ...rest, id: s.nextId, from: id, to, path: path.slice(k) }),
+  ];
+}
+// What a line carries follows from where it leads, also behind a junction.
+function measure(s) {
+  s.edges = s.edges.map((e) => {
+    const cap = capOf(s, e.path, node(s, e.to)) * (e.wide ? 2 : 1);
+    return cap === e.cap ? e : { ...e, cap, flow: Math.min(cap, e.flow) };
+  });
+}
+// The same line between real ends: a place on a road becomes a junction there. This is
+// done on a copy, so a line that is refused leaves nothing behind.
+function joined(s, c) {
+  const run = { ...s },
+    line = { ...c };
+  for (const end of ["from", "to"]) {
+    if (!String(c[end]).includes(",")) continue;
+    const p = cell(spot(c[end])),
+      there = joint(run, p),
+      road = !there && cuttable(run, p);
+    if (!there && !road) return;
+    line[end] = there?.id;
+    if (there) continue;
+    let i = 1;
+    while (node(run, "j" + i)) i++;
+    line[end] = "j" + i;
+    const [x, y] = p;
+    run.edges = cut(run, road, p, line[end]);
+    run.nextId++;
+    run.joints = [
+      ...run.joints,
+      { id: line[end], type: "J", x, y, rr: 0, active: true },
+    ];
+  }
+  return { run, line };
+}
+// What is sold with a line: every piece of road that then comes from nowhere or leads
+// nowhere.
+export function sold(s, line) {
+  const gone = new Set([line]);
+  for (const e of gone)
+    for (const { id } of [e.from, e.to].map((id) => node(s, id))) {
+      const [into, out] = [ins(s, id), outs(s, id)].map((list) =>
+        list.filter((o) => !gone.has(o)),
+      );
+      if (s.joints.some((j) => j.id === id) && !(into.length && out.length))
+        for (const o of [...into, ...out]) gone.add(o);
+    }
+  return [...gone];
+}
+// A junction that only one road goes through is taken out again.
+function heal(s) {
+  for (const { id } of s.joints) {
+    const [a, more] = ins(s, id),
+      [b, other] = outs(s, id);
+    if (more || other || (a && b && !a.wide !== !b.wide)) continue;
+    s.joints = s.joints.filter((j) => j.id !== id);
+    if (a && b)
+      s.edges = s.edges.flatMap((e) =>
+        e === b
+          ? []
+          : e === a
+            ? {
+                ...a,
+                to: b.to,
+                path: [...a.path, ...b.path.slice(1)],
+                cost: a.cost + b.cost,
+              }
+            : e,
+      );
+  }
+  measure(s);
+}
 // A gate in the mountains stays shut until a line is paid for that goes through it. It
 // is then open for the whole game, even without that line.
 export const shut = (s) => (s.level.gate && !s.gate ? s.level.gate.cells : []);
@@ -103,6 +257,7 @@ function blocked(s) {
       ...s.level.obstacles,
       ...shut(s),
       ...s.nodes.map(cell),
+      ...s.joints.map(cell),
       ...s.edges.flatMap((e) => e.path.slice(1, -1)),
     ].map(String),
   );
@@ -133,6 +288,7 @@ export function createState(level, grant = level.grant ?? r.grant) {
     carry: 0,
     nodes,
     edges: [],
+    joints: [],
     nextId: 1,
     undo: null,
     gate: false,
@@ -231,6 +387,11 @@ export function addHub(s, { x, y, paid, store }, id) {
     { ...hub, stock: 0, cap, rr: 0, rate: 0, demand: 0, wait: 0 },
   ];
 }
+export function addLab(s, { x, y, mode = "need" }) {
+  const lab = { id: "lab", type: "R", x, y, built: true, active: true, mode },
+    still = { stock: 0, cap: 1, rr: 0, rate: 0, demand: 0, wait: 0 };
+  s.nodes = [...s.nodes, { ...lab, ...still }];
+}
 // True once the player has changed or run the level.
 export const started = (s) =>
   !!(
@@ -250,6 +411,7 @@ export function begin(s) {
   s.ratio = null;
   // What every city got since the week began.
   if (s.level.endless) s.got = {};
+  if (s.level.endless && s.stage >= weeks) lengthen(s.level, s.stage);
   const a = s.level.stages[s.stage];
   for (const n of s.nodes) {
     n.rate = rateOf(a, n);
@@ -299,6 +461,7 @@ export function fair(s, commands = [], stage = s.stage + Number(!!s.notice)) {
     steps.push({ ...c, cost });
   }
   for (const n of run.nodes) n.stock = n.wait = n.rr = 0;
+  for (const n of run.joints) n.rr = 0;
   begin(run);
   run.stageDelivered = -Infinity;
   run.speed = 1;
@@ -501,7 +664,6 @@ export function around(s, from, to, cell) {
   const level = { ...s.level, obstacles: [...s.level.obstacles, cell] };
   return route({ ...s, level }, from, to);
 }
-// Cells where this line would pass over one that stands already.
 // A finger aims at the roof of a building, and that covers the ground behind it. A
 // drawn line then goes round the last cells. The straight way takes their place. A
 // bend in front of the building is in plain sight, so the player meant it.
@@ -524,13 +686,13 @@ export function unhook(path) {
   }
   return out;
 }
+// Cells where this line would pass over one that stands already.
 export function bridgeCells(s, path) {
   const used = new Set(s.edges.flatMap(inner));
   return path.slice(1, -1).filter((p) => used.has(String(p)));
 }
 function search(s, from, to, cross) {
-  const a = node(s, from),
-    b = node(s, to);
+  const [a, b] = [from, to].map((id) => node(s, id));
   if (!a || !b || a === b) return [];
   // Cells are plain numbers here. The search runs many times for one offer.
   const { size } = s.level,
@@ -542,7 +704,7 @@ function search(s, from, to, cross) {
     left = bridgesLeft(s),
     q = [{ path: [at(cell(a))], dir: -1, turns: 0, bridges: 0 }],
     seen = [];
-  for (const n of s.nodes) wall.add(at(cell(n)));
+  for (const n of [...s.nodes, ...s.joints]) wall.add(at(cell(n)));
   for (const p of shut(s)) wall.add(at(p));
   for (const e of s.edges) for (const p of e.path.slice(1, -1)) wall.add(at(p));
   for (const [p, axis] of cross) over.set(at(p.split(",").map(Number)), axis);
@@ -586,11 +748,26 @@ export const paid = (s, cost = 0) => Math.max(s.peak ?? 0, s.spent + cost);
 export const starsFor = (level, spent) =>
   [3, 2].find((stars) => spent <= starLimit(level, stars)) ?? 1;
 // How many lines may leave a building, and how many may come in.
-export const doors = (n) => (n.store ? 1 : 2);
+export const doors = (n) => (n.store ? 1 : n.type === "J" ? 3 : 2);
+// One research centre on a map, for one question at a time. Getting ready for a rise
+// needs a depot and a rise that is still to come.
+export const labOf = (s) => s.nodes.find((n) => n.type === "R");
+const rising = (s, n) =>
+  s.level.stages.some((a, i) => i > s.stage && a.demand[n.id] > n.demand);
+export const rises = (s) => s.nodes.some((n) => rising(s, n));
+export const studies = (s) => [
+  "need",
+  ...(s.nodes.some((n) => n.store) && rises(s) ? ["wave"] : []),
+];
 const invalid = (reasonKey) => ({ ok: false, reasonKey, cost: 0 });
 const valid = (cost) => ({ ok: true, cost });
 export function validateCommand(s, c) {
   if (c.type === "RESET_LEVEL") return valid(0);
+  // The thirtieth week is the end of the game or, for whoever wants, only its middle.
+  if (c.type === "GO_ON")
+    return s.level.endless && s.completed && !s.lost && !s.trial
+      ? valid(0)
+      : invalid("finished");
   if (s.completed) return invalid("finished");
   if (c.type === "CHOOSE_GIFT")
     return offers(s).includes(c.gift) ? valid(0) : invalid("command");
@@ -600,7 +777,11 @@ export function validateCommand(s, c) {
   if (c.type === "UNDO") return s.undo && !s.speed ? valid(0) : invalid("undo");
   if (c.type === "DELETE_EDGE") {
     const e = s.edges.find((e) => e.id === c.id);
-    return e ? valid(-Math.floor(e.cost * r.refund)) : invalid("edge");
+    return e
+      ? valid(
+          -Math.floor(sold(s, e).reduce((v, o) => v + o.cost, 0) * r.refund),
+        )
+      : invalid("edge");
   }
   if (c.type === "UPGRADE_HUB") {
     const n = node(s, c.id);
@@ -608,7 +789,7 @@ export function validateCommand(s, c) {
     return s.credits >= r.upgrade ? valid(r.upgrade) : invalid("funds");
   }
   if (c.type === "PLACE_HUB" && c.store) {
-    if (!s.level.timed || !under(s, c)) return invalid("line");
+    if (!opened(s, "store") || !under(s, c)) return invalid("line");
     return r.store.price <= s.credits ? valid(r.store.price) : invalid("funds");
   }
   if (c.type === "FIT_HUB") {
@@ -639,13 +820,41 @@ export function validateCommand(s, c) {
     const worth =
       (n.upgraded ? r.upgrade : 0) +
       (n.paid ? r.hubPrice : 0) +
-      (n.store ? r.store.price : 0);
+      (n.store ? r.store.price : 0) +
+      (n.type === "R" ? r.lab.price : 0);
     return valid(worth ? -Math.floor(worth * r.refund) : 0);
+  }
+  if (c.type === "PLACE_LAB") {
+    if (!opened(s, "lab") || labOf(s)) return invalid("lab");
+    if (!vacant(s, [c.x, c.y])) return invalid("cell");
+    return r.lab.price <= s.credits ? valid(r.lab.price) : invalid("funds");
+  }
+  if (c.type === "SET_LAB") {
+    const lab = labOf(s);
+    if (!lab || lab.mode === c.mode || !studies(s).includes(c.mode))
+      return invalid("lab");
+    return r.lab.swap <= s.credits ? valid(r.lab.swap) : invalid("funds");
+  }
+  // A terminal stands on a city that is open. What leaves through it goes to cities.
+  if (c.type === "ADD_RELAY") {
+    const n = node(s, c.id);
+    if (!opened(s, "relay") || n?.type !== "C" || !n.active || n.relay)
+      return invalid("relay");
+    return r.relay.price <= s.credits ? valid(r.relay.price) : invalid("funds");
+  }
+  if (c.type === "REMOVE_RELAY") {
+    if (!node(s, c.id)?.relay) return invalid("relay");
+    return outs(s, c.id).length
+      ? invalid("linked")
+      : valid(-Math.floor(r.relay.price * r.refund));
   }
   // Only an empty hub that was free and has no lines goes to another cell.
   if (c.type === "MOVE_HUB") {
     const n = node(s, c.id);
-    if (s.levelId !== "master" || !n?.built || n.paid || n.upgraded || n.stock)
+    if (
+      n?.type !== "R" &&
+      (s.levelId !== "master" || !n?.built || n.paid || n.upgraded || n.stock)
+    )
       return invalid("hub");
     if (s.edges.some((e) => e.from === n.id || e.to === n.id))
       return invalid("linked");
@@ -707,22 +916,33 @@ export function validateCommand(s, c) {
     return widening(e) <= s.credits ? valid(widening(e)) : invalid("funds");
   }
   if (c.type !== "BUILD_EDGE") return invalid("command");
+  if ([c.from, c.to].some((id) => String(id).includes(","))) {
+    const fork = joined(s, c);
+    return fork
+      ? validateCommand(fork.run, { ...c, ...fork.line })
+      : invalid("fork");
+  }
   const { from, to, path } = c,
     a = node(s, from),
     b = node(s, to);
-  // A depot also takes from a hub or gives to one, but never both ways.
-  const kind = a && b && a.type + b.type;
-  if (
-    !a?.active ||
-    !b?.active ||
-    !(
-      ["PH", "PC", "HC"].includes(kind) ||
-      (kind === "HH" &&
-        (a.store || b.store) &&
-        !s.edges.some((e) => e.from === to && e.to === from))
-    )
-  )
-    return invalid("direction");
+  if (!a?.active || !b?.active || a === b) return invalid("direction");
+  if (reaches(s, to, from)) return invalid("loop");
+  // Behind a junction every source and every end has to fit. A depot also takes from a
+  // hub or gives to one, and a city with a terminal gives to other cities.
+  for (const x of sources(s, a))
+    for (const y of ends(s, b))
+      if (
+        !(
+          ["PH", "PC", "HC"].includes(x.type + y.type) ||
+          (x.type + y.type === "HH" && (x.store || y.store)) ||
+          (x.relay && y.type === "C")
+        )
+      )
+        return invalid(
+          x.type + y.type === "CC" && !x.relay ? "relay" : "direction",
+        );
+  const forked = a.type === "J" || b.type === "J";
+  if (forked && sails(s.level, path ?? [])) return invalid("boat");
   const kinds = [kindOf(s, a), kindOf(s, b)];
   if (!kinds.includes(undefined) && kinds[0] !== kinds[1])
     return invalid("kind");
@@ -776,12 +996,35 @@ export function validateCommand(s, c) {
     ...(toll && { toll }),
   };
 }
-// Two of the three gifts are offered each week. The seed decides which.
+// Credits are offered every week: they buy a depot, a terminal or a wider line. Beside
+// them stands the one right that this network can use now and that is worth more: a
+// bridge where it opens or shortens a way, or a hub where a factory is down to its last exit.
 export function offers(s) {
   if (!s.choosing) return [];
-  const all = ["credits", "hub", "bridge"];
-  all.splice((s.level.seed + s.stage * 7) % 3, 1);
-  return all;
+  const wants = s.nodes.filter(
+      (n) => n.type === "C" && (n.wait > 0 || opensNext(s, n)),
+    ),
+    last = (n) =>
+      n.type === "P" && s.edges.filter((e) => e.from === n.id).length === 1;
+  return [
+    ...(bridgesLeft(s) < 1 && wants.some((n) => bridgeHelps(s, n))
+      ? ["bridge"]
+      : hubsLeft(s) < 1 && wants.length && s.nodes.some(last)
+        ? ["hub"]
+        : []),
+    "credits",
+  ];
+}
+// Whether one more bridge leads to this city where nothing did, or saves six credits.
+function bridgeHelps(s, city) {
+  const more = { ...s, gifts: { ...s.gifts, bridge: s.gifts.bridge + 1 } };
+  return s.nodes
+    .filter((n) => n.type === "P" && n.active && kindOf(s, n) === city.kind)
+    .some((n) => {
+      const plain = search(s, n.id, city.id, new Map()),
+        over = search(more, n.id, city.id, crossings(more));
+      return over.length && (!plain.length || over.length + 3 <= plain.length);
+    });
 }
 export const weekIncome = (s) =>
   r.weekIncome + Math.floor(s.stageDelivered / r.cubesPerCredit);
@@ -795,7 +1038,12 @@ export function applyCommand(s, c) {
   const { cost } = result;
   if (c.type === "RESET_LEVEL") Object.assign(s, createState(s.level));
   else if (c.type === "SET_SPEED") s.speed = c.speed;
-  else if (c.type === "CHOOSE_GIFT") {
+  else if (c.type === "GO_ON") {
+    s.completed = false;
+    s.choosing = true;
+    earn(s, weekIncome(s));
+    lengthen(s.level, s.stage);
+  } else if (c.type === "CHOOSE_GIFT") {
     if (c.gift === "credits") earn(s, r.gifts.credits);
     else s.gifts[c.gift] += r.gifts[c.gift];
     s.choosing = false;
@@ -805,6 +1053,7 @@ export function applyCommand(s, c) {
     const u = s.undo;
     s.edges = u.edges;
     s.nodes = u.nodes;
+    s.joints = u.joints;
     s.nextId = u.nextId;
     s.gate = u.gate;
     s.credits += u.cost;
@@ -818,10 +1067,10 @@ export function applyCommand(s, c) {
     s.edited = u.edited;
     s.undo = u.back;
   } else {
-    const { edges, nodes, nextId, edited } = s,
+    const { edges, nodes, joints, nextId, edited } = s,
       // Every step since the clock last ran can be taken back, one after another.
       back = s.level.endless ? null : s.undo,
-      u = { edges, nodes, nextId, edited, gate: s.gate, cost, back };
+      u = { edges, nodes, joints, nextId, edited, gate: s.gate, cost, back };
     s.undo = u;
     s.edited = true;
     reasons.delete(s);
@@ -829,6 +1078,15 @@ export function applyCommand(s, c) {
     s.credits -= cost;
     s.spent += cost;
     if (c.type === "BUILD_EDGE") {
+      if ([c.from, c.to].some((id) => String(id).includes(","))) {
+        const { run, line } = joined(s, c);
+        c = line;
+        Object.assign(s, {
+          edges: run.edges,
+          joints: run.joints,
+          nextId: run.nextId,
+        });
+      }
       const hub = [node(s, c.from), node(s, c.to)].find((n) => n.type === "H");
       if (hub && s.level.endless && kindOf(s, hub) === undefined) {
         // An unconnected hub may hold cubes of its former colour.
@@ -838,11 +1096,17 @@ export function applyCommand(s, c) {
       // The gate is not a part of the line, so selling the line pays nothing for it.
       if (result.toll) s.gate = true;
       addEdge(s, c, cost - (result.toll ?? 0));
+      measure(s);
       // Only the tutorial starts by itself after the first line.
       if (s.levelId === "intro" && s.nextId === 2 && s.tick === 0) s.speed = 1;
-    } else if (c.type === "DELETE_EDGE")
-      s.edges = s.edges.filter((e) => e.id !== c.id);
-    else if (c.type === "REROUTE_EDGE") {
+    } else if (c.type === "DELETE_EDGE") {
+      const gone = sold(
+        s,
+        s.edges.find((e) => e.id === c.id),
+      );
+      s.edges = s.edges.filter((e) => !gone.includes(e));
+      heal(s);
+    } else if (c.type === "REROUTE_EDGE") {
       if (result.toll) s.gate = true;
       const { from, to } = s.edges.find((e) => e.id === c.id);
       s.edges = s.edges.filter((e) => e.id !== c.id);
@@ -851,6 +1115,7 @@ export function applyCommand(s, c) {
         { from: c.from ?? from, to: c.to ?? to, path: c.path },
         (c.path.length - 1) * r.step,
       );
+      heal(s);
     } else if (c.type === "MOVE_HUB")
       s.nodes = s.nodes.map((n) =>
         n.id === c.id ? { ...n, x: c.x, y: c.y } : n,
@@ -862,22 +1127,20 @@ export function applyCommand(s, c) {
         line = c.store && under(s, c);
       addHub(s, { ...c, paid: cost > 0 && !c.store }, id);
       if (line) {
-        // Each part keeps what was paid for its own cells, or stays free.
-        const { from, to, path, wide } = line,
-          free = line.cost === (wide ? widening(line) : 0),
-          k = path.findIndex((p) => same(p, [c.x, c.y]));
-        s.edges = s.edges.filter((e) => e !== line);
-        for (const part of [
-          { from, to: id, path: path.slice(0, k + 1), first: line.first },
-          { from: id, to, path: path.slice(k) },
-        ]) {
-          addEdge(s, part, free ? 0 : widening(part));
-          if (part.first) s.edges.at(-1).first = true;
-          if (wide)
-            s.edges = [...s.edges.slice(0, -1), widened(s.edges.at(-1))];
-        }
+        s.edges = cut(s, line, [c.x, c.y], id);
+        s.nextId++;
+        measure(s);
       }
-    } else if (c.type === "FIT_HUB")
+    } else if (c.type === "PLACE_LAB") addLab(s, c);
+    else if (["SET_LAB", "ADD_RELAY", "REMOVE_RELAY"].includes(c.type))
+      s.nodes = s.nodes.map(({ relay, ...n }) => {
+        const other = relay ? { ...n, relay } : n;
+        if (c.type === "SET_LAB")
+          return n.type === "R" ? { ...other, mode: c.mode } : other;
+        if (n.id !== c.id) return other;
+        return c.type === "ADD_RELAY" ? { ...n, relay: true } : n;
+      });
+    else if (c.type === "FIT_HUB")
       s.nodes = s.nodes.map((n) =>
         n.id === c.id ? { ...n, part: c.part, cap: n.cap + rackOf(c) } : n,
       );
@@ -885,9 +1148,10 @@ export function applyCommand(s, c) {
       s.edges = s.edges.map((e) => (e.id === c.id ? widened(e) : e));
     else if (c.type === "PUT_FIRST") {
       const { from, first } = s.edges.find((e) => e.id === c.id);
-      s.nodes = s.nodes.map(({ ahead, ...n }) =>
-        n.id === from || ahead === undefined ? n : { ...n, ahead },
-      );
+      for (const list of ["nodes", "joints"])
+        s[list] = s[list].map(({ ahead, ...n }) =>
+          n.id === from || ahead === undefined ? n : { ...n, ahead },
+        );
       s.edges = s.edges.map((e) => {
         if (e.from !== from) return e;
         const rest = { ...e, first: true };
@@ -911,16 +1175,19 @@ export const output = (n) =>
     ? r.store.out
     : n.type === "H"
       ? r.hubOut * (n.upgraded ? 2 : 1) + (n.part === "door" ? r.part.door : 0)
-      : n.rate;
+      : n.type === "C"
+        ? n.relay
+          ? Math.min(r.relay.out, Math.max(0, n.stock - n.demand))
+          : 0
+        : n.rate;
 // What the producers could send this hub each tick after their other lines.
 const supplyOf = (s, hub) =>
   s.edges
     .filter((e) => e.to === hub.id)
     .reduce((sum, e) => {
-      const others = s.edges
-        .filter((o) => o.from === e.from && o !== e)
-        .reduce((flow, o) => flow + o.flow, 0);
-      return sum + Math.min(e.cap, node(s, e.from).rate - others);
+      const others = siblings(s, e).reduce((flow, o) => flow + o.flow, 0),
+        made = sources(s, node(s, e.from)).reduce((v, n) => v + n.rate, 0);
+      return sum + Math.min(e.cap, made - others);
     }, 0);
 // The hub whose output limit leaves a connected city short. A hub that sends on
 // everything it can get is not the limit, so upgrading it would waste credits.
@@ -1042,40 +1309,88 @@ export function tick(s) {
   const incoming = {},
     events = [];
   for (const n of s.nodes) {
-    const made = Math.min(n.rate, n.cap - n.stock);
+    const made = Math.max(0, Math.min(n.rate, n.cap - n.stock));
     n.stock += made;
     produced += made;
     incoming[n.id] = 0;
   }
   for (const e of s.edges) e.flow = 0;
+  const lab = labOf(s),
+    exits = (id) => s.edges.filter((e) => e.from === id),
+    away = new Map([...s.nodes, ...s.joints].map((n) => [n.id, exits(n.id)])),
+    there = new Map([...s.nodes, ...s.joints].map((n) => [n.id, n]));
   const { ferry } = s.level,
     ashore =
       ferry && s.tick % ferry.every ? (e) => sails(s.level, e.path) : null;
   // Reserve incoming space separately. Outgoing cargo cannot free space until commit.
   const space = Object.fromEntries(s.nodes.map((n) => [n.id, n.cap - n.stock]));
-  for (const n of [...s.nodes].sort((a, b) =>
-    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-  )) {
-    const edges = s.edges.filter((e) => e.from === n.id && !ashore?.(e));
-    let limit = n.type === "H" ? output(n) : n.stock;
-    while (limit && n.stock) {
-      const eligible = (e) => e.flow < e.cap && incoming[e.to] < space[e.to];
-      // The line that the player put first takes two packages of three while others
-      // wait as well, so no city starves. Without one they simply take turns.
-      const ahead =
-          (n.ahead ?? 0) < 2 && edges.find((e) => e.first && eligible(e)),
-        e =
-          ahead ||
-          (edges.find((e) => e.id > n.rr && eligible(e)) ??
-            edges.find(eligible));
-      if (!e) break;
-      if (ahead) n.ahead = (n.ahead ?? 0) + 1;
-      else delete n.ahead;
-      n.rr = e.id;
+  // A package goes through junctions in the same turn, so there has to be room on the
+  // whole way.
+  const eligible = (e) =>
+    e.flow < e.cap &&
+    !ashore?.(e) &&
+    (there.get(e.to).type === "J"
+      ? away.get(e.to).some(eligible)
+      : incoming[e.to] < space[e.to]);
+  // What is still missing behind this line for the coming turn.
+  const lack = (id) => {
+    const n = there.get(id);
+    if (n.type === "C") return Math.max(0, n.demand - n.stock - incoming[id]);
+    const wish = away.get(id).reduce((v, e) => v + lack(e.to), 0);
+    return n.type === "J" ? wish : Math.max(0, wish - n.stock - incoming[id]);
+  };
+  // Room in the depots on the way to a city that will ask for more.
+  const wave =
+      lab?.mode === "wave" && new Set(s.nodes.filter((n) => rising(s, n))),
+    room = (id) => {
+      const n = there.get(id),
+        behind = away.get(id);
+      if (n.type === "J") return behind.reduce((v, e) => v + room(e.to), 0);
+      return n.store && behind.some((e) => wave.has(there.get(e.to)))
+        ? space[id] - incoming[id]
+        : 0;
+    },
+    // Today comes first. Only what nobody needs now is laid up for the wave.
+    wish = ({ to }) => 100 * lack(to) + (wave ? room(to) : 0);
+  // The line that the player put first takes two packages of three while others wait as
+  // well, so no city starves. Without one they simply take turns, or the research
+  // centre sends to the place that lacks most.
+  const send = (n) => {
+    const open = away.get(n.id).filter(eligible);
+    if (!open.length) return false;
+    const ahead = (n.ahead ?? 0) < 2 && open.find((e) => e.first);
+    let e = ahead;
+    if (!e) {
+      const want = lab && open.length > 1 ? open.map(wish) : [0],
+        most = Math.max(...want),
+        some = most ? open.filter((_, i) => want[i] === most) : open;
+      e = some.find((e) => e.id > n.rr) ?? some[0];
+    }
+    if (ahead) n.ahead = (n.ahead ?? 0) + 1;
+    else delete n.ahead;
+    n.rr = e.id;
+    e.flow++;
+    if (there.get(e.to).type === "J") send(there.get(e.to));
+    else incoming[e.to]++;
+    return true;
+  };
+  const order = s.nodes.toSorted((a, b) =>
+      a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+    ),
+    // Those that share a road take turns at going first.
+    shared = order.filter((n) =>
+      away.get(n.id).some((e) => there.get(e.to).type === "J"),
+    );
+  shared
+    .map((n) => order.indexOf(n))
+    .forEach((at, i) => {
+      order[at] = shared[(i + s.tick) % shared.length];
+    });
+  for (const n of order) {
+    let limit = n.type === "P" ? n.stock : output(n);
+    while (limit > 0 && n.stock && send(n)) {
       n.stock--;
       limit--;
-      e.flow++;
-      incoming[e.to]++;
     }
   }
   for (const n of s.nodes) {
@@ -1259,8 +1574,13 @@ function endWeek(s, events) {
     });
   // A trial is this one week. It ends without income, a gift or a week after it.
   const last = s.trial || s.stage === s.level.stages.length - 1;
-  // A game from before this list keeps none, so no week is ever made up.
-  if (!s.lost && s.stageTicks >= r.weekTicks && s.weeks?.length === s.stage)
+  // The list ends with the weeks that count for the record.
+  if (
+    !s.lost &&
+    s.stageTicks >= r.weekTicks &&
+    s.stage < weeks &&
+    s.weeks?.length === s.stage
+  )
     s.weeks.push(s.total);
   if (s.lost || (last && s.stageTicks >= r.weekTicks)) {
     s.completed = true;

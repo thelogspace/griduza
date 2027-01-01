@@ -80,10 +80,6 @@ let open = asked();
 export const here = () => open;
 export const moved = () => open !== asked();
 export const arrive = () => (open = asked());
-export const saveKey = "griduza.mevsim";
-export const runsKey = saveKey + ".yol";
-// Says that the seasons were really played after the campaign.
-export const lastKey = "griduza.son";
 // The one question of each season, over the board.
 export const purposes = {
   spring: [

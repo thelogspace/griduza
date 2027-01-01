@@ -15,7 +15,7 @@ const act = (page, name) =>
   page.locator("dialog button").getByText(name, { exact: true });
 const stored = (page) =>
   page.evaluate(() =>
-    localStorage.getItem("griduza.intro").replace(/"savedAt":"[^"]*"/, ""),
+    localStorage.getItem("griduza.2.kampanya").replace(/"savedAt":"[^"]*"/, ""),
   );
 // The whole level is played by the rules up to this turn. The page plays the rest.
 async function at(page, id, steps, turn) {
@@ -88,14 +88,14 @@ async function at(page, id, steps, turn) {
       }
       go(turn);
       delete s.whole;
-      const data = JSON.parse(localStorage.getItem("griduza.intro")),
+      const data = JSON.parse(localStorage.getItem("griduza.2.kampanya")),
         i = levels.findIndex((l) => l.id === id);
       data.best = { stars: 2, spent: 60 };
       for (const l of levels.slice(1, i))
         data.levels[l.id] = { state: null, best: { stars: 2, spent: 400 } };
       data.levels[id] = { state: { ...s, level: undefined }, best: null };
       data.active = id;
-      localStorage.setItem("griduza.intro", JSON.stringify(data));
+      localStorage.setItem("griduza.2.kampanya", JSON.stringify(data));
     },
     { id, steps, turn },
   );
@@ -193,7 +193,7 @@ test("the won network can be watched and changed without touching the result", a
   // Taking a line away pays back as ever, and only here.
   await page.locator("#remove").tap();
   const cell = await page.evaluate(async () => {
-    const d = JSON.parse(localStorage.getItem("griduza.intro")),
+    const d = JSON.parse(localStorage.getItem("griduza.2.kampanya")),
       { path } = d.levels["short-path"].state.edges[3];
     return window.__stats().spots["tile" + path[path.length >> 1]];
   });

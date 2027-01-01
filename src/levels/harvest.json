@@ -3,6 +3,7 @@
   "version": 2,
   "name": "Hasat Ambarı",
   "place": "Konya Ovası",
+  "joints": true,
   "timed": true,
   "architecture": "market",
   "land": ["#f0d38a", "#e4c57a", "#ffe9b0", "#b98a48", "#ffd9a0", "mill"],
@@ -34,10 +35,33 @@
     [12, 9]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 1, "y": 5, "name": "Değirmen" },
-    { "id": "p2", "type": "P", "x": 3, "y": 12, "name": "Uzak değirmen" },
-    { "id": "h1", "type": "H", "x": 5, "y": 5 },
-    { "id": "c1", "type": "C", "x": 12, "y": 6, "name": "Konya" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 1,
+      "y": 5,
+      "name": "Değirmen"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 3,
+      "y": 12,
+      "name": "Uzak değirmen"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 5,
+      "y": 5
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 12,
+      "y": 6,
+      "name": "Konya"
+    }
   ],
   "edges": [
     {
@@ -71,55 +95,57 @@
     {
       "name": "Hasat",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 1 },
-      "demand": { "c1": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1
+      }
     },
     {
       "name": "Panayır",
       "ticks": 40,
-      "rate": { "p1": 1, "p2": 1 },
-      "demand": { "c1": 2 }
+      "rate": {
+        "p1": 1,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2
+      }
     },
     {
       "name": "Dinlenme",
       "ticks": 50,
-      "rate": { "p1": 2, "p2": 1 },
-      "demand": { "c1": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1
+      }
     },
     {
       "name": "Güz panayırı",
       "ticks": 50,
-      "rate": { "p1": 1, "p2": 1 },
-      "demand": { "c1": 2 }
+      "rate": {
+        "p1": 1,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 2
+      }
     },
     {
       "name": "Kış",
       "ticks": 40,
-      "rate": { "p1": 2, "p2": 1 },
-      "demand": { "c1": 2 }
-    }
-  ],
-  "old": {
-    "version": 1,
-    "stages": [
-      {
-        "name": "Hasat",
-        "ticks": 60,
-        "rate": { "p1": 2, "p2": 1 },
-        "demand": { "c1": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 1
       },
-      {
-        "name": "Panayır",
-        "ticks": 60,
-        "rate": { "p1": 1, "p2": 1 },
-        "demand": { "c1": 2 }
-      },
-      {
-        "name": "Dinlenme",
-        "ticks": 30,
-        "rate": { "p1": 2, "p2": 1 },
-        "demand": { "c1": 1 }
+      "demand": {
+        "c1": 2
       }
-    ]
-  }
+    }
+  ]
 }

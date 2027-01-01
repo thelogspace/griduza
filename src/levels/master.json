@@ -3,6 +3,7 @@
   "version": 2,
   "name": "Ağ Ustası",
   "place": "Avrupa",
+  "joints": true,
   "architecture": "skyline",
   "decision": "Merkezi nereye kurarsan hatlar kısalır?",
   "landmarks": {

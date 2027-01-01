@@ -5,9 +5,14 @@
   bridgeCells,
   bridgesLeft,
   cell,
+  doors,
+  forks,
   gated,
   opens,
+  node,
+  onward,
   route,
+  sends,
   through,
   unhook,
   validateCommand,
@@ -20,6 +25,7 @@ import {
   nextLines,
   nextText,
   nodeName,
+  sharedWay,
   supplied,
 } from "./guide.js";
 // Where the player can pick a cell for the line.
@@ -72,8 +78,17 @@ export function bindInput(canvas, s, view, ui, signal) {
         reach = d;
       }
     }
-    return best;
+    return best ?? road(view.pick(...p));
   }
+  // The place on a road where a line could begin or end. The one it has begun at stays
+  // the same object, like a building.
+  function road(q) {
+    if (!forks(s, q)) return;
+    const at = forks(s, q).type ? forks(s, q) : node(s, String(q));
+    return at.id === source?.id ? source : at;
+  }
+  const forked = (c) =>
+    [c.from, c.to].some((id) => id && node(s, id).type === "J");
   // The building whose name is under the finger. Names can overlap on small
   // screens, so the one centred nearest counts.
   // `nearer` keeps only a name whose middle is nearer to the finger than that.
@@ -92,7 +107,8 @@ export function bindInput(canvas, s, view, ui, signal) {
         r = el.getBoundingClientRect(),
         d = distance(q, [(r.left + r.right) / 2, (r.top + r.bottom) / 2]);
       if (
-        ((weighing ?? ui.mode !== "hub") || el.classList.contains("ahead")) &&
+        ((weighing ?? (ui.mode !== "hub" || ui.thing === "relay")) ||
+          el.classList.contains("ahead")) &&
         (n.active || !source) &&
         el.style.visibility !== "hidden" &&
         q[0] >= r.left &&
@@ -166,7 +182,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     // Next to a building the wide finger tolerance would swallow a free hub cell, or
     // a line that is touched exactly and not right at its end.
     const reach =
-      source || weighing
+      source || weighing || ui.thing === "relay"
         ? 22
         : ui.mode === "hub" || ui.canPlace(view.pick(...p))
           ? Math.max(s.level.endless ? 16 : 0, 0.6 * view.scale())
@@ -281,6 +297,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (later?.path && !pass) other = apart(other, later.path);
     view.rebuild({
       ok: !target || result.ok,
+      shared: target && result.ok && forked(c) ? sharedWay(s, c) : null,
+      forks: target || !ui.forking ? [] : crossroads(),
       path,
       own,
       other,
@@ -531,7 +549,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   function rival(target) {
     if (s.levelId !== "double-demand" || target.type !== "C") return;
     return s.nodes
-      .filter((n) => n.type !== "C" && n !== source)
+      .filter((n) => sends(n) && n !== source)
       .map((n) => ({ from: n.id, path: route(s, n.id, target.id) }))
       .find(
         (c) =>
@@ -550,7 +568,10 @@ export function bindInput(canvas, s, view, ui, signal) {
       first = free.length ? free : gated(s, source.id, target.id),
       other = !drawn && twice && rival(target),
       second =
-        drawn?.[1] ?? (!other && alternative(s, source.id, target.id, first));
+        drawn?.[1] ??
+        (!other &&
+          !forked({ from: source.id, to: target.id }) &&
+          alternative(s, source.id, target.id, first));
     offer = {
       drawn,
       rival: !!other,
@@ -696,7 +717,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       const { slots, target } = offer,
         at = 1 - offer.at,
         { drawn } = offer;
-      source = s.nodes.find((n) => n.id === slots[at].from);
+      source = node(s, slots[at].from);
       comparing = true;
       picked.set(source.id + target.id, String(slots[at].path));
       suggest(target, false, { slots, at, drawn });
@@ -722,9 +743,24 @@ export function bindInput(canvas, s, view, ui, signal) {
         passBy(pick.cell, !pick.free);
       }
     } else {
-      view.rebuild({ path: [], exits: n.id, ends: true });
+      view.rebuild({
+        path: [],
+        exits: n.id,
+        ends: true,
+        forks: ui.forking ? crossroads() : [],
+      });
       ui.guide(source);
     }
+  }
+  // Every place where a road lets a new line in or out.
+  const crossroads = () =>
+    [...new Set(s.edges.flatMap((e) => e.path.slice(1).map(String)))]
+      .map((p) => p.split(",").map(Number))
+      .filter((p) => forks(s, p));
+  // The places to begin a branch at, lit on the board.
+  function startFork() {
+    clear();
+    view.rebuild({ path: [], forks: crossroads() });
   }
   function down(e) {
     if (e.button !== 0 || ui.calm()) return;
@@ -809,13 +845,20 @@ export function bindInput(canvas, s, view, ui, signal) {
     }
     // A tap on the board answers the question what to build.
     if (ui.mode === "pick") ui.mode = "build";
-    const n = hit(p) ?? below(p);
+    // Where a branch begins is asked for, so a road counts before what stands near it.
+    const n =
+      ui.forking && !source && road(view.pick(...p))
+        ? undefined
+        : (hit(p) ?? below(p));
     start = { p, n, travel: 0 };
+    // A road can be drawn from as well. A tap on it means the road.
+    if (!n && ui.mode === "build" && !ready())
+      start.road = road(view.pick(...p));
     if (
       ui.mode === "build" &&
       !source &&
       n?.active &&
-      n.type !== "C" &&
+      sends(n) &&
       !ui.weighs(n)
     ) {
       start.fresh = true;
@@ -911,6 +954,11 @@ export function bindInput(canvas, s, view, ui, signal) {
     // A building that was already picked by a tap can be dragged from as well.
     if (source && start.n === source && !start.fresh) {
       start.fresh = true;
+      trail = [cell(source)];
+    }
+    if (start.road && !start.fresh) {
+      start.fresh = true;
+      source = start.road;
       trail = [cell(source)];
     }
     if (!start.fresh) {
@@ -1098,8 +1146,17 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     const p = pos(e),
-      n = drag && start.fresh ? drawTarget(p) : (hit(p) ?? below(p)),
-      loc = view.pick(...p);
+      loc = view.pick(...p),
+      n =
+        drag && start.fresh
+          ? drawTarget(p)
+          : ((ui.forking && !source ? road(loc) : undefined) ??
+            hit(p) ??
+            below(p) ??
+            // A road answers as the end of a line, or as the start that was asked for.
+            (!drag && ui.mode === "build" && (source || ui.forking)
+              ? road(loc)
+              : undefined));
     // Names float over other cells, so the line does not go into one. Let go on a
     // name, the building is meant all the same: its line is shown, unpaid.
     const end = drag && start.fresh && !n && (named(p) ?? below(p));
@@ -1165,7 +1222,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       return;
     }
     // The first line may begin at the city: by a tap, or drawn back to its source.
-    if (goal && !drag && n && n.type !== "C") {
+    if (goal && !drag && n && sends(n)) {
       const city = goal;
       start = goal = null;
       view.tap(p, n, loc);
@@ -1177,7 +1234,7 @@ export function bindInput(canvas, s, view, ui, signal) {
       drag &&
       start.n &&
       n &&
-      n.type !== "C" &&
+      sends(n) &&
       (ui.stray(start.n) ||
         (ui.mode === "build" &&
           !start.fresh &&
@@ -1199,6 +1256,14 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (drag) {
       if (start.fresh && n && proposal?.to === n.id) {
         const c = proposal;
+        // What touches a road is never paid by the stroke itself: a line may only have
+        // passed there. It waits beside the place for its yes.
+        if (forked(c)) {
+          start = null;
+          drag = false;
+          suggest(n, false, null, [c.path]);
+          return;
+        }
         if (start.round) {
           start = null;
           drag = false;
@@ -1243,18 +1308,20 @@ export function bindInput(canvas, s, view, ui, signal) {
     } else if (stray) {
       // The factory answers instead of a card.
     } else if (ui.mode === "build" && source) {
-      if (start.fresh && ui.troubled(n)) {
+      if (start.fresh && (ui.troubled(n) || n?.type === "C")) {
         clear();
         ui.inspect(n);
       } else if (!start.fresh) {
         if (n && source !== n) {
           // A refused line stays on screen, so the reason can be read.
-          if (proposal?.to === n.id && validateCommand(s, proposal).ok) {
+          if (proposal?.to === n.id && n.type === "J") {
+            // The yes of a road stands beside it.
+          } else if (proposal?.to === n.id && validateCommand(s, proposal).ok) {
             const c = proposal;
             clear();
             ui.command(c);
           } else if (
-            s.edges.filter((e) => e.from === source.id).length > 1 ||
+            onward(s, source).length >= doors(source) ||
             ["direction", "duplicate"].includes(
               validateCommand(s, {
                 type: "BUILD_EDGE",
@@ -1265,7 +1332,8 @@ export function bindInput(canvas, s, view, ui, signal) {
           ) {
             // No line can go there from here, so the tap means the other building.
             clear();
-            if (n.type === "C" || !n.active) ui.inspect(n);
+            if (n.type === "J") ui.inspect(null, edge);
+            else if (n.type === "C" || !n.active || !sends(n)) ui.inspect(n);
             else startLine(n);
           } else suggest(n);
         } else {
@@ -1276,7 +1344,9 @@ export function bindInput(canvas, s, view, ui, signal) {
             const at = source;
             clear();
             if (exit) ui.inspect(null, exit.edge);
-            else if (n === at) ui.inspect(n);
+            else if (n === at)
+              if (n.type === "J") ui.inspect(null, onward(s, n)[0], loc);
+              else ui.inspect(n);
           }
         }
       }
@@ -1288,8 +1358,11 @@ export function bindInput(canvas, s, view, ui, signal) {
         clear();
         ui.inspect(n);
       } else ui.message("Silmek için hattın ortasına dokun.");
-    } else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge);
-    else if (!s.completed && (n || !ui.place(loc))) {
+    } else if (ui.forking && n?.type === "J") startLine(n);
+    else if (ui.mode !== "hub" && (n || edge)) ui.inspect(n, edge, loc);
+    else if (n && ui.place(cell(n))) {
+      // A terminal stands on a city.
+    } else if (!s.completed && (n || !ui.place(loc))) {
       // The hub that is looked at stays, so one slip costs no plan.
       if (ui.asking() === undefined && !ui.placing()) clear();
       ui.explainPlace(n ? cell(n) : loc);
@@ -1317,10 +1390,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (!command) return false;
     ({ source, offer, pass } = held);
     held = null;
-    preview(
-      s.nodes.find((n) => n.id === command.to),
-      command.path,
-    );
+    preview(node(s, command.to), command.path);
     return true;
   }
   function cancel() {
@@ -1374,6 +1444,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     leave,
     led: ({ path }) => String(path) === ownWay,
     startLine,
+    startFork,
     // The line to this city begins with the next building that is tapped.
     aimAt: (city) => {
       clear();

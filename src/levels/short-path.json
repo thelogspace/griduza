@@ -5,7 +5,11 @@
   "place": "Ege",
   "decision": "Aydın da açılacak. Orta geçit kime kalsın?",
   "peaks": true,
-  "landmarks": { "c1": "garden", "c2": "hillside", "c3": "plaza" },
+  "landmarks": {
+    "c1": "garden",
+    "c2": "hillside",
+    "c3": "plaza"
+  },
   "size": 14,
   "goldBudget": 104,
   "starBudget": 90,
@@ -21,86 +25,80 @@
     [8, 13]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 2, "y": 6 },
-    { "id": "h1", "type": "H", "x": 6, "y": 3 },
-    { "id": "h2", "type": "H", "labelBelow": true, "x": 6, "y": 9 },
-    { "id": "c1", "type": "C", "x": 11, "y": 3, "name": "İzmir" },
-    { "id": "c2", "type": "C", "x": 11, "y": 9, "name": "Manisa" },
-    { "id": "c3", "name": "Aydın", "type": "C", "x": 10, "y": 6 }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 2,
+      "y": 6
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 6,
+      "y": 3
+    },
+    {
+      "id": "h2",
+      "type": "H",
+      "labelBelow": true,
+      "x": 6,
+      "y": 9
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 11,
+      "y": 3,
+      "name": "İzmir"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 11,
+      "y": 9,
+      "name": "Manisa"
+    },
+    {
+      "id": "c3",
+      "name": "Aydın",
+      "type": "C",
+      "x": 10,
+      "y": 6
+    }
   ],
   "stages": [
     {
       "name": "Bağla",
       "rate": 2,
-      "demand": { "c1": 1, "c2": 0, "c3": 0 },
+      "demand": {
+        "c1": 1,
+        "c2": 0,
+        "c3": 0
+      },
       "target": 40,
       "min": 90
     },
     {
       "name": "Sıkışma",
       "rate": 3,
-      "demand": { "c1": 2, "c2": 1, "c3": 0 },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 0
+      },
       "target": 80,
       "min": 90
     },
     {
       "name": "Genişlet",
       "rate": 5,
-      "demand": { "c1": 2, "c2": 1, "c3": 1 },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 1
+      },
       "target": 120,
       "min": 90
     }
-  ],
-  "old": {
-    "version": 4,
-    "goldBudget": 84,
-    "starBudget": 76,
-    "obstacles": [
-      [8, 0],
-      [8, 2],
-      [8, 3],
-      [8, 4],
-      [8, 6],
-      [8, 7],
-      [8, 8],
-      [8, 10],
-      [8, 11],
-      [8, 12],
-      [8, 13]
-    ],
-    "stages": [
-      {
-        "name": "Bağla",
-        "rate": 2,
-        "demand": { "c1": 1, "c2": 0, "c3": 0 },
-        "target": 40,
-        "min": 90
-      },
-      {
-        "name": "Sıkışma",
-        "rate": 3,
-        "demand": { "c1": 2, "c2": 1, "c3": 0 },
-        "target": 100,
-        "min": 90
-      },
-      {
-        "name": "Genişlet",
-        "rate": 4,
-        "demand": { "c1": 2, "c2": 1, "c3": 1 },
-        "target": 140,
-        "min": 95
-      }
-    ],
-    "old": {
-      "version": 3,
-      "goldBudget": 72,
-      "starBudget": 66,
-      "obstacles": [
-        [5, 6],
-        [6, 6],
-        [7, 6],
-        [8, 6]
-      ]
-    }
-  }
+  ]
 }

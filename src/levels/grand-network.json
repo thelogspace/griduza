@@ -3,9 +3,15 @@
   "version": 2,
   "name": "Büyük Ağ",
   "place": "Marmara",
+  "lab": true,
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "skyline",
-  "landmarks": { "c3": "harbour", "c2": "stones" },
+  "landmarks": {
+    "c3": "harbour",
+    "c2": "stones"
+  },
   "land": ["#b9dd8a", "#a9cf78", "#e6f2a8", "#5f8f5a", "#ffd9b8", "beacon"],
   "peaks": true,
   "serves": "p2",
@@ -118,8 +124,20 @@
     [21, 3]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 4, "y": 5, "name": "Tekirdağ fabrikası" },
-    { "id": "p2", "type": "P", "x": 19, "y": 8, "name": "Gebze fabrikası" },
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 4,
+      "y": 5,
+      "name": "Tekirdağ fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 19,
+      "y": 8,
+      "name": "Gebze fabrikası"
+    },
     {
       "id": "p3",
       "type": "P",
@@ -127,94 +145,154 @@
       "y": 21,
       "name": "Balıkesir fabrikası"
     },
-    { "id": "c1", "type": "C", "x": 14, "y": 5, "name": "İstanbul" },
-    { "id": "c2", "type": "C", "x": 18, "y": 18, "name": "Bursa" },
-    { "id": "c3", "type": "C", "x": 6, "y": 17, "name": "Bandırma" }
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 5,
+      "name": "İstanbul"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 18,
+      "y": 18,
+      "name": "Bursa"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 6,
+      "y": 17,
+      "name": "Bandırma"
+    }
   ],
   "stages": [
     {
       "name": "İlk omurga",
       "ticks": 110,
-      "rate": { "p1": 3, "p2": 1, "p3": 3 },
-      "demand": { "c1": 1, "c2": 1, "c3": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 1,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 0
+      }
     },
     {
       "name": "Bandırma açılır",
       "ticks": 120,
-      "rate": { "p1": 3, "p2": 2, "p3": 3 },
-      "demand": { "c1": 2, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "İstanbul büyür",
       "ticks": 130,
-      "rate": { "p1": 3, "p2": 2, "p3": 3 },
-      "demand": { "c1": 4, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 4,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Nefes",
       "ticks": 50,
-      "rate": { "p1": 3, "p2": 2, "p3": 3 },
-      "demand": { "c1": 2, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Rüzgâr güneye döner",
       "ticks": 140,
-      "rate": { "p1": 3, "p2": 2, "p3": 3 },
-      "demand": { "c1": 1, "c2": 4, "c3": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 4,
+        "c3": 1
+      }
     },
     {
       "name": "Bandırma hasadı",
       "ticks": 130,
-      "rate": { "p1": 2, "p2": 2, "p3": 4 },
-      "demand": { "c1": 1, "c2": 1, "c3": 3 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 3
+      }
     },
     {
       "name": "Son hazırlık",
       "ticks": 50,
-      "rate": { "p1": 3, "p2": 2, "p3": 3 },
-      "demand": { "c1": 2, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Marmara iki yakada",
       "ticks": 120,
-      "rate": { "p1": 4, "p2": 2, "p3": 4 },
-      "demand": { "c1": 2, "c2": 4, "c3": 1 }
+      "rate": {
+        "p1": 4,
+        "p2": 2,
+        "p3": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 4,
+        "c3": 1
+      }
     },
     {
       "name": "Büyük sevkiyat",
       "ticks": 110,
-      "rate": { "p1": 4, "p2": 2, "p3": 4 },
-      "demand": { "c1": 3, "c2": 3, "c3": 2 }
-    }
-  ],
-  "old": {
-    "version": 1,
-    "pass": 95,
-    "stages": [
-      {
-        "name": "İki metropol",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 2, "p3": 3 },
-        "demand": { "c1": 2, "c2": 2, "c3": 0 }
+      "rate": {
+        "p1": 4,
+        "p2": 2,
+        "p3": 4
       },
-      {
-        "name": "İstanbul büyür",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 2, "p3": 3 },
-        "demand": { "c1": 4, "c2": 2, "c3": 1 }
-      },
-      {
-        "name": "Rüzgâr güneye döner",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 2, "p3": 4 },
-        "demand": { "c1": 2, "c2": 4, "c3": 1 }
-      },
-      {
-        "name": "Büyük sevkiyat",
-        "ticks": 25,
-        "rate": { "p1": 4, "p2": 2, "p3": 4 },
-        "demand": { "c1": 4, "c2": 3, "c3": 2 }
+      "demand": {
+        "c1": 3,
+        "c2": 3,
+        "c3": 2
       }
-    ]
-  }
+    }
+  ]
 }

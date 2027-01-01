@@ -10,10 +10,7 @@ import {
   tick,
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
-import { earned, priced } from "../../src/review.js";
-import { openSave } from "../../src/save.js";
-import { former, shorten, unfold } from "../../src/short.js";
-import { old } from "../fixtures/oldmaps.js";
+import { shorten, unfold } from "../../src/short.js";
 // Levels 2 to 4 since 1.5.10. The lines of every stage, with corner points only.
 const level = (id) => levels.find((l) => l.id === id);
 function act(s, words) {
@@ -151,94 +148,6 @@ it("lets the first line in sight end levels 2 and 3, for fewer stars, but not 4"
   expect(run(s)).toBe(false);
   act(s, ["+h1"]);
   expect(run(s)).toBe(false);
-});
-function memory(first) {
-  const data = new Map(first ? [["griduza.intro", first]] : []);
-  return {
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => data.set(k, v),
-    raw: () => data.get("griduza.intro"),
-  };
-}
-it("goes on with a game begun on the former map and starts anew on the new one", () => {
-  for (const map of old.slice(0, 3)) {
-    const rest = structuredClone(level(map.id));
-    expect(rest.now).toBeUndefined();
-    // What stands in the file is the former map, cell by cell.
-    const kept = { ...rest, ...former(level(map.id), map.version) };
-    for (const k of ["version", "obstacles", "nodes", "stages", "starBudget"])
-      expect(kept[k], map.id + k).toEqual(map[k]);
-    const s = createState(map),
-      storage = memory();
-    act(s, ["p1 h1", "h1 c1"]);
-    s.speed = 1;
-    for (let i = 0; i < 9; i++) tick(s);
-    s.speed = 0;
-    const first = openSave(null, storage);
-    first.best = { stars: 1, spent: 40 };
-    first.write(first.state);
-    const data = JSON.parse(storage.raw());
-    data.active = map.id;
-    data.levels[map.id] = {
-      state: { ...s, level: undefined },
-      best: { stars: 3, spent: 50 },
-    };
-    const save = openSave(null, memory(JSON.stringify(data)));
-    expect(save.status).toBe("loaded");
-    expect(save.state).toMatchObject({
-      levelVersion: map.version,
-      tick: 9,
-      total: s.total,
-    });
-    expect(save.state.level.obstacles).toEqual(map.obstacles);
-    expect(save.state.level.now).toBe(level(map.id));
-    expect(save.write(save.state)).toBe(true);
-    // The stars stay. The price belongs to the map it was paid on.
-    expect(save.best).toMatchObject({ stars: 3, spent: 50 });
-    expect(priced(level(map.id), save.best)).toBe(false);
-    expect(priced(save.state.level, save.best)).toBe(true);
-    // A result from before a limit was eased keeps the star it has today.
-    for (const spent of [map.starBudget, map.starBudget + 1])
-      expect(earned(level(map.id), { stars: 1, spent })).toBe(
-        starsFor(map, spent),
-      );
-    expect(
-      earned(level(map.id), {
-        stars: 1,
-        spent: 50,
-        map: level(map.id).version,
-      }),
-    ).toBe(3);
-  }
-});
-it("knows every former map of a level that was drawn again more than once", () => {
-  for (const id of ["short-path", "double-demand"]) {
-    const now = level(id),
-      [last, first] = [now.old.version, now.old.old.version];
-    expect([last, first]).toEqual([now.version - 1, now.version - 2]);
-    const s = createState(former(now, last)),
-      data = new Map(),
-      storage = {
-        getItem: (k) => data.get(k) ?? null,
-        setItem: (k, v) => data.set(k, v),
-      };
-    act(s, ["p1 h1"]);
-    const save = openSave(null, storage);
-    save.best = { stars: 1, spent: 40 };
-    save.write(save.state);
-    const raw = JSON.parse(data.get("griduza.intro"));
-    raw.active = id;
-    raw.levels[id] = { state: { ...s, level: undefined }, best: null };
-    data.set("griduza.intro", JSON.stringify(raw));
-    const { state } = openSave(null, storage);
-    expect(state).toMatchObject({ levelVersion: last, spent: s.spent });
-    expect(state.level.obstacles).toEqual(now.old.obstacles);
-    expect(state.level.now).toBe(now);
-    // A result knows the map it was won on. Without one it is from the first.
-    for (const map of [now.version, last])
-      expect(priced(now, { map })).toBe(map === now.version);
-    expect(former(now).version).toBe(first);
-  }
 });
 it("reads every map back from the short form of the build", () => {
   for (const f of readdirSync("src/levels")) {

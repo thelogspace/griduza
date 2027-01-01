@@ -13,9 +13,7 @@ import {
   validateCommand,
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
-import { earned } from "../../src/review.js";
 import { openSave } from "../../src/save.js";
-import { former } from "../../src/short.js";
 const level = (id) => levels.find((l) => l.id === id),
   build = (s, to, path) => ({ type: "BUILD_EDGE", from: "p1", to, path });
 it.each(["mountain-road", "right-of-way"])(
@@ -73,17 +71,17 @@ it.each(["mountain-road", "right-of-way"])(
   },
 );
 function memory(raw) {
-  const data = new Map(raw ? [["griduza.intro", raw]] : []);
+  const data = new Map(raw ? [["griduza.2.kampanya", raw]] : []);
   return {
     getItem: (k) => data.get(k) ?? null,
     setItem: (k, v) => data.set(k, v),
-    raw: () => JSON.parse(data.get("griduza.intro")),
+    raw: () => JSON.parse(data.get("griduza.2.kampanya")),
   };
 }
 // The game as it comes back from the save.
 function reload(s, change) {
   const storage = memory(),
-    save = openSave(null, storage);
+    save = openSave(storage);
   save.best = { stars: 2, spent: 60 };
   save.write(save.state);
   const raw = storage.raw();
@@ -92,7 +90,7 @@ function reload(s, change) {
     state: { ...s, level: undefined, ...change },
     best: null,
   };
-  return openSave(null, memory(JSON.stringify(raw))).state;
+  return openSave(memory(JSON.stringify(raw))).state;
 }
 it("keeps an open gate in the save, also without its line", () => {
   const s = createState(level("mountain-road"));
@@ -106,30 +104,6 @@ it("keeps an open gate in the save, also without its line", () => {
   // A gate that was never paid for is not believed.
   const fresh = createState(level("mountain-road"));
   expect(reload(fresh, { gate: true }).gate).toBe(false);
-});
-it("goes on with a game from before the gate, on the map it was begun on", () => {
-  for (const id of ["mountain-road", "right-of-way"]) {
-    const now = level(id),
-      was = former(now, 1),
-      s = createState(was);
-    expect(was.gate).toBeFalsy();
-    // The pass was free then, and it still is in that game.
-    const path = route(s, "p1", "c2");
-    expect(applyCommand(s, build(s, "c2", path)).ok || id[0] === "m").toBe(
-      true,
-    );
-    if (id[0] === "m") applyCommand(s, build(s, "c1", route(s, "p1", "c1")));
-    delete s.gate;
-    const back = reload(s);
-    expect(back).toMatchObject({ levelVersion: 1, spent: s.spent });
-    expect(back.edges).toHaveLength(1);
-    expect(back.level.now).toBe(now);
-    // Its stars stay as well.
-    for (const spent of [was.starBudget, was.goldBudget])
-      expect(earned(now, { stars: 1, spent })).toBe(
-        spent === was.starBudget ? 3 : 2,
-      );
-  }
 });
 it("looks a few turns ahead in a free try, which has no end", () => {
   for (const level of levels.filter((l) => l.timed)) {

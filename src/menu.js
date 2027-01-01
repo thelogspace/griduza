@@ -2,7 +2,7 @@ import { element } from "./dom.js";
 import { journey, silhouette } from "./journey.js";
 import { clues, codeOf, known, outline } from "./maps.js";
 import { sameMap, volumeDefaults } from "./save.js";
-import { newest, randomSeed } from "./endless.js";
+import { randomSeed } from "./endless.js";
 import {
   aboutContent,
   helpContent,
@@ -10,14 +10,7 @@ import {
   versionLabel,
 } from "./about.js";
 import { createState, paid, passed, starLimit, started } from "./game.js";
-import {
-  earned,
-  mastery,
-  missed,
-  nearStar,
-  nextGoal,
-  priced,
-} from "./review.js";
+import { mastery, missed, nearStar, nextGoal } from "./review.js";
 import {
   doors,
   keyTo,
@@ -29,6 +22,7 @@ import {
 } from "./levels.js";
 import { region } from "./region.js";
 import { peek } from "./seasons.js";
+import { renewed } from "./storage.js";
 import { vowChoice, vowsOf } from "./vow.js";
 import { shiftEntry } from "./shift.js";
 export function createMenu(
@@ -89,8 +83,7 @@ export function createMenu(
       best = save.bestOf(id),
       half = !!state && !state.completed && started(state),
       open = save.unlocked(id),
-      level = levels[levelNumber(id) - 1],
-      stars = best && earned(level, best);
+      stars = best?.stars;
     return {
       id,
       best,
@@ -109,9 +102,7 @@ export function createMenu(
         ? [doors[id] ? keyTo(id) : "Kilitli"]
         : [
             best &&
-              "★".repeat(stars) +
-                "☆".repeat(3 - stars) +
-                (priced(level, best) ? " " + best.spent : ""),
+              "★".repeat(stars) + "☆".repeat(3 - stars) + " " + best.spent,
             half
               ? (best ? "Tekrar " : "Yarım ") +
                 (state.stage + 1) +
@@ -127,10 +118,7 @@ export function createMenu(
     s.completed &&
     (endless
       ? s.total > (save.best?.total ?? -1)
-      : !passed(s) ||
-        !save.best ||
-        !priced(s.level, save.best) ||
-        paid(s) < save.best.spent);
+      : !passed(s) || !save.best || paid(s) < save.best.spent);
   // The open game first, unless it is an endless map nobody played yet, then any other that was left halfway, then the way on.
   function onwardLevel(progress) {
     if (unseen()) return s.levelId;
@@ -159,7 +147,7 @@ export function createMenu(
   const maps = () => known(running(), save.last, save.keep);
   // One new map for as long as the page is open, so a look never changes it.
   let newMap;
-  const freshMap = () => (newMap ??= { seed: randomSeed(), version: newest });
+  const freshMap = () => (newMap ??= { seed: randomSeed(), version: 1 });
   // Only the map is kept. The game saves itself as always.
   function keepButton(map) {
     const btn = element("button"),
@@ -227,10 +215,7 @@ export function createMenu(
     body.className = "map";
     body.innerHTML = outline(item);
     note.textContent = clues(map).join(". ") + ".";
-    code.textContent =
-      "Harita " +
-      codeOf(map) +
-      (map.version === 1 ? " · Eski büyüme kuralı" : "");
+    code.textContent = "Harita " + codeOf(map);
     body.append(note, code);
     if (kind !== "new") body.append(keepButton(map));
     modal(
@@ -280,7 +265,8 @@ export function createMenu(
           ". " +
           level.name +
           " · " +
-          (priced(level, best) ? best.spent + " kredi" : "Yeni harita") +
+          best.spent +
+          " kredi" +
           (stars < 3
             ? " · ★★★\u00a0için\u00a0en\u00a0çok\u00a0" + starLimit(level)
             : "");
@@ -472,6 +458,13 @@ export function createMenu(
     note.textContent =
       save.status === "backup" ? "Yedekten kurtarıldı" : versionLabel;
     body.append(logo, note);
+    if (renewed()) {
+      const word = element("p");
+      word.className = "news";
+      word.textContent =
+        "Ağ kuralları değişti. Bölümler, rekorlar ve ayarlar sıfırlandı.";
+      body.append(word);
+    }
     modal(
       "Griduza",
       body,

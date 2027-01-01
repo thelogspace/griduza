@@ -3,6 +3,8 @@
   "version": 1,
   "name": "Ana Damar",
   "place": "Orta Anadolu",
+  "lab": true,
+  "joints": true,
   "architecture": "avenue",
   "land": ["#e3d08a", "#d8c47b", "#f7eab0", "#a08646", "#cfe4f2", "blossom"],
   "peaks": true,

@@ -4,55 +4,89 @@ const names =
   "Tokyo Seul Dubai Miami Lima Oslo Kahire Dakar Delhi Pekin Havana Sydney".split(
     " ",
   );
-const size = 20,
-  weeks = 30;
-// What opens in each week. The letter is the building, the number its colour.
+const size = 24,
+  middle = (size - 1) / 2;
+// The weeks that count for the record. Whoever wants plays on with the same network.
+export const weeks = 30;
+// What opens in each week. The letter is the building, the number its colour. First one
+// colour and a road to share, then the second one, in the tenth week nothing at all.
 const opening = [
   "P0 C0",
   "C0",
+  "",
   "P1 C1",
-  "",
   "C1",
-  "P0 C0",
-  "",
-  "C1",
-  "P1",
   "C0",
+  "P0",
+  "C1",
+  "",
+  "",
+  "C0",
+  "P1",
+  "C1",
+  "",
+  "C0",
+  "P0 C1",
+  "",
+  "P1 C0",
+  "",
+  "C1",
 ];
-const later = ["P0", "C1", "", "P1 C0", "", "C1"];
+// From this week on the buildings open in the outer ring of the map.
+const ring = 15;
 // Buildings of a week lie this far from the middle. The camera shows the same area.
-export const reachOf = (week) => Math.min(8.5, 5 + week * 0.7);
+export const reachOf = (week) => Math.min(10.5, 5 + week * 0.5);
 export function randomSeed() {
   return 1 + Math.floor(Math.random() * 2147483645);
 }
-// The rules a new map is made by. Older games keep the ones they began with.
-export const newest = 3;
-export function makeEndless(seed, version = newest) {
+const dice = (seed) => {
   let value = seed;
   const random = () => (value = (value * 16807) % 2147483647) / 2147483647;
-  const pick = (list) => list[Math.floor(random() * list.length)];
   random();
+  return random;
+};
+const pick = (random, list) => list[Math.floor(random() * list.length)];
+// Producers follow their cities, so that every week can be supplied.
+function supply(nodes, { rate, demand }) {
+  for (const kind of [0, 1]) {
+    const of = (type) =>
+        nodes.filter((n) => n.type === type && n.kind === kind),
+      need = of("C").reduce((v, n) => v + demand[n.id], 0),
+      makers = of("P").filter((n) => rate[n.id]);
+    while (
+      makers.length &&
+      makers.reduce((v, n) => v + rate[n.id], 0) < need * 1.15
+    )
+      rate[makers.toSorted((a, b) => rate[a.id] - rate[b.id])[0].id]++;
+  }
+}
+export function makeEndless(seed) {
+  const random = dice(seed);
   const nodes = [],
     start = {};
   const count = { P: 0, C: 0 };
-  for (const [week, plan] of [...opening, ...later].entries())
+  for (const [week, plan] of opening.entries())
     for (const [type, kind] of plan.split(" ").filter(Boolean)) {
       const reach = reachOf(week);
       let x,
         y,
         gap = 5;
       do {
-        x = Math.round(9.5 + (random() * 2 - 1) * reach);
-        y = Math.round(9.5 + (random() * 2 - 1) * reach);
+        x = Math.round(middle + (random() * 2 - 1) * reach);
+        y = Math.round(middle + (random() * 2 - 1) * reach);
         gap -= 0.01;
-      } while (nodes.some((n) => Math.hypot(n.x - x, n.y - y) < gap));
+      } while (
+        nodes.some((n) => Math.hypot(n.x - x, n.y - y) < gap) ||
+        (week >= ring &&
+          Math.max(Math.abs(x - middle), Math.abs(y - middle)) < 7)
+      );
       const id = type.toLowerCase() + ++count[type];
       start[id] = week;
       nodes.push({ id, type, x, y, kind: Number(kind) });
       if (type === "C") nodes.at(-1).name = names[count.C - 1];
     }
   const obstacles = [];
-  for (let i = 0; i < 40 && obstacles.length < 9; i++) {
+  for (let i = 0; i < 60 && obstacles.length < 13; i++) {
     const x = 1 + Math.floor(random() * (size - 3)),
       y = 1 + Math.floor(random() * (size - 2));
     for (const p of [
@@ -67,82 +101,96 @@ export function makeEndless(seed, version = newest) {
   }
   const demand = {},
     rate = {},
-    pending = [],
     stages = [];
-  let planned = demand;
+  let waiting = [];
   for (let week = 0; week < weeks; week++) {
     for (const n of nodes) {
       const open = start[n.id] <= week;
       if (n.type === "C") demand[n.id] = open ? demand[n.id] || 1 : 0;
       else rate[n.id] = open ? rate[n.id] || 2 : 0;
     }
-    // Keep the original seeded growth schedule. From week 22, new games
-    // spread each week's increases over separate weeks in city order.
-    if (version >= 2 && week === 21) planned = { ...demand };
-    const changes = [];
-    for (
-      let i = 0;
-      i < (week < 3 ? 0 : week < 8 ? 1 : week < 14 ? 2 : 3);
-      i++
-    ) {
+    // The tenth week brings nothing. Later more cities want to grow than a player can
+    // follow, so from week 22 on they wait for their turn and one grows each week.
+    const many = week < 2 || week === 9 ? 0 : week < 15 || week > 18 ? 1 : 2;
+    for (let i = 0; i < many; i++) {
       const grown = nodes.filter(
-        (n) => n.type === "C" && start[n.id] < week && planned[n.id] < 8,
+        (n) =>
+          n.type === "C" &&
+          start[n.id] < week &&
+          demand[n.id] + waiting.filter((id) => id === n.id).length < 6,
       );
-      if (grown.length) {
-        const id = pick(grown).id;
-        planned[id]++;
-        if (planned !== demand) changes.push(id);
-      }
+      if (grown.length) waiting.push(pick(random, grown).id);
     }
-    if (changes.length)
-      pending.push(
-        ...changes.sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))),
-      );
-    if (pending.length) demand[pending.shift()]++;
-    // Producers follow, so that every week can be supplied.
-    for (const kind of [0, 1]) {
-      const of = (type) =>
-        nodes.filter(
-          (n) => n.type === type && n.kind === kind && start[n.id] <= week,
-        );
-      const need = of("C").reduce((v, n) => v + demand[n.id], 0),
-        makers = of("P");
-      while (
-        makers.length &&
-        makers.reduce((v, n) => v + rate[n.id], 0) < need * 1.15
-      )
-        rate[makers.toSorted((a, b) => rate[a.id] - rate[b.id])[0].id]++;
-    }
-    stages.push({
+    if (week < 21) {
+      for (const id of waiting) demand[id]++;
+      waiting = [];
+    } else if (waiting.length) demand[waiting.shift()]++;
+    const stage = {
       rate: { ...rate },
       demand: { ...demand },
       target: 1,
       min: 1,
-    });
+    };
+    supply(nodes, stage);
+    Object.assign(rate, stage.rate);
+    stages.push(stage);
   }
-  // The tenth week of a new map is calm for one city: the busiest one that asks for
-  // the same before and after. No random number is drawn, so the map stays the same.
-  if (version >= 3) {
-    const [a, b, c] = stages.slice(8, 11).map((x) => x.demand),
-      [city] = Object.keys(b)
-        .filter((id) => b[id] >= 2 && a[id] === b[id] && c[id] === b[id])
-        .sort((x, y) => b[y] - b[x]);
-    if (city) {
-      b[city]--;
-      stages[9].calm = city;
-    }
+  // The tenth week is calm for the busiest city. The week after it is as before.
+  const { demand: calm } = stages[9],
+    [city] = Object.keys(calm)
+      .filter((id) => calm[id] >= 2 && stages[10].demand[id] === calm[id])
+      .sort((a, b) => calm[b] - calm[a]);
+  if (city) {
+    calm[city]--;
+    stages[9].calm = city;
   }
   return {
     id: "endless",
-    version,
+    version: 1,
     endless: true,
     seed,
     name: "Sonsuz Ağ",
     size,
     hubs: 1,
     bridges: 1,
+    // The week in which each thing can be built for the first time.
+    joints: 2,
+    store: 7,
+    relay: 7,
+    lab: 11,
     obstacles,
     nodes,
     stages,
   };
+}
+// What counts for the record: the first thirty weeks, however long it went on.
+export const counted = (s) => ({
+  week: Math.min(weeks, s.stage + 1),
+  total: s.weeks?.[weeks - 1] ?? s.total,
+});
+// The weeks after the thirtieth come from the seed and their own number alone. Nothing
+// opens and nothing grows for good: two cities ask for more for one week, two for less,
+// and every fifth week is calm. Only the weeks around the running one are kept.
+export function lengthen(level, week) {
+  const { stages, nodes, seed } = level,
+    base = stages[weeks - 1];
+  for (let at = weeks; at <= week + 2; at++) {
+    if (at < week - 1) {
+      delete stages[at];
+      continue;
+    }
+    const random = dice(1 + ((seed + at * 48271) % 2147483646)),
+      stage = { ...base, rate: { ...base.rate }, demand: { ...base.demand } },
+      shift = (by, room) => {
+        const list = nodes.filter((n) => n.type === "C" && room(n.id));
+        if (list.length) stage.demand[pick(random, list).id] += by;
+      };
+    for (let i = 0; i < 2; i++) {
+      shift(-1, (id) => stage.demand[id] > 1);
+      if ((at + 1) % 5)
+        shift(1, (id) => stage.demand[id] < Math.min(7, base.demand[id] + 2));
+    }
+    supply(nodes, stage);
+    stages[at] = stage;
+  }
 }

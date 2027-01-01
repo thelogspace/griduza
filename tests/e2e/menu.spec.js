@@ -50,7 +50,7 @@ test("one screen leads everywhere and the levels change without a new page", asy
     rows = dialog.locator(".levels button"),
     stored = () =>
       page.evaluate(() => {
-        const data = JSON.parse(localStorage.getItem("griduza.intro"));
+        const data = JSON.parse(localStorage.getItem("griduza.2.kampanya"));
         return JSON.stringify([data.active, data.state, data.levels]);
       }),
     place = () =>

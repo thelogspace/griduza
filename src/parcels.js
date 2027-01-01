@@ -1,7 +1,7 @@
 // What moves between the buildings: parcels on the lines, the doors they pass and the
 // rollers that carry them out. Everything here follows from the flow of the last turn.
 // It is only a picture and never changes the game.
-import { sails } from "./game.js";
+import { node, sails } from "./game.js";
 import { afloat, beat, belt, landing, pile, tripOf } from "./ferry.js";
 import { lamp, navy, white } from "./cities.js";
 export const ease = (t) => t * t * (3 - 2 * t);
@@ -12,9 +12,9 @@ const clamp = (t) => Math.min(1, Math.max(0, t));
 const passing = (t) => ease(clamp((t - 0.45) / 0.2) * clamp((1.5 - t) / 0.3));
 // When the first parcel of each line leaves and when the first one is at a city, both
 // from now: a building that only passes them on waits for the box to come in.
-export function firstWay({ nodes, edges }, from) {
-  const type = (id) => nodes.find((n) => n.id === id).type,
-    used = edges.filter((e) => e.flow),
+export function firstWay(s, from) {
+  const type = (id) => node(s, id).type,
+    used = s.edges.filter((e) => e.flow),
     ahead = new Map(),
     leave = (e, seen = []) => {
       if (type(e.from) === "P" || seen.includes(e)) return 0;
@@ -23,7 +23,7 @@ export function firstWay({ nodes, edges }, from) {
       if (!into.length) return 0;
       return Math.min(...into.map((o) => leave(o, [...seen, e]) + ride(o)));
     },
-    ride = ({ path }) => (path.length - 1) / rhythm(path.length - 1).pace;
+    ride = (e) => (e.path.length - 1) / rhythm(s, e).pace;
   let there = Infinity;
   for (const e of used) {
     const at = leave(e);
@@ -34,7 +34,15 @@ export function firstWay({ nodes, edges }, from) {
   return { ahead, there: there === Infinity ? from : there };
 }
 // Parcels leave at even steps. A short line has fewer of them and is not run faster.
-export function rhythm(length) {
+// Roads that meet all run alike, so a parcel goes on behind the junction as it came.
+export function rhythm(s, { from, to, path }) {
+  const length = path.length - 1;
+  if ([from, to].some((id) => node(s, id).type === "J"))
+    return {
+      capacity: Math.max(1, Math.round(length / 2.4)),
+      spacing: 2.4,
+      pace: 0.005,
+    };
   const capacity = Math.min(4, Math.ceil(length / 1.4));
   return {
     capacity,
@@ -50,8 +58,7 @@ export function createTraffic(s) {
   // leaves as they were keep their parcels.
   // What was paid for to send more over this line.
   const grown = (e) =>
-    Number(!!e.wide) +
-    Number(s.nodes.find((n) => n.id === e.from).part === "door");
+    Number(!!e.wide) + Number(node(s, e.from).part === "door");
   function tripFor(e) {
     let trip = trips.get(e.id);
     if (
@@ -87,7 +94,7 @@ export function createTraffic(s) {
       const trip = tripFor(e),
         { list } = trip,
         length = e.path.length - 1,
-        { spacing, pace } = rhythm(length);
+        { spacing, pace } = rhythm(s, e);
       if (trip.first !== !!e.first) {
         trip.first = !!e.first;
         trip.turned = time;
@@ -111,8 +118,17 @@ export function createTraffic(s) {
         fromPier(e, trip, time);
         continue;
       }
-      while (list.length && (time - list[0].at) * pace >= length + 0.35)
-        if (list.shift().hot) came.push(e.to);
+      const on = node(s, e.to).type === "J";
+      while (
+        list.length &&
+        (time - list[0].at) * pace >= length + (on ? 0 : 0.35)
+      ) {
+        const box = list.shift();
+        if (on) hand(e, { ...box, at: box.at + length / pace });
+        else if (box.hot) came.push(e.to);
+      }
+      // Behind a junction only what comes over the road goes on.
+      if (node(s, e.from).type === "J") continue;
       // No new parcel without real flow. One that is late because of a slow picture
       // still leaves at its own time, so the steps stay even at any frame rate.
       const begin = time - 0.5 / pace;
@@ -132,6 +148,23 @@ export function createTraffic(s) {
     was = time;
     return came;
   }
+  // The very parcel goes on along the arm whose share is due. A road that is full of
+  // others lets it in behind the last one.
+  const shares = new Map();
+  function hand(e, box) {
+    const arms = s.edges.filter((o) => o.from === e.to && o.flow),
+      all = arms.reduce((v, o) => v + o.flow, 0);
+    let next;
+    for (const o of arms) {
+      shares.set(o.id, (shares.get(o.id) ?? 0) + o.flow / all);
+      if (!next || shares.get(o.id) > shares.get(next.id)) next = o;
+    }
+    if (!next) return;
+    shares.set(next.id, shares.get(next.id) - 1);
+    const trip = tripFor(next),
+      at = Math.max(box.at, (trip.list.at(-1)?.at ?? -Infinity) + 200);
+    trip.list.push({ ...box, at, lanes: next.wide ? box.lanes : [0] });
+  }
   // What is made for the boat in a turn rolls to the pier together, as one parcel.
   function toPier(e, trip, time) {
     const leg = e.path.findIndex((p) => sails(s.level, [p])) - 1,
@@ -147,7 +180,9 @@ export function createTraffic(s) {
   // Where the parcels of this line are now: the place on its path, the lane, the size.
   function places(e, time, reduce) {
     const length = e.path.length - 1,
-      { capacity, spacing, pace } = rhythm(length),
+      { capacity, spacing, pace } = rhythm(s, e),
+      // At a junction a parcel neither appears nor goes away.
+      [starts, stops] = [e.from, e.to].map((id) => node(s, id).type !== "J"),
       trip = trips.get(e.id);
     if (!trip) return [];
     const boat = sails(s.level, e.path);
@@ -180,7 +215,14 @@ export function createTraffic(s) {
             t,
             lane,
             hot,
-            size: ease(clamp(Math.min(t / 0.85, (length - t) / 0.72))),
+            size: ease(
+              clamp(
+                Math.min(
+                  starts ? t / 0.85 : 1,
+                  stops ? (length - t) / 0.72 : 1,
+                ),
+              ),
+            ),
           };
         }),
       )
@@ -224,7 +266,7 @@ export function createTraffic(s) {
   function door(e, time, end) {
     const { list = [] } = trips.get(e.id) ?? {},
       length = e.path.length - 1,
-      pace = sails(s.level, e.path) ? shore : rhythm(length).pace;
+      pace = sails(s.level, e.path) ? shore : rhythm(s, e).pace;
     let open = 0,
       roll = 0;
     if (end && sails(s.level, e.path))

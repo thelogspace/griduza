@@ -1,5 +1,6 @@
 import { element } from "./dom.js";
 import { rules } from "./config.js";
+import { counted, weeks } from "./endless.js";
 import { silhouette } from "./journey.js";
 import { levels } from "./levels.js";
 import { broken, crates, paid, starLimit } from "./game.js";
@@ -179,12 +180,16 @@ export function comparison({ passed, week, now, was, gaps }) {
 
 export function endlessResult(s, { best, closed, last, prev }, keep) {
   const result = document.createDocumentFragment(),
-    record = s.total > (best?.total ?? 0);
+    now = counted(s),
+    beyond = s.stage >= weeks,
+    record = now.total > (best?.total ?? 0);
   result.append(
     ...news({ record, closed }),
     figures([
       ["Hafta", s.stage + 1],
-      ["Paket", s.total],
+      // The record is made in thirty weeks. What came after stands beside it.
+      [beyond ? weeks + " hafta" : "Paket", now.total],
+      ...(beyond ? [["Toplam", s.total]] : []),
       // Beside a new record the number it beat is the one worth reading.
       ...(best ? [[record ? "Önceki rekor" : "Rekor", best.total]] : []),
     ]),

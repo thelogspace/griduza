@@ -2,7 +2,6 @@ import { rules } from "./config.js";
 import {
   starLimit,
   paid,
-  starsFor,
   alternative,
   applyCommand,
   around,
@@ -13,13 +12,7 @@ import {
   sails,
   validateCommand,
 } from "./game.js";
-import { former } from "./short.js";
 import { narrows, nodeName, supplied } from "./guide.js";
-// A price paid on a map that was drawn again since says nothing about the new one. It
-// earns the stars it earned there.
-export const priced = (level, best) => former(level, best.map) === level;
-export const earned = (level, best) =>
-  Math.max(best.stars, starsFor(former(level, best.map), best.spent));
 // The star that is missing by the fewest credits, among finished levels as they stand
 // in the save. A run that is still open, a locked level or a record without its price
 // is no answer. Equal ones keep the order of the levels.
@@ -31,11 +24,7 @@ export const nearStar = (levels, stop) =>
         level,
         number: i + 1,
         less:
-          done &&
-          open &&
-          stars < 3 &&
-          Number.isFinite(best.spent) &&
-          priced(level, best)
+          done && open && stars < 3 && Number.isFinite(best.spent)
             ? best.spent - starLimit(level, stars + 1)
             : 0,
       };
@@ -322,9 +311,9 @@ export const firstTry = (s) =>
     )
     .find((n) => tries(s, n).length);
 export const tried = (s, n) => n.type === choices[s.levelId]?.[0];
-export function tries(s, node) {
+export function tries(s, place) {
   const [type, ...kinds] = choices[s.levelId] ?? [];
-  if (!s.completed || node.type !== type) return [];
+  if (!s.completed || place.type !== type) return [];
   const fed = supplied(s),
     now = fair(s).cities,
     sent = (cities) => cities.reduce((n, c) => n + c.delivered, 0),
@@ -363,7 +352,7 @@ export function tries(s, node) {
       if (kind === "way" && cost === was && !more && type === "C") return;
       found.push({ kind, olds, lines, was, cost, now, then: net.cities, more });
     };
-  for (const old of s.edges.filter((e) => e.to === node.id)) {
+  for (const old of s.edges.filter((e) => e.to === place.id)) {
     const { from, to, path } = old;
     if (kinds.includes("way")) {
       const run = bare([old]),
@@ -384,7 +373,7 @@ export function tries(s, node) {
         // Both exits are taken, so one of its cities changes places with this one.
         else
           for (const e of exits)
-            if (s.nodes.find((n) => n.id === e.to).type === "C" && e.to !== to)
+            if (node(s, e.to).type === "C" && e.to !== to)
               for (const ends of [
                 [
                   [id, to],
@@ -410,7 +399,7 @@ export function tries(s, node) {
 // What the first three levels were about, read from the network that finished them.
 export function gain(s) {
   const fed = supplied(s),
-    ends = (id) => s.nodes.find((n) => n.id === id),
+    ends = (id) => node(s, id),
     lines = s.edges.filter((e) => fed.has(e.from) && ends(e.to).type === "C"),
     direct = lines.filter((e) => ends(e.from).type === "P"),
     names = (list) =>
@@ -436,7 +425,6 @@ export function gain(s) {
 // never a payment, so the credits are always "daha az harcadın".
 export function verdict(best, { stars, spent }) {
   if (!best) return "Bu bölümü ilk kez bitirdin!";
-  if (best.redrawn) return "Harita yenilendi. Eski yıldızların duruyor.";
   const gap = Math.abs(best.spent - spent),
     row = (n) => "★".repeat(n);
   if (stars > best.stars || (stars === best.stars && spent < best.spent))

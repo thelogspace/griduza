@@ -56,8 +56,8 @@ test("a save of eight levels opens level 9, keeps its depot half way and leads t
     });
     // The page saves once more on its way out.
     addEventListener("pagehide", (e) => e.stopImmediatePropagation(), true);
-    localStorage.setItem("griduza.intro", raw);
-    localStorage.removeItem("griduza.intro.backup");
+    localStorage.setItem("griduza.2.kampanya", raw);
+    localStorage.removeItem("griduza.2.kampanya.yedek");
   });
   await page.reload();
   await ready(page);
@@ -126,7 +126,7 @@ test("the first trouble shows its reason, and the stop at half of the crates a w
     });
     play(s, [], 60);
     s.speed = 0;
-    const data = JSON.parse(localStorage["griduza.intro"]);
+    const data = JSON.parse(localStorage["griduza.2.kampanya"]);
     data.levels = Object.fromEntries(
       levels
         .slice(1, 24)
@@ -135,7 +135,7 @@ test("the first trouble shows its reason, and the stop at half of the crates a w
     data.best = { stars: 2, spent: 60 };
     data.levels[s.levelId] = { state: { ...s, level: undefined }, best: null };
     data.active = s.levelId;
-    localStorage["griduza.intro"] = JSON.stringify(data);
+    localStorage["griduza.2.kampanya"] = JSON.stringify(data);
   });
   await page.goto("/");
   await ready(page);

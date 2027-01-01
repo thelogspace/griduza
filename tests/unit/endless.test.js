@@ -14,7 +14,7 @@ import {
   trialWiden,
   validateCommand,
 } from "../../src/game.js";
-import { makeEndless } from "../../src/endless.js";
+import { counted, lengthen, makeEndless } from "../../src/endless.js";
 import {
   feeder,
   giftBoth,
@@ -56,31 +56,31 @@ function reload(s) {
     "tight-network",
     "endless",
   ]) {
-    const step = openSave(null, storage);
+    const step = openSave(storage);
     step.best = { stars: 1, spent: 1 };
     expect(step.select(id, step.state)).toBe(true);
   }
-  const active = openSave(null, storage);
+  const active = openSave(storage);
   expect(active.state.levelId).toBe("endless");
   expect(active.write(s)).toBe(true);
-  const saved = openSave(null, storage);
+  const saved = openSave(storage);
   expect(saved.status).toBe("loaded");
   return saved.state;
 }
 it("keeps the run without a usable total and rejects a zero map seed", () => {
   const storage = memory(),
-    key = "griduza.intro";
-  expect(openSave(null, storage).write(createState(makeEndless(5)))).toBe(true);
+    key = "griduza.2.kampanya";
+  expect(openSave(storage).write(createState(makeEndless(5)))).toBe(true);
   const data = JSON.parse(storage.getItem(key)),
     run = data.levels.endless;
   run.best = { stars: 0, spent: 0 };
   storage.setItem(key, JSON.stringify(data));
-  const loaded = openSave(null, storage);
+  const loaded = openSave(storage);
   expect(loaded.stateOf("endless").seed).toBe(5);
   expect(loaded.bestOf("endless")).toBeNull();
   run.state.seed = 0;
   storage.setItem(key, JSON.stringify(data));
-  expect(openSave(null, storage).status).toBe("broken");
+  expect(openSave(storage).status).toBe("broken");
 });
 // A small fixed board: two colours whose straight lines cross.
 const board = () =>
@@ -120,36 +120,64 @@ it("builds a valid map from every seed and repeats it exactly", () => {
       }
   }
 });
-it("slows growth from week 22 only on new maps and keeps saved rules", () => {
-  for (const seed of [1, 2]) {
-    const old = makeEndless(seed, 1),
-      fresh = makeEndless(seed, 2);
-    expect(fresh.version).toBe(2);
-    expect(fresh.nodes).toEqual(old.nodes);
-    expect(fresh.obstacles).toEqual(old.obstacles);
-    expect(fresh.stages.slice(0, 21)).toEqual(old.stages.slice(0, 21));
-    for (const level of [old, fresh]) {
-      const increases = level.version === 1 ? 3 : 1;
-      for (let i = 21; i < 30; i++) {
-        const demand = level.stages[i].demand;
-        const delta = Object.keys(demand).map(
-          (id) => demand[id] - level.stages[i - 1].demand[id],
-        );
-        expect(delta.reduce((a, b) => a + b)).toBe(increases);
-        if (level.version === 2) expect(delta.filter(Boolean)).toEqual([1]);
-      }
-      const s = createState(level);
-      s.stage = 28;
-      s.tick = 28 * rules.weekTicks;
-      for (const n of s.nodes) {
-        n.active = true;
-        n.rate = level.stages[s.stage].rate[n.id] ?? 0;
-        n.demand = level.stages[s.stage].demand[n.id] ?? 0;
-      }
-      const restored = reload(s);
-      expect(restored.stage).toBe(28);
-      expect(restored.level).toEqual(level);
+it("opens the map in steps and lets one city grow a week at the end", () => {
+  for (const seed of seeds) {
+    const { stages, nodes, size } = makeEndless(seed),
+      total = ({ demand }) => Object.values(demand).reduce((a, b) => a + b),
+      opens = (kind) =>
+        nodes
+          .filter((n) => n.kind === kind)
+          .map((n) =>
+            stages.findIndex((a) => (a.demand[n.id] ?? a.rate[n.id]) > 0),
+          );
+    // One colour first, the second one in the fourth week. Everything is open by 20.
+    expect([Math.min(...opens(0)), Math.min(...opens(1))]).toEqual([0, 3]);
+    expect(Math.max(...opens(0), ...opens(1))).toBe(19);
+    for (let i = 21; i < 30; i++) {
+      const delta = total(stages[i]) - total(stages[i - 1]);
+      expect(delta).toBe(1);
     }
+    expect(Math.max(...stages.flatMap((a) => Object.values(a.demand)))).toBe(6);
+    // What opens late stands in the outer ring, far from the first buildings.
+    const late = nodes.filter((n) => stages[14].demand[n.id] === 0);
+    expect(late.length).toBeGreaterThan(1);
+    for (const n of late)
+      expect(
+        Math.max(...[n.x, n.y].map((v) => Math.abs(v - (size - 1) / 2))),
+      ).toBeGreaterThanOrEqual(7);
+  }
+});
+it("makes the weeks after the thirtieth from the seed and the number alone", () => {
+  for (const seed of seeds.slice(0, 20)) {
+    const level = makeEndless(seed),
+      base = level.stages[29],
+      seen = [];
+    for (let week = 30; week < 80; week++) {
+      lengthen(level, week);
+      const stage = level.stages[week];
+      // Straight to this week the map is the same.
+      const jump = makeEndless(seed);
+      lengthen(jump, week);
+      expect(jump.stages[week]).toEqual(stage);
+      for (const n of level.nodes) {
+        if (n.type !== "C") continue;
+        expect(stage.demand[n.id]).toBeGreaterThan(0);
+        expect(stage.demand[n.id]).toBeLessThanOrEqual(
+          Math.min(7, base.demand[n.id] + 2),
+        );
+      }
+      for (const kind of [0, 1]) {
+        const sum = (of) =>
+          level.nodes
+            .filter((n) => n.kind === kind)
+            .reduce((v, n) => v + (of[n.id] ?? 0), 0);
+        expect(sum(stage.rate)).toBeGreaterThanOrEqual(sum(stage.demand));
+      }
+      seen.push(JSON.stringify(stage.demand));
+    }
+    expect(new Set(seen).size).toBeGreaterThan(20);
+    // The list does not grow with the weeks.
+    expect(Object.keys(level.stages).length).toBeLessThan(36);
   }
 });
 it("only joins matching colours, also through a hub", () => {
@@ -183,7 +211,6 @@ it("ends when a city waits too long and pays weekly otherwise", () => {
   expect(s.credits + s.spent).toBe(s.grant + s.earned);
   expect(applyCommand(s, { type: "SET_SPEED", speed: 1 }).ok).toBe(false);
   const [gift] = offers(s);
-  expect(offers(s)).toHaveLength(2);
   expect(applyCommand(s, { type: "CHOOSE_GIFT", gift }).ok).toBe(true);
   expect(s.stage).toBe(1);
   while (!s.completed) {
@@ -443,15 +470,9 @@ it("puts the nearest loss first and tells too little from nothing", () => {
   expect(node(s, "c2").wait).toBeGreaterThan(20);
   expect(waiting(s).map((c) => c.id)).not.toContain("c2");
 });
-it("retries a map with the rules it was started with", () => {
-  const s = createState(makeEndless(3, 1));
-  applyCommand(s, { type: "RESET_LEVEL" });
-  expect(reload({ ...s, tick: 1 }).levelVersion).toBe(1);
-});
-
 // A plain player: the cheapest line for every short city, the first gift each week.
-function weeks(seed, count) {
-  const s = createState(makeEndless(seed));
+function weeks(seed, count, over) {
+  const s = createState({ ...makeEndless(seed), ...over });
   for (let week = 1; ; week++) {
     for (let i = 0; i < 4; i++) {
       const city = s.nodes.find(
@@ -471,20 +492,46 @@ function weeks(seed, count) {
     applyCommand(s, { type: "CHOOSE_GIFT", gift: offers(s)[0] });
   }
 }
+const bare = { bridges: 0, hubs: 0 };
+it("offers credits always and one right only where the network can use it", () => {
+  const all = { credits: 0, bridge: 0, hub: 0 };
+  for (const [seed, week] of [
+    [1, 1],
+    [8, 1],
+    [21, 6],
+    [31, 4],
+    [53, 4],
+    [1, 3],
+  ]) {
+    const s = weeks(seed, week, bare),
+      list = offers(s);
+    expect(list.at(-1)).toBe("credits");
+    expect(list.length).toBeLessThan(3);
+    for (const gift of list) all[gift]++;
+    if (list[0] === "hub")
+      expect(
+        s.nodes.some(
+          (n) =>
+            n.type === "P" &&
+            s.edges.filter((e) => e.from === n.id).length === 1,
+        ),
+      ).toBe(true);
+    // A right that is still there is not given once more.
+    s.gifts = { hub: 1, bridge: 1 };
+    expect(offers(s)).toEqual(["credits"]);
+  }
+  expect(Math.min(...Object.values(all))).toBeGreaterThan(0);
+});
 it("weighs a bridge for a growing city and leaves the week untouched", () => {
-  const s = weeks(5, 8),
+  const s = weeks(53, 4, bare),
     before = JSON.stringify(s),
     main = upcoming(s);
-  expect(offers(s)).toEqual(["hub", "bridge"]);
-  expect(main).toMatchObject({
-    id: "c3",
-    title: "Dubai 2 yerine 3 paket isteyecek",
-    limit: "Gelen hat en çok 2 taşır.",
-  });
+  expect(offers(s)).toEqual(["bridge", "credits"]);
+  expect(main.id).toBe("c4");
   const plan = giftPlan(s, "bridge", main.id);
-  expect(plan.step).toMatchObject({ from: "p4", to: "c3", cost: 14 });
+  expect(plan.step).toMatchObject({ from: "p2", to: "c4", cost: 24 });
   expect(plan.bridges).toHaveLength(1);
-  expect(plan.text).toContain("14 kredi. Bu hak olmadan 34 kredi.");
+  expect(plan.text).toContain("24 kredi. Bu hak olmadan 40 kredi.");
   expect(JSON.stringify(s)).toBe(before);
   // The same line is really there once the gift is taken.
   applyCommand(s, { type: "CHOOSE_GIFT", gift: "bridge" });
@@ -492,8 +539,8 @@ it("weighs a bridge for a growing city and leaves the week untouched", () => {
   expect(applyCommand(s, line)).toMatchObject({ ok: true, cost });
   expect(bridgesLeft(s)).toBe(0);
 });
-it("counts one bridge for one of two cities only", () => {
-  const s = weeks(5, 8),
+it("counts one right for one of two cities only", () => {
+  const s = weeks(31, 4, bare),
     before = JSON.stringify(s),
     look = (first, id) =>
       giftBoth(
@@ -502,59 +549,60 @@ it("counts one bridge for one of two cities only", () => {
         { id: first, plan: giftPlan(s, "bridge", first) },
         id,
       );
-  // Alone they cost 14 and 24. Whichever is built first makes the other dearer.
-  expect(giftPlan(s, "bridge", "c6").step.cost).toBe(24);
-  expect(needs(s)).toEqual(["c6", "c3"]);
-  expect(look("c3", "c6")).toMatchObject({ ok: true, cost: 28 });
-  expect(look("c6", "c3")).toMatchObject({ ok: true, cost: 34 });
-  // The second one is told where the first line shuts its own way.
-  expect(look("c3", "c6").lock).toEqual([17, 11]);
+  const [a, b] = needs(s),
+    price = (id) => giftPlan(s, "bridge", id).step.cost;
+  // Both lines are really laid on one copy, one after the other.
+  for (const [one, other] of [
+    [a, b],
+    [b, a],
+  ])
+    expect(look(one, other)).toMatchObject({ ok: true, cost: price(other) });
   expect(JSON.stringify(s)).toBe(before);
-  // The same gift and the same 45 credits: one order serves both cities, the other
-  // leaves one behind. Only the right to a bridge makes that possible.
-  s.credits = 45;
-  expect(look("c3", "c6")).toMatchObject({
-    ok: true,
-    text: "Oslo 24 yerine 28 kredi, 3 kalır.",
-  });
-  expect(look("c6", "c3")).toMatchObject({
+  // With credits for one line the other one is left behind, and it says by how much.
+  s.credits = price(a) + price(b) - 5;
+  expect(look(a, b)).toMatchObject({
     ok: false,
-    text: "Dubai 14 yerine 34 kredi, 13 eksik.",
+    text: expect.stringContaining("5 eksik."),
   });
-  expect(giftOpens(s, "bridge", needs(s)).toSorted()).toEqual(["c3", "c6"]);
   expect(giftOpens(s, "hub", needs(s))).toEqual([]);
+  expect(giftOpens(s, "credits", needs(s)).toSorted()).toEqual(
+    [a, b].toSorted(),
+  );
 });
-it("tells when credits or one bridge do not solve the next week", () => {
-  const s = weeks(1, 2),
+it("tells when credits do not solve the next week", () => {
+  const s = weeks(31, 4),
     { id } = upcoming(s),
-    text = (gift, credits) => giftPlan({ ...s, credits }, gift, id).text;
-  expect(offers(s)).toEqual(["credits", "hub"]);
-  expect(text("credits", 168)).toContain("Kredin zaten yetiyor");
-  expect(text("credits", 4)).toContain("Şimdi 20 eksik, ödülle 20 kalır.");
-  const far = weeks(6, 2);
-  far.credits = 1;
-  expect(giftPlan(far, "credits", upcoming(far).id)).toMatchObject({
-    left: -1,
-    text: "Fabrika 2 → Dubai 42 kredi. Ödülle bile 1 eksik.",
-  });
-  // A free exit of the other colour is no way out, and money does not make one.
-  const full = weeks(1, 7);
-  expect(giftPlan(full, "credits", upcoming(full).id)).toEqual({
-    text: "Boşta mor çıkış yok. Kredi bunu çözmez.",
-  });
+    gain = rules.gifts.credits,
+    { cost } = giftPlan(s, "credits", id).step,
+    text = (credits) => giftPlan({ ...s, credits }, "credits", id).text;
+  expect(text(168)).toContain("Kredin zaten yetiyor");
+  expect(text(cost - 20)).toContain(
+    "Şimdi 20 eksik, ödülle " + (gain - 20) + " kalır.",
+  );
+  expect(text(cost - gain - 1)).toContain("Ödülle bile 1 eksik.");
 });
 it("measures a free hub with both lines, never on a taken cell", () => {
-  const s = weeks(5, 2),
+  const s = weeks(1, 1, bare),
     { id } = upcoming(s),
-    plan = giftPlan(s, "hub", id, [5, 13]);
-  expect(giftPlan(s, "hub", id).text).toContain("Zaten 1 hakkın var.");
-  expect(plan.hub).toMatchObject({ city: id, factory: "p2" });
-  expect(plan.text).toBe(
-    "Merkez ücretsiz. Giriş 6, çıkış 28 kredi. Doğrudan hat 34.",
+    free = (x, y) => giftPlan(s, "hub", id, [x, y]),
+    cells = Array.from({ length: 24 * 24 }, (_, i) => [i % 24, (i / 24) | 0]),
+    [x, y] = cells.find((p) => free(...p).hub?.path),
+    { hub, text, left } = free(x, y);
+  expect(offers(s)).toEqual(["hub", "credits"]);
+  expect(giftPlan(s, "hub", id).text).toContain("boş bir kareye dokun");
+  expect(hub.city).toBe(id);
+  const price = (path) => 2 * (path.length - 1);
+  expect(text).toContain(
+    "Merkez ücretsiz. Giriş " +
+      price(hub.entry) +
+      ", çıkış " +
+      price(hub.path) +
+      " kredi.",
   );
+  expect(left).toBe(s.credits - price(hub.entry) - price(hub.path));
   // The cell of a building that opens much later is taken as well.
-  const { x, y } = s.nodes.find((n) => n.id === "c9");
-  expect(giftPlan(s, "hub", id, [x, y]).refused).toBe(true);
+  const late = s.nodes.find((n) => n.id === "c9");
+  expect(free(late.x, late.y).refused).toBe(true);
 });
 // An ordinary run: the cheapest line for every short city, then a wider one, and the
 // first gift. The city that has just grown still waits for its answer.
@@ -581,13 +629,13 @@ const played = (seed, weeks) => {
   return s;
 };
 it("plans one or two lines into a busy city and pays what it showed", () => {
-  const s = played(7, 10),
-    city = s.nodes.find((n) => n.id === "c3"),
-    [wide] = s.edges.filter((e) => e.to === "c3"),
+  const s = played(2, 9),
+    city = s.nodes.find((n) => n.id === "c2"),
+    [wide] = s.edges.filter((e) => e.to === "c2"),
     before = structuredClone(s),
     from = feedFrom(s, city),
     one = feedPlan(s, city, [{ from }]),
-    of = (t) => t.cities.find((c) => c.id === "c3").delivered;
+    of = (t) => t.cities.find((c) => c.id === "c2").delivered;
   // One wide line brings four, the city asks for five.
   expect([city.demand, wide.cap, city.unmet]).toEqual([5, 4, 1]);
   expect([of(one.now), of(one.then)]).toEqual([40, 50]);
@@ -599,8 +647,8 @@ it("plans one or two lines into a busy city and pays what it showed", () => {
   // Every source that cannot help says why.
   const why = (id) => feedPlan(s, city, [{ from: id }]).why;
   expect(why(wide.from)).toMatch(/zaten paket gönderiyor|ikisi de dolu/);
-  expect(why("p1")).toMatch(/başka renkte/);
-  expect(feedFrom(s, city, [{ from: "p1" }])).toBeUndefined();
+  expect(why("p2")).toMatch(/başka renkte/);
+  expect(feedFrom(s, city, [{ from: "p2" }])).toBeUndefined();
   expect(s).toEqual(before);
   // Without a line both are laid on one copy, and paying one by one costs the same.
   applyCommand(s, { type: "DELETE_EDGE", id: wide.id });
@@ -646,45 +694,45 @@ it("follows a city back to its factory over a hub", () => {
 function endlessSave(seed, version) {
   const storage = memory();
   for (const id of ["short-path", "double-demand", "tight-network"]) {
-    const step = openSave(null, storage);
+    const step = openSave(storage);
     step.best = { stars: 1, spent: 1 };
     expect(step.select(id, step.state)).toBe(true);
   }
-  const step = openSave(null, storage);
+  const step = openSave(storage);
   expect(step.select("endless", step.state, false, { seed, version })).toBe(
     true,
   );
   return storage;
 }
 it("keeps one map beside the game and starts it from nothing", () => {
-  const storage = endlessSave(3, 2),
-    save = openSave(null, storage),
+  const storage = endlessSave(3, 1),
+    save = openSave(storage),
     s = save.state;
-  expect([s.seed, s.levelVersion, s.tick]).toEqual([3, 2, 0]);
+  expect([s.seed, s.levelVersion, s.tick]).toEqual([3, 1, 0]);
   build(s, "p1", "c1");
   s.speed = 1;
   for (let i = 0; i < 40; i++) tick(s);
   s.speed = 0;
   expect(save.keepMap({ seed: 5, version: 1 }, s)).toBe(true);
-  const again = openSave(null, storage);
+  const again = openSave(storage);
   expect(again.keep).toEqual({ seed: 5, version: 1 });
   expect(again.state.total).toBe(s.total);
   expect(again.last).toBeUndefined();
   // The finished run is known by its map, its week and its cubes.
   again.file({ ...again.state, stage: 4, total: 77 });
   expect(again.write(again.state)).toBe(true);
-  const next = openSave(null, storage);
-  expect(next.last).toMatchObject({ seed: 3, version: 2, week: 5, total: 77 });
+  const next = openSave(storage);
+  expect(next.last).toMatchObject({ seed: 3, version: 1, week: 5, total: 77 });
   // The picked map takes the place of the game, with its own rules.
   expect(next.select("endless", next.state, false, next.keep)).toBe(true);
-  const fresh = openSave(null, storage);
-  expect(fresh.state.level).toEqual(makeEndless(5, 1));
-  expect(fresh.state).toEqual(createState(makeEndless(5, 1)));
+  const fresh = openSave(storage);
+  expect(fresh.state.level).toEqual(makeEndless(5));
+  expect(fresh.state).toEqual(createState(makeEndless(5)));
   expect([fresh.keep.seed, fresh.last.total]).toEqual([5, 77]);
 });
 it("keeps the running game when the new map cannot be stored", () => {
-  const storage = endlessSave(3, 2),
-    save = openSave(null, storage),
+  const storage = endlessSave(3, 1),
+    save = openSave(storage),
     { setItem } = storage;
   build(save.state, "p1", "c1");
   let left = 2;
@@ -693,46 +741,44 @@ it("keeps the running game when the new map cannot be stored", () => {
     setItem(...a);
   };
   expect(
-    save.select("endless", save.state, false, { seed: 8, version: 2 }),
+    save.select("endless", save.state, false, { seed: 8, version: 1 }),
   ).toBe(false);
   expect(save.stateOf("endless")).toBe(save.state);
   storage.setItem = setItem;
-  const { state } = openSave(null, storage);
+  const { state } = openSave(storage);
   expect([state.seed, state.edges.length]).toEqual([3, 1]);
 });
 it("plays on when the kept map or the last run does not read", () => {
   for (const bad of [
-    { keep: { seed: 0, version: 2 } },
-    { keep: { seed: 2147483647, version: 2 } },
+    { keep: { seed: 0, version: 1 } },
+    { keep: { seed: 2147483647, version: 1 } },
     { keep: { seed: 4, version: 4 } },
     { keep: "x", last: 5 },
-    { last: { seed: 4, version: 2, week: 31, total: 5 } },
-    { last: { seed: 4, version: 2, week: 3, total: -5 } },
+    { last: { seed: 4, version: 1, week: 31, total: 5 } },
+    { last: { seed: 4, version: 1, week: 3, total: -5 } },
   ]) {
-    const storage = endlessSave(3, 2),
-      data = JSON.parse(storage.getItem("griduza.intro"));
+    const storage = endlessSave(3, 1),
+      data = JSON.parse(storage.getItem("griduza.2.kampanya"));
     Object.assign(data.levels.endless, bad);
-    storage.setItem("griduza.intro", JSON.stringify(data));
-    const save = openSave(null, storage);
+    storage.setItem("griduza.2.kampanya", JSON.stringify(data));
+    const save = openSave(storage);
     expect([save.status, save.state.seed]).toEqual(["loaded", 3]);
     expect([save.keep, save.last]).toEqual([undefined, undefined]);
   }
 });
 it("shows every known map once and nothing that has not opened yet", () => {
-  const run = createState(makeEndless(3, 2)),
-    map = { seed: 3, version: 2 },
-    last = { seed: 4, version: 2, week: 6, total: 9 };
+  const run = createState(makeEndless(3)),
+    map = { seed: 3, version: 1 },
+    last = { seed: 4, version: 1, week: 6, total: 9 };
   expect(known(run, last, map).map((m) => [m.kind, m.kept])).toEqual([
     ["run", true],
     ["last", false],
   ]);
-  // The same seed grows differently under the old rules, so it is another map.
-  expect(known(run, last, { seed: 3, version: 1 })).toHaveLength(3);
   expect(known({ ...run, completed: true }, last, last)).toHaveLength(1);
   const dots = (item) => outline(item).match(/fill="#fff" d="([^"]*)"/)[1];
   expect(dots({ map }).split("M")).toHaveLength(2);
   expect(dots({ map, week: 5 }).split("M").length).toBeGreaterThan(2);
-  for (const seed of seeds) expect(clues({ seed, version: 2 })).toHaveLength(2);
+  for (const seed of seeds) expect(clues({ seed, version: 1 })).toHaveLength(2);
 });
 it("keeps one total for every finished week and never invents one", () => {
   const s = weeks(5, 4);
@@ -774,11 +820,49 @@ it("counts all thirty weeks at the end and none after a loss", () => {
   ]);
   expect([lost.lost, lost.weeks.length]).toEqual(["c1", 29]);
 });
+it("goes on after the thirtieth week with everything in place", () => {
+  const s = createState(makeEndless(5));
+  build(s, "p1", "c1");
+  Object.assign(s, { stage: 29, speed: 1, total: 4000 });
+  s.weeks = Array.from({ length: 29 }, (_, i) => i * 10);
+  expect(applyCommand(s, { type: "GO_ON" }).ok).toBe(false);
+  for (const n of s.nodes) n.demand = n.id === "c1" ? 1 : 0;
+  node(s, "c1").wait = 30;
+  s.stageTicks = 149;
+  tick(s);
+  const thirty = s.total,
+    { credits, edges } = s;
+  expect([s.completed, s.weeks.length, s.choosing]).toEqual([true, 30, false]);
+  expect(counted(s)).toEqual({ week: 30, total: thirty });
+  // The week is paid once, and the gift comes like after any other week.
+  expect(applyCommand(s, { type: "GO_ON" })).toEqual({ ok: true, cost: 0 });
+  expect(applyCommand(s, { type: "GO_ON" }).ok).toBe(false);
+  expect([s.completed, s.choosing]).toEqual([false, true]);
+  const income = s.credits - credits;
+  expect(income).toBeGreaterThan(0);
+  expect(s.edges).toBe(edges);
+  applyCommand(s, { type: "CHOOSE_GIFT", gift: "credits" });
+  expect(s.stage).toBe(30);
+  expect(s.credits).toBe(credits + income + rules.gifts.credits);
+  expect(node(s, "c1").wait).toBeLessThan(31);
+  // Later weeks add to the whole, never to the thirty that count.
+  for (const n of s.nodes) n.demand = n.id === "c1" ? 1 : 0;
+  s.speed = 1;
+  while (!s.choosing && !s.completed) tick(s);
+  expect(s.weeks).toHaveLength(30);
+  expect(s.total).toBeGreaterThan(thirty);
+  expect(counted(s)).toEqual({ week: 30, total: thirty });
+});
+it("does not go on after a loss", () => {
+  const s = createState(makeEndless(5));
+  Object.assign(s, { stage: 29, completed: true, lost: "c1" });
+  expect(applyCommand(s, { type: "GO_ON" }).ok).toBe(false);
+});
 it("races only the same map, the same rules and the same finished weeks", () => {
-  const s = { seed: 5, levelVersion: 2, weeks: [40, 90, 150] },
+  const s = { seed: 5, levelVersion: 1, weeks: [40, 90, 150] },
     last = {
       seed: 5,
-      version: 2,
+      version: 1,
       week: 5,
       total: 260,
       weeks: [40, 96, 132, 200],
@@ -790,7 +874,7 @@ it("races only the same map, the same rules and the same finished weeks", () => 
     gaps: [0, -6, 18],
   });
   expect(race(s, { ...last, seed: 6 })).toBeUndefined();
-  expect(race(s, { ...last, version: 1 })).toBeUndefined();
+  expect(race(s, { ...last, version: 2 })).toBeUndefined();
   expect(race(s, { ...last, weeks: undefined })).toBeUndefined();
   expect(race({ ...s, weeks: undefined }, last)).toBeUndefined();
   expect(race({ ...s, weeks: [] }, last)).toBeUndefined();
@@ -830,11 +914,11 @@ it("tries a week again up to the turn of the loss and stops at its end", () => {
   expect(saved.trial.wait).toBeLessThan(380);
 });
 it("stores only the finished game while a week is tried again", () => {
-  const storage = endlessSave(3, 2),
-    save = openSave(null, storage),
+  const storage = endlessSave(3, 1),
+    save = openSave(storage),
     s = save.state,
     read = () => {
-      const data = JSON.parse(storage.getItem("griduza.intro"));
+      const data = JSON.parse(storage.getItem("griduza.2.kampanya"));
       return JSON.stringify({ ...data, savedAt: 0 });
     };
   node(s, "c1").wait = rules.patience - 1;
@@ -852,8 +936,8 @@ it("stores only the finished game while a week is tried again", () => {
   expect(save.write(s) && save.write()).toBe(true);
   expect(read()).toBe(before);
   // Even keeping the map from there changes nothing else.
-  expect(save.keepMap({ seed: 3, version: 2 }, s)).toBe(true);
-  expect(openSave(null, storage).state).toMatchObject({
+  expect(save.keepMap({ seed: 3, version: 1 }, s)).toBe(true);
+  expect(openSave(storage).state).toMatchObject({
     completed: true,
     lost: "c1",
     total: real.total,

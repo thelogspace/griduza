@@ -5,9 +5,8 @@
 import { element } from "./dom.js";
 import { broken, crates, paid } from "./game.js";
 import { icon, row as boxes } from "./crates.js";
-export const shiftKey = "griduza.vardiya";
-export const shiftOf = ({ shift, ...level }) =>
-  shift && { ...level, ...shift, old: undefined, now: undefined };
+import { keys } from "./storage.js";
+export const shiftOf = ({ shift, ...level }) => shift && { ...level, ...shift };
 // The investments that carry a shift home are named by its map, so nothing is shown that
 // cannot be built there. Each one really does, see shift.test.js.
 const names = {
@@ -19,20 +18,15 @@ const names = {
 const own = (level) => level.shift ?? level;
 const read = () => {
   try {
-    return JSON.parse(localStorage.getItem(shiftKey)) ?? {};
+    return JSON.parse(localStorage.getItem(keys.shifts)) ?? {};
   } catch {
     return {};
   }
 };
-// Other waves, another result: an old one is no longer compared, but what won stays won.
 export function shiftBest(level) {
-  const { left, won, edition = 1 } = read()[level.id] ?? {},
-    { ways, edition: now = 1 } = own(level);
+  const { left, won } = read()[level.id] ?? {};
   return left >= 0 && left <= crates && Array.isArray(won)
-    ? {
-        left: edition === now ? left : null,
-        won: ways.filter((k) => won.includes(k)),
-      }
+    ? { left, won: own(level).ways.filter((k) => won.includes(k)) }
     : null;
 }
 // What stands on the board now, in words that can be compared between two waves.
@@ -45,14 +39,13 @@ export const snapshot = (s) => [
 export function keepShift(s) {
   const before = shiftBest(s.level),
     now = snapshot(s),
-    { ways, edition } = s.level;
+    { ways } = s.level;
   try {
     localStorage.setItem(
-      shiftKey,
+      keys.shifts,
       JSON.stringify({
         ...read(),
         [s.levelId]: {
-          edition,
           left: Math.max(crates - broken(s), before?.left ?? 0),
           won: [
             ...new Set([
@@ -194,7 +187,7 @@ export function shiftResult(s, before, name) {
       "small",
       left +
         " kasa sağlam kaldı" +
-        (before?.left == null
+        (!before
           ? ""
           : left > before.left
             ? "\nYeni en iyin! Önceki " + before.left + " kasaydı"
@@ -229,9 +222,9 @@ export function shiftEntry(level, go) {
     element(
       "small",
       best
-        ? (best.left == null
-            ? "Yeni dalgalar"
-            : "En iyin " + best.left + " kasa") +
+        ? "En iyin " +
+            best.left +
+            " kasa" +
             " · " +
             best.won.length +
             "/" +

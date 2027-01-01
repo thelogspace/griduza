@@ -1,6 +1,15 @@
 import { rules } from "./config.js";
 import { boatOffer } from "./ferry.js";
-import { hubsLeft, kindOf, network, opensAt, sails } from "./game.js";
+import {
+  doors,
+  hubsLeft,
+  kindOf,
+  network,
+  node,
+  onward,
+  opensAt,
+  sails,
+} from "./game.js";
 import { brings, swipe, timedTip } from "./timed.js";
 import {
   producer,
@@ -17,28 +26,58 @@ import {
   lastExit,
   blockade,
   openPair,
+  sharedWay,
   weighed,
   arrived,
 } from "./guide.js";
 function placement(s, mode, selection, left) {
-  const { command, result, weigh, moving, nth, both, aim } = selection,
+  const { command, result, weigh, moving, nth, both, aim, thing } = selection,
     { endless } = s.level;
 
-  if (command?.store)
+  if (mode === "hub" && thing && !moving) {
+    const worth = command && s.level.timed ? brings(s, command) : "",
+      [title, text] = (
+        command
+          ? {
+              store: () => [
+                "Depo · " + rules.store.cap + " paket",
+                "Hattın yolu değişmez. " + worth,
+              ],
+              relay: () => [
+                "Terminal · " + nodeName(s, command.id),
+                "Fazla paket buradan başka şehre gider. Her tur en çok " +
+                  rules.relay.out +
+                  ".",
+              ],
+              lab: () => [
+                "Araştırma merkezi",
+                worth || "Paketi en çok eksiği olan şehre yollar.",
+              ],
+            }
+          : {
+              store: () => [
+                "Deponun yerini seç",
+                "Kurulu bir hattın karesine dokun. Hattın yolu değişmez.",
+              ],
+              relay: () => [
+                "Terminal hangi şehre?",
+                "Paketi bol bir şehre dokun. Fazlasını başka şehre yollar.",
+              ],
+              lab: () => [
+                "Araştırma merkezi nereye?",
+                "Boş bir kareye dokun. Yol ayrımında paketi eksiği olana yollar.",
+              ],
+            }
+      )[thing]();
     return {
-      title: "Depo · " + rules.store.cap + " paket",
-      text: "Hattın yolu değişmez. " + brings(s, command),
-      confirm: command,
-      cost: result.cost,
+      title,
+      text,
       hub: true,
+      ...(command
+        ? { confirm: command, cost: result.cost }
+        : { placing: true }),
     };
-  if (mode === "hub" && s.level.timed)
-    return {
-      title: "Deponun yerini seç",
-      text: "Kurulu bir hattın karesine dokun. Hattın yolu değişmez.",
-      placing: true,
-      hub: true,
-    };
+  }
   if (command?.type === "PLACE_HUB" && weigh)
     return {
       ...weighed(s, weigh, nth, aim),
@@ -130,7 +169,7 @@ export function guidance(
   const { endless } = s.level,
     urgent = endless && mostUrgent(s, queue);
   const missing = endless
-    ? urgent && !urgent.lines && s.nodes.find((n) => n.id === urgent.id)
+    ? urgent && !urgent.lines && node(s, urgent.id)
     : s.nodes.find((n) => n.active && n.type === "C" && !linked(n.id));
 
   const step = (title, text, next, tip) => ({
@@ -140,7 +179,7 @@ export function guidance(
   });
   // A city picked from the results of a trial. The player asked for this mark.
   if (focus) {
-    const city = s.nodes.find((n) => n.id === focus.id);
+    const city = node(s, focus.id);
     return {
       title: name(focus.id),
       text:
@@ -162,6 +201,7 @@ export function guidance(
     if (!result.ok)
       return step("Hat kurulamadı", refusal(s, command, result.reasonKey));
     const blockedCity = lastExit(s, command),
+      shared = sharedWay(s, command),
       // Level 8 is planned by the exits of its hubs.
       exits =
         s.levelId === "master" && source.type === "H"
@@ -182,14 +222,16 @@ export function guidance(
         ? name(blockedCity.id) + " için boş çıkış kalmayacak."
         : sails(s.level, command.path)
           ? boatOffer(s)
-          : after
-            ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
-            : tip
-              ? "İki yolun fiyatı aynı, geçtikleri yer farklı."
-              : choice || exits
-                ? exits
-                : // The counter above already shows what is left.
-                  "",
+          : shared.tight
+            ? "Ortak yol her tur en çok " + shared.tight.cap + " paket taşır."
+            : after
+              ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
+              : tip
+                ? "İki yolun fiyatı aynı, geçtikleri yer farklı."
+                : choice || exits
+                  ? exits
+                  : // The counter above already shows what is left.
+                    "",
       next: target.id,
       confirm: command,
       cost: result.cost,
@@ -230,7 +272,7 @@ export function guidance(
         missing.id,
       );
     // Both exits in use: no target can be reached, only one of the two lines.
-    if (s.edges.filter((e) => e.from === source.id).length >= 2)
+    if (onward(s, source).length >= doors(source))
       return step(
         name(source.id) + " · iki çıkış da dolu",
         "Buradan başka hat çıkmaz. Ayrıntı için aynı binaya tekrar dokun.",
@@ -403,7 +445,7 @@ export function guidance(
   const short = shortNow(s, queue);
   if (urgent) {
     const { id, gives } = urgent,
-      { demand } = s.nodes.find((n) => n.id === id),
+      { demand } = node(s, id),
       cause = short?.cause;
     return {
       ...step(

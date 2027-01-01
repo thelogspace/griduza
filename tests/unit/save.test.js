@@ -22,33 +22,33 @@ function sample() {
 }
 it("restores stock, cursor and settings paused without offline progress", () => {
   const storage = memory(),
-    save = openSave(level, storage),
+    save = openSave(storage),
     s = sample();
   save.settings.guide = false;
   expect(save.write(s)).toBe(true);
-  const loaded = openSave(level, storage);
+  const loaded = openSave(storage);
   expect(loaded.settings.guide).toBe(false);
   expect(loaded.state).toEqual({ ...s, speed: 0 });
 });
 it("keeps a valid backup and rejects damaged data", () => {
   const storage = memory(),
-    save = openSave(level, storage),
+    save = openSave(storage),
     s = sample();
   save.write(s);
   tick(s);
   save.write(s);
-  const bad = JSON.parse(storage.getItem("griduza.intro"));
-  bad.state.nodes[0].stock = -1;
-  storage.setItem("griduza.intro", JSON.stringify(bad));
-  const loaded = openSave(level, storage);
+  const bad = JSON.parse(storage.getItem("griduza.2.kampanya"));
+  bad.levels.intro.state.nodes[0].stock = -1;
+  storage.setItem("griduza.2.kampanya", JSON.stringify(bad));
+  const loaded = openSave(storage);
   expect(loaded.status).toBe("backup");
   expect(loaded.state.tick).toBe(1);
   expect(loaded.write(loaded.state)).toBe(true);
-  storage.setItem("griduza.intro", "{");
-  expect(openSave(level, storage).state.tick).toBe(1);
+  storage.setItem("griduza.2.kampanya", "{");
+  expect(openSave(storage).state.tick).toBe(1);
 });
 it("takes an upgrade back completely and still saves the game", () => {
-  const save = openSave(level, memory()),
+  const save = openSave(memory()),
     s = sample(),
     before = structuredClone(s.nodes);
   applyCommand(s, { type: "UPGRADE_HUB", id: "h" });
@@ -60,14 +60,14 @@ it("takes an upgrade back completely and still saves the game", () => {
 it("does not overwrite future or unreadable saves", () => {
   for (const raw of ['{"schemaVersion":2}', "{"]) {
     const storage = memory();
-    storage.setItem("griduza.intro", raw);
-    const save = openSave(level, storage);
+    storage.setItem("griduza.2.kampanya", raw);
+    const save = openSave(storage);
     expect(save.write(sample())).toBe(false);
-    expect(storage.getItem("griduza.intro")).toBe(raw);
+    expect(storage.getItem("griduza.2.kampanya")).toBe(raw);
   }
 });
 it("continues without storage access", () => {
-  const save = openSave(level, {
+  const save = openSave({
     getItem() {
       throw Error();
     },
@@ -81,7 +81,7 @@ it("tries again after a write that failed, but never over a save it could not re
     fail = () => {
       throw Error("full");
     };
-  const save = openSave(level, storage),
+  const save = openSave(storage),
     s = sample();
   storage.setItem = fail;
   expect(save.write(s)).toBe(false);
@@ -89,17 +89,17 @@ it("tries again after a write that failed, but never over a save it could not re
   storage.setItem = setItem;
   expect(save.write(s)).toBe(true);
   expect(save.status).toBe("saved");
-  const raw = getItem("griduza.intro");
+  const raw = getItem("griduza.2.kampanya");
   storage.getItem = fail;
-  const blind = openSave(level, storage);
+  const blind = openSave(storage);
   storage.getItem = getItem;
   expect(blind.write(createState(level))).toBe(false);
-  expect(getItem("griduza.intro")).toBe(raw);
+  expect(getItem("griduza.2.kampanya")).toBe(raw);
 });
 it("restores the intro at reward, upgrade and completion without duplicate grants", async () => {
   const { advance } = await import("../../src/game.js");
   const storage = memory(),
-    save = openSave(level, storage);
+    save = openSave(storage);
   let s = sample();
   function connect(to) {
     expect(
@@ -113,7 +113,7 @@ it("restores the intro at reward, upgrade and completion without duplicate grant
   }
   function restore() {
     expect(save.write(s)).toBe(true);
-    s = openSave(level, storage).state;
+    s = openSave(storage).state;
   }
   connect("c1");
   s.speed = 2;
@@ -135,19 +135,19 @@ it("restores the intro at reward, upgrade and completion without duplicate grant
 });
 it("knows late news about its own save from a newer one of another tab", () => {
   const storage = memory(),
-    before = openSave(level, storage),
+    before = openSave(storage),
     s = sample();
   // The page before this one saves on its way out, then this one opens.
   before.write(s);
-  const key = "griduza.intro",
+  const key = "griduza.2.kampanya",
     late = { key, oldValue: null, newValue: storage.getItem(key) },
-    save = openSave(level, storage);
+    save = openSave(storage);
   expect(save.overtaken(late)).toBe(false);
   tick(save.state);
   expect(save.write(save.state)).toBe(true);
   expect(save.overtaken(late)).toBe(false);
   // Another tab really goes on with the game.
-  const other = openSave(level, storage),
+  const other = openSave(storage),
     oldValue = storage.getItem(key);
   // A loaded game stands still, so it has to run before there is anything new.
   other.state.speed = 1;
@@ -163,8 +163,8 @@ it("knows late news about its own save from a newer one of another tab", () => {
 
 it("protects the newer tab if storage becomes unreadable during notification", () => {
   const storage = memory(),
-    save = openSave(level, storage),
-    key = "griduza.intro";
+    save = openSave(storage),
+    key = "griduza.2.kampanya";
   expect(save.write(sample())).toBe(true);
   const mine = storage.getItem(key),
     read = storage.getItem;

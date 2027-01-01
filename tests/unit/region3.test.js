@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished } from "vitest";
 import {
   advance,
   applyCommand,
@@ -17,7 +17,7 @@ import {
 } from "../../src/game.js";
 import { openSave } from "../../src/save.js";
 import { levels as today } from "../../src/levels.js";
-import { published as levels } from "./maps.js";
+import { published as levels, usePublished } from "./maps.js";
 import waves from "./waves.json";
 import { mastery, missed, nearStar, nextGoal } from "../../src/review.js";
 import { cause, gaps, reason, tightest } from "../../src/loss.js";
@@ -158,6 +158,7 @@ it("widens a line for its length, also one that came with the map", () => {
   );
 });
 it("keeps both parts of a wide line wide when a depot is put on it, also after a reload", () => {
+  onTestFinished(usePublished());
   const level = map("bosphorus"),
     s = createState(level),
     [free] = s.edges,
@@ -173,14 +174,14 @@ it("keeps both parts of a wide line wide when a depot is put on it, also after a
   expect(s.edges.map((e) => e.wide)).toEqual([true, true]);
   const data = store(),
     before = { ...s, level: undefined };
-  let save = openSave(null, data);
+  let save = openSave(data);
   for (let i = 0; levels[i].id !== level.id; i++) {
     save.best = { stars: 1, spent: 100 };
     expect(save.select(levels[i + 1].id, save.state)).toBeTruthy();
-    save = openSave(null, data);
+    save = openSave(data);
   }
   expect(save.write({ ...save.state, ...before, level })).toBe(true);
-  const again = openSave(null, data).state;
+  const again = openSave(data).state;
   expect(again.edges.map((e) => [e.wide, e.cap])).toEqual(
     s.edges.map((e) => [e.wide, e.cap]),
   );
@@ -188,44 +189,45 @@ it("keeps both parts of a wide line wide when a depot is put on it, also after a
 });
 it("keeps level 17 open for a player who had finished the last level of 1.3.0", () => {
   const data = store();
-  let save = openSave(null, data);
+  let save = openSave(data);
   for (let i = 0; levels[i].id !== "two-gates"; i++) {
     save.best = { stars: 1, spent: 100 };
     save.select(levels[i + 1].id, save.state);
-    save = openSave(null, data);
+    save = openSave(data);
   }
   save.best = { stars: 1, spent: 100 };
   save.write({ ...save.state });
-  save = openSave(null, data);
+  save = openSave(data);
   expect(save.unlocked("first-ferry")).toBe(true);
   expect(save.unlocked("last-ferry")).toBe(false);
 });
 it("opens level 25 once level 24 is finished, and keeps it closed before", () => {
   const data = store();
-  let save = openSave(null, data);
+  let save = openSave(data);
   for (let i = 0; levels[i].id !== "bosphorus"; i++) {
     save.best = { stars: 1, spent: 100 };
     save.select(levels[i + 1].id, save.state);
-    save = openSave(null, data);
+    save = openSave(data);
   }
   expect(save.unlocked("two-metros")).toBe(false);
   save.best = { stars: 1, spent: 100 };
   save.write({ ...save.state });
-  save = openSave(null, data);
+  save = openSave(data);
   expect(save.unlocked("two-metros")).toBe(true);
   expect(save.unlocked("night-hub")).toBe(false);
   expect(save.bestOf("bosphorus")).toEqual({ stars: 1, spent: 100 });
 });
 it("goes on the same way when level 25 is reloaded just before its demand changes", () => {
+  onTestFinished(usePublished());
   const level = map("two-metros"),
     data = store(),
     { steps } = networks["two-metros"]["taşı 48"],
     change = level.stages[0].ticks;
-  let save = openSave(null, data);
+  let save = openSave(data);
   for (let i = 0; levels[i].id !== level.id; i++) {
     save.best = { stars: 1, spent: 100 };
     save.select(levels[i + 1].id, save.state);
-    save = openSave(null, data);
+    save = openSave(data);
   }
   const s = createState(level);
   for (const step of steps.filter(([t]) => !t))
@@ -236,7 +238,7 @@ it("goes on the same way when level 25 is reloaded just before its demand change
   }
   expect(s.stage).toBe(0);
   expect(save.write({ ...save.state, ...s, level })).toBe(true);
-  const again = openSave(null, data).state,
+  const again = openSave(data).state,
     [one, two] = [s, again].map((run) => playOut(run));
   expect(again.spent).toBe(s.spent);
   expect([two.total, share(two), two.spent]).toEqual([
@@ -630,10 +632,10 @@ it("counts the seconds a stage really lasts at both speeds", () => {
 });
 it("keeps a level that was won open without the five taps", () => {
   const data = store(),
-    save = openSave(null, data);
+    save = openSave(data);
   save.openAll();
   expect(save.select("last-ferry", save.state)).toBe(true);
-  const own = openSave(null, data);
+  const own = openSave(data);
   own.best = { stars: 1, spent: 200 };
   own.write(own.state);
   own.openAll();

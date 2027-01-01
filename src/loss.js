@@ -10,6 +10,7 @@ import {
   rateOf,
   sails,
   share,
+  sources,
   sums,
 } from "./game.js";
 import { nodeName, supplier, upstream } from "./guide.js";
@@ -41,6 +42,7 @@ export function early(s) {
     ahead: 0,
   }));
   run.edges = s.edges.map((e) => ({ ...e, flow: 0 }));
+  run.joints = s.joints.map((n) => ({ ...n, rr: 0 }));
   begin(run);
   return playOut(run);
 }
@@ -53,7 +55,10 @@ export function tightest(s, { id, stage }) {
     outOf = (n) => s.edges.filter((e) => e.from === n.id),
     from = (e) => node(s, e.from),
     // A line brings no more than its factory makes, however wide it is.
-    gives = (e) => (from(e).type === "P" ? rateOf(period, from(e)) : 99),
+    gives = (e) =>
+      sum(sources(s, from(e)), (n) =>
+        n.type === "P" ? rateOf(period, n) : 99,
+      ),
     brings = (e) => Math.min(perTurn(s, e), gives(e)),
     // What has to come out of these buildings together. Other ways into the same place
     // take their part first.
@@ -194,7 +199,9 @@ export function reason(s, gap, tight) {
     line: () =>
       (node(s, nodes[0]).store
         ? "Depoya"
-        : who + (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına")) +
+        : node(s, nodes[0]).type === "J"
+          ? "Ortak yola"
+          : who + (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına")) +
       " giden " +
       (s.edges.filter((e) => e.to === nodes[0]).length > 1 ? "hatlar" : "hat") +
       " her tur en çok " +

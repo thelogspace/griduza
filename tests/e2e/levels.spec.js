@@ -604,7 +604,7 @@ const savedLines = (page, id) =>
   page.evaluate(
     (id) =>
       (
-        JSON.parse(localStorage.getItem("griduza.intro")).levels[id].state
+        JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels[id].state
           ?.edges ?? []
       ).map((e) => [e.from + e.to, e.cost, String(e.path)]),
     id,
@@ -1202,7 +1202,7 @@ test("a deletion can be tried, dropped, made and undone", async ({ page }) => {
       await page.locator("#remove").tap();
     const cell = await page.evaluate(
       ([from, to]) => {
-        const { state } = JSON.parse(localStorage.getItem("griduza.intro"))
+        const { state } = JSON.parse(localStorage.getItem("griduza.2.kampanya"))
           .levels.rewire;
         const { path } = state.edges.find(
           (e) => e.from === from && e.to === to,
@@ -1472,7 +1472,7 @@ test("sliding off reset cancels the touch even when the browser captures it", as
   await page.keyboard.up("Space");
   expect(
     await page.evaluate(
-      () => JSON.parse(localStorage.getItem("griduza.intro"))?.active,
+      () => JSON.parse(localStorage.getItem("griduza.2.kampanya"))?.active,
     ),
   ).toBe("double-demand");
   expect(errors).toEqual([]);
@@ -1583,7 +1583,7 @@ test("the build panel leads to a hub that follows the finger and is paid once", 
   await expect(page.locator("#credits")).toHaveText("120");
   const hub = await page.evaluate(() => {
     dispatchEvent(new Event("pagehide"));
-    const { nodes } = JSON.parse(localStorage.getItem("griduza.intro")).levels
+    const { nodes } = JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels
       .master.state;
     return nodes.filter((n) => n.built).map((n) => [n.x, n.y].join());
   });
@@ -4149,7 +4149,7 @@ test("level 8 moves an empty hub without spending the last right", async ({
       page.evaluate(() => {
         dispatchEvent(new Event("pagehide"));
         return JSON.parse(
-          localStorage.getItem("griduza.intro"),
+          localStorage.getItem("griduza.2.kampanya"),
         ).levels.master.state.nodes.flatMap((n) =>
           n.built ? [n.id + " " + n.x + "," + n.y] : [],
         );
@@ -4843,7 +4843,7 @@ const saved = (page, id) =>
   page.evaluate(
     (id) =>
       JSON.stringify(
-        JSON.parse(localStorage.getItem("griduza.intro")).levels[id].state
+        JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels[id].state
           .edges,
       ),
     id,
@@ -5100,7 +5100,7 @@ const kept = (page) =>
                   .map((k) => [k, sorted(v[k])]),
               )
           : v,
-      data = JSON.parse(localStorage.getItem("griduza.intro"));
+      data = JSON.parse(localStorage.getItem("griduza.2.kampanya"));
     delete data.savedAt;
     return JSON.stringify(sorted(data));
   });
@@ -5265,7 +5265,7 @@ async function openEndless(page, seed, weeks = 0, more = {}) {
       if (!save.write(s)) throw Error("write");
       // The finished run before this one, given by how far off it was each week.
       if (more.last || more.best) {
-        const key = "griduza.intro",
+        const key = "griduza.2.kampanya",
           data = JSON.parse(localStorage.getItem(key)),
           { gaps, ...last } = more.last ?? {};
         if (more.last)
@@ -5295,7 +5295,7 @@ async function openEndless(page, seed, weeks = 0, more = {}) {
 }
 const endlessSave = (page) =>
   page.evaluate(() => {
-    const data = JSON.parse(localStorage.getItem("griduza.intro")),
+    const data = JSON.parse(localStorage.getItem("griduza.2.kampanya")),
       { state, keep, last } = data.levels.endless;
     return {
       active: data.active,
@@ -5509,7 +5509,7 @@ test("passing the record is said once and written only at the end", async ({
     record = () =>
       page.evaluate(
         () =>
-          JSON.parse(localStorage.getItem("griduza.intro")).levels.endless.best
+          JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels.endless.best
             .total,
       ),
     was = await record();
@@ -5559,7 +5559,7 @@ test("a lost week is tried another way and the real result stays", async ({
     act = (name) => dialog.getByRole("button", { name }),
     stored = () =>
       page.evaluate(() => {
-        const data = JSON.parse(localStorage.getItem("griduza.intro"));
+        const data = JSON.parse(localStorage.getItem("griduza.2.kampanya"));
         return JSON.stringify({ ...data, savedAt: 0 });
       }),
     // Without a line the second city gives up ten turns into its first week.

@@ -3,6 +3,7 @@ import { campaignTour, tour } from "./journey.js";
 import { race } from "./maps.js";
 import { copy, keep, periodResult, startFor } from "./period.js";
 import { mapOf, sameMap } from "./save.js";
+import { counted } from "./endless.js";
 import { calmNow, calmText } from "./calm.js";
 import {
   levelResult,
@@ -23,6 +24,10 @@ import {
   fair,
   hubsLeft,
   kindOf,
+  labOf,
+  node as nodeOf,
+  opened,
+  sold,
   offers,
   opensAt,
   opensNext,
@@ -89,16 +94,7 @@ import {
   lossScene,
   supplied,
 } from "./guide.js";
-import {
-  earned,
-  firstTry,
-  verdict,
-  mastery,
-  missed,
-  priced,
-  tried,
-  tries,
-} from "./review.js";
+import { firstTry, verdict, mastery, missed, tried, tries } from "./review.js";
 import { shield, vow, vowLine } from "./vow.js";
 import { guidance } from "./hints.js";
 import {
@@ -153,6 +149,9 @@ const icons = {
   credits: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8v8",
   hub: "M3 10l9-6 9 6v10H3zM9 20v-6h6v6",
   store: "M3 11l9-6 9 6v9H3zM7 20v-6h10v6M7 17h10",
+  joint: "M2 19h20M8 19c0-7 9-3 9-13M13 9l4-5 4 5",
+  relay: "M3 20h18M5 20V9h8v11M16 13h6M19 10l3 3-3 3M8 13h2M8 16h2",
+  lab: "M9 3h6M10 3v6L4.5 19a2 2 0 0 0 1.8 2h11.4a2 2 0 0 0 1.8-2L14 9V3M7.5 15h9",
   bridge: "M2 18h20M5 18V7M19 18V7M5 9q7 8 14 0",
   gear: "M10.1 5.0L10.3 2.1L13.7 2.1L13.9 5.0L15.6 5.6L17.8 3.8L20.2 6.2L18.4 8.4L19.0 10.1L21.9 10.3L21.9 13.7L19.0 13.9L18.4 15.6L20.2 17.8L17.8 20.2L15.6 18.4L13.9 19.0L13.7 21.9L10.3 21.9L10.1 19.0L8.4 18.4L6.2 20.2L3.8 17.8L5.6 15.6L5.0 13.9L2.1 13.7L2.1 10.3L5.0 10.1L5.6 8.4L3.8 6.2L6.2 3.8L8.4 5.6zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6",
   fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 12h6M12 9v6",
@@ -164,13 +163,44 @@ const svg = (k) =>
   icons[k] +
   '"/></svg>';
 
+// What a new kind of building does, as a small moving picture beside its first words.
+const ways = {
+  joint: ["M2 27H42", "M16 27V9H42"],
+  relay: ["M2 27H20", "M20 27V9H42"],
+  lab: ["M2 18H18V8H42", "M2 18H18V29H42"],
+  store: ["M2 26H42"],
+};
+const demo = (thing) =>
+  '<svg viewBox="0 0 44 36" class="demo">' +
+  ways[thing].map((d) => '<path d="' + d + '" class="road"/>').join("") +
+  (thing === "joint"
+    ? '<circle cx="16" cy="27" r="5"/>'
+    : '<path d="' +
+      {
+        relay: "M13 20h14v13H13z",
+        lab: "M12 11h12v14H12z",
+        store: "M12 14l10-8 10 8v10H12z",
+      }[thing] +
+      '" class="house"/>') +
+  (thing === "lab" ? [ways.lab[0], ways.lab[0], ways.lab[1]] : ways[thing])
+    .map(
+      (d, i) =>
+        '<rect x="-3" y="-3" width="6" height="6" rx="1.5" class="box" style="offset-path:path(\'' +
+        d +
+        "');animation-delay:" +
+        -0.8 * i +
+        's"/>',
+    )
+    .join("") +
+  "</svg>";
+
 const set = (id, text) => {
   if (get(id).textContent !== text) get(id).textContent = text;
 };
 export function createUI(s, view, send, signal, save, swap, travel) {
   const settings = save.settings;
   const name = (id) => nodeName(s, id);
-  const node = (id) => s.nodes.find((n) => n.id === id);
+  const node = (id) => nodeOf(s, id);
   let seasons = null;
   const intro = s.levelId === "intro",
     endless = !!s.level.endless,
@@ -302,7 +332,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "--color",
       endless && n.type !== "H"
         ? ["#ffc321", "#b48cff"][n.kind]
-        : { P: "#ffc321", H: "#00cfba", C: "#91d922" }[n.type],
+        : { P: "#ffc321", H: "#00cfba", C: "#91d922", R: "#b48cff" }[n.type],
     );
     // Purple also gets a round mark, so the colour is not the only difference.
     el.classList.toggle("round", endless && n.kind === 1);
@@ -349,7 +379,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     glance,
     canPlace: (cell) => canPlace(cell),
     ghost: () =>
-      isHub(selection.command) && !feedback
+      stands(selection.command) &&
+      selection.command.type !== "ADD_RELAY" &&
+      !feedback
         ? [selection.command.x, selection.command.y]
         : null,
     carry,
@@ -360,7 +392,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // measure, false when that is known. Nothing when no line is being measured.
     asking: () => (weighing ? !!weighing.asks : pair ? false : undefined),
     // A hub is shown on the board but not built yet.
-    placing: () => isHub(selection.command) || !!seen,
+    placing: () => stands(selection.command) || !!seen,
     signAt,
     calm: () => get("confirm").disabled,
     explainPlace,
@@ -394,7 +426,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       if (visible) unfloat(visible);
       panel.last = null;
       if (!m || intro) return;
-      const target = s.nodes.find((n) => n.id === m.id),
+      const target = node(m.id),
         cities = s.nodes
           .filter((n) => n.demand)
           .map(({ id }) => ({
@@ -786,7 +818,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const e = s.edges.find((e) =>
         e.path.some((p) => String(p) === String(cell)),
       ),
-      to = e && s.nodes.find((n) => n.id === e.to);
+      to = e && node(e.to);
     return to ? name(to.id) : "boş";
   }
   function gateSign() {
@@ -1034,7 +1066,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // buildings, ways and places. The side stays until another one is clearly better.
   function placeCard(taken, top, bottom) {
     const el = get("card"),
-      { x: hx, y: hy } = selection.command,
+      // A line that touches a road is asked about at its end.
+      {
+        path,
+        x: hx = path.at(-1)[0],
+        y: hy = path.at(-1)[1],
+      } = selection.command,
       { size } = s.level,
       [u, v] = view.project(hx, hy, 0.5),
       // The board is flat and seen from afar: two steps give every cell.
@@ -1045,9 +1082,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       w = el.offsetWidth / 2,
       h = el.offsetHeight / 2,
       gap = 0.9 * view.scale() + 8,
-      lines = [weighing?.line, pair?.line].flatMap((l) =>
-        [l?.entry?.path, l?.exit?.path, l?.other].flatMap((p) => p ?? []),
-      ),
+      lines = [weighing?.line, pair?.line]
+        .flatMap((l) =>
+          [l?.entry?.path, l?.exit?.path, l?.other].flatMap((p) => p ?? []),
+        )
+        .concat(path ?? []),
       weights = [
         ...s.nodes.map((n) => [n.x, n.y, n.active ? 12 : 4]),
         ...(pair ? [[...pair.cell, 12]] : []),
@@ -1170,13 +1209,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       panel.moving = null;
       view.away(null);
     }
-    if (!isHub(command)) {
+    if (!stands(command)) {
       if (weighing?.factory && !weighing.asks) dropped = weighing;
       weighing = null;
       // The hubs that were only shown go with their hint.
-      if (isHub(selection.command) || (pair && !pairing)) view.rebuild();
+      if (stands(selection.command) || (pair && !pairing)) view.rebuild();
       if (!pairing) pair = kept = null;
-      if (ui.mode !== "hub") aiming = ui.store = null;
+      if (ui.mode !== "hub") aiming = ui.thing = null;
     }
     if (!choice && tip === "shown") tip = "done";
     else if (choice && settings.guide && tip === "new") tip = "shown";
@@ -1188,6 +1227,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     selection.nth = pair && 3 - pair.nth;
     selection.moving = panel.moving;
     selection.aim = aiming;
+    selection.thing = ui.thing;
+    selection.forking = ui.forking;
     selection.movable = !!source && !target && movable(source.id);
     selection.tip = tip === "shown" && !endless && !ui.drawn?.();
     showSigns(target && result?.bridges ? command.path : []);
@@ -1522,7 +1563,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       !dialog.open &&
       !s.notice
     ) {
-      const { x, y, type } = s.nodes.find((n) => n.id === panel.last.id);
+      const { x, y, type } = node(panel.last.id);
       panel.last.told = true;
       float(
         panel.last.text,
@@ -1743,6 +1784,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         text: "Fabrikaya, sonra şehre dokun. Hakkın onaya kadar durur.",
         bridge: true,
       };
+    if (ui.forking && !selection.source && !selection.command)
+      suggestion = {
+        title: "Dal nereden çıksın?",
+        text: "Işıklı bir yol karesine dokun ya da oradan sürükle.",
+        bridge: true,
+      };
     const calm = recovery();
     // Long without credits or a way on: the way back is in the menu.
     if (
@@ -1895,14 +1942,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                   (need ? need + ".\u00a0aşamada gerekecek." : "Yoluna bak.")
                 : later.cost +
                   " kredi. " +
-                  opensAt(
-                    s,
-                    s.nodes.find((n) => n.id === to),
-                  ) +
+                  opensAt(s, node(to)) +
                   ".\u00a0aşamada açılınca kurabilirsin.",
           next: open ? from : null,
-          draw: open && s.nodes.find((n) => n.id === from),
-          destination: s.nodes.find((n) => n.id === to),
+          draw: open && node(from),
+          destination: node(to),
         };
       } else if (!selection.source && !selection.command && !selection.focus)
         suggestion = {
@@ -1913,8 +1957,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ? "İlk hat hazır. Şehre giden hatta da bakabilirsin."
               : "İstersen kurmadan önce diğer yola da bak.",
           next: from,
-          draw: s.nodes.find((n) => n.id === from),
-          destination: s.nodes.find((n) => n.id === to),
+          draw: node(from),
+          destination: node(to),
         };
     }
     const queued = order && nextInOrder();
@@ -2027,8 +2071,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ? ""
               : "\nEk merkez " + rules.hubPrice + " kredi.");
     else if (suggestion.move)
-      purpose = "Taşımak ücretsiz. Vazgeçersen merkez yerinde kalır.";
-    else if (s.level.timed && suggestion.hub)
+      purpose = "Taşımak ücretsiz. Vazgeçersen yerinde kalır.";
+    else if ((s.level.timed || ui.thing || !hubsLeft(s)) && suggestion.hub)
       purpose = suggestion.cost ? budget(s, suggestion.cost) : purpose;
     else if (suggestion.hub) {
       purpose = pair
@@ -2163,9 +2207,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
                                 " kredi",
     );
     const placing = !!suggestion.hub && !suggestion.pick,
-      ghost = isHub(suggestion.confirm) && suggestion.confirm,
+      ghost = stands(suggestion.confirm) && suggestion.confirm,
       // While a building is asked for, no card may lie over one of them.
-      held = !!ghost && !weighing?.asks;
+      fork = forked(suggestion.confirm) && !feedback,
+      held = fork || (!!ghost && !weighing?.asks);
     const canCancel =
       placing ||
       !!suggestion.bridge ||
@@ -2186,7 +2231,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ])
         home.insertBefore(get(id), held ? get("rest") : get(next));
     card.hidden = !held;
-    if (ghost)
+    if (fork) set("rest", s.credits - suggestion.cost + " kredin kalır");
+    else if (ghost)
       set(
         "rest",
         feedback
@@ -2198,7 +2244,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               : hubsLeft(s) - 1 + " hakkın kalır",
       );
     showKit(!!suggestion.pick);
-    get("shape").hidden = !suggestion.hub || !!weighing?.city || s.level.timed;
+    const look = ui.forking && !selection.command ? "joint" : ui.thing;
+    get("shape").hidden =
+      (!suggestion.hub || !!weighing?.city || s.level.timed) && !look;
+    const scene = look ? demo(look) : shape("H");
+    if (get("shape").dataset.of !== String(look)) {
+      get("shape").dataset.of = look;
+      get("shape").innerHTML = scene;
+    }
     const returnToPlan = !!feedback && !!ghost,
       turning = selection.target && ui.turning?.();
     get("other").hidden =
@@ -2209,7 +2262,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           turning ||
           suggestion.start ||
           suggestion.ask ||
-          suggestion.gift ||
+          (suggestion.gift && otherGift()) ||
           suggestion.retry
         ));
     set(
@@ -2221,7 +2274,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             ? "Plana dön"
             : "Önceki yere dön"
           : suggestion.gift
-            ? giftWords()[otherGift()][2]
+            ? giftWords()[otherGift() ?? seen.gift][2]
             : whole()
               ? kept
                 ? "AB"[kept.at] + " planına bak"
@@ -2647,44 +2700,81 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     5 * Math.ceil((left * rules.tickMs) / (5000 * (s.speed || rate)));
   const hubPrice = () =>
     hubsLeft(s) > 0 ? "1 hak" : rules.hubPrice + " kredi";
-  // What can be built here, with its use and its price. A bridge is never sold
-  // alone: that choice only leads to a line over another one.
+  // What can be built here, each with its use and its price. Only what this level
+  // knows is listed. A bridge is never sold alone: that choice only leads to a line
+  // over another one.
+  const toBuild = () => {
+    const paidFor = (id) => prices[id] + " kredi",
+      each = rules.step + " kredi/kare",
+      over = bridgesLeft(s);
+    return [
+      ["line", "build", "Hat", "Paket taşır", each],
+      opened(s, "joints") && [
+        "joint",
+        "joint",
+        "Kavşak",
+        "Yoldan dal çıkarır",
+        each,
+      ],
+      (endless || hubsLeft(s) > 0) && [
+        "hub",
+        "hub",
+        "Merkez",
+        "2 şehre dağıtır",
+        hubPrice(),
+      ],
+      opened(s, "store") && [
+        "store",
+        "store",
+        "Depo",
+        rules.store.cap + " paket saklar",
+        paidFor("store"),
+      ],
+      opened(s, "relay") && [
+        "relay",
+        "relay",
+        "Terminal",
+        "Şehirden şehre yollar",
+        paidFor("relay"),
+      ],
+      opened(s, "lab") &&
+        !labOf(s) && [
+          "lab",
+          "lab",
+          "Araştırma",
+          "Paketi eksiğe yollar",
+          paidFor("lab"),
+        ],
+      over > 0 && ["bridge", "bridge", "Köprü", "Hattı aşar", over + " hak"],
+    ].filter(Boolean);
+  };
+  // What needs a road that stands already.
+  const onRoad = ["joint", "store", "bridge"];
   function showKit(open) {
     const kit = get("kit"),
-      over = bridgesLeft(s),
-      things = [
-        ["line", "build", "Hat", "Paket taşır", rules.step + " kredi/kare"],
-        s.level.timed
-          ? [
-              "store",
-              "store",
-              "Depo",
-              s.edges.length
-                ? rules.store.cap + " paket saklar"
-                : "Önce hat çiz",
-              rules.store.price + " kredi",
-            ]
-          : ["hub", "hub", "Merkez", "2 şehre dağıtır", hubPrice()],
-        ...(over > 0
-          ? [["bridge", "bridge", "Köprülü hat", "Hattı aşar", over + " hak"]]
-          : []),
-      ];
+      list = open ? toBuild() : [],
+      lack = (id) =>
+        id === "hub" && hubsLeft(s) > 0
+          ? 0
+          : (prices[id] ?? (id === "hub" ? rules.hubPrice : 0)) - s.credits,
+      key = open ? [...list, s.credits, s.edges.length].join() : "";
     get("hint").classList.toggle("picking", open);
     kit.hidden = !open;
-    const key = open ? String(things) : "";
     if (kit.dataset.key === key) return;
     kit.dataset.key = key;
     kit.replaceChildren(
-      ...(open ? things : []).map(([id, icon, title, use, price]) => {
-        const button = element("button");
+      ...list.map(([id, icon, title, use, price]) => {
+        const button = element("button"),
+          bare = onRoad.includes(id) && !s.edges.length,
+          short = lack(id) > 0;
         button.id = "kit-" + id;
-        button.innerHTML = svg(icon) + "<b></b><span></span><small></small>";
-        for (const [tag, text] of [
-          ["b", title],
-          ["span", use],
-          ["small", price],
-        ])
-          button.querySelector(tag).textContent = text;
+        button.innerHTML = svg(icon);
+        button.append(
+          element("b", title),
+          element("span", bare ? "Önce hat çiz" : use),
+          element("small", short ? lack(id) + " kredi eksik" : price),
+        );
+        button.classList.toggle("short", bare || short);
         button.onclick = () => choose(id);
         return button;
       }),
@@ -2693,21 +2783,40 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function choose(id) {
     ui.cancel();
     ui.mode = "build";
-    ui.store = id === "store" && !!s.edges.length;
-    if (id === "hub" || ui.store) {
+    ui.thing = id in prices ? id : null;
+    ui.forking = ui.bridging = ui.forking = false;
+    if (onRoad.includes(id) && !s.edges.length) {
+      guide();
+      return message(
+        {
+          joint: "Kavşak kurulu bir hattan dal çıkarır.",
+          store: "Depoyu bir hattın üstüne kur.",
+          bridge: "Köprü kurulu bir hattın üstünden geçer. Hakkın duruyor.",
+        }[id],
+        "Önce bir hat kur",
+      );
+    }
+    if (id === "hub" || ui.thing) {
       if (lackOfHub() > 0) return poor();
       ui.mode = "hub";
     }
-    ui.bridging = id === "bridge" && !!s.edges.length;
+    ui.bridging = id === "bridge";
+    ui.forking = id === "joint";
+    if (ui.forking) return ui.startFork();
     guide();
-    if (id === "bridge" && !ui.bridging)
-      message(
-        "Köprü kurulu bir hattın üstünden geçer. Hakkın duruyor.",
-        "Önce bir hat kur",
-      );
-    if (id === "store" && !ui.store)
-      message("Depo kurulu bir hattın üstüne kurulur.", "Önce bir hat kur");
+    if (ui.thing === "store")
+      view.rebuild({
+        path: [],
+        forks: s.edges
+          .flatMap((e) => e.path)
+          .filter((p) => validateCommand(s, settle(p)).ok),
+      });
   }
+  // From a card: the same step as in the menu, with its place picked already.
+  ui.offer = (thing, cell) => {
+    choose(thing);
+    if (ui.mode === "hub") place(cell);
+  };
   let nested = false,
     // Where a step back leads from the open window, when that is not the board.
     escape = null,
@@ -2721,6 +2830,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     retry,
     // What the finished game was compared with the best one before it.
     outcome = null,
+    // The player took the thirtieth week for the end.
+    parted = false,
     // Whether this run has more cubes than the record, and until when it is said.
     beating,
     topped = 0;
@@ -2818,13 +2929,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (s.completed && !s.trial) anew = missed(s);
     rate = 1;
     clear();
-    // The map was drawn again since this game began: the next one starts there.
-    if (s.level.now) {
-      // Only the promise goes along, and the page comes back to what is stored.
-      swap({ ...createState(s.level.now), vow: s.vow });
-      save.write(s);
-      return travel({ go: true });
-    }
     send({ type: "RESET_LEVEL" });
     starts = [];
     markWeek();
@@ -2875,7 +2979,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // waits beside it and comes back afterwards.
   const shift = () => !!s.trial?.shift;
   function startShift() {
-    const level = shiftOf(s.level.now ?? s.level) ?? s.level;
+    const level = shiftOf(s.level) ?? s.level;
     again(createState(level), { shift: true, nets: [] });
     starts = [];
     rate = 1;
@@ -2946,6 +3050,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function remove(e, other) {
     const c = { type: "DELETE_EDGE", id: e.id },
       refund = -validateCommand(s, c).cost,
+      cost = sold(s, e).reduce((v, o) => v + o.cost, 0),
       cities = cutOff(s, e).map((n) => name(n.id)),
       // Against the clock only what is left of the level counts.
       loss = s.level.timed ? brings(s, c) : "";
@@ -2953,14 +3058,14 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       name(e.from) +
       " → " +
       name(e.to) +
-      (e.cost
+      (cost
         ? "\n" +
-          e.cost +
+          cost +
           " krediye kurdun, silince " +
           refund +
           " kredi geri gelir."
         : "\nBu hat hazır geldi, silince kredi gelmez.") +
-      (e.cost && s.peak && !endless
+      (cost && s.peak && !endless
         ? "\nGeri gelen kredi yıldızını değiştirmez."
         : "") +
       (loss
@@ -3115,12 +3220,39 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     { signal },
   );
 
-  const isHub = (c) => ["PLACE_HUB", "MOVE_HUB"].includes(c?.type);
+  // Something that is set down on one cell.
+  const stands = (c) =>
+      ["PLACE_HUB", "MOVE_HUB", "PLACE_LAB", "ADD_RELAY"].includes(c?.type),
+    // A line that begins or ends on another one.
+    forked = (c) =>
+      c?.type === "BUILD_EDGE" &&
+      !!c.to &&
+      [c.from, c.to].some((id) => node(id).type === "J"),
+    prices = {
+      store: rules.store.price,
+      relay: rules.relay.price,
+      lab: rules.lab.price,
+    },
+    things = { store: "Depo", relay: "Terminal", lab: "Araştırma merkezi" };
   // A new hub on this cell, or the one that is being moved.
   const settle = ([x, y]) =>
     panel.moving
       ? { type: "MOVE_HUB", id: panel.moving, x, y }
-      : { type: "PLACE_HUB", x, y, ...(ui.store && { store: true }) };
+      : ui.thing === "lab"
+        ? { type: "PLACE_LAB", x, y }
+        : ui.thing === "relay"
+          ? {
+              type: "ADD_RELAY",
+              id: s.nodes.find((n) => n.x === x && n.y === y)?.id,
+              x,
+              y,
+            }
+          : {
+              type: "PLACE_HUB",
+              x,
+              y,
+              ...(ui.thing === "store" && { store: true }),
+            };
   // Every cell refuses for its own reason, so any other one means that it cannot.
   const movable = (id) =>
     validateCommand(s, { type: "MOVE_HUB", id }).reasonKey === "cell";
@@ -3202,7 +3334,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function turnTo() {
     const { cell, nth, weighing: ends } = pair,
       { command } = selection;
-    pair = isHub(command)
+    pair = stands(command)
       ? {
           cell: [command.x, command.y],
           nth: 3 - nth,
@@ -3310,7 +3442,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const free = !drafted(cell) && canPlace(cell);
     get("card").hidden = true;
     if (free)
-      view.rebuild({ hub: cell, store: ui.store, path: [], second: pair });
+      view.rebuild({ hub: cell, thing: ui.thing, path: [], second: pair });
     return free;
   }
   // Offer a hub on the tapped cell. Returns false where none can stand.
@@ -3570,7 +3702,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       undefined,
       later && { id: later.id },
     );
-    const old = panel.moving && s.nodes.find((n) => n.id === panel.moving),
+    const old = panel.moving && node(panel.moving),
       // Only what the kept plan does otherwise: its cells and its places.
       cells = (list) =>
         list.flatMap(({ cell, line }) => [
@@ -3585,7 +3717,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const turn = entry && !weighing.asks ? weighing.line.other : [];
     view.rebuild({
       hub: cell,
-      store: ui.store,
+      thing: ui.thing,
       free: old
         ? [[old.x, old.y]]
         : (pair ?? back)
@@ -3685,17 +3817,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     showHub([x, y]);
   }
   const lackOfHub = () =>
-    Math.max(
-      0,
-      (ui.store ? rules.store.price : hubBill(s, pair ? 2 : 1)) - s.credits,
-    );
+    Math.max(0, (prices[ui.thing] ?? hubBill(s, pair ? 2 : 1)) - s.credits);
   function poor() {
     message(
-      (ui.store ? "Depo " + rules.store.price : "Ek merkez " + rules.hubPrice) +
+      (ui.thing
+        ? things[ui.thing] + " " + prices[ui.thing]
+        : "Ek merkez " + rules.hubPrice) +
         " kredi. " +
         lackOfHub() +
         " kredi eksik.",
-      (ui.store ? "Depo" : "Merkez") + " kurulamadı",
+      (things[ui.thing] ?? "Merkez") + " kurulamadı",
     );
   }
   // Why no hub can stand on this cell. Outside hub placement only the price is
@@ -3719,7 +3850,17 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const placing = ui.mode === "hub" || !!weighing,
       { reasonKey } = validateCommand(board(), settle([x, y]));
     if (reasonKey === "funds" && (placing || ui.mode === "build")) poor();
-    else if (placing && reasonKey === "line")
+    else if (placing && reasonKey === "relay") {
+      const n = s.nodes.find((n) => n.x === x && n.y === y && n.type === "C");
+      message(
+        n?.relay
+          ? name(n.id) + " şehrinde terminal var."
+          : n
+            ? name(n.id) + " henüz açılmadı."
+            : "Terminal bir şehre kurulur.",
+        "Buraya kurulamaz",
+      );
+    } else if (placing && reasonKey === "line")
       message(refusal(s, {}, "line"), "Buraya kurulamaz");
     else if (placing && reasonKey === "cell") {
       const at = (p) => String(p) === x + "," + y,
@@ -3729,7 +3870,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       message(
         (n
           ? n.id === panel.moving
-            ? "Merkez zaten burada."
+            ? "Zaten burada."
             : n.active
               ? "Burada bir bina var."
               : endless
@@ -4257,10 +4398,19 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     ]);
     escape = leaveTrial;
   }
+  // The thirtieth week ends like any other one: with its income and its gift.
+  function goOn() {
+    outcome = null;
+    told = parted = false;
+    send({ type: "GO_ON" });
+    chooseGift();
+  }
   function finishEndless() {
     if (s.trial) return finishTrial();
     const best = save.best,
-      record = !best || s.total > best.total;
+      now = counted(s),
+      record = !best || now.total > best.total,
+      far = Math.max(best?.far ?? 0, s.stage + 1);
     const { last: prev } = save;
     outcome ??= {
       best,
@@ -4269,12 +4419,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // After a reload the last run is this very one, so there is nothing to tell.
       prev:
         sameMap(prev, mapOf(s)) &&
-        (prev.total !== s.total || prev.week !== s.stage + 1)
+        (prev.total !== now.total || prev.week !== now.week)
           ? prev
           : null,
     };
-    if (record)
-      save.best = { stars: 0, spent: 0, total: s.total, week: s.stage + 1 };
+    if (record || far > best.far)
+      save.best = { stars: 0, spent: 0, ...(record ? now : best), far };
     save.file(s);
     save.write(s);
     outcome.closed = !canSwitch();
@@ -4289,19 +4439,33 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       body.prepend(trouble(why, why.helps, lossCause(s)));
       view.fit();
     }
+    // Thirty weeks are won. The same network can go on, with every thing in it.
+    const choice = !s.lost && !parted;
     modal(
-      s.lost ? "Oyun bitti: " + name(s.lost) : "Bütün haftaları tamamladın!",
+      s.lost ? "Oyun bitti: " + name(s.lost) : "30 haftayı tamamladın!",
       body,
-      [
-        // The one decision comes before a whole new game, when it can be tried.
-        ...(canRetry()
-          ? [["Haftayı dene · " + (s.stage + 1) + ". hafta", retryWeek]]
-          : []),
-        // After a loss the advice above belongs to this very map.
-        ...(s.lost ? again : again.reverse()),
-        ["Haritaya bak", review],
-        ["Ana menü", home],
-      ],
+      choice
+        ? [
+            ["Ağı sürdür", goOn],
+            [
+              "Burada bitir",
+              () => {
+                parted = true;
+                finishEndless();
+              },
+            ],
+            ["Haritaya bak", review],
+          ]
+        : [
+            // The one decision comes before a whole new game, when it can be tried.
+            ...(canRetry()
+              ? [["Haftayı dene · " + (s.stage + 1) + ". hafta", retryWeek]]
+              : []),
+            // After a loss the advice above belongs to this very map.
+            ...(s.lost ? again : again.reverse()),
+            ["Haritaya bak", review],
+            ["Ana menü", home],
+          ],
       s.lost ? "gap inspect ending loss" : "ending",
     );
     get("actions").firstChild.focus({ preventScroll: true });
@@ -4431,7 +4595,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       ],
     }[kind]();
   }
-  // An old record keeps its stars and gains one if a limit was raised later.
   function finish() {
     browsing = false;
     told = true;
@@ -4445,21 +4608,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (!passed(s)) return showLoss();
     const spent = paid(s),
       stars = starsFor(s.level, spent);
-    const best = save.best && {
-      ...save.best,
-      stars: earned(s.level, save.best),
-      redrawn: !priced(s.level, save.best),
-    };
-    const record =
-      !best ||
-      (best.redrawn && !s.level.now) ||
-      stars > best.stars ||
-      (stars === best.stars && !best.redrawn && spent < best.spent);
+    const { best } = save,
+      record =
+        !best ||
+        stars > best.stars ||
+        (stars === best.stars && spent < best.spent);
     // Written once, so coming back to this window does not change the words.
     outcome ??= {
       text: verdict(best, { stars, spent }),
-      record: !!best && record && !best.redrawn,
-      less: record && best && !best.redrawn ? best.spent - spent : 0,
+      record: !!best && record,
+      less: record && best ? best.spent - spent : 0,
       first: !best,
       had: best ? best.stars : 0,
       // Only a network this page has really seen can be called another one.
@@ -4469,12 +4627,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // What this first win opens beside the next level, told once.
     const shut = Object.keys(doors).filter((id) => !save.unlocked(id));
     if (record) {
-      save.best = {
-        // The stars of the former map are not taken away by a dearer first try here.
-        stars: Math.max(stars, best ? best.stars : 0),
-        spent,
-        ...(s.level.old && { map: s.level.version }),
-      };
+      save.best = { stars, spent };
       save.write(s);
     }
     outcome.closed = !canSwitch();
@@ -4535,8 +4688,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         () => chooseLevel(finish),
       ]);
     // The same night with another decision. Nothing of it is written down.
-    if ((s.level.now ?? s.level).shift)
-      actions.splice(1, 0, [(s.level.now ?? s.level).shift.title, startShift]);
+    if (s.level.shift) actions.splice(1, 0, [s.level.shift.title, startShift]);
     const night =
       nights.includes(s.levelId) &&
       starts.find(({ stage, level }) => stage && !level.stages[stage].light);
@@ -4559,14 +4711,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   }
   // The best result so far and the next star, only while there is one to gain.
   function standing() {
-    const { best } = save;
-    const stars = earned(s.level, best);
+    const { stars, spent } = save.best;
     return (
       "En iyi sonucun " +
       "★".repeat(stars) +
-      (priced(s.level, best)
-        ? " · " + best.spent + " kredi."
-        : ". Bu harita yeni.") +
+      " · " +
+      spent +
+      " kredi." +
       (stars < 3
         ? " " +
           "★".repeat(stars + 1) +
@@ -4577,8 +4728,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     );
   }
   // The optional goal the player chose to follow, until the level ends.
-  const follows = () =>
-    tracking ?? (anew && !!save.best && earned(s.level, save.best) === 3);
+  const follows = () => tracking ?? (anew && save.best?.stars === 3);
   const followed = () =>
     follows() && !s.completed && !s.trial && !vow(s) ? mastery(s) : undefined;
   view.watch(() => followed()?.cells);
@@ -4751,7 +4901,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   function show(focus) {
     ui.mode = "build";
     guide(null, null, null, null, focus);
-    const { x, y } = s.nodes.find((n) => n.id === focus.id),
+    const { x, y } = node(focus.id),
       [left, top] = view.project(x, y),
       board = document.querySelector("main").getBoundingClientRect();
     if (
@@ -5190,7 +5340,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       }
       if (confirm) {
         ui.mode = "build";
-        ui.bridging = false;
+        ui.bridging = ui.forking = false;
       }
       const measured = !!confirm && !!weighing?.line?.entry,
         // The first hub leads on to its way in and out, measured by the player or not.
@@ -5278,11 +5428,10 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     else if (waits && selection.command?.type === "BUILD_EDGE")
       panel.onward = null;
     if (ui.mode !== "remove") ui.mode = "build";
-    ui.bridging = false;
+    ui.bridging = ui.forking = false;
     ui.cancel();
     if (hub) inspect(hub);
   };
-  get("shape").innerHTML = shape("H");
   get("cancel").addEventListener("click", drop, { signal });
   document.addEventListener(
     "keydown",
@@ -5292,7 +5441,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   get("other").addEventListener(
     "click",
     () => {
-      if (feedback && isHub(selection.command)) {
+      if (feedback && stands(selection.command)) {
         const { x, y } = selection.command;
         showHub([x, y]);
       } else if (suggestion.retry) showTry(suggestion.retry);
@@ -5311,16 +5460,16 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     { signal },
   );
   handlers.remove = () => {
-    ui.bridging = false;
+    ui.bridging = ui.forking = false;
     const none = !s.edges.length;
     ui.mode = none || ui.mode === "remove" ? "build" : "remove";
     guide();
     if (none) message("Haritada henüz hat yok.", "Silinecek hat yok");
   };
   handlers.build = () => {
-    ui.bridging = false;
-    // Where the player can place hubs, first ask what to build.
-    const more = endless || s.level.timed || hubsLeft(s) > 0;
+    ui.bridging = ui.forking = false;
+    // Where there is more than a line, first ask what to build.
+    const more = toBuild().length > 1;
     const again = ui.mode === "build" && !more;
     ui.mode = more && ui.mode !== "pick" ? "pick" : "build";
     guide();

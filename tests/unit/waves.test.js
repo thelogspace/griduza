@@ -14,7 +14,6 @@ import {
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
 import { mastery } from "../../src/review.js";
-import { openSave } from "../../src/save.js";
 import { vow, vowsOf } from "../../src/vow.js";
 import { play, published } from "./maps.js";
 import waves from "./waves.json";
@@ -93,27 +92,6 @@ describe.each(Object.keys(waves))("%s", (id) => {
     play(s, later);
     expect([passed(s), paid(s), missed(s)]).toEqual([true, price, miss]);
   });
-});
-it("keeps a half finished game on the waves it began with", () => {
-  for (const was of published.filter((l) => waves[l.id])) {
-    const data = { "griduza.open": "1" },
-      storage = {
-        getItem: (k) => data[k] ?? null,
-        setItem: (k, v) => (data[k] = v),
-      },
-      save = openSave(null, storage);
-    expect(save.select(was.id, save.state)).toBe(true);
-    const s = createState(was);
-    s.speed = 1;
-    openSave(null, storage).write(play(s, [], 3));
-    const { state } = openSave(null, storage);
-    expect([state.levelId, state.levelVersion, state.tick]).toEqual([
-      was.id,
-      was.version,
-      3,
-    ]);
-    expect(state.level.stages).toEqual(was.stages);
-  }
 });
 it("needs more than the cheapest lines on the last map", () => {
   const ends = ["en ucuz", "üç yıldız"].map((name) => {

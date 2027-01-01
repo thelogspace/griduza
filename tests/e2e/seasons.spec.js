@@ -65,7 +65,7 @@ test("both ways through the seasons end and stand side by side", async ({
   test.setTimeout(240000);
   const errors = await open(page),
     dialog = page.locator("dialog"),
-    main = () => page.evaluate(() => localStorage.getItem("griduza.intro"));
+    main = () => page.evaluate(() => localStorage.getItem("griduza.2.kampanya"));
   // A game of the first level is under way and has to stay as it is.
   await act(page, "Oyna").tap();
   await tap(page, "p");
@@ -160,11 +160,11 @@ test("the back button, the sound and a full reset fit both games", async ({
   await page.goBack();
   await expect(dialog).toContainText("Üç Mevsim · İlkbahar · 1/3");
   await ready(page);
-  expect((await keys()).join()).toContain("griduza.mevsim");
+  expect((await keys()).join()).toContain("griduza.2.mevsim");
   await page.evaluate(async () => {
     const { openSave } = await import("/src/save.js");
     openSave().eraseAll();
   });
-  expect((await keys()).join()).not.toContain("griduza.mevsim");
+  expect((await keys()).join()).not.toContain("griduza.2.mevsim");
   expect(errors).toEqual([]);
 });

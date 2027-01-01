@@ -12,6 +12,7 @@ import {
   passed,
   tick as turn,
   validateCommand,
+  node as nodeOf,
 } from "./game.js";
 import { rules } from "./config.js";
 import { firstWay } from "./parcels.js";
@@ -23,7 +24,8 @@ import { worst } from "./loss.js";
 import { lastCall } from "./timed.js";
 import { openSave } from "./save.js";
 import { createSound } from "./sound.js";
-import { address, arrive, here, lastKey, moved } from "./region.js";
+import { address, arrive, here, moved } from "./region.js";
+import { keys, renew } from "./storage.js";
 import { chart, completesCampaign } from "./levels.js";
 const canvas = document.querySelector("canvas"),
   painter = createPainter(canvas),
@@ -39,6 +41,7 @@ document.addEventListener("click", (event) => {
 const blank = ["header", "footer", "#markers", "#help", "#fit", "dialog"].map(
   (place) => [place, document.querySelector(place).cloneNode(true)],
 );
+renew();
 let stop = play();
 // Another game in the same page: another level, another map, or the seasons. The old
 // picture stays until the new one is drawn, all in one step, so nothing flashes.
@@ -90,7 +93,7 @@ for (const type of ["pointerdown", "click"])
   );
 // One game from its first picture to the moment another one takes its place.
 function play(arrival = {}) {
-  const save = openSave(null, undefined, arrival.settings);
+  const save = openSave(undefined, arrival.settings);
   const s = save.state;
   if (arrival.vow !== undefined) s.vow = arrival.vow || undefined;
   const controller = new AbortController(),
@@ -146,7 +149,7 @@ function play(arrival = {}) {
     if (c.type === "SET_SPEED" && c.speed && s.notice && s.level.hold)
       return ui.pause();
     const edge = s.edges.find((e) => e.id === c.id),
-      node = s.nodes.find((n) => n.id === c.id),
+      node = nodeOf(s, c.id),
       { credits, speed } = s,
       before =
         paid.includes(c.type) && validateCommand(s, c).ok ? nextTurns(s) : null;
@@ -162,7 +165,9 @@ function play(arrival = {}) {
     // Anything else that was done would mix with what is being counted.
     if (c.type !== "SET_SPEED") {
       invest =
-        before && (s.credits < credits || (c.to && edge))
+        before &&
+        nodeOf(s, c.to ?? c.id)?.type !== "J" &&
+        (s.credits < credits || (c.to && edge))
           ? {
               type: c.type,
               id: c.to ?? edge?.to ?? c.id,
@@ -193,7 +198,7 @@ function play(arrival = {}) {
       effect(
         ["UPGRADE_HUB", "WIDEN_LINE", "FIT_HUB"].includes(c.type)
           ? "upgrade"
-          : c.type === "PLACE_HUB" || c.type === "MOVE_HUB"
+          : ["PLACE_HUB", "MOVE_HUB", "PLACE_LAB", "ADD_RELAY"].includes(c.type)
             ? "growth"
             : built || c.type === "REROUTE_EDGE"
               ? "line"
@@ -222,8 +227,10 @@ function play(arrival = {}) {
             ),
           );
     }
-    if (c.type === "PLACE_HUB") view.play(s.nodes.at(-1).id, "raise");
-    if (["MOVE_HUB", "FIT_HUB"].includes(c.type)) view.play(c.id, "upgrade");
+    if (["PLACE_HUB", "PLACE_LAB"].includes(c.type))
+      view.play(s.nodes.at(-1).id, "raise");
+    if (["MOVE_HUB", "FIT_HUB", "ADD_RELAY", "SET_LAB"].includes(c.type))
+      view.play(c.id, "upgrade");
     if (c.type === "REROUTE_EDGE") {
       const old = edge.path.map(String);
       for (const p of c.path.slice(1, -1))
@@ -268,10 +275,15 @@ function play(arrival = {}) {
       if (over.length) view.raise(s.edges.at(-1).id);
     }
     if (joins) {
-      if (!s.level.endless && s.nodes.find((n) => n.id === c.to).type === "C")
+      if (!s.level.endless && nodeOf(s, c.to).type === "C")
         second = s.edges.at(-1).id;
-      view.play(c.to, "connect");
-      for (const p of c.path.slice(1, -1)) view.play("tile" + p, "connect");
+      // The road comes up piece by piece towards its end.
+      const cells = c.path.slice(1, -1),
+        gap = Math.min(70, 560 / (cells.length || 1));
+      cells.forEach((p, i) =>
+        view.play("tile" + p, "connect", undefined, gap * i),
+      );
+      view.play(c.to, "connect", undefined, gap * cells.length);
       // The room an earlier choice left is really used now.
       const free = ui.corridor(c);
       if (free.length) {
@@ -286,8 +298,8 @@ function play(arrival = {}) {
   // The menu goes on with the seasons only once something was really done there.
   function played() {
     try {
-      if (here()) localStorage.setItem(lastKey, "mevsim");
-      else localStorage.removeItem(lastKey);
+      if (here()) localStorage.setItem(keys.last, "mevsim");
+      else localStorage.removeItem(keys.last);
     } catch {
       // Without room the menu offers the campaign.
     }

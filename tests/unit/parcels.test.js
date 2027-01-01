@@ -43,12 +43,13 @@ describe("parcels on the lines", () => {
       let near = 9;
       film(s, traffic, 6000, dt, (time) => {
         const t = Math.min(9, ...traffic.places(e, time).map((p) => p.t));
-        if (t < near) out.push(time - t / rhythm(e.path.length - 1).pace);
+        if (t < near) out.push(time - t / rhythm(s, e).pace);
         near = t;
       });
       return out.slice(1).map((at, i) => at - out[i]);
     };
-    const { spacing, pace } = rhythm(4);
+    const s = start("double-demand"),
+      { spacing, pace } = rhythm(s, build(s, "p1", "h1"));
     for (const dt of [1000 / 120, 1000 / 60, 1000 / 30, 50])
       for (const gap of leaving(dt).slice(1))
         expect(gap).toBeCloseTo(spacing / pace, 3);
@@ -124,7 +125,7 @@ describe("parcels on the lines", () => {
     for (const e of s.edges) e.flow = 1;
     const chain = s.edges,
       { ahead, there } = firstWay(s, 500),
-      ride = (e) => (e.path.length - 1) / rhythm(e.path.length - 1).pace,
+      ride = (e) => (e.path.length - 1) / rhythm(s, e).pace,
       [a, b] = ["p", "h"].map((id) => chain.find((e) => e.from === id));
     // The hub passes the box on when it has come in, and the city gets it after that.
     expect(ahead.get(a.id)).toBe(500);

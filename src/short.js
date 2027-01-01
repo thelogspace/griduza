@@ -6,7 +6,7 @@ const small = (v) => Number.isInteger(v) && v >= 0 && v < 36;
 const read = (c) => parseInt(c, 36);
 const plain = /^[a-z]\d$/;
 export function shorten(level) {
-  const { obstacles, nodes, stages, old } = level,
+  const { obstacles, nodes, stages } = level,
     ids = (type) => nodes.filter((n) => n.type === type).map((n) => n.id),
     line = (of, list) =>
       of &&
@@ -31,12 +31,9 @@ export function shorten(level) {
         demand: line(a.demand, ids("C")),
       })),
     }),
-    ...(old && { old: shorten(old) }),
   };
 }
 export function unfold(level) {
-  // Of an older map only what was different is kept, and below it may be one in short form.
-  if (level.old) unfold(level.old);
   if (typeof level.obstacles !== "string") return level;
   level.obstacles = (level.obstacles.match(/../g) ?? []).map((p) =>
     [...p].map(read),
@@ -68,12 +65,4 @@ export function unfold(level) {
     }
   }
   return level;
-}
-// A map that was drawn again names in "old" what was different before, and that one may
-// have an older one in turn. This is the map of that version. A result without a version
-// is from before they were written down, so it belongs to the oldest.
-export function former(level, version) {
-  if (!level.old || level.version === version) return level;
-  const { old, ...map } = level;
-  return former({ ...map, ...old }, version);
 }

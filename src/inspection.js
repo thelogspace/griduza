@@ -1,11 +1,15 @@
 import { element, get, offerRow } from "./dom.js";
 import { figures } from "./results.js";
 import {
+  behind,
   bridgeCells,
+  ends,
   fair,
+  forks,
   kindOf,
   network,
   nextTrip,
+  opened,
   opensAt,
   output,
   rateOf,
@@ -13,6 +17,7 @@ import {
   sails,
   shortageOf,
   siblings,
+  studies,
   paid,
   starsFor,
   trial,
@@ -238,7 +243,7 @@ export function createInspection(
         },
         { now, then, total, text } = compare(stage);
       // Sold for a new city: this upgrade is one step of that way.
-      const city = panel.saving && s.nodes.find((o) => o.id === panel.saving),
+      const city = panel.saving && node(s, panel.saving),
         way = city && rescues(city)[0],
         steps = way?.steps ?? [],
         part = steps[0]?.type === "UPGRADE_HUB" && steps[0].id === n.id;
@@ -360,9 +365,7 @@ export function createInspection(
   // The measured line opens as a preview. Nothing is paid, and giving it up leads
   // back to the panel it came from.
   const drawTo = ({ id, line, cost }, back, label = name(id) + " hattı") => {
-    const [from, to] = [line.from, id].map((id) =>
-      s.nodes.find((n) => n.id === id),
-    );
+    const [from, to] = [line.from, id].map((id) => node(s, id));
     return draw(from, label + "\u00a0· " + cost + "\u00a0kredi", back, to);
   };
   // From a waiting city straight to the building that can help it: the full hub
@@ -396,7 +399,7 @@ export function createInspection(
   // What is left of the way the player began. A line that was not sold, or was
   // taken back, leads to the city again, and a linked city ends it.
   function nextStep(selection, feedback) {
-    const city = s.nodes.find((n) => n.id === panel.saving),
+    const city = node(s, panel.saving),
       lines = s.edges.filter((e) => e.to === panel.saving).length;
     if (s.completed || lines) {
       panel.saving = null;
@@ -424,7 +427,7 @@ export function createInspection(
         title: name(step.from) + " → " + name(panel.saving),
         text: step.cost + " kredi. Kurarsan " + plan.credits + " kredin kalır.",
         next: step.from,
-        draw: s.nodes.find((n) => n.id === step.from),
+        draw: node(s, step.from),
         destination: city,
       };
   }
@@ -696,7 +699,7 @@ export function createInspection(
     const { lines, total, left, bare, why } = pairPlan(s, first, from),
       [now, then] = lines;
     if (!then) {
-      inspect(s.nodes.find((n) => n.id === first));
+      inspect(node(s, first));
       return;
     }
     const body = element("div"),
@@ -776,7 +779,7 @@ export function createInspection(
                     s.nodes.find(
                       (n) => String([n.x, n.y]) === String(rest.path[0]),
                     ),
-                    s.nodes.find((n) => n.id === then.id),
+                    node(s, then.id),
                   );
                 },
                 now.cost > s.credits,
@@ -1074,7 +1077,7 @@ export function createInspection(
   // city that has grown.
   function relieve(n, { cause }) {
     if (cause.type === "H") {
-      const hub = s.nodes.find((o) => o.id === cause.id);
+      const hub = node(s, cause.id);
       return [[name(hub.id) + "\u00a0· İncele", () => inspect(hub)]];
     }
     return [];
@@ -1123,7 +1126,7 @@ export function createInspection(
       s.credits + (lack > 0 ? " · " + lack + " eksik" : " → " + -lack),
     );
     const note = element("div"),
-      lacking = madeText(s.nodes.find((n) => n.id === e.to));
+      lacking = madeText(ends(s, node(e.to))[0]);
     note.append(
       !fullSample
         ? "Bu hattın ne kadar yarayacağı hesaplanamadı."
@@ -1382,7 +1385,7 @@ export function createInspection(
   // A full hub feeds two cities. The one that goes short and can still take another
   // line gets one from elsewhere, and the lines that stand are not touched.
   function shareAction(hub) {
-    const fed = s.edges.filter((e) => e.from === hub.id).map((e) => node(e.to));
+    const fed = behind(s, hub.id);
     if (fed.length < 2 || !fed.some((n) => n.unmet)) return [];
     const [best] = fed
       .filter((n) => n.type === "C")
@@ -1432,7 +1435,9 @@ export function createInspection(
           " paket üretiyor, deposunda " +
           from.stock +
           " paket var."
-        : name(from.id) + " fabrikaya bağlı değil.";
+        : from.type === "J"
+          ? "Bu yolu birkaç hat birlikte kullanıyor."
+          : name(from.id) + " fabrikaya bağlı değil.";
     const last = at === lines.length - 1;
     modal(
       name(city.id) + " · " + (at + 1) + "/" + lines.length,
@@ -1479,7 +1484,7 @@ export function createInspection(
   }
   // Too little production behind this building, or nothing.
   function madeText(n, on = s) {
-    const start = on.nodes.find((o) => o.id === n.id),
+    const start = node(on, n.id),
       [made, asked] = ["rate", "demand"].map((k) =>
         network(on, start).reduce((v, o) => v + o[k], 0),
       );
@@ -2031,7 +2036,7 @@ export function createInspection(
     if (!later || !s.edges.some((e) => String(e.path) === String(path))) return;
     const { id, path: way } = later,
       from = s.nodes.find((n) => String([n.x, n.y]) === String(way[0])).id,
-      open = s.nodes.find((n) => n.id === id).active,
+      open = node(s, id).active,
       line = { type: "BUILD_EDGE", from, to: id, path: way },
       { ok, reasonKey } = validateCommand(s, line);
     if (
@@ -2053,7 +2058,7 @@ export function createInspection(
     brief = (id) => name(id).replace(" fabrikası", "");
   // A line of a timed level. Its steps stand side by side like the parts of a hub. The
   // pressed one shows on the board what it changes, and only the button pays.
-  function timedLine(e, key) {
+  function timedLine(e, key, at) {
     const boat = sails(s.level, e.path),
       body = element("div", null, "timed"),
       own = e.path.slice(1, -1),
@@ -2198,6 +2203,7 @@ export function createInspection(
                 () => timedLine(e, o.key),
               ])
           : []),
+        ...branch(e, at),
         ...(s.completed ? [] : [["Hattı sil", () => remove(e)]]),
       ],
       "inspect pinned",
@@ -2207,6 +2213,128 @@ export function createInspection(
     if (picked.key === "first")
       panel.first = { from: e.from, id: e.first ? null : e.id };
     rehearse(picked.by);
+  }
+  // A new line out of this one, from the cell that was touched or the nearest that will do.
+  function branch(e, [x, y] = e.path[e.path.length >> 1]) {
+    const far = ([u, v]) => Math.abs(u - x) + Math.abs(v - y),
+      [at] = s.completed
+        ? []
+        : e.path
+            .slice(1, -1)
+            .filter((p) => forks(s, p))
+            .sort((a, b) => far(a) - far(b));
+    return at
+      ? [
+          [
+            "Dal çıkar",
+            () => {
+              ui.mode = "build";
+              resume();
+              ui.startLine(node(String(at)));
+            },
+          ],
+        ]
+      : [];
+  }
+  // What a city can get beside a line: a terminal, and what leaves through it.
+  function terminal(n) {
+    if (s.completed || !n.active || n.type !== "C") return [];
+    if (!n.relay)
+      return opened(s, "relay")
+        ? [
+            [
+              "Terminal kur · " + rules.relay.price + " kredi",
+              () => {
+                resume();
+                ui.offer("relay", [n.x, n.y]);
+              },
+              rules.relay.price > s.credits,
+            ],
+          ]
+        : [];
+    const c = { type: "REMOVE_RELAY", id: n.id };
+    return [
+      [
+        "Başka şehre hat çiz",
+        () => {
+          ui.mode = "build";
+          resume();
+          ui.startLine(n);
+        },
+        siblings(s, { from: n.id }).length > 1,
+      ],
+      ...(validateCommand(s, c).ok
+        ? [["Terminali kaldır", () => send(c)]]
+        : []),
+    ];
+  }
+  // The research centre: the question it works on, with what the other one would change.
+  function showLab(n, mode = n.mode) {
+    const box = element("div", "", "timed"),
+      swap = { type: "SET_LAB", mode },
+      all = [
+        ["need", "Eksiği kapat", "Önce en çok eksiği olan şehre"],
+        ["wave", "Dalgaya hazırla", "Fazlayı büyüyecek şehrin deposuna"],
+      ]
+        .filter(([key]) => key === n.mode || studies(s).includes(key))
+        .map(([key, title, use]) => ({
+          key,
+          title,
+          use,
+          go: () => follow(() => showLab(n, key)),
+          ...(s.level.timed && !s.completed && key !== n.mode
+            ? effect(s, { type: "SET_LAB", mode: key })
+            : { now: key === n.mode }),
+        })),
+      picked = all.find((o) => o.key === mode);
+    box.append(
+      element("p", "Yol ayrımlarında paketin nereye gideceğini seçer."),
+      choices(all, mode),
+    );
+    if (picked.text) box.append(element("p", picked.text, "aim"));
+    if (all.length < 2 && !s.completed)
+      box.append(
+        element("p", "Depo kurarsan büyüyecek şehre önceden paket toplar."),
+      );
+    const c = { type: "REMOVE_HUB", id: n.id };
+    modal(
+      name(n.id),
+      box,
+      [
+        ...(mode === n.mode
+          ? []
+          : [
+              [
+                "Seç · " + rules.lab.swap + " kredi",
+                () => {
+                  send(swap);
+                  guide();
+                },
+                !validateCommand(s, swap).ok,
+              ],
+            ]),
+        [mode === n.mode ? "Kapat" : "Vazgeç", resume],
+        ...(s.completed
+          ? []
+          : [
+              ["Taşı", () => relocate(n)],
+              [
+                "Kaldır · +" + -validateCommand(s, c).cost + " kredi",
+                () => send(c),
+              ],
+            ]),
+      ],
+      "inspect pinned",
+    );
+    panel.anchor = n;
+    pin(n);
+    if (picked.by) rehearse(picked.by);
+  }
+  function relocate(n) {
+    ui.mode = "hub";
+    panel.moving = n.id;
+    view.away(n.id);
+    resume();
   }
   // The card of a step, with that step picked. A new line is only offered.
   function openStep(c) {
@@ -2232,8 +2360,8 @@ export function createInspection(
     update();
     pin();
   }
-  function inspectLine(e) {
-    if (s.level.timed) return timedLine(e);
+  function inspectLine(e, at) {
+    if (s.level.timed) return timedLine(e, undefined, at);
     // A line that can still grow. The trial then stands in the question about
     // removing it, so what the wider line brings stays in sight above the buttons.
     const room = (endless || s.level.wide) && !e.wide && !s.completed,
@@ -2269,17 +2397,14 @@ export function createInspection(
               ],
             ]
           : []),
+        ...branch(e, at),
         ...(endless || intro || s.completed
           ? []
           : [["Hattı sil", () => remove(e)]]),
         ["Kapat", resume],
       ],
       body = element("div");
-    const why = reason(
-      s.nodes.find((n) => n.id === e.to),
-      true,
-      endless && !e.wide,
-    );
+    const why = reason(ends(s, node(e.to))[0], true, endless && !e.wide);
     body.append(
       figures([
         ["Taşıdığı", mean([e]), "paket/tur"],
@@ -2323,7 +2448,7 @@ export function createInspection(
       ]);
     }
     // The other way to bring more, first where a wider line would not help.
-    const [feed] = feedAction(node(e.to));
+    const [feed] = feedAction(ends(s, node(e.to))[0]);
     if (feed) {
       const at = actions.findIndex(([text]) => text === "Kapat"),
         [close] = actions.splice(at, 1);
@@ -2454,19 +2579,13 @@ export function createInspection(
           ui.mode = "build";
           if (!cross) return send(help.line);
           resume();
-          ui.startLine(
-            s.nodes.find((o) => o.id === help.line.from),
-            s.nodes.find((o) => o.id === target),
-          );
+          ui.startLine(node(s, help.line.from), node(s, target));
         },
         lack > 0,
       ]);
     } else if (dry || !incoming.length)
       text.push(
-        supplier(
-          s,
-          s.nodes.find((o) => o.id === target),
-        )
+        supplier(s, node(s, target))
           ? "Uygun hat bulunamadı. Fabrika çıkışlarını ve boş kareleri kontrol et."
           : "Boşta " +
               kindNames[n.kind].toLowerCase() +
@@ -2492,12 +2611,10 @@ export function createInspection(
     // A narrow line is widened first. A hub would not make it carry more.
     if (!narrow && (!incoming.length || n.unmet > 0 || wantsLine(n)))
       feed.push(...hubFor(n));
-    actions.push(...feed, ["Kapat", resume]);
+    actions.push(...feed, ...terminal(n), ["Kapat", resume]);
     modal(name(n.id), body, actions, "inspect pinned");
     panel.anchor = n;
-    const pair =
-      help &&
-      [target, help.line.from].map((id) => s.nodes.find((o) => o.id === id));
+    const pair = help && [target, help.line.from].map((id) => node(s, id));
     if (narrow) onBoard(narrow);
     else if (pair)
       mark(
@@ -2653,6 +2770,7 @@ export function createInspection(
         ...(action ? [action] : short ? [draw] : []),
         [action ? "Vazgeç" : "Kapat", resume],
         ...(draw && !short ? [draw] : []),
+        ...terminal(n),
         ...(n.store
           ? [
               [
@@ -2682,8 +2800,8 @@ export function createInspection(
     panel.anchor = n;
     pin(n);
   }
-  function inspect(n, e) {
-    show(n, e);
+  function inspect(n, e, at) {
+    show(n, e, at);
     // Whatever the card offers, the board says where the cubes of this city get stuck.
     const why =
       n?.unmet > 0 &&
@@ -2699,11 +2817,9 @@ export function createInspection(
     }
     tellWhy(why);
   }
-  function show(n, e) {
-    if (!n) {
-      inspectLine(e);
-      return;
-    }
+  function show(n, e, at) {
+    if (!n) return inspectLine(e, at);
+    if (n.type === "R") return showLab(n);
     panel.follows = null;
     if (n.active && n.type === "C" && !s.completed) {
       const behind = upstream(s, n.id);
@@ -2818,16 +2934,8 @@ export function createInspection(
       actions.push(["Sonra ne isteyecek?", () => showNext(n.id, ahead)]);
     if (n.active && n.type === "P" && bigger(n) > n.rate)
       actions.push(["Büyüdüğünde", () => showGrown(n)]);
-    if (movable(n.id))
-      actions.push([
-        "Taşı",
-        () => {
-          ui.mode = "hub";
-          panel.moving = n.id;
-          view.away(n.id);
-          resume();
-        },
-      ]);
+    actions.push(...terminal(n));
+    if (movable(n.id)) actions.push(["Taşı", () => relocate(n)]);
     if (n.built && validateCommand(s, { type: "REMOVE_HUB", id: n.id }).ok)
       actions.push([
         "Merkezi kaldır",
@@ -3012,7 +3120,7 @@ export function createInspection(
             ? ""
             : " Şu an uygun fabrika yok. Bir hattı silersen çıkış ve kredi açılır."),
         n,
-        cause.type === "C" ? null : s.nodes.find((o) => o.id === cause.id),
+        cause.type === "C" ? null : node(s, cause.id),
       );
       body.prepend(body.lastChild);
     }

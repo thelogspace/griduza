@@ -41,7 +41,9 @@ import {
   rateOf,
   passed,
   sails,
+  sources,
   validateCommand,
+  node as nodeOf,
 } from "./game.js";
 import { partOf } from "./levels.js";
 import { rules } from "./config.js";
@@ -1439,6 +1441,29 @@ export function createView(
     for (const dx of [-0.3, 0, 0.3]) side(0.45, 0.2, 0.26, 0.03, navy, dx, 0.1);
     box(0.34, 1.09, 0.1, 0.44, 0x8796a8, 0, 0.33);
   }
+  // A terminal is a covered platform along the front of its city.
+  function platform({ box }) {
+    box(0.3, 1.3, 0.14, 0.36, navy, 0, 0.66);
+    for (const dx of [-0.54, 0, 0.54])
+      box(0.56, 0.09, 0.5, 0.09, white, dx, 0.78);
+    box(0.84, 1.36, 0.11, 0.42, 0xff7a3c, 0, 0.66);
+    box(0.91, 1.36, 0.05, 0.1, white, 0, 0.66);
+  }
+  // The research centre: a bright hall, a violet roof, its mast and a lit board.
+  function lab({ box, side }) {
+    box(0.5, 1.06, 0.46, 1.06, 0xe9eef5);
+    box(0.78, 1.16, 0.12, 1.16, 0x6b2fd6);
+    box(1.02, 0.6, 0.38, 0.6, glass, -0.16, -0.16);
+    box(1.25, 0.7, 0.09, 0.7, 0xb48cff, -0.16, -0.16);
+    box(1.5, 0.08, 1.4, 0.08, navy, 0.36, 0.3);
+    for (const [y, w] of [
+      [1.75, 0.5],
+      [2.05, 0.34],
+    ])
+      box(y, w, 0.07, 0.07, white, 0.36, 0.3);
+    box(2.25, 0.2, 0.2, 0.2, 0xff7a3c, 0.36, 0.3);
+    side(0.52, 0.74, 0.24, 0.04, lamp, 0, 0.54);
+  }
   // What a hub was given: racks above the store, or an open bay at every way out.
   function fitting({ box, side }, n) {
     if (n.part === "rack") {
@@ -1602,7 +1627,9 @@ export function createView(
         { box, side } = cell;
       fx.group(
         n.id,
-        n.active ? { P: "factory", H: "hub", C: "city" }[t] : "locked",
+        n.active
+          ? { P: "factory", H: "hub", C: "city", R: "hub" }[t]
+          : "locked",
         x,
         z,
         n.active ? 1.9 : 0.2,
@@ -1681,6 +1708,7 @@ export function createView(
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
       else if (t === "P") factory(cell, tone, n.rate, atWork(n) ? lamp : glass);
       else if (n.store) storehouse(cell);
+      else if (t === "R") lab(cell);
       else if (t === "H") {
         depot(cell, mint, n.upgraded, white, hubState(n));
         fitting(cell, n);
@@ -1688,6 +1716,7 @@ export function createView(
         low = hides(n) ? 1.1 : Infinity;
         city(cell, { ...n, demand: grown(n) }, tone, s.level.landmarks?.[n.id]);
         low = Infinity;
+        if (n.relay) platform(cell);
       }
       tops.set(n.id, peak);
     }
@@ -2210,7 +2239,8 @@ export function createView(
       add(glow, x, 0.05, z, 1.24, 0.08, 1.24, 0xffffff);
     }
   }
-  const node = (id) => s.nodes.find((n) => n.id === id);
+  const node = (id) => nodeOf(s, id);
+  const origin = (e) => sources(s, node(e.from))[0]?.type;
   const kindOfEdge = (e) => kindOf(s, node(e.from)) ?? 0;
   let needsFrame = true;
   let framed = s.stage;
@@ -2310,6 +2340,19 @@ export function createView(
           : 1,
       );
     }
+    // A junction is a plate in the road, with an arrow on every arm that leaves it.
+    for (const { id, x, y } of s.joints) {
+      plate(belt, x, y);
+      for (const { from, path } of s.edges)
+        if (from === id && path.length > 2)
+          arrow(belt, path[1], path[2], white, 0.72);
+    }
+  }
+  function plate(mesh, x, z, tint = white) {
+    for (const turn of [0, Math.PI / 4]) {
+      add(mesh, x, 0.2, z, 0.72, 0.08, 0.72, navy, turn);
+      add(mesh, x, 0.22, z, 0.5, 0.08, 0.5, tint, turn);
+    }
   }
   // What is drawn over the board now, and a change that was just confirmed.
   let shown, flash;
@@ -2378,7 +2421,7 @@ export function createView(
         );
     // What an upgrade would add to this hub, in pale colours on its roof.
     if (preview?.raise) {
-      const { x, y } = s.nodes.find((n) => n.id === preview.raise);
+      const { x, y } = node(preview.raise);
       pale = true;
       gantry(at(x, y));
       pale = false;
@@ -2407,7 +2450,12 @@ export function createView(
     if (preview?.hub) {
       // Not built yet: the same shape in pale colours on a marked cell.
       const [x, z] = preview.hub;
-      (preview.store ? storehouse : depot)(at(x, z), 0x9cf0e2, false, 0xffffff);
+      (({ store: storehouse, relay: platform, lab })[preview.thing] ?? depot)(
+        at(x, z),
+        0x9cf0e2,
+        false,
+        0xffffff,
+      );
       if (preview.entry) network(preview.entry, true);
       if (preview.path) network(preview.path, true);
       if (preview.later) trace(preview.later);
@@ -2428,6 +2476,17 @@ export function createView(
       if (preview.later) trace(preview.later);
       for (const [x, z] of preview.split ?? [])
         add(glow, x, 0.04, z, 0.84, 0.08, 0.84, 0xcdb8ff);
+      // The stretch that is there already, and its narrowest piece in another colour.
+      const { lines: used = [], tight, joints = [] } = preview.shared ?? {};
+      for (const e of used) {
+        underline(e.path, e === tight ? 0xff7a3c : 0x00cfba);
+        arrows(e.path, true);
+      }
+      for (const [x, z] of joints) plate(glow, x, z, amber);
+      for (const [x, z] of preview.forks ?? []) {
+        add(glow, x, 0.22, z, 0.56, 0.08, 0.56, navy, Math.PI / 4);
+        add(glow, x, 0.24, z, 0.36, 0.08, 0.36, amber, Math.PI / 4);
+      }
       const over = new Set(bridgeCells(s, preview.path).map(String));
       // The standing line that stays below is told apart as a whole.
       for (const e of over.size ? s.edges : [])
@@ -2756,8 +2815,8 @@ export function createView(
         from = node(e.from),
         w = (e.wide ? 0.27 : 0.34) * (mine ? 1.3 : traced ? 0.7 : 1),
         // What comes straight from a factory has a light band, what a hub or a depot
-        // sent on has one in its own colour.
-        band = from.type === "P" ? 0xfff1a2 : 0x00b8a6,
+        // sent on has one in its own colour, what leaves a city an orange one.
+        band = { P: 0xfff1a2, C: 0xff7a3c }[origin(e)] ?? 0x00b8a6,
         place = (t) => {
           const i = Math.min(length - 1, Math.floor(Math.max(0, t))),
             [a, b] = [e.path[i], e.path[i + 1]];
@@ -2813,15 +2872,16 @@ export function createView(
       const put = (...box) => add(cargo, ...box),
         [gx, gz] = e.path.at(-1),
         [hx, hz] = e.path.at(-2);
-      exitTable(
-        put,
-        e,
-        traffic.door(e, time),
-        traffic.lead(e, time),
-        // A bridge that begins at once, and the open bay of a second door, stand there.
-        !from.part && !rise(e, 1),
-        from.type === "P" ? 0xe4622c : 0x00a894,
-      );
+      if (from.type !== "J")
+        exitTable(
+          put,
+          e,
+          traffic.door(e, time),
+          traffic.lead(e, time),
+          // A bridge that begins at once, and the open bay of a second door, stand there.
+          !from.part && !rise(e, 1),
+          from.type === "P" ? 0xe4622c : 0x00a894,
+        );
       if (node(e.to).type === "H" && hx + hz > gx + gz)
         shutter(
           put,

@@ -3,6 +3,8 @@
   "version": 3,
   "name": "Paylaşılan Fabrika",
   "place": "Hardanger Fiyordu",
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "cabins",
   "land": ["#9ed3b0", "#8cc7a2", "#d8f2d0", "#4a7f7a", "#bfe3f2", "snow"],
@@ -106,95 +108,120 @@
     [18, 5]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 5, "y": 4, "name": "Bergen fabrikası" },
-    { "id": "p2", "type": "P", "x": 17, "y": 16, "name": "Odda fabrikası" },
-    { "id": "c1", "type": "C", "x": 14, "y": 4, "name": "Voss" },
-    { "id": "c2", "type": "C", "x": 5, "y": 15, "name": "Rosendal" },
-    { "id": "c3", "type": "C", "x": 11, "y": 17, "name": "Jondal" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 5,
+      "y": 4,
+      "name": "Bergen fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 17,
+      "y": 16,
+      "name": "Odda fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 4,
+      "name": "Voss"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 5,
+      "y": 15,
+      "name": "Rosendal"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 11,
+      "y": 17,
+      "name": "Jondal"
+    }
   ],
   "stages": [
     {
       "name": "Bahar",
       "ticks": 120,
-      "rate": { "p1": 3, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1, "c3": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 0
+      }
     },
     {
       "name": "Yaz",
       "ticks": 120,
-      "rate": { "p1": 3, "p2": 2 },
-      "demand": { "c1": 1, "c2": 2, "c3": 2 }
+      "rate": {
+        "p1": 3,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2,
+        "c3": 2
+      }
     },
     {
       "name": "Durgun fiyort",
       "ticks": 50,
-      "rate": { "p1": 2, "p2": 1 },
-      "demand": { "c1": 1, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Güz sevkiyatı",
       "ticks": 130,
-      "rate": { "p1": 2, "p2": 4 },
-      "demand": { "c1": 2, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Kış hazırlığı",
       "ticks": 110,
-      "rate": { "p1": 4, "p2": 2 },
-      "demand": { "c1": 1, "c2": 3, "c3": 1 }
+      "rate": {
+        "p1": 4,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 3,
+        "c3": 1
+      }
     },
     {
       "name": "Son tekne",
       "ticks": 90,
-      "rate": { "p1": 4, "p2": 3 },
-      "demand": { "c1": 2, "c2": 2, "c3": 2 }
-    }
-  ],
-  "old": {
-    "version": 2,
-    "pass": 90,
-    "stages": [
-      {
-        "name": "Bahar",
-        "ticks": 40,
-        "rate": { "p1": 4, "p2": 2 },
-        "demand": { "c1": 1, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 4,
+        "p2": 3
       },
-      {
-        "name": "Yaz",
-        "ticks": 30,
-        "rate": { "p1": 2, "p2": 2 },
-        "demand": { "c1": 2, "c2": 2, "c3": 2 }
-      },
-      {
-        "name": "Güz sevkiyatı",
-        "ticks": 30,
-        "rate": { "p1": 4, "p2": 1 },
-        "demand": { "c1": 2, "c2": 1, "c3": 1 }
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2
       }
-    ],
-    "old": {
-      "version": 1,
-      "stages": [
-        {
-          "name": "Bahar",
-          "ticks": 40,
-          "rate": { "p1": 4, "p2": 2 },
-          "demand": { "c1": 1, "c2": 1, "c3": 1 }
-        },
-        {
-          "name": "Yaz",
-          "ticks": 30,
-          "rate": { "p1": 2, "p2": 2 },
-          "demand": { "c1": 2, "c2": 2, "c3": 1 }
-        },
-        {
-          "name": "Güz sevkiyatı",
-          "ticks": 30,
-          "rate": { "p1": 4, "p2": 1 },
-          "demand": { "c1": 2, "c2": 1, "c3": 1 }
-        }
-      ]
     }
-  }
+  ]
 }

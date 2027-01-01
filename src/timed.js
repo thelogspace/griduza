@@ -4,6 +4,7 @@ import { rules } from "./config.js";
 import { element } from "./dom.js";
 import {
   allowed,
+  before,
   gated,
   missed,
   node,
@@ -43,16 +44,18 @@ export function decisive(by) {
 // back and forth.
 export function choices(list, picked) {
   const pick = element("div", "", "pick");
-  for (const { key, title, use, more, price, go } of list) {
+  for (const { key, title, use, more, price, now, go } of list) {
     const b = element("button");
     b.append(
       element("b", title),
       element("small", use ?? price),
       element(
         "small",
-        more
-          ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
-          : "Ek teslimat yok",
+        now
+          ? "Şimdi bu"
+          : more
+            ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
+            : "Ek teslimat yok",
         more < 0 ? "more less" : "more",
       ),
     );
@@ -371,7 +374,7 @@ export function timedTip(s, idle) {
   }
   if (wait) {
     const into = s.edges.filter((e) => e.to === wait.id),
-      from = into.map((e) => node(s, e.from)),
+      from = before(s, wait.id),
       full = from.find(
         (h) =>
           h.type === "H" &&
@@ -583,6 +586,12 @@ export function timedCard(s, n, act, part) {
         " paket var.",
     );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
+  if (n.relay)
+    say(
+      "Terminalinden başka şehirlere her tur en çok " +
+        rules.relay.out +
+        " fazla paket gider.",
+    );
   if (n.part) say(partNames[n.part] + " kurulu: " + uses[n.part] + ".");
   if (!fits) return { box };
   const c = (part) => ({ type: "FIT_HUB", id: n.id, part }),

@@ -1,5 +1,7 @@
 import {
   addHub,
+  addLab,
+  opened,
   capOf,
   rackOf,
   sums,
@@ -7,6 +9,7 @@ import {
   passed,
   hubsLeft,
   isActive,
+  node,
   createState,
   rateOf,
   sails,
@@ -16,15 +19,16 @@ import {
 } from "./game.js";
 import { rules } from "./config.js";
 import { doors, levels } from "./levels.js";
-import { fund, here, lastKey, region, runsKey, saveKey } from "./region.js";
-import { makeEndless, randomSeed } from "./endless.js";
-import { former } from "./short.js";
+import { fund, here, region } from "./region.js";
+import {
+  counted,
+  lengthen,
+  makeEndless,
+  randomSeed,
+  weeks,
+} from "./endless.js";
 import { vowIn } from "./vow.js";
-import { shiftKey } from "./shift.js";
-// Which of the two games is saved, set again each time a save is opened.
-// Opens every level for trying them. Not part of the save, so no star comes from it.
-const openKey = "griduza.open";
-let first, key, backup;
+import { keys, spareOf } from "./storage.js";
 export const volumeDefaults = { effects: 80, ambience: 40, music: 45 };
 const defaults = { guide: true, sound: true, reduced: false };
 const integer = (x) => Number.isSafeInteger(x) && x >= 0;
@@ -36,7 +40,7 @@ const goodSeed = (x) => integer(x) && x > 0 && x < 2147483647;
 // What a player keeps beside the game must never cost the game itself, so
 // anything that does not read is left out.
 const readMap = (x) =>
-  goodSeed(x?.seed) && [1, 2, 3].includes(x.version)
+  goodSeed(x?.seed) && x.version === 1
     ? { seed: x.seed, version: x.version }
     : undefined;
 // Totals only grow, and every finished week has one.
@@ -51,7 +55,7 @@ function readLast(x) {
   return map &&
     integer(x.total) &&
     x.week > 0 &&
-    x.week <= 30 &&
+    x.week <= weeks &&
     integer(x.week)
     ? {
         ...map,
@@ -63,12 +67,7 @@ function readLast(x) {
       }
     : undefined;
 }
-const lastOf = (s) => ({
-  ...mapOf(s),
-  week: s.stage + 1,
-  total: s.total,
-  weeks: s.weeks,
-});
+const lastOf = (s) => ({ ...mapOf(s), ...counted(s), weeks: s.weeks });
 function check(ok) {
   if (!ok) throw Error("Geçersiz kayıt");
 }
@@ -100,12 +99,10 @@ function checkPeriods(level, s) {
         ),
       ),
   );
-  // Kept since 1.5.12. A game from before has none, and none is made up.
   check(
-    s.drawn === undefined ||
-      (Array.isArray(s.drawn) &&
-        s.drawn.length === tally.length &&
-        s.drawn.every(integer)),
+    Array.isArray(s.drawn) &&
+      s.drawn.length === tally.length &&
+      s.drawn.every(integer),
   );
   check(
     (s.completed ? ended : stageTicks < ticks) &&
@@ -115,22 +112,9 @@ function checkPeriods(level, s) {
 }
 // Validate one level's state and return a paused copy of it.
 function decodeState(level, saved) {
-  // Saves made before endless mode lack its fields.
-  const s = {
-    earned: level.timed
-      ? 0
-      : (saved.stage + Number(!!saved.notice)) * rules.reward,
-    gifts: { hub: 0, bridge: 0 },
-    stageTicks: 0,
-    choosing: false,
-    lost: null,
-    edited: false,
-    peak: 0,
-    ...saved,
-    nodes: saved.nodes.map((n) => ({ wait: 0, ...n })),
-  };
+  const s = { ...saved };
   check(
-    s?.schema === 1 &&
+    s.schema === 1 &&
       s.levelId === level.id &&
       s.levelVersion === level.version,
   );
@@ -152,6 +136,12 @@ function decodeState(level, saved) {
       s.gifts.bridge,
     ].every(integer),
   );
+  // The weeks after the thirtieth are made again from the seed.
+  if (
+    level.endless &&
+    (s.stage >= weeks || (s.choosing && s.stage > weeks - 2))
+  )
+    lengthen(level, s.stage);
   const stage = level.stages[s.stage];
   check(
     stage &&
@@ -166,7 +156,7 @@ function decodeState(level, saved) {
       (!s.completed ||
         s.lost ||
         level.timed ||
-        s.stage === level.stages.length - 1),
+        s.stage === (level.endless ? weeks : level.stages.length) - 1),
   );
   check(
     [s.notice, s.elapsed, s.carry].every((x) => Number.isFinite(x) && x >= 0) &&
@@ -209,17 +199,26 @@ function decodeState(level, saved) {
   const board = createState(level),
     ready = board.edges;
   board.edges = [];
+  board.stage = s.stage;
   board.credits = s.grant + s.earned;
   board.gifts = s.gifts;
   board.gate = !!s.gate;
   check(Array.isArray(s.nodes) && s.nodes.length >= board.nodes.length);
   for (const n of s.nodes.slice(board.nodes.length)) {
-    check(n.built === true && /^b[1-9]\d?$/.test(n.id));
     check(board.nodes.every((other) => other.id !== n.id));
+    if (n.type === "R") {
+      check(n.id === "lab" && ["need", "wave"].includes(n.mode));
+      check(validateCommand(board, { ...n, type: "PLACE_LAB" }).ok);
+      addLab(board, n);
+      continue;
+    }
+    check(n.built === true && /^b[1-9]\d?$/.test(n.id));
     // A depot stands where a line was. Those lines are not on the board yet.
     check(
       n.store
-        ? level.timed && n.store === true && vacant(board, [n.x, n.y])
+        ? opened(board, "store") &&
+            n.store === true &&
+            vacant(board, [n.x, n.y])
         : validateCommand(board, { ...n, type: "PLACE_HUB" }).ok,
     );
     check(!n.paid || level.endless);
@@ -240,6 +239,12 @@ function decodeState(level, saved) {
     if (saved.upgraded) cost += rules.upgrade;
     if (saved.paid) cost += rules.hubPrice;
     if (n.store) cost += rules.store.price;
+    if (n.type === "R") cost += rules.lab.price;
+    if (saved.relay !== undefined) {
+      check(saved.relay === true && opened(board, "relay") && n.type === "C");
+      n.relay = true;
+      cost += rules.relay.price;
+    }
     if (saved.part !== undefined) {
       check(
         validateCommand(
@@ -267,14 +272,28 @@ function decodeState(level, saved) {
         integer(saved.rr),
     );
   }
-  check(Array.isArray(s.edges) && s.edges.length <= 60);
+  check(Array.isArray(s.joints) && s.joints.length <= 40);
+  for (const { id, type, x, y, rr, ahead, active } of s.joints) {
+    check(
+      /^j[1-9]\d?$/.test(id) &&
+        type === "J" &&
+        active === true &&
+        opened(board, "joints") &&
+        vacant(board, [x, y]) &&
+        integer(rr) &&
+        [undefined, 0, 1, 2].includes(ahead) &&
+        board.joints.every((other) => other.id !== id),
+    );
+    board.joints.push({ id, type, x, y, rr, active });
+  }
+  check(Array.isArray(s.edges) && s.edges.length <= 90);
   let id = 0;
   for (const edge of s.edges) {
     const result = validateCommand(board, { ...edge, type: "BUILD_EDGE" });
     // A depot cuts a ready line in two, and both parts stay free.
     const lane = edge.wide ? widening(edge) : 0,
       free = ready.some((e) =>
-        level.timed && edge.cost === lane
+        edge.cost === lane
           ? cells(e).includes(cells(edge))
           : e.id === edge.id && String(e.path) === String(edge.path),
       );
@@ -287,32 +306,29 @@ function decodeState(level, saved) {
         // One line of each building may go first, in the timed levels.
         (edge.first === undefined ||
           (edge.first === true &&
-            level.timed &&
             s.edges.filter((e) => e.first && e.from === edge.from).length ===
               1)) &&
         integer(edge.id) &&
         edge.id > id &&
         edge.id < s.nextId,
     );
-    check(
-      edge.cap ===
-        capOf(
-          board,
-          edge.path,
-          board.nodes.find((n) => n.id === edge.to),
-        ) *
-          (edge.wide ? 2 : 1) &&
-        integer(edge.flow) &&
-        edge.flow <= edge.cap,
-    );
     id = edge.id;
     cost += edge.cost;
     board.edges.push(edge);
   }
+  // What a line carries is known only now that all of them lie.
+  for (const e of s.edges)
+    check(
+      e.cap === capOf(board, e.path, node(board, e.to)) * (e.wide ? 2 : 1) &&
+        integer(e.flow) &&
+        e.flow <= e.cap,
+    );
+  for (const j of board.joints)
+    check(["from", "to"].every((k) => s.edges.some((e) => e[k] === j.id)));
   check(cost <= s.spent);
-  const weeks = readWeeks(
+  const totals = readWeeks(
     s.weeks,
-    s.stage + Number(s.choosing || (s.completed && !s.lost)),
+    Math.min(weeks, s.stage + Number(s.choosing || (s.completed && !s.lost))),
     s.total,
   );
   // Only a week that is counted from its first turn can be compared later.
@@ -320,7 +336,7 @@ function decodeState(level, saved) {
   return {
     ...s,
     gate: board.gate,
-    weeks,
+    weeks: totals,
     got,
     trial: undefined,
     // The promised city, only if this map really offers it.
@@ -336,27 +352,12 @@ function decodeBest(best) {
   return best;
 }
 // Endless maps are not stored. Their seed builds the same map again.
-const find = (id, seed, version, way) =>
+const find = (id, seed, way) =>
   id === "seasons" && here()
     ? region(way)
     : id === "endless"
-      ? makeEndless(
-          seed ?? randomSeed(),
-          [1, 2].includes(version) ? version : undefined,
-        )
-      : begun(
-          levels.find((l) => l.id === id),
-          version,
-        );
-// A map that was drawn again keeps its old shape for a game that was begun on it.
-const begun = (level, version) => {
-  const map = version && level && former(level, version);
-  return map && map !== level && map.version === version
-    ? { ...map, now: level }
-    : level;
-};
-// The first level stays at the root because older saves and the Android store expect it there.
-// Every other level lives in "levels", keyed by id.
+      ? makeEndless(seed ?? randomSeed())
+      : levels.find((l) => l.id === id);
 function decode(raw) {
   const data = JSON.parse(raw);
   if (data?.schemaVersion > 1) return { future: true };
@@ -368,29 +369,21 @@ function decode(raw) {
     const v = data.settings[key];
     if (!Number.isInteger(v) || v < 0 || v > 100) delete data.settings[key];
   }
-  const stored = {
-    ...data.levels,
-    [first.id]: { state: data.state, best: data.best },
-  };
-  const active = data.active ?? first.id;
-  const records = {};
-  for (const id of [...Object.keys(stored), active]) {
-    const { state, best } = stored[id] ?? {};
+  const { active, levels: stored } = data,
+    records = {};
+  for (const id of new Set([...Object.keys(stored), active])) {
+    const { state, best, keep, last } = stored[id] ?? {};
     if (id === "endless" && state) check(goodSeed(state.seed));
-    const level = find(id, state?.seed, state?.levelVersion, state?.way);
+    const level = find(id, state?.seed, state?.way);
     if (!level || state?.levelVersion > level.version) return { future: true };
     // A redrawn map cannot continue an old game. Only that game is dropped.
-    const usable = state && !(state.levelVersion < level.version);
+    const usable = state && state.levelVersion === level.version;
     records[id] = {
       state: usable ? decodeState(level, state) : null,
       // A missing total must not break the journey or discard a playable run.
       best: id === "endless" && !integer(best?.total) ? null : decodeBest(best),
+      ...(id === "endless" && { keep: readMap(keep), last: readLast(last) }),
     };
-    if (id === "endless")
-      Object.assign(records[id], {
-        keep: readMap(stored[id]?.keep),
-        last: readLast(stored[id]?.last),
-      });
   }
   return { settings: data.settings, active, records };
 }
@@ -402,29 +395,24 @@ const pack = (s) => ({
   speed: 0,
   undo: null,
 });
-function encode(settings, active, records) {
-  const { [first.id]: root, ...others } = records;
-  return JSON.stringify({
+const encode = (settings, active, records) =>
+  JSON.stringify({
     schemaVersion: 1,
     savedAt: new Date().toISOString(),
     settings,
-    best: root?.best ?? null,
-    state: pack(root?.state ?? createState(first)),
     active,
     levels: Object.fromEntries(
-      Object.entries(others).map(([id, { state, ...rest }]) => [
+      Object.entries(records).map(([id, { state, ...rest }]) => [
         id,
         { state: state && pack(state), ...rest },
       ]),
     ),
   });
-}
-// The first argument is kept for callers that still pass the opening level. The
-// settings are those the player had in the other game a moment ago.
-export function openSave(_first, storage, brought) {
-  [first] = levels;
-  key = here() ? saveKey : "griduza.intro";
-  backup = key + ".backup";
+// The settings are those the player had in the other game a moment ago.
+export function openSave(storage, brought) {
+  const [first] = levels,
+    key = here() ? keys.seasons : keys.campaign,
+    backup = spareOf(key);
   function read(k) {
     const raw = storage.getItem(k);
     if (raw === null) return {};
@@ -443,7 +431,7 @@ export function openSave(_first, storage, brought) {
     mine;
   try {
     storage ??= window.localStorage;
-    all = !!storage.getItem(openKey);
+    all = !!storage.getItem(keys.open);
     current = read(key);
     mine = current.raw;
     if (current.broken || !current.raw) current = read(backup);
@@ -487,13 +475,9 @@ export function openSave(_first, storage, brought) {
       own.keep = old;
       return false;
     },
-    // The endless run that was finished last. A save from before knows it only
-    // from the finished network itself.
+    // The endless run that was finished last.
     get last() {
-      const own = records.endless;
-      return (
-        own?.last ?? (own?.state?.completed ? lastOf(own.state) : undefined)
-      );
+      return records.endless?.last;
     },
     // The finished game while one of its weeks is tried again. This is the only border
     // between the two: until it is let go, nothing but the finished game is stored.
@@ -513,8 +497,8 @@ export function openSave(_first, storage, brought) {
     openAll() {
       all = !all;
       try {
-        if (all) storage.setItem(openKey, 1);
-        else storage.removeItem(openKey);
+        if (all) storage.setItem(keys.open, 1);
+        else storage.removeItem(keys.open);
       } catch {
         // Then it lasts as long as this page.
       }
@@ -542,15 +526,13 @@ export function openSave(_first, storage, brought) {
       if (!save.unlocked(id) || !save.write(s)) return false;
       const old = active,
         target = record(id),
-        previous = target.state,
-        { last } = target;
+        previous = target.state;
       active = id;
-      if (id === "endless") target.last = save.last;
-      if (map) target.state = createState(find(id, map.seed, map.version));
+      if (map) target.state = createState(find(id, map.seed));
       else if (!look && previous?.completed) target.state = null;
       if (!save.write()) {
         active = old;
-        Object.assign(target, { state: previous, last });
+        target.state = previous;
         return false;
       }
       closed = true;
@@ -581,22 +563,14 @@ export function openSave(_first, storage, brought) {
       }
     },
     // Back to the first launch: levels, records and settings. The page must reload
-    // afterwards. A fresh save is written because the Android store cannot delete.
+    // afterwards.
     eraseAll() {
       try {
-        const raw = encode(defaults, first.id, {});
-        storage.setItem(backup, raw);
-        storage.setItem(key, raw);
-        check(storage.getItem(key) === raw);
-        for (const k of [
-          saveKey,
-          saveKey + ".backup",
-          runsKey,
-          lastKey,
-          openKey,
-          shiftKey,
-        ])
-          storage.removeItem?.(k);
+        for (const k of Object.values(keys)) {
+          storage.removeItem(k);
+          storage.removeItem(spareOf(k));
+        }
+        check(storage.getItem(key) === null);
         closed = true;
         return true;
       } catch {

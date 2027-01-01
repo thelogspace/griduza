@@ -1,13 +1,20 @@
-// The maps of 1.5.22. Their networks are known in every detail, and a game that was
-// begun on one of them still ends there. What the rules do is tested on them, so that
-// other waves in a level do not change what these tests say.
+// The maps of 1.5.22 and 1.5.23. Their networks are known in every detail. What the rules
+// do is tested on them, so that other waves in a level do not change what these tests say.
 import { applyCommand, tick } from "../../src/game.js";
+import maps from "../fixtures/maps.json";
 import { levels } from "../../src/levels.js";
-import { former } from "../../src/short.js";
-import waves from "./waves.json";
-export const published = levels.map((l) =>
-  waves[l.id] ? former(l, l.version - 1) : l,
-);
+export const published = levels.map(({ id }) => maps[id]);
+// A save knows only the maps of today. These take their place, until the answer is called.
+export function usePublished() {
+  const today = structuredClone(levels),
+    put = (all) =>
+      levels.forEach((level, i) => {
+        for (const key of Object.keys(level)) delete level[key];
+        Object.assign(level, structuredClone(all[i]));
+      });
+  put(published);
+  return () => put(today);
+}
 // One step of a known network: [turn, what, where, ...]. A line is told by its bends.
 export function command(s, [, kind, ...a]) {
   const node = (id) => s.nodes.find((n) => n.id === id),

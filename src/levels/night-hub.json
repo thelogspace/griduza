@@ -3,6 +3,8 @@
   "version": 2,
   "name": "Gece Merkezi",
   "place": "Nil Deltası",
+  "lab": true,
+  "joints": true,
   "timed": true,
   "architecture": "domes",
   "land": ["#7f93c9", "#7385bd", "#c9b8e8", "#3c4a86", "#c7cdf0", "lamps"],
@@ -88,76 +90,117 @@
     [2, 16]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 3, "y": 9, "name": "Gize fabrikası" },
-    { "id": "p2", "type": "P", "x": 18, "y": 6, "name": "Süveyş fabrikası" },
-    { "id": "h1", "type": "H", "x": 12, "y": 9, "name": "Tanta" },
-    { "id": "c1", "type": "C", "x": 14, "y": 15, "name": "Kahire" },
-    { "id": "c2", "type": "C", "x": 14, "y": 3, "name": "İskenderiye" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 3,
+      "y": 9,
+      "name": "Gize fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 18,
+      "y": 6,
+      "name": "Süveyş fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 12,
+      "y": 9,
+      "name": "Tanta"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 14,
+      "y": 15,
+      "name": "Kahire"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 14,
+      "y": 3,
+      "name": "İskenderiye"
+    }
   ],
   "stages": [
     {
       "name": "Akşam",
       "ticks": 100,
-      "rate": { "p1": 4, "p2": 1 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 4,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Gece",
       "ticks": 110,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 2, "c2": 2 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      }
     },
     {
       "name": "Gece yarısı",
       "ticks": 100,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 1, "c2": 2 }
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
     },
     {
       "name": "Şafak",
       "ticks": 60,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 1, "c2": 1 },
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      },
       "light": 0.5
     },
     {
       "name": "Sabah",
       "ticks": 120,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 3, "c2": 1 },
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 1
+      },
       "light": 1
     },
     {
       "name": "Pazar günü",
       "ticks": 90,
-      "rate": { "p1": 3, "p2": 3 },
-      "demand": { "c1": 2, "c2": 2 },
+      "rate": {
+        "p1": 3,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      },
       "light": 1
     }
-  ],
-  "old": {
-    "version": 1,
-    "pass": 95,
-    "stages": [
-      {
-        "name": "Akşam",
-        "ticks": 40,
-        "rate": { "p1": 4, "p2": 1 },
-        "demand": { "c1": 1, "c2": 1 }
-      },
-      {
-        "name": "Gece",
-        "ticks": 20,
-        "rate": { "p1": 2, "p2": 1 },
-        "demand": { "c1": 2, "c2": 2 }
-      },
-      {
-        "name": "Sabah",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 2 },
-        "light": 1
-      }
-    ]
-  }
+  ]
 }

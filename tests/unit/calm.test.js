@@ -2,11 +2,10 @@ import { expect, it } from "vitest";
 import { applyCommand, createState, route, tick } from "../../src/game.js";
 import { makeEndless } from "../../src/endless.js";
 import { calmDetail, calmNow, calmText, spareLine } from "../../src/calm.js";
-import { levelOf } from "../../src/maps.js";
 import { openSave } from "../../src/save.js";
 import { rules } from "../../src/config.js";
-const at = (seed, week, version) => {
-  const s = createState(makeEndless(seed, version));
+const at = (seed, week) => {
+  const s = createState(makeEndless(seed));
   s.stage = week;
   s.tick = week * rules.weekTicks;
   for (const n of s.nodes) {
@@ -18,40 +17,20 @@ const at = (seed, week, version) => {
   return s;
 };
 it("calms one city in the tenth week and changes nothing else", () => {
-  for (const seed of [1, 2, 5, 77, 1000, 8919]) {
-    const old = makeEndless(seed, 2),
-      map = makeEndless(seed),
-      { calm } = map.stages[9];
-    expect(map.version).toBe(3);
-    expect(map.nodes).toEqual(old.nodes);
-    expect(map.obstacles).toEqual(old.obstacles);
-    expect(calm).toBeTruthy();
-    for (const [week, stage] of map.stages.entries()) {
-      expect(stage.rate).toEqual(old.stages[week].rate);
-      const less = week === 9 ? { [calm]: old.stages[9].demand[calm] - 1 } : {};
-      expect(stage.demand).toEqual({ ...old.stages[week].demand, ...less });
-      if (week !== 9) expect(stage.calm).toBeUndefined();
-    }
+  for (let seed = 1; seed < 400; seed += 7) {
+    const { stages } = makeEndless(seed),
+      { calm } = stages[9],
+      [before, during, after] = stages.slice(8, 11).map((x) => x.demand);
+    expect(stages.filter((a) => a.calm)).toEqual([stages[9]]);
     // What the sentence promises: the same before and after, and never nothing.
-    const [a, b, c] = map.stages.slice(8, 11).map((x) => x.demand[calm]);
-    expect([b + 1, b + 1]).toEqual([a, c]);
-    expect(b).toBeGreaterThan(0);
+    expect([before[calm], after[calm]]).toEqual([
+      during[calm] + 1,
+      during[calm] + 1,
+    ]);
+    expect(during[calm]).toBeGreaterThan(0);
+    // Nothing opens and nothing grows in that week.
+    expect({ ...during, [calm]: before[calm] }).toEqual(before);
   }
-});
-it("leaves a map without a fitting city as it was", () => {
-  for (const seed of [3, 42]) {
-    const { stages } = makeEndless(seed);
-    expect(stages).toEqual(makeEndless(seed, 2).stages);
-    expect(calmNow(at(seed, 9))).toBeNull();
-  }
-});
-it("plays kept maps with the rules they were kept with", () => {
-  for (const version of [1, 2, 3])
-    expect(levelOf({ seed: 8919, version })).toEqual(
-      makeEndless(8919, version),
-    );
-  for (const version of [1, 2])
-    expect(makeEndless(8919, version).stages[9].calm).toBeUndefined();
 });
 function reload(s) {
   const data = new Map(),
@@ -65,49 +44,44 @@ function reload(s) {
     "tight-network",
     "endless",
   ]) {
-    const step = openSave(null, storage);
+    const step = openSave(storage);
     step.best = { stars: 1, spent: 1 };
     expect(step.select(id, step.state)).toBe(true);
   }
-  expect(openSave(null, storage).write(s)).toBe(true);
-  const saved = openSave(null, storage);
+  expect(openSave(storage).write(s)).toBe(true);
+  const saved = openSave(storage);
   expect(saved.status).toBe("loaded");
   return saved.state;
 }
 it("asks for the same after every reload around the calm week", () => {
-  for (const [version, middle] of [
-    [2, 3],
-    [3, 2],
-  ])
-    for (const week of [8, 9, 10, 21, 29]) {
-      let s = at(8919, week, version);
-      const { demand } = s.nodes.find((n) => n.id === "c3");
-      if (week < 11) expect(demand).toBe(week === 9 ? middle : 3);
-      for (let i = 0; i < 3; i++) s = reload(s);
-      expect(s.level).toEqual(makeEndless(8919, version));
-      expect(s.nodes.find((n) => n.id === "c3").demand).toBe(demand);
-    }
+  for (const week of [8, 9, 10, 21, 29]) {
+    let s = at(8919, week);
+    const { demand } = s.nodes.find((n) => n.id === "c3");
+    for (let i = 0; i < 3; i++) s = reload(s);
+    expect(s.level).toEqual(makeEndless(8919));
+    expect(s.nodes.find((n) => n.id === "c3").demand).toBe(demand);
+  }
 });
 it("tells of it one week ahead, during it, and then no more", () => {
   const before = at(8919, 8);
   expect(calmNow(before)).toBeNull();
   before.choosing = true;
   expect(calmText(before, calmNow(before))).toBe(
-    "Dubai gelecek hafta daha az paket isteyecek. Sonra eski yoğunluğuna dönecek.",
+    "Tokyo gelecek hafta daha az paket isteyecek. Sonra eski yoğunluğuna dönecek.",
   );
   const during = at(8919, 9);
   expect(calmText(during, calmNow(during))).toBe(
-    "Dubai bu hafta daha az paket istiyor. Gelecek hafta eski yoğunluğuna dönecek.",
+    "Tokyo bu hafta daha az paket istiyor. Gelecek hafta eski yoğunluğuna dönecek.",
   );
   expect(calmDetail(during, calmNow(during))).toBe(
-    "Önce 3, bu hafta 2, sonra yine 3 paket.",
+    "Önce 4, bu hafta 3, sonra yine 4 paket.",
   );
   during.choosing = true;
   expect(calmNow(during)).toBeNull();
 });
 it("only calls a line spare when no city would go short without it", () => {
   let found = 0;
-  for (const seed of [8919, 1000, 5, 77]) {
+  for (const seed of [8919, 5, 77, 9]) {
     const s = at(seed, 9),
       calm = calmNow(s),
       city = s.nodes.find((n) => n.id === calm.id);

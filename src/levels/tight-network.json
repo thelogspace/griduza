@@ -113,56 +113,5 @@
       "target": 200,
       "min": 95
     }
-  ],
-  "old": {
-    "version": 2,
-    "starBudget": 108,
-    "stages": [
-      {
-        "name": "Bağla",
-        "rate": {
-          "p1": 2,
-          "p2": 1
-        },
-        "demand": {
-          "c1": 1,
-          "c2": 1,
-          "c3": 1,
-          "c4": 0
-        },
-        "target": 60,
-        "min": 90
-      },
-      {
-        "name": "Sıkışma",
-        "rate": {
-          "p1": 2,
-          "p2": 3
-        },
-        "demand": {
-          "c1": 2,
-          "c2": 1,
-          "c3": 2,
-          "c4": 0
-        },
-        "target": 140,
-        "min": 90
-      },
-      {
-        "name": "Genişlet",
-        "rate": {
-          "p1": 2,
-          "p2": 5
-        },
-        "demand": {
-          "c1": 2,
-          "c2": 2,
-          "c3": 2,
-          "c4": 1
-        },
-        "target": 200,
-        "min": 95
-      }
-    ]
-  }
+  ]
 }

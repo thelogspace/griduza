@@ -1,8 +1,9 @@
 // Aynı Şehir, Üç Mevsim. The region with its own save, one choice before
 // summer and two finished networks that can be laid side by side.
-import { createState } from "./game.js";
+import { createState, node } from "./game.js";
 import { figures } from "./results.js";
-import { region, fund, lastKey, runsKey as key, saveKey } from "./region.js";
+import { region, fund } from "./region.js";
+import { keys } from "./storage.js";
 const labels = { coast: "Kıyı", inland: "İç kesim" };
 const part = (tag, text, className = "") => {
   const el = document.createElement(tag);
@@ -13,12 +14,12 @@ const part = (tag, text, className = "") => {
 // How the seasons stand, for the menu of the other game. Only a look at their save.
 export function peek() {
   try {
-    const { state } = JSON.parse(localStorage.getItem(saveKey)),
+    const { state } = JSON.parse(localStorage.getItem(keys.seasons)),
       { stage, notice, completed } = state;
     return (
       state.spent && {
         state,
-        last: localStorage.getItem(lastKey) && !completed,
+        last: localStorage.getItem(keys.last) && !completed,
         text: completed
           ? "Üç mevsim tamam"
           : region(state.way).stages[stage].name +
@@ -39,7 +40,7 @@ const unpack = (kept) => ({
 });
 function read() {
   try {
-    const kept = JSON.parse(localStorage.getItem(key));
+    const kept = JSON.parse(localStorage.getItem(keys.runs));
     if (kept && Array.isArray(kept.runs)) return kept;
   } catch {
     // A note that does not read is only left out. The game has its own save.
@@ -67,7 +68,7 @@ export function createSeasons(o) {
     { leave } = o;
   const store = () => {
     try {
-      localStorage.setItem(key, JSON.stringify(kept));
+      localStorage.setItem(keys.runs, JSON.stringify(kept));
     } catch {
       // Without room the game goes on, only the way back is missing.
     }
@@ -354,7 +355,7 @@ export function createSeasons(o) {
       "runs inspect pinned",
       true,
     );
-    const better = id && less > 0 ? s.nodes.find((n) => n.id === id) : null;
+    const better = id && less > 0 ? node(s, id) : null;
     mark(
       [],
       s.nodes.filter((n) => n.demand),

@@ -3,6 +3,9 @@
   "version": 2,
   "name": "Boğaz",
   "place": "İstanbul",
+  "lab": true,
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "skyline",
   "land": ["#f3b7a0", "#e8a68e", "#ffd9c2", "#a8646a", "#b9cdf4", "beacon"],
@@ -110,11 +113,41 @@
     [2, 3]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 3, "y": 9, "name": "Avrupa fabrikası" },
-    { "id": "p2", "type": "P", "x": 18, "y": 18, "name": "Anadolu fabrikası" },
-    { "id": "c1", "type": "C", "x": 6, "y": 4, "name": "Beşiktaş" },
-    { "id": "c2", "type": "C", "x": 17, "y": 6, "name": "Üsküdar" },
-    { "id": "c3", "type": "C", "x": 16, "y": 13, "name": "Kadıköy" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 3,
+      "y": 9,
+      "name": "Avrupa fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 18,
+      "y": 18,
+      "name": "Anadolu fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 6,
+      "y": 4,
+      "name": "Beşiktaş"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 17,
+      "y": 6,
+      "name": "Üsküdar"
+    },
+    {
+      "id": "c3",
+      "type": "C",
+      "x": 16,
+      "y": 13,
+      "name": "Kadıköy"
+    }
   ],
   "edges": [
     {
@@ -137,38 +170,80 @@
     {
       "name": "İlk geçiş",
       "ticks": 100,
-      "rate": { "p1": 3, "p2": 1 },
-      "demand": { "c1": 1, "c2": 1, "c3": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 0
+      }
     },
     {
       "name": "Anadolu yoğunluğu",
       "ticks": 130,
-      "rate": { "p1": 3, "p2": 2 },
-      "demand": { "c1": 1, "c2": 4, "c3": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 4,
+        "c3": 0
+      }
     },
     {
       "name": "Nefes",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Avrupa yoğunluğu",
       "ticks": 130,
-      "rate": { "p1": 4, "p2": 3 },
-      "demand": { "c1": 3, "c2": 1, "c3": 1 }
+      "rate": {
+        "p1": 4,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 1,
+        "c3": 1
+      }
     },
     {
       "name": "Kadıköy pazarı",
       "ticks": 110,
-      "rate": { "p1": 3, "p2": 4 },
-      "demand": { "c1": 1, "c2": 2, "c3": 2 }
+      "rate": {
+        "p1": 3,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2,
+        "c3": 2
+      }
     },
     {
       "name": "İki yaka birden",
       "ticks": 90,
-      "rate": { "p1": 3, "p2": 4 },
-      "demand": { "c1": 2, "c2": 2, "c3": 2 }
+      "rate": {
+        "p1": 3,
+        "p2": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2,
+        "c3": 2
+      }
     }
   ],
   "shift": {
@@ -182,68 +257,80 @@
       {
         "name": "Akşamüstü",
         "ticks": 90,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 1, "c3": 1 }
+        "rate": {
+          "p1": 3,
+          "p2": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1,
+          "c3": 1
+        }
       },
       {
         "name": "Avrupa iskelesi",
         "ticks": 120,
-        "rate": { "p1": 3, "p2": 2 },
-        "demand": { "c1": 3, "c2": 1, "c3": 1 }
+        "rate": {
+          "p1": 3,
+          "p2": 2
+        },
+        "demand": {
+          "c1": 3,
+          "c2": 1,
+          "c3": 1
+        }
       },
       {
         "name": "Sis",
         "ticks": 60,
-        "rate": { "p1": 2, "p2": 2 },
-        "demand": { "c1": 1, "c2": 1, "c3": 1 }
+        "rate": {
+          "p1": 2,
+          "p2": 2
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1,
+          "c3": 1
+        }
       },
       {
         "name": "Denizden gelen yük",
         "ticks": 110,
-        "rate": { "p1": 2, "p2": 4 },
-        "demand": { "c1": 1, "c2": 1, "c3": 3 }
+        "rate": {
+          "p1": 2,
+          "p2": 4
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1,
+          "c3": 3
+        }
       },
       {
         "name": "Ters akıntı",
         "ticks": 110,
-        "rate": { "p1": 3, "p2": 3 },
-        "demand": { "c1": 2, "c2": 3, "c3": 1 }
+        "rate": {
+          "p1": 3,
+          "p2": 3
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 3,
+          "c3": 1
+        }
       },
       {
         "name": "Sabah seferi",
         "ticks": 90,
-        "rate": { "p1": 4, "p2": 4 },
-        "demand": { "c1": 3, "c2": 2, "c3": 2 }
-      }
-    ]
-  },
-  "old": {
-    "version": 1,
-    "pass": 95,
-    "stages": [
-      {
-        "name": "İlk geçiş",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 1, "c3": 0 }
-      },
-      {
-        "name": "Yoğun günler",
-        "ticks": 30,
-        "rate": { "p1": 4, "p2": 2 },
-        "demand": { "c1": 1, "c2": 3, "c3": 0 }
-      },
-      {
-        "name": "Nefes",
-        "ticks": 20,
-        "rate": { "p1": 3, "p2": 2 },
-        "demand": { "c1": 1, "c2": 1, "c3": 1 }
-      },
-      {
-        "name": "İki yaka birden",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 4 },
-        "demand": { "c1": 3, "c2": 2, "c3": 2 }
+        "rate": {
+          "p1": 4,
+          "p2": 4
+        },
+        "demand": {
+          "c1": 3,
+          "c2": 2,
+          "c3": 2
+        }
       }
     ]
   }

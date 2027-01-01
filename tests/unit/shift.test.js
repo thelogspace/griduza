@@ -15,10 +15,10 @@ import {
   decisions,
   keepShift,
   shiftBest,
-  shiftKey,
   shiftOf,
   snapshot,
 } from "../../src/shift.js";
+import { keys } from "../../src/storage.js";
 import { command, play as run } from "./maps.js";
 import nets from "./shifts.json";
 const map = (id) => levels.find((l) => l.id === id),
@@ -129,7 +129,7 @@ it("keeps its best beside the record of the level", () => {
   expect(keepShift(second)).toEqual(before);
   expect(shiftBest(port).won).toEqual(["door", "rack"]);
   expect(shiftBest(port).left).toBeGreaterThanOrEqual(before.left);
-  expect(Object.keys(data)).toEqual([shiftKey]);
+  expect(Object.keys(data)).toEqual([keys.shifts]);
   // The other shift has a record of its own.
   expect(shiftBest(map("bosphorus"))).toBeNull();
   keepShift(play("bosphorus", nets.bosphorus.wide.steps).s);
@@ -137,18 +137,16 @@ it("keeps its best beside the record of the level", () => {
   expect(shiftBest(port).won).toEqual(["door", "rack"]);
   // What someone else wrote there is never shown as a record.
   for (const bad of ["{", "null", '{"one-port":{"left":99,"won":["door"]}}']) {
-    data[shiftKey] = bad;
+    data[keys.shifts] = bad;
     expect(shiftBest(port)).toBeNull();
   }
 });
-it("does not compare with a shift of other waves, and keeps what won it", () => {
-  data[shiftKey] = '{"one-port":{"left":9,"won":["door"]}}';
-  expect(shiftBest(port)).toEqual({ left: null, won: ["door"] });
+it("keeps the better of two results, and everything that won", () => {
+  data[keys.shifts] = '{"one-port":{"left":9,"won":["door"]}}';
   const { s } = play("one-port", nets["one-port"].depot.steps);
   keepShift(s);
   const { left, won } = shiftBest(port);
-  expect(won).toEqual(["door", "depot"]);
-  expect(left).toBeLessThan(9);
+  expect([left, won]).toEqual([9, ["door", "depot"]]);
 });
 it("follows a line over its depot to the city it feeds", () => {
   const s = createState(shiftOf(map("bosphorus")));

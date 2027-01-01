@@ -3,6 +3,7 @@
   "version": 2,
   "name": "Yeniden Bağla",
   "place": "Marmara",
+  "joints": true,
   "architecture": "stones",
   "landmarks": {
     "c4": "harbour"

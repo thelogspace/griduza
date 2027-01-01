@@ -4,7 +4,9 @@
   "name": "İlk Hat",
   "place": "Trakya",
   "architecture": "hall",
-  "landmarks": { "c1": "cottage" },
+  "landmarks": {
+    "c1": "cottage"
+  },
   "size": 12,
   "goldBudget": 65,
   "obstacles": [],

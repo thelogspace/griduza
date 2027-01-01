@@ -1,6 +1,6 @@
 // One player from the first level to the last one: every level is opened by the one
 // before it, built with the usual credits and finished by the turns of the game.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import {
   advance,
   applyCommand,
@@ -18,7 +18,7 @@ import { vow, vowIn } from "../../src/vow.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
 import waves from "./waves.json";
-import { published } from "./maps.js";
+import { published, usePublished } from "./maps.js";
 const at = (s, id) => {
     const { x, y } = s.nodes.find((n) => n.id === id);
     return [x, y];
@@ -146,7 +146,7 @@ it("earns 96 stars in one save from the first level to the last", () => {
       setItem: (k, v) => (data[k] = v),
     };
   for (const [i, level] of levels.entries()) {
-    const save = openSave(null, storage),
+    const save = openSave(storage),
       s = save.state;
     expect(s.levelId).toBe(level.id);
     expect(s.credits).toBe(createState(level).credits);
@@ -162,7 +162,7 @@ it("earns 96 stars in one save from the first level to the last", () => {
     save.best = { stars, spent };
     expect(next ? save.select(next.id, s) : save.write(s)).toBe(true);
   }
-  const end = openSave(null, storage);
+  const end = openSave(storage);
   expect(end.status).toBe("loaded");
   expect(levels.reduce((v, l) => v + end.bestOf(l.id).stars, 0)).toBe(96);
 }, 30000);
@@ -382,13 +382,14 @@ describe("a promise to one city", () => {
     expect(vow(sold)).toBeUndefined();
   });
   it("comes back from a save in the middle of a run", () => {
-    const data = { "griduza.open": "1" },
+    onTestFinished(usePublished());
+    const data = { "griduza.2.acik": "1" },
       storage = {
         getItem: (k) => data[k] ?? null,
         setItem: (k, v) => (data[k] = v),
       },
-      load = () => openSave(null, storage).state,
-      save = openSave(null, storage);
+      load = () => openSave(storage).state,
+      save = openSave(storage);
     expect(save.select("two-metros", save.state)).toBe(true);
     const { steps } = networks["two-metros"]["taşı 24"],
       s = Object.assign(load(), createState(level("two-metros")));
@@ -396,19 +397,16 @@ describe("a promise to one city", () => {
     finish(s, steps, 40);
     const half = vow(s);
     expect(half.short).toBe(true);
-    expect(openSave(null, storage).write(s)).toBe(true);
+    expect(openSave(storage).write(s)).toBe(true);
     const next = load();
     expect(vow(next)).toEqual(half);
     finish(next, steps);
     expect(vow(next).now).toBe("Tokyo’ya 16 paket eksik gitti");
-    // Unknown cities are dropped, and a save from before has none.
+    // Unknown cities are dropped.
     for (const wrong of ["c3", "toString", 7, null, undefined]) {
-      expect(openSave(null, storage).write({ ...s, vow: wrong })).toBe(true);
+      expect(openSave(storage).write({ ...s, vow: wrong })).toBe(true);
       expect(load().vow).toBeUndefined();
     }
     expect(vowIn(level("intro"), "c1")).toBeUndefined();
-    expect(
-      vowIn({ ...level("two-metros"), now: { version: 9 } }, "c1"),
-    ).toBeUndefined();
   });
 });

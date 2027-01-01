@@ -400,7 +400,7 @@ test("a cell comes as near on the biggest map as on the smallest, up to its corn
 const stored = (page) =>
   page.evaluate(() =>
     JSON.stringify({
-      ...JSON.parse(localStorage.getItem("griduza.intro")),
+      ...JSON.parse(localStorage.getItem("griduza.2.kampanya")),
       savedAt: 0,
     }),
   );
@@ -833,13 +833,13 @@ async function crowned(page, id, steps, missing, today) {
         tick(s);
       }
       save.write(s);
-      const data = JSON.parse(localStorage["griduza.intro"]);
+      const data = JSON.parse(localStorage["griduza.2.kampanya"]);
       for (const l of levels) {
         const best = l.id === missing ? null : { stars: 3, spent: 30 };
         if (l.id === "intro") data.best = best;
         else data.levels[l.id] = { state: null, ...data.levels[l.id], best };
       }
-      localStorage["griduza.intro"] = JSON.stringify(data);
+      localStorage["griduza.2.kampanya"] = JSON.stringify(data);
     },
     { id, missing },
   );
@@ -848,7 +848,7 @@ async function crowned(page, id, steps, missing, today) {
 }
 const kept = (page, id) =>
   page.evaluate((id) => {
-    const { state, best } = JSON.parse(localStorage["griduza.intro"]).levels[
+    const { state, best } = JSON.parse(localStorage["griduza.2.kampanya"]).levels[
       id
     ];
     return { best, lines: state.edges.length, tick: state.tick };
@@ -1039,7 +1039,7 @@ test("all levels opened by taps and only the last one won is no campaign", async
   await act(page, "Bölümler").tap();
   await expect(page.locator("dialog")).toContainText("Büyük final · 1/2");
   // Without the five taps the one that was won stays open, the others do not.
-  await page.evaluate(() => localStorage.removeItem("griduza.open"));
+  await page.evaluate(() => localStorage.removeItem("griduza.2.acik"));
   await page.reload();
   await ready(page);
   await act(page, "Bölümler").tap();
@@ -1060,7 +1060,7 @@ test("a line can be put first and taken back on its card", async ({ page }) => {
   ]);
   const path = await page.evaluate(
     () =>
-      JSON.parse(localStorage["griduza.intro"])
+      JSON.parse(localStorage["griduza.2.kampanya"])
         .levels["first-wave"].state.edges.filter((e) => e.from === "p1")
         .at(-1).path,
   );
@@ -1203,7 +1203,7 @@ test("a line goes to the other city in one step, after a look at both", async ({
     state = () =>
       page.evaluate(
         () =>
-          JSON.parse(localStorage["griduza.intro"]).levels["two-metros"].state,
+          JSON.parse(localStorage["griduza.2.kampanya"]).levels["two-metros"].state,
       ),
     line = async (to) => {
       const { edges } = await state(),
@@ -1299,7 +1299,7 @@ async function link(page, ...ends) {
   await page.locator("#confirm").tap();
 }
 const shiftOn = (page) =>
-  page.evaluate(() => JSON.parse(localStorage["griduza.vardiya"] ?? "null"));
+  page.evaluate(() => JSON.parse(localStorage["griduza.2.vardiya"] ?? "null"));
 test("a long shift is won with one investment and two moves, beside the record", async ({
   page,
 }) => {
@@ -1390,7 +1390,7 @@ for (const [id, title, credits, ends] of [
       purse = page.locator("#credits"),
       kept = () =>
         page.evaluate((id) => {
-          const { levels } = JSON.parse(localStorage["griduza.intro"]);
+          const { levels } = JSON.parse(localStorage["griduza.2.kampanya"]);
           return [levels.monsoon.state.edges, levels[id].best];
         }, id);
     if ((await page.locator("#play").textContent()) === "Duraklat")
@@ -1400,7 +1400,7 @@ for (const [id, title, credits, ends] of [
     expect(before[0]).toHaveLength(3);
     // A record of other waves: what won it counts, its crates are not compared.
     await page.evaluate((id) => {
-      localStorage["griduza.vardiya"] = JSON.stringify({
+      localStorage["griduza.2.vardiya"] = JSON.stringify({
         [id]: { edition: 9, left: 2, won: ["depot"] },
       });
     }, id);

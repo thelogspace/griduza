@@ -3,6 +3,9 @@
   "version": 3,
   "name": "Aktarma Limanı",
   "place": "İskenderun Körfezi",
+  "lab": true,
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "harbour",
   "land": ["#f0c98f", "#e6bb7c", "#ffe3b0", "#a87a48", "#a6e0f0", "beacon"],
@@ -139,102 +142,126 @@
     [17, 9]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 2, "y": 6, "name": "Yumurtalık fabrikası" },
-    { "id": "p2", "type": "P", "x": 4, "y": 17, "name": "Payas fabrikası" },
-    { "id": "h1", "type": "H", "x": 12, "y": 7, "name": "Liman" },
-    { "id": "c1", "type": "C", "x": 18, "y": 4, "name": "Kırıkhan" },
-    { "id": "c2", "type": "C", "x": 18, "y": 13, "name": "Antakya" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 2,
+      "y": 6,
+      "name": "Yumurtalık fabrikası"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 4,
+      "y": 17,
+      "name": "Payas fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 12,
+      "y": 7,
+      "name": "Liman"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 18,
+      "y": 4,
+      "name": "Kırıkhan"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 18,
+      "y": 13,
+      "name": "Antakya"
+    }
   ],
   "stages": [
     {
       "name": "Rahat liman",
       "ticks": 90,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 0 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
     },
     {
       "name": "İlk yoğunluk",
       "ticks": 50,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 2, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1
+      }
     },
     {
       "name": "Durgun deniz",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Kırıkhan büyür",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 2, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 1
+      }
     },
     {
       "name": "Antakya büyür",
       "ticks": 120,
-      "rate": { "p1": 2, "p2": 3 },
-      "demand": { "c1": 1, "c2": 2 }
+      "rate": {
+        "p1": 2,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
     },
     {
       "name": "Ara",
       "ticks": 50,
-      "rate": { "p1": 2, "p2": 2 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Yoğun hafta",
       "ticks": 60,
-      "rate": { "p1": 3, "p2": 3 },
-      "demand": { "c1": 2, "c2": 2 }
-    }
-  ],
-  "old": {
-    "version": 2,
-    "pass": 88,
-    "stages": [
-      {
-        "name": "Rahat liman",
-        "ticks": 45,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 0 }
+      "rate": {
+        "p1": 3,
+        "p2": 3
       },
-      {
-        "name": "Yük ikiye ayrılır",
-        "ticks": 30,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 1, "c2": 1 }
-      },
-      {
-        "name": "Yoğun hafta",
-        "ticks": 15,
-        "rate": { "p1": 3, "p2": 1 },
-        "demand": { "c1": 2, "c2": 1 }
+      "demand": {
+        "c1": 2,
+        "c2": 2
       }
-    ],
-    "old": {
-      "version": 1,
-      "stages": [
-        {
-          "name": "Rahat liman",
-          "ticks": 50,
-          "rate": { "p1": 3, "p2": 1 },
-          "demand": { "c1": 1, "c2": 0 }
-        },
-        {
-          "name": "Yük ikiye ayrılır",
-          "ticks": 30,
-          "rate": { "p1": 3, "p2": 1 },
-          "demand": { "c1": 1, "c2": 1 }
-        },
-        {
-          "name": "Yoğun hafta",
-          "ticks": 10,
-          "rate": { "p1": 3, "p2": 1 },
-          "demand": { "c1": 2, "c2": 1 }
-        }
-      ],
-      "pass": 90
     }
-  }
+  ]
 }

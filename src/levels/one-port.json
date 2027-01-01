@@ -3,6 +3,9 @@
   "version": 3,
   "name": "Tek Liman",
   "place": "Ligurya Kıyısı",
+  "lab": true,
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "terrace",
   "land": ["#e9c79a", "#dcb786", "#fbe4b8", "#9c6b4a", "#a9dcef", "beacon"],
@@ -142,49 +145,127 @@
     [8, 13]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 10, "y": 20, "name": "Korsika fabrikası" },
-    { "id": "h1", "type": "H", "x": 10, "y": 13, "name": "Cenova Limanı" },
-    { "id": "p2", "type": "P", "x": 18, "y": 13, "name": "Spezia fabrikası" },
-    { "id": "p3", "type": "P", "x": 10, "y": 2, "name": "Parma fabrikası" },
-    { "id": "c1", "type": "C", "x": 15, "y": 4, "name": "Milano" },
-    { "id": "c2", "type": "C", "x": 4, "y": 4, "name": "Torino" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 10,
+      "y": 20,
+      "name": "Korsika fabrikası"
+    },
+    {
+      "id": "h1",
+      "type": "H",
+      "x": 10,
+      "y": 13,
+      "name": "Cenova Limanı"
+    },
+    {
+      "id": "p2",
+      "type": "P",
+      "x": 18,
+      "y": 13,
+      "name": "Spezia fabrikası"
+    },
+    {
+      "id": "p3",
+      "type": "P",
+      "x": 10,
+      "y": 2,
+      "name": "Parma fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 15,
+      "y": 4,
+      "name": "Milano"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 4,
+      "y": 4,
+      "name": "Torino"
+    }
   ],
   "stages": [
     {
       "name": "Bahar",
       "ticks": 110,
-      "rate": { "p1": 2, "p2": 2, "p3": 1 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Fuar haftası",
       "ticks": 120,
-      "rate": { "p1": 2, "p2": 2, "p3": 1 },
-      "demand": { "c1": 3, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 1
+      }
     },
     {
       "name": "İki şehir",
       "ticks": 100,
-      "rate": { "p1": 2, "p2": 2, "p3": 2 },
-      "demand": { "c1": 3, "c2": 2 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 2
+      }
     },
     {
       "name": "Durgun deniz",
       "ticks": 60,
-      "rate": { "p1": 2, "p2": 2, "p3": 1 },
-      "demand": { "c1": 1, "c2": 1 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Torino pazarı",
       "ticks": 120,
-      "rate": { "p1": 3, "p2": 2, "p3": 1 },
-      "demand": { "c1": 1, "c2": 3 }
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 3
+      }
     },
     {
       "name": "Yaz sonu",
       "ticks": 100,
-      "rate": { "p1": 2, "p2": 2, "p3": 1 },
-      "demand": { "c1": 3, "c2": 3 }
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 1
+      },
+      "demand": {
+        "c1": 3,
+        "c2": 3
+      }
     }
   ],
   "shift": {
@@ -198,92 +279,94 @@
       {
         "name": "Liman hazırlanıyor",
         "ticks": 100,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 1, "c2": 1 }
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 1
+        }
       },
       {
         "name": "Fuar",
         "ticks": 110,
-        "rate": { "p1": 2, "p2": 3, "p3": 1 },
-        "demand": { "c1": 4, "c2": 2 }
+        "rate": {
+          "p1": 2,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 4,
+          "c2": 2
+        }
       },
       {
         "name": "Sakin deniz",
         "ticks": 50,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 2, "c2": 1 }
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 1
+        }
       },
       {
         "name": "Torino yoğun",
         "ticks": 120,
-        "rate": { "p1": 2, "p2": 3, "p3": 1 },
-        "demand": { "c1": 1, "c2": 3 }
+        "rate": {
+          "p1": 2,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 1,
+          "c2": 3
+        }
       },
       {
         "name": "Fabrika bakımda",
         "ticks": 50,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 2, "c2": 1 }
+        "rate": {
+          "p1": 2,
+          "p2": 2,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 1
+        }
       },
       {
         "name": "Gece seferi",
         "ticks": 100,
-        "rate": { "p1": 2, "p2": 3, "p3": 1 },
-        "demand": { "c1": 3, "c2": 2 }
+        "rate": {
+          "p1": 2,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 3,
+          "c2": 2
+        }
       },
       {
         "name": "İki şehir birden",
         "ticks": 60,
-        "rate": { "p1": 3, "p2": 3, "p3": 1 },
-        "demand": { "c1": 2, "c2": 4 }
+        "rate": {
+          "p1": 3,
+          "p2": 3,
+          "p3": 1
+        },
+        "demand": {
+          "c1": 2,
+          "c2": 4
+        }
       }
     ]
-  },
-  "old": {
-    "version": 2,
-    "pass": 94,
-    "stages": [
-      {
-        "name": "Bahar",
-        "ticks": 30,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 1, "c2": 1 }
-      },
-      {
-        "name": "Fuar haftası",
-        "ticks": 30,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 3, "c2": 1 }
-      },
-      {
-        "name": "İki şehir",
-        "ticks": 25,
-        "rate": { "p1": 2, "p2": 2, "p3": 1 },
-        "demand": { "c1": 3, "c2": 2 }
-      }
-    ],
-    "old": {
-      "version": 1,
-      "stages": [
-        {
-          "name": "Bahar",
-          "ticks": 30,
-          "rate": { "p1": 2, "p2": 2, "p3": 1 },
-          "demand": { "c1": 1, "c2": 1 }
-        },
-        {
-          "name": "Fuar haftası",
-          "ticks": 30,
-          "rate": { "p1": 2, "p2": 2, "p3": 1 },
-          "demand": { "c1": 3, "c2": 1 }
-        },
-        {
-          "name": "İki şehir",
-          "ticks": 25,
-          "rate": { "p1": 2, "p2": 2, "p3": 1 },
-          "demand": { "c1": 2, "c2": 2 }
-        }
-      ]
-    }
   }
 }

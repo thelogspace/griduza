@@ -3,6 +3,7 @@
   "version": 4,
   "name": "Dengeli Dağıtım",
   "place": "Karadeniz",
+  "joints": true,
   "decision": "Fabrika 1 sonda yavaşlayacak. Yeni hatlar nereden gelsin?",
   "landmarks": {
     "c2": "terrace",

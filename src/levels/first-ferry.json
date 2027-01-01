@@ -3,6 +3,8 @@
   "version": 2,
   "name": "İlk Sefer",
   "place": "İzmit Körfezi",
+  "relay": true,
+  "joints": true,
   "timed": true,
   "architecture": "harbour",
   "land": ["#a9dd8f", "#99cf80", "#d0f0a8", "#4f8f6c", "#9fdcf2", "beacon"],
@@ -79,64 +81,73 @@
     [9, 14]
   ],
   "nodes": [
-    { "id": "p1", "type": "P", "x": 7, "y": 3, "name": "Gebze fabrikası" },
-    { "id": "c1", "type": "C", "x": 3, "y": 13, "name": "Karamürsel" },
-    { "id": "c2", "type": "C", "x": 12, "y": 13, "name": "Gölcük" }
+    {
+      "id": "p1",
+      "type": "P",
+      "x": 7,
+      "y": 3,
+      "name": "Gebze fabrikası"
+    },
+    {
+      "id": "c1",
+      "type": "C",
+      "x": 3,
+      "y": 13,
+      "name": "Karamürsel"
+    },
+    {
+      "id": "c2",
+      "type": "C",
+      "x": 12,
+      "y": 13,
+      "name": "Gölcük"
+    }
   ],
   "stages": [
     {
       "name": "Sakin günler",
       "ticks": 90,
       "rate": 4,
-      "demand": { "c1": 1, "c2": 1 }
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Karamürsel büyür",
       "ticks": 100,
       "rate": 3,
-      "demand": { "c1": 2, "c2": 1 }
+      "demand": {
+        "c1": 2,
+        "c2": 1
+      }
     },
     {
       "name": "Durgun su",
       "ticks": 50,
       "rate": 2,
-      "demand": { "c1": 1, "c2": 1 }
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
     },
     {
       "name": "Gölcük büyür",
       "ticks": 110,
       "rate": 4,
-      "demand": { "c1": 1, "c2": 2 }
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
     },
     {
       "name": "İki kıyı birden",
       "ticks": 70,
       "rate": 4,
-      "demand": { "c1": 2, "c2": 2 }
-    }
-  ],
-  "old": {
-    "version": 1,
-    "pass": 93,
-    "stages": [
-      {
-        "name": "Sakin günler",
-        "ticks": 40,
-        "rate": 3,
-        "demand": { "c1": 1, "c2": 1 }
-      },
-      {
-        "name": "Karamürsel büyür",
-        "ticks": 50,
-        "rate": 3,
-        "demand": { "c1": 2, "c2": 1 }
-      },
-      {
-        "name": "İki kıyı birden",
-        "ticks": 20,
-        "rate": 4,
-        "demand": { "c1": 2, "c2": 2 }
+      "demand": {
+        "c1": 2,
+        "c2": 2
       }
-    ]
-  }
+    }
+  ]
 }
