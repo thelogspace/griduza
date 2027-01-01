@@ -86,7 +86,7 @@ test("the last level closes the second region, opens the third and its menu keep
   await expect(page.locator("#actions button").first()).toHaveText(
     "Sonraki: İlk Sefer",
   );
-  await act(page, "Bölümler").tap();
+  await page.locator(".tour button").last().tap();
   const rows = page.locator(".levels [data-id]");
   await expect(rows).toHaveCount(8);
   await expect(rows.last()).toBeInViewport({ ratio: 1 });
