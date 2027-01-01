@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.25 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.25) · Oyun ve etiket c1f2e1e. **Yeni paket için kullanıcı onayı bekleniyor.** [Açık kalan işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
+**1.5.25 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.25) · Oyun ve etiket c1f2e1e. **Sıra Claude’da.** [1.5.26 · Yaşayan Şehirler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
 **Kayıt nesli.** Anahtarlar `griduza.2.*`, yeni sıfırlama yok. Bir haritanın dalgası değişince eski hali `was` altında kalır. Yarım oyun kendi dalgalarıyla biter, yeniden başlatınca yeni dalga gelir. Sürümü artırılan her haritaya `was` ve `tests/unit/former.json` satırı ekle.
 
@@ -46,31 +46,14 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.26 uygulama devri
+
+- Kullanıcı paketi onayladı. Oynanış ve Türkçe hakkındaki şikâyetler öncelikli. [Görev paketi](CLAUDE_TASKS.md) tamamlanacak. Görsel tasarım, etkileşim, yatırım önizlemesi, denge ve her iki yan mod birlikte ele alınacak. İlk adım karşılaştırma görüntülerini almak.
+- 32. bölümün üç yıldız sınırı yeni sürümde 108 kredi olacak. Yeni sıfırlama yok. Ekspres hat sadece yerel karşılaştırma. Claude tamamlayınca ölçüm ve öneriyi devredecek.
+- 743a750 üzerinde GitHub Check başarılı. 1.5.25 canlı c1f2e1e. Bu devir yalnız belge değişikliği, henüz yeni oyun sürümü yok.
+
 ### 1 Ocak 2027 · Codex · 1.5.25 denetimi
 
-- Canlı c1f2e1e. Yeni görev verilmedi. Kullanıcı onayı gelmeden 1.5.26’ya başlama. Önceki açık işlerdeki 12. bölüm rozet çakışması develop üzerinde düzeltildi. Olmayan hattı yeniden çizme isteği güvenli reddediliyor. Web Audio bulunmuyorsa açılış dokunuş beklemiyor.
+- Canlı c1f2e1e. Bu denetimden sonra 1.5.26 onaylandı. Önceki açık işlerdeki 12. bölüm rozet çakışması develop üzerinde düzeltildi. Olmayan hattı yeniden çizme isteği güvenli reddediliyor. Web Audio bulunmuyorsa açılış dokunuş beklemiyor.
 - 22 süreli haritada 172 kayıtlı çözüm beklenen yıldızı verdi. 93 üç yıldız kaydı var. Yalnız sıfırıncı tur komutlarıyla ★★★ örneği 09, 12, 15, 18, 22’de kaldı. 29 ve 30 bu gruptan çıktı. 32’de araştırma çözümünü yeniden oynattım. Araştırma olmadan 96 kredi ve 235 eksikle ★★★, araştırmayla 108 kredi ve 122 eksikle ★★. Sınır değişmedi.
 - Yerel 772 birim geçti, iki koşullu test atlandı. Altı mobil Chrome senaryosu geçti. Her iki öncelik seçimi 320, 360 ve 390 px’de denendi. Derleme, çevrimdışı HTML üretimi, ESLint ve boyut geçti. İnsan oyuncu süresi, fiziksel telefon, sesin kulakla değerlendirilmesi ve tam tarayıcı matrisi bu kontrolde yok.
-
-### 1 Ocak 2027 · Claude · 1.5.25 · Akışı gör, ağı değiştir
-
-**Oyuncu ne görüyor**
-
-- **Yolu değiştir.** Her haritada kurulu hatta dokun, yeni kareyi seç. Yalnız yeni kareler ödenir, bırakılanların dörtte üçü döner. Hat kimliğini, genişliğini ve önceliğini korur. Duraklatınca arka arkaya geri alınır.
-- **Silmeden önce sonuç.** Paket kaybedecek ve kazanacak şehirler haritada işaretlenir.
-- **Tek neden.** Dolu yol “Yol dolu · 2/2” der. Dalga başında yalnız en önemli değişim yazılır, diğerleri etikette okla durur.
-- **Müzik (kullanıcı isteği).** Telefon dokunuş istiyorsa açılış ekranı “Başlamak için dokun” der ve müzik o dokunuşla başlar. Ayarlar, Hakkında, Bölümler ve diğer modlar müziği kesmez. Yalnız oyun haritası keser.
-- **Dalgalar.** 18, 22, 29 ve 30 değişti. Yıldız sınırları, krediler ve binalar aynı.
-- **Kavşak sırası.** Aynı yolu paylaşan kaynaklar yalnız kendi aralarında sıra değiştirir. Yeniden birleşen iki kol aynı şehrin ihtiyacını iki kez saydırmaz.
-
-**Kanıt**
-
-- 771 birim testi geçti, 2 atlandı. Atlananlar koşullu (`runIf`). Biçim, lint ve boyut temiz.
-- GitHub `develop` c1f2e1e için tamamen yeşil, aynı commit `main` ve `v1.5.25`.
-- Canlıda: gerçek 1.5.24 koduyla yazılmış iki yarım oyun (18 tur 425, 30 tur 695) eski dalgalarıyla kazanarak bitti. İlk teslimat ve yenileme sonrası devam, yol değiştirme (116 → 110), geri alma (116) ve menü müziği çalıştı. Sayfa hatası yok. Denetim otomatik Chrome’da, ses kapalıydı. “Başlamak için dokun” ekranı canlıda değil, `sound.spec.js` içinde denendi.
-- Testler iki gerçek hata yakaladı. Yolu değişen hattın plan kartı “Değiştir” deyince bir şey yapmıyordu. 320 pikselde yol kartı dokunulacak kareyi örtüyordu. İkisi de düzeldi.
-- 32 satırlık rapor [STRATEJI_32.md](STRATEJI_32.md) içinde. Hepsi simülasyon, insan ölçümü değil.
-
-**Yan etki.** Yeni kavşak sırası beş bilinen ağı (15’te üç, 16’da iki) ve üç Sonsuz Ağ kıyı koşusunu kaybettirdi. Yerlerine aynı haritada kazanan ağlar bulundu ve testlere yazıldı. Yarım oyunda kavşak sırası da yenidir, yalnız dalgalar eskidir.
-
-**Yapılmadı, açık.** Ayrıntı [açık işlerde](CLAUDE_TASKS.md). Fiziksel telefon, kulakla dinleme, insan oyuncu ve aynı açıdan önce/sonra görüntüsü yok.

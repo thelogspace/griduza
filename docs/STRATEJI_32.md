@@ -202,7 +202,7 @@ Bütün satırlar simülasyon. Gerçek oyuncu ölçümü yok, süre iddiası da 
 
 **Yatırımlar nerede gerekiyor?** Aynı ağ bu yapı çıkarılınca kaybediyor: araştırma 22 (94 kredi), 24 (125), 26 (92) ve 32 vardiyası (124). Terminal 15 (62), 17 (106), 20 (108), **27 (88, ★★★)** ve 32 vardiyası (160). “Dalgaya hazırla” 26’da 134 (★) ve 31’de 112 (★★). Merkez kurulurken seçildiği için değişim parası ödenmiyor, bu yüzden 31’de ★’dan ★★’a çıktı. Genel indirim gerekmedi. 30’da genişletmek (86) araştırmadan (98) hâlâ ucuz.
 
-**32 için açık karar.** Terminal veya araştırmanın gerçekten işe yaradığı en ucuz ağ 108 kredi, ★★★ sınırı 100. Dört ayrı aramada ve 2.200 dalga değişikliğinde sınırın altında işe yarayan bir örnek çıkmadı. 96–98 krediyle bulunanlarda yapı süs kalıyor, bu yüzden ★★★ planı diye yazılmadı. Sınırı 108’e çıkarmak bir seçenek ama kullanıcı kararı gerekir.
+**32 için 1.5.25 ölçümü.** Terminal veya araştırmanın gerçekten işe yaradığı en ucuz ağ 108 kredi, ★★★ sınırı 100. Dört ayrı aramada ve 2.200 dalga değişikliğinde sınırın altında işe yarayan bir örnek çıkmadı. 96–98 krediyle bulunanlarda yapı süs kalıyor, bu yüzden ★★★ planı diye yazılmadı. 1.5.26 kararı doğrultusunda ana bölümün üç yıldız sınırı 108 krediye çıkarılacak. Araştırma ve alternatif yollar gerçek komutlarla yeniden sınanacak.
 
 **Uzun vardiyalar.** 24: depo 120, geniş hat 108 kredi. 28: ek kapı 122, depo 126, ek raf 112. 32: araştırma 124, depo 124, kavşak 134, geniş hat 146, terminal 160.
 

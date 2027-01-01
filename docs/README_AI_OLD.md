@@ -1,5 +1,28 @@
 # Griduza · Geçmiş kayıtlar
 
+### 1 Ocak 2027 · Claude · 1.5.25 · Akışı gör, ağı değiştir
+
+**Oyuncu ne görüyor**
+
+- **Yolu değiştir.** Her haritada kurulu hatta dokun, yeni kareyi seç. Yalnız yeni kareler ödenir, bırakılanların dörtte üçü döner. Hat kimliğini, genişliğini ve önceliğini korur. Duraklatınca arka arkaya geri alınır.
+- **Silmeden önce sonuç.** Paket kaybedecek ve kazanacak şehirler haritada işaretlenir.
+- **Tek neden.** Dolu yol “Yol dolu · 2/2” der. Dalga başında yalnız en önemli değişim yazılır, diğerleri etikette okla durur.
+- **Müzik (kullanıcı isteği).** Telefon dokunuş istiyorsa açılış ekranı “Başlamak için dokun” der ve müzik o dokunuşla başlar. Ayarlar, Hakkında, Bölümler ve diğer modlar müziği kesmez. Yalnız oyun haritası keser.
+- **Dalgalar.** 18, 22, 29 ve 30 değişti. Yıldız sınırları, krediler ve binalar aynı.
+- **Kavşak sırası.** Aynı yolu paylaşan kaynaklar yalnız kendi aralarında sıra değiştirir. Yeniden birleşen iki kol aynı şehrin ihtiyacını iki kez saydırmaz.
+
+**Kanıt**
+
+- 771 birim testi geçti, 2 atlandı. Atlananlar koşullu (`runIf`). Biçim, lint ve boyut temiz.
+- GitHub `develop` c1f2e1e için tamamen yeşil, aynı commit `main` ve `v1.5.25`.
+- Canlıda: gerçek 1.5.24 koduyla yazılmış iki yarım oyun (18 tur 425, 30 tur 695) eski dalgalarıyla kazanarak bitti. İlk teslimat ve yenileme sonrası devam, yol değiştirme (116 → 110), geri alma (116) ve menü müziği çalıştı. Sayfa hatası yok. Denetim otomatik Chrome’da, ses kapalıydı. “Başlamak için dokun” ekranı canlıda değil, `sound.spec.js` içinde denendi.
+- Testler iki gerçek hata yakaladı. Yolu değişen hattın plan kartı “Değiştir” deyince bir şey yapmıyordu. 320 pikselde yol kartı dokunulacak kareyi örtüyordu. İkisi de düzeldi.
+- 32 satırlık rapor [STRATEJI_32.md](STRATEJI_32.md) içinde. Hepsi simülasyon, insan ölçümü değil.
+
+**Yan etki.** Yeni kavşak sırası beş bilinen ağı (15’te üç, 16’da iki) ve üç Sonsuz Ağ kıyı koşusunu kaybettirdi. Yerlerine aynı haritada kazanan ağlar bulundu ve testlere yazıldı. Yarım oyunda kavşak sırası da yenidir, yalnız dalgalar eskidir.
+
+**Yapılmadı, açık.** Ayrıntı [açık işlerde](CLAUDE_TASKS.md). Fiziksel telefon, kulakla dinleme, insan oyuncu ve aynı açıdan önce/sonra görüntüsü yok.
+
 ### 1 Ocak 2027 · Codex · 1.5.25 uygulama devri
 
 - **Yeniden kontrol.** 1.5.24 yayın ve kontrol işleri yeşil. 069488c üzerinde GitHub’da altı Sonsuz Ağ testi yapay kayıtta hafta ve tur uyuşmadığı için başarısız oldu. Test verisi düzeltildi, ilişkili 10 Chrome senaryosu yerelde geçti. Başlamadan ayrı çalışma kopyanı güncel origin/develop ile eşitle. 9a4f229 eski devir. Yayın için son adayın kendi yeşil kontrolünü bekle.
