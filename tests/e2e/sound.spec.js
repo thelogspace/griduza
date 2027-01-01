@@ -46,6 +46,16 @@ const music = (page) =>
       (l) => l.node.context.state + (l.stopped ? " stopped" : " playing"),
     ),
   );
+test("the menu opens without an extra tap when audio is unavailable", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.AudioContext = undefined;
+  });
+  await page.goto("/");
+  await expect(page.locator("dialog.home")).toBeVisible();
+  await expect(page.locator("#opening")).toHaveCount(0);
+});
 test("the first tap starts the menu music, and only a board ends it", async ({
   page,
 }) => {

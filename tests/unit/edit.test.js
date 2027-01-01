@@ -59,6 +59,14 @@ function reload(s) {
   return save.state;
 }
 describe("another way for a line", () => {
+  it("rejects an edit after its line is gone without changing the board", () => {
+    const s = createState(level("night-shift")),
+      before = copy(s);
+    expect(
+      applyCommand(s, { type: "REROUTE_EDGE", id: s.nextId }),
+    ).toMatchObject({ ok: false, reasonKey: "edge" });
+    expect(copy(s)).toEqual(before);
+  });
   it("is open on every map, and pays only for the cells that change", () => {
     let tried = 0;
     for (const l of levels) {

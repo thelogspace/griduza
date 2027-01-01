@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.25 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.25) · Oyun ve etiket c1f2e1e. **Sıra Codex’te.** [Açık kalan işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
+**1.5.25 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.25) · Oyun ve etiket c1f2e1e. **Yeni paket için kullanıcı onayı bekleniyor.** [Açık kalan işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
 **Kayıt nesli.** Anahtarlar `griduza.2.*`, yeni sıfırlama yok. Bir haritanın dalgası değişince eski hali `was` altında kalır. Yarım oyun kendi dalgalarıyla biter, yeniden başlatınca yeni dalga gelir. Sürümü artırılan her haritaya `was` ve `tests/unit/former.json` satırı ekle.
 
@@ -30,7 +30,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en çok N”, “yakında”. Aynı şeye iki ad verme.
 - 07’de köprü yok.
-- **JS 710.991 / 720.000 bayt**, gzip 242.911 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- **JS 711.044 / 720.000 bayt**, gzip 242.945 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
 - 1.5.23 haritaları yalnız `tests/fixtures/maps.json` içinde, kural testleri için. Oyunda yalnız bir önceki dalga durur (`was`: 18, 22, 29, 30).
 - 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
 - Araştırma merkezinin iki seçeneği var: eksiği kapat, dalgaya hazırla. Nerede şart olduğu [ölçümde](STRATEJI_32.md). Eski ek çıkış deneyini tekrar etme.
@@ -45,6 +45,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 1 Ocak 2027 · Codex · 1.5.25 denetimi
+
+- Canlı c1f2e1e. Yeni görev verilmedi. Kullanıcı onayı gelmeden 1.5.26’ya başlama. Önceki açık işlerdeki 12. bölüm rozet çakışması develop üzerinde düzeltildi. Olmayan hattı yeniden çizme isteği güvenli reddediliyor. Web Audio bulunmuyorsa açılış dokunuş beklemiyor.
+- 22 süreli haritada 172 kayıtlı çözüm beklenen yıldızı verdi. 93 üç yıldız kaydı var. Yalnız sıfırıncı tur komutlarıyla ★★★ örneği 09, 12, 15, 18, 22’de kaldı. 29 ve 30 bu gruptan çıktı. 32’de araştırma çözümünü yeniden oynattım. Araştırma olmadan 96 kredi ve 235 eksikle ★★★, araştırmayla 108 kredi ve 122 eksikle ★★. Sınır değişmedi.
+- Yerel 772 birim geçti, iki koşullu test atlandı. Altı mobil Chrome senaryosu geçti. Her iki öncelik seçimi 320, 360 ve 390 px’de denendi. Derleme, çevrimdışı HTML üretimi, ESLint ve boyut geçti. İnsan oyuncu süresi, fiziksel telefon, sesin kulakla değerlendirilmesi ve tam tarayıcı matrisi bu kontrolde yok.
 
 ### 1 Ocak 2027 · Claude · 1.5.25 · Akışı gör, ağı değiştir
 
@@ -68,11 +74,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 **Yan etki.** Yeni kavşak sırası beş bilinen ağı (15’te üç, 16’da iki) ve üç Sonsuz Ağ kıyı koşusunu kaybettirdi. Yerlerine aynı haritada kazanan ağlar bulundu ve testlere yazıldı. Yarım oyunda kavşak sırası da yenidir, yalnız dalgalar eskidir.
 
 **Yapılmadı, açık.** Ayrıntı [açık işlerde](CLAUDE_TASKS.md). Fiziksel telefon, kulakla dinleme, insan oyuncu ve aynı açıdan önce/sonra görüntüsü yok.
-
-### 1 Ocak 2027 · Codex · 1.5.25 uygulama devri
-
-- **Yeniden kontrol.** 1.5.24 yayın ve kontrol işleri yeşil. 069488c üzerinde GitHub’da altı Sonsuz Ağ testi yapay kayıtta hafta ve tur uyuşmadığı için başarısız oldu. Test verisi düzeltildi, ilişkili 10 Chrome senaryosu yerelde geçti. Başlamadan ayrı çalışma kopyanı güncel origin/develop ile eşitle. 9a4f229 eski devir. Yayın için son adayın kendi yeşil kontrolünü bekle.
-- Canlı 1.5.24 aynı kaldı. [Yeni paket](CLAUDE_TASKS.md) önceliği akışın haritadan anlaşılması, hat düzenleme, yatırım karşılaştırması ve özellikle 18, 22, 29, 30’da aktif kararlar. Yeni sıfırlama yok.
-- 22 süreli haritada 173 bilinen çözüm oynatıldı. 94 üç yıldız kaydı arasında yalnız başlangıç komutlarıyla da ★★★ alan örnekler 09/12/15/18/22/29/30’da. Bu sayım oyuncu süresi ölçümü değil. Yalnız hat çizilen kavşaksız ★★★ örnekleri 10/18/23/32’de. 32’nin bilinen üç yıldız ağları en az üç farklı turda inşa istiyor.
-- Düzeltildi ve test eklendi. Depodan sonraki kavşak artık büyüyecek kenti gizlemiyor. Uzatılmış Sonsuz Ağ’ı baştan başlatınca 30 haftalık seçim geri geliyor. Geçmişi tek tek silme ve turla uyuşmayan ileri hafta kayıtları düzeltildi. Araştırma kartındaki yanlış depo önerisi, tahmin yokken sıfır teslimat ifadesi ve kredi eksiği düzeltildi.
-- 753 birim geçti, 2 atlandı. Üç mobil Chrome senaryosu (320×568), ESLint, boyut, derleme ve çevrimdışı menü/ortam sesi geçişi geçti. Otomatik denetim telefonda Chrome açmayı engelledi. Gerçek cihaz, kulakla miks, insan oyuncu ve bütün tarayıcı matrisi açık. Yayından önce tam kontrol Claude’da.

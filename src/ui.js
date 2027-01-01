@@ -866,7 +866,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         panel.keep.length && dialog.open && !beside()
           ? dialog.getBoundingClientRect().top
           : bottom;
-    firstSigns(s, view, get("markers"), panel.first);
+    firstSigns(s, view, get("markers"), panel.first, taken);
     if (s.level.ferry)
       taken.push(...boatSigns(s, view, get("markers"), panel.boats));
     if (s.level.gate || s.level.passes?.length === 1) taken.push(...gateSign());

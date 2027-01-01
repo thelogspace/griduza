@@ -1064,6 +1064,46 @@ test("all levels opened by taps and only the last one won is no campaign", async
   await act(page, "Bölümler").tap();
   await expect(page.locator("dialog")).toContainText("Büyük final · 1/2");
 });
+for (const city of ["c1", "c2"])
+  test(`the priority sign for ${city} leaves the city names readable at night`, async ({
+    page,
+  }) => {
+    await at(page, "night-shift", [[0, "first", "h1", city]], 0, undefined, {
+      today: true,
+    });
+    const sign = page.locator(".prior");
+    await expect(sign).toBeVisible();
+    for (const [width, height] of [
+      [320, 568],
+      [360, 740],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready);
+      await expect
+        .poll(
+          () =>
+            sign.evaluate((el) => {
+              const a = el.getBoundingClientRect();
+              return [...document.querySelectorAll("#markers .label")]
+                .filter((n) => {
+                  const b = n.getBoundingClientRect();
+                  return (
+                    b.width &&
+                    getComputedStyle(n).visibility === "visible" &&
+                    a.left < b.right &&
+                    a.right > b.left &&
+                    a.top < b.bottom &&
+                    a.bottom > b.top
+                  );
+                })
+                .map((n) => n.id);
+            }),
+          { timeout: 2500 },
+        )
+        .toEqual([]);
+    }
+  });
 test("a line can be put first and taken back on its card", async ({ page }) => {
   await at(page, "first-wave", [
     [

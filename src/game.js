@@ -884,13 +884,14 @@ export function validateCommand(s, c) {
   // Selling a line and building it again in one step: along another way, to another
   // city in the timed levels, from another source to the same city in level 7.
   if (c.type === "REROUTE_EDGE") {
-    const e = s.edges.find((e) => e.id === c.id),
-      from = c.from ?? e?.from,
-      to = c.to ?? e?.to,
-      again = from === e?.from && to === e?.to,
+    const e = s.edges.find((e) => e.id === c.id);
+    if (!e) return invalid("edge");
+    const from = c.from ?? e.from,
+      to = c.to ?? e.to,
+      again = from === e.from && to === e.to,
       switchCity =
         s.level.timed &&
-        e?.cost &&
+        e.cost &&
         from === e.from &&
         to !== e.to &&
         node(s, e.to)?.type === "C" &&
@@ -898,7 +899,6 @@ export function validateCommand(s, c) {
       allowed =
         switchCity ||
         (s.levelId === "rewire" &&
-          e &&
           to === e.to &&
           from !== e.from &&
           node(s, e.to).type === "C");

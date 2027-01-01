@@ -70,7 +70,9 @@ function welcome() {
   sound.open().then((heard) => {
     screen.querySelector("span").textContent = "Başlamak için dokun";
     screen.classList.add("ready");
-    heard()?.then(leave, () => {});
+    const started = heard();
+    if (started) started.then(leave, () => {});
+    else leave();
   });
 }
 // Another game in the same page: another level, another map, or the seasons. The old
