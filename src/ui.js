@@ -2491,7 +2491,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // While a line is offered the names it does not touch step back from its way.
       el.classList.toggle(
         "aside",
-        !!selection.command &&
+        !!selection.target &&
+          ["BUILD_EDGE", "REROUTE_EDGE"].includes(selection.command?.type) &&
           !s.choosing &&
           !change &&
           !cause &&

@@ -55,14 +55,21 @@ const still = (page, id) =>
     return at();
   }, id);
 async function tap(page, id) {
-  // Names go along with the board. A tap waits until this one stands still.
-  let b, was;
-  do {
-    was = b;
-    await page.waitForTimeout(50);
-    b = await page.locator("#label-" + id).boundingBox();
-  } while (b.x !== was?.x || b.y !== was.y);
-  await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  // Names go along with the board. A tap waits until this one stands still in the
+  // frames that are drawn, one of them may take longer than any pause set here.
+  const at = await page.locator("#label-" + id).evaluate(async (el) => {
+    const middle = () => {
+      const r = el.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    };
+    for (let same = 0, was; same < 4; ) {
+      await new Promise(requestAnimationFrame);
+      same = String(middle()) === was ? same + 1 : 0;
+      was = String(middle());
+    }
+    return middle();
+  });
+  await page.touchscreen.tap(...at);
 }
 test("levels unlock in order and keep separate progress", async ({ page }) => {
   test.setTimeout(60000);
@@ -3124,6 +3131,9 @@ for (const [width, height] of [
       ]) {
         await page.touchscreen.tap(...(await still(page, "tile13,9")));
         await page.locator("#other").tap();
+        // Every city may be the answer, so no name steps back.
+        await expect(page.locator("#step")).toHaveText("Hangi şehre?");
+        await expect(page.locator(".label.aside")).toHaveCount(0);
         await tap(page, id);
         await expect(page.locator("#step")).toHaveText(words);
         await page.locator("#cancel").tap();
