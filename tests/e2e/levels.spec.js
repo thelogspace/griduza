@@ -1711,6 +1711,7 @@ test("only a real payment leaves a note on the board", async ({ page }) => {
 test("a warned hub explains on a tap and still draws on a drag", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   const errors = await load(page, 2);
   await openStage(
     page,

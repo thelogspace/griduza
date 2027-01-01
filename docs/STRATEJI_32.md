@@ -227,6 +227,8 @@ Sonuç öncelik değiştirmekle aynı, tek kazancı bir dokunuş. Öneri: kapat�
 
 | Sahne             | Üçgen 1.5.25 → 1.5.26 | Çizim   | Ortalama kare  | En yavaş %5    |
 | ----------------- | --------------------- | ------- | -------------- | -------------- |
-| Kıyı, 100. hafta  | 108.914 → 113.746     | 15 → 21 | 15,3 → 15,6 ms | 20,9 → 20,9 ms |
-| Dağ, 100. hafta   | 110.776 → 116.438     | 15 → 21 | 15,1 → 15,3 ms | 20,9 → 20,9 ms |
-| 32 Büyük Ağ, sonu | 55.472 → 59.418       | 16 → 22 | 7,5 → 8,2 ms   | 13,9 → 13,9 ms |
+| Kıyı, 100. hafta  | 108.914 → 113.398     | 15 → 21 | 11,2 → 12,5 ms | 15,7 → 16,2 ms |
+| Dağ, 100. hafta   | 110.660 → 116.438     | 15 → 21 | 11,5 → 12,1 ms | 15,9 → 16,3 ms |
+| 32 Büyük Ağ, sonu | 55.508 → 59.766       | 16 → 22 | 7,7 → 7,7 ms   | 8,2 → 8,2 ms   |
+
+Çizim çözünürlüğü 1,5 katta kaldı. 2 kat denendi: ekran kartı olmadan (yazılımla çizim) kare 597 ms’den 670–765 ms’ye çıktı. 1,5 katta yeni şehirlerle 598–600 ms. Görüntü farkı ancak büyütünce seçiliyor.

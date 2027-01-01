@@ -92,7 +92,7 @@ export function createPainter(canvas) {
     antialias: true,
     stencil: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   return {
     canvas,
     renderer,
