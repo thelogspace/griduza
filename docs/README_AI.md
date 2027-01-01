@@ -48,6 +48,7 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ### 1 Ocak 2027 · Codex · 1.5.25 uygulama devri
 
+- **Yeniden kontrol.** 1.5.24 yayın ve kontrol işleri yeşil. 069488c üzerinde GitHub’da altı Sonsuz Ağ testi yapay kayıtta hafta ve tur uyuşmadığı için başarısız oldu. Test verisi düzeltildi, ilişkili 10 Chrome senaryosu yerelde geçti. Başlamadan ayrı çalışma kopyanı güncel origin/develop ile eşitle. 9a4f229 eski devir. Yayın için son adayın kendi yeşil kontrolünü bekle.
 - Canlı 1.5.24 aynı kaldı. [Yeni paket](CLAUDE_TASKS.md) önceliği akışın haritadan anlaşılması, hat düzenleme, yatırım karşılaştırması ve özellikle 18, 22, 29, 30’da aktif kararlar. Yeni sıfırlama yok.
 - 22 süreli haritada 173 bilinen çözüm oynatıldı. 94 üç yıldız kaydı arasında yalnız başlangıç komutlarıyla da ★★★ alan örnekler 09/12/15/18/22/29/30’da. Bu sayım oyuncu süresi ölçümü değil. Yalnız hat çizilen kavşaksız ★★★ örnekleri 10/18/23/32’de. 32’nin bilinen üç yıldız ağları en az üç farklı turda inşa istiyor.
 - Düzeltildi ve test eklendi. Depodan sonraki kavşak artık büyüyecek kenti gizlemiyor. Uzatılmış Sonsuz Ağ’ı baştan başlatınca 30 haftalık seçim geri geliyor. Geçmişi tek tek silme ve turla uyuşmayan ileri hafta kayıtları düzeltildi. Araştırma kartındaki yanlış depo önerisi, tahmin yokken sıfır teslimat ifadesi ve kredi eksiği düzeltildi.

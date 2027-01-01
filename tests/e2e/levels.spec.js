@@ -1944,7 +1944,9 @@ async function openWeek(page, seed, stage, lines = [], wait = 150) {
         n.demand = demand[n.id] ?? 0;
         n.active = n.type === "H" || n.rate > 0 || n.demand > 0;
       }
-      s.tick = 1;
+      const { rules } = await import("/src/config.js");
+      s.tick = stage * rules.weekTicks;
+      s.stageTicks = 0;
       if (lines.length) {
         s.credits += 60;
         s.earned += 60;
@@ -2761,6 +2763,8 @@ test("two hubs are planned in the endless network with the price of the second",
       s = save.state,
       { rate, demand } = s.level.stages[5];
     s.stage = 5;
+    const { rules } = await import("/src/config.js");
+    s.tick = s.stage * rules.weekTicks + s.stageTicks;
     s.credits += 60;
     s.earned += 60;
     for (const n of s.nodes) {
@@ -4407,6 +4411,8 @@ test("endless mode keeps the right to a bridge or spends it once", async ({
     const s = createState(makeEndless(1)),
       { rate, demand } = s.level.stages[8];
     s.stage = 8;
+    const { rules } = await import("/src/config.js");
+    s.tick = s.stage * rules.weekTicks;
     s.credits += 180;
     s.earned += 180;
     for (const n of s.nodes) {
