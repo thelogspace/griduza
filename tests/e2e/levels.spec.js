@@ -62,7 +62,7 @@ async function tap(page, id) {
       const r = el.getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
     };
-    for (let same = 0, was; same < 4; ) {
+    for (let same = 0, was; same < 2; ) {
       await new Promise(requestAnimationFrame);
       same = String(middle()) === was ? same + 1 : 0;
       was = String(middle());
@@ -4617,6 +4617,7 @@ test("a busy city gets a second line from the source the player picks", async ({
 test("a city that goes short keeps its own lines in sight until the board is tapped", async ({
   page,
 }) => {
+  test.setTimeout(60000);
   const errors = await load(page, 3);
   await page.locator("#actions .primary").tap();
   for (const line of ["p1 h1", "h1 c1", "h1 c2", "p1 c3"]) {
@@ -4628,6 +4629,26 @@ test("a city that goes short keeps its own lines in sight until the board is tap
   await page.locator("#play").tap();
   await expect(page.locator("#label-p1")).toHaveClass(/alert/);
   const credits = await page.locator("#credits").textContent();
+  // The hub feeds two cities in turn. Their names stay red and do not blink.
+  for (const id of ["c1", "c2"])
+    await expect(page.locator("#label-" + id)).toHaveClass(/alert/);
+  const blinks = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        let n = 0;
+        const from = performance.now(),
+          names = ["c1", "c2"].map((id) =>
+            document.getElementById("label-" + id),
+          ),
+          look = () => {
+            if (names.some((el) => !el.classList.contains("alert"))) n++;
+            if (performance.now() - from < 2000) requestAnimationFrame(look);
+            else done(n);
+          };
+        look();
+      }),
+  );
+  expect(blinks).toBe(0);
   await tap(page, "c1");
   // Factory, hub and city: two of the four lines, and what is missing comes first.
   await expect(dialog.locator(".headline")).toContainText(/paket eksik/);

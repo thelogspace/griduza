@@ -1258,6 +1258,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The step that helps first, counted again once something was built or paid and now
   // and then while it runs.
   let helped = {};
+  // Two cities behind one hub are fed in turn. Both stay marked between their cubes, so
+  // a name does not go on and off with every turn.
+  const lacking = new Map();
+  function lacks({ id, unmet }) {
+    if (unmet > 0) lacking.set(id, s.tick);
+    return Math.abs(s.tick - lacking.get(id)) < 3;
+  }
   function helpFor({ id }) {
     if (!s.level.timed) return {};
     const key = [
@@ -2470,7 +2477,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         (!news || !!low?.critical) &&
           !change &&
           !actual &&
-          (endless ? !!low?.critical : cause || (!!short && n.unmet > 0)),
+          (endless ? !!low?.critical : cause || (!!short && lacks(n))),
       );
       // An early shortage stays calm: no red, only what comes and what is asked.
       el.classList.toggle(
