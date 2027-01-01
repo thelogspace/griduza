@@ -1437,7 +1437,7 @@ test("the sign of a trouble opens the step that helps, and goes once it is taken
   test.setTimeout(90000);
   page.setDefaultTimeout(15000);
   // Half of the crates are gone here. Before that the sign tells only the reason.
-  await at(page, "one-port", networks["one-port"].geniş.steps, 35);
+  await at(page, "night-shift", [], 104, undefined, { today: true });
   const dialog = page.locator("dialog"),
     credits = page.locator("#credits"),
     play = page.locator("#play"),
@@ -1454,7 +1454,7 @@ test("the sign of a trouble opens the step that helps, and goes once it is taken
       await expect(dialog).toBeVisible();
     };
   await tap();
-  await expect(page.locator("#title")).toHaveText("Cenova Limanı");
+  await expect(page.locator("#title")).toHaveText("Merkez");
   await expect(
     dialog.locator('.pick button[aria-pressed="true"]'),
   ).toContainText("Ek kapı");
