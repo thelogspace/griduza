@@ -5,6 +5,7 @@ import { element } from "./dom.js";
 import {
   allowed,
   before,
+  broken,
   ends,
   gated,
   missed,
@@ -22,7 +23,7 @@ import {
   validateCommand,
 } from "./game.js";
 import { boatNow } from "./ferry.js";
-import { nodeName } from "./guide.js";
+import { needed, nodeName } from "./guide.js";
 import { partOf } from "./levels.js";
 import { row } from "./crates.js";
 // The quick way to a line. Level 2 leaves it out: its second road needs two taps.
@@ -58,8 +59,8 @@ export function choices(list, picked) {
           : more === undefined
             ? price
             : more
-              ? "Şehirlere " + (more > 0 ? "+" : "−") + Math.abs(more)
-              : "Ek teslimat yok",
+              ? (more > 0 ? "+" : "−") + Math.abs(more) + " paket"
+              : "Toplam değişmez",
         more < 0 ? "more less" : "more",
       ),
     );
@@ -90,19 +91,9 @@ export function effect(s, command) {
     by,
     text: changed.length
       ? until(s) + " " + swaps(s, by) + " paket."
-      : idle[command.type]
-        ? until(s) + " " + idle[command.type] + " fazladan paket getirmez."
-        : until(s) + " hiçbir şehre fazladan paket gitmez.",
+      : until(s) + " teslimat değişmez.",
   };
 }
-// What is in vain, where a step would bring nothing.
-const idle = {
-  BUILD_EDGE: "bu hat",
-  WIDEN_LINE: "genişletmek",
-  PUT_FIRST: "sırayı değiştirmek",
-  FIT_HUB: "bu parça",
-  PLACE_HUB: "burada depo",
-};
 export const brings = (s, command) => effect(s, command)?.text ?? "";
 // The store behind a line that sends all it can, when a second door is what helps.
 export function heldBy(s, e) {
@@ -263,10 +254,25 @@ export const secondsLeft = (s, ticks, speed) =>
 export const standing = (s, speed = 1) =>
   (s.completed
     ? ""
-    : secondsLeft(s, s.level.stages[s.stage].ticks, speed) + " · ") +
+    : secondsLeft(s, s.level.stages[s.stage].ticks, speed) + " · ") + totals(s);
+// Two numbers that are easily mixed up, each with its own verb.
+export const totals = (s) =>
+  "Toplam " +
   missed(s) +
-  " paket eksik, sınır " +
-  allowed(s);
+  " paket eksik kaldı. En fazla " +
+  allowed(s) +
+  " paket eksik " +
+  (s.completed ? "kalabilirdi." : "kalabilir.");
+// How far over the limit it went. The two totals wait behind the sentence.
+export function overrun(s) {
+  const box = element("details", totals(s));
+  box.prepend(
+    element("summary", "Sınırı " + (missed(s) - allowed(s)) + " paket aştın."),
+  );
+  // On a small screen the totals would open below the edge of the card.
+  box.ontoggle = () => box.scrollIntoView({ block: "center" });
+  return box;
+}
 // One true sentence about the network, at the building it is about.
 export function timedTip(s, idle) {
   const name = (id) => nodeName(s, id),
@@ -391,19 +397,20 @@ export function timedTip(s, idle) {
             " daha çok paket gönderemiyor." +
             (!idle || full.store || full.part ? "" : " Ek kapı kurabilirsin.")
           : from.length
-            ? s.level.wide && sum(into, "flow") >= sum(into, "cap")
-              ? "Hattı dolu." +
+            ? sum(into, "flow") >= sum(into, "cap")
+              ? "Bu şehre giden hat dolu." +
                 (idle
-                  ? (into.some((e) => !e.wide) ? " Genişlet ya da i" : " İ") +
-                    "kinci hat çiz."
+                  ? (s.level.wide && into.some((e) => !e.wide)
+                      ? " Genişlet ya da i"
+                      : " İ") + "kinci bir hat çiz."
                   : "")
-              : "Fabrikasından az paket geliyor." +
+              : "Bağlı olduğu yer yeterince paket göndermiyor." +
                 (idle &&
                 s.nodes.some(
                   (n) =>
                     n.rate && !from.includes(n) && outOf(s, n.id).length < 2,
                 )
-                  ? " Başka fabrikadan hat çiz."
+                  ? " Başka bir fabrikadan hat çiz."
                   : "")
             : "Bu şehre hat çiz.",
       next: wait.id,
@@ -473,8 +480,9 @@ export function timedTip(s, idle) {
       text: "Fabrika dolunca durur. Bir depo daha kurabilirsin.",
       next: hub.id,
     };
+  // A city keeps the mark of its broken crates, so the words speak of this turn only.
   return {
-    title: "Şehirler paketlerini alıyor",
+    title: broken(s) ? "Şu an eksik paket yok" : "Şehirler paketlerini alıyor",
     text: s.trial?.free
       ? "Serbest deneme. Ağını istediğin gibi değiştir."
       : hub
@@ -571,7 +579,7 @@ export function timedCard(s, n, act, part) {
           : !ran
             ? "Şimdi "
             : n.unmet
-              ? "Şimdi " + n.unmet + " eksik "
+              ? "Bu tur " + n.unmet + " eksik "
               : "Şimdi yetiyor ",
         !turns && ran ? (n.unmet ? "lack" : "met") : "",
       );
@@ -593,12 +601,12 @@ export function timedCard(s, n, act, part) {
   // The choice needs the room. The lines stand on the board above it.
   if (!told)
     say(
-      (n.type === "H"
-        ? "Her tur en çok " + output(n) + " paket gönderir. "
-        : "") +
-        "Deposunda " +
+      "Depoda " +
         held +
-        " paket var.",
+        " paket var." +
+        (n.type === "H"
+          ? " Her tur en fazla " + output(n) + " paket gönderir."
+          : ""),
     );
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
   // What leaves is what the city itself does not need, and that can be nothing.
@@ -610,7 +618,7 @@ export function timedCard(s, n, act, part) {
         " paketini ayırır. " +
         (spare
           ? "Şimdi " + spare + " paket yollayabilir."
-          : "Fazlası yok, o yüzden paket çıkmıyor."),
+          : "Fazla paket olmadığı için gönderemiyor."),
     );
   }
   if (n.stock > n.cap)
@@ -636,10 +644,7 @@ export function timedCard(s, n, act, part) {
   const { by, text } = all.find((o) => o.key === part);
   box.append(choices(all, part));
   say((part === "door" && idleDoor(s, n)) || text, "aim");
-  say(
-    "Yalnız birini kurabilirsin." +
-      (lack > 0 ? " " + lack + " kredi eksik." : ""),
-  );
+  say("Yalnız birini kurabilirsin." + (lack > 0 ? " " + needed(lack) : ""));
   return {
     box,
     by,

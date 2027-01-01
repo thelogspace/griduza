@@ -168,7 +168,12 @@ function play(arrival = {}) {
       if (!n.active || n.type === "H") continue;
       const was = n.type === "C" ? previous.demand[n.id] : rateOf(previous, n);
       if (was && !view.grew(n, stage)) continue;
-      view.play(n.id, was ? "upgrade" : "raise", undefined, delay);
+      view.play(
+        n.id,
+        n.type === "C" ? "grow" : was ? "upgrade" : "raise",
+        undefined,
+        delay,
+      );
       // All of them are up within a third of a second.
       delay = Math.min(280, delay + 70);
       if (was && n.type === "C" && !s.level.endless)

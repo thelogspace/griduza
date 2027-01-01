@@ -28,9 +28,10 @@ import {
   heldBy,
   passing,
   standing,
+  totals,
 } from "../../src/timed.js";
 import { copy, keep, startFor } from "../../src/period.js";
-import { shifting } from "../../src/guide.js";
+import { needed, shifting, toNumber } from "../../src/guide.js";
 import { ashore, ready as waits } from "../../src/ferry.js";
 import third from "./region3.json";
 import fourth from "./region4.json";
@@ -272,7 +273,7 @@ it("blames the link that was really too narrow", () => {
     "30/90",
     "exit",
     "h1",
-    "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
+    "Cenova Limanı her tur en fazla 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   ]);
   // With the door the line is next, and the boat still has nothing to do with it.
   expect(found("one-port", "kapı").slice(2, 4)).toEqual(["line", "c1"]);
@@ -622,7 +623,9 @@ it("advises after a loss only what can still be done", () => {
 });
 it("counts the seconds a stage really lasts at both speeds", () => {
   const s = createState(map("last-ferry"));
-  expect(standing(s)).toBe("6 sn kaldı · 0 paket eksik, sınır 23");
+  expect(standing(s)).toBe(
+    "6 sn kaldı · Toplam 0 paket eksik kaldı. En fazla 23 paket eksik kalabilir.",
+  );
   expect(standing(s, 2)).toMatch(/^3 sn kaldı/);
   s.whole = true;
   s.speed = 1;
@@ -687,9 +690,7 @@ it("shows before paying what a step really changes, whether it helps, is in vain
   expect(effect(port, door).more).toBeGreaterThan(0);
   expect(shown(port, wide)).toEqual({});
   expect(real(port, wide)).toEqual({});
-  expect(effect(port, wide).text).toBe(
-    "Bölüm sonuna kadar genişletmek fazladan paket getirmez.",
-  );
+  expect(effect(port, wide).text).toBe("Bölüm sonuna kadar teslimat değişmez.");
   // A factory that goes over to the other city takes from the first one.
   const metros = at("two-metros", "taşı 24", 20),
     line = edge(metros, "p3", "c1"),
@@ -838,4 +839,38 @@ it("asks the shared mill of level 27 who goes first, or for a depot", () => {
     type: "PUT_FIRST",
     id: edge(s, "p2", "c3").id,
   });
+});
+
+it("keeps what went missing apart from what may go missing", () => {
+  // Two levels, two limits: no number is part of the sentence itself.
+  const told = ["last-ferry", "rush-hour"].map((id) => {
+    const s = playOut(createState(map(id))),
+      [lack, limit] = totals(s).match(/\d+/g).map(Number);
+    expect(passed(s)).toBe(false);
+    expect(lack).toBeGreaterThan(limit);
+    return totals(s).replace(/\d+/g, "N");
+  });
+  expect(new Set(told)).toEqual(
+    new Set([
+      "Toplam N paket eksik kaldı. En fazla N paket eksik kalabilirdi.",
+    ]),
+  );
+});
+it("gives numbers the ending they are read with", () => {
+  expect([0, 1, 2, 3, 6, 9, 10, 20, 24, 100].map(toNumber)).toEqual([
+    "0’a",
+    "1’e",
+    "2’ye",
+    "3’e",
+    "6’ya",
+    "9’a",
+    "10’a",
+    "20’ye",
+    "24’e",
+    "100’e",
+  ]);
+  expect([1, 12].map(needed)).toEqual([
+    "1 kredi daha gerekiyor.",
+    "12 kredi daha gerekiyor.",
+  ]);
 });

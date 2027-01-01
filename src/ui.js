@@ -45,6 +45,7 @@ import {
   validateCommand,
   weekIncome,
   begin as beginSeason,
+  trialPay,
 } from "./game.js";
 import { rules } from "./config.js";
 import { purposes, fund, region } from "./region.js";
@@ -83,6 +84,7 @@ import {
   reach,
   afterHub,
   nextLines,
+  needed,
   nodeName,
   noLine,
   pricesAfter,
@@ -119,6 +121,7 @@ import {
   secondsLeft,
   lastCall,
   standing as periodText,
+  overrun,
 } from "./timed.js";
 import { boatSigns } from "./ferry.js";
 import { cause, gaps, reason, worst } from "./loss.js";
@@ -252,6 +255,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // The place a name already has is a little cheaper, so it stays while zooming.
   function freest(n, x, half, h, rows, taken, width, sideRow) {
     const last = places.get(n.id),
+      red = labels.get(n.id).classList.contains("alert"),
       body = Math.max(6, view.scale() / 2),
       others = s.nodes
         .filter((o) => o !== n && o.active)
@@ -276,8 +280,8 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         else if (hit(u, v, body, body + rise))
           cost += city && !hit(u, v + rise, 0, 0) ? 1.5 : 4;
       }
-      // Numbered names have a ring around them.
-      const ring = ranks.size ? 6 : -2;
+      // Numbered names have a ring around them, and so has a red one.
+      const ring = ranks.size ? 6 : red ? 3 : -2;
       for (const [u, v, w] of taken)
         if (hit(u, v, w + ring, h / 2 + ring))
           cost += ranks.size || selection.later?.id === n.id ? 40 : 8;
@@ -1305,11 +1309,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
   // and then while it runs.
   let helped = {};
   // Two cities behind one hub are fed in turn. Both stay marked between their cubes, so
-  // a name does not go on and off with every turn.
+  // a name does not go on and off with every turn, nor where a slow phone skips some.
   const lacking = new Map();
   function lacks({ id, unmet }) {
     if (unmet > 0) lacking.set(id, s.tick);
-    return Math.abs(s.tick - lacking.get(id)) < 3;
+    return Math.abs(s.tick - lacking.get(id)) < 5;
   }
   // A city that no line reaches, once the first one is drawn and before the clock runs:
   // nothing is missing yet, so it is a quiet sign.
@@ -1434,37 +1438,58 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       }
     }
   }
-  // What the offered second line into a city changes for every city, on copies.
-  // Counted once for an offer. Nothing without a real difference.
+  // What the offered line changes for every city, on copies that start alike. Counted
+  // once for an offer. Nothing where no whole sample can be had: that is no zero.
   function shares() {
     const { target, result, command } = selection;
-    if (
-      endless ||
-      dialog.open ||
-      target?.type !== "C" ||
-      !result?.ok ||
-      !s.edges.some((e) => e.to === target.id)
-    )
-      return new Map();
+    if (intro || dialog.open || !target || !result?.ok) return new Map();
     const key = [s.tick, s.nextId, s.stage, command.from, command.path].join();
-    if (share.key !== key && s.level.timed) {
+    if (share.key === key) return share.cities;
+    // A line to a building that leads nowhere yet is only half of a way.
+    const open = (by) =>
+      by.size ||
+      target.type === "C" ||
+      s.edges.some((e) => e.from === target.id);
+    if (s.level.timed) {
       // With a clock every step is measured the same way: until the end.
       const { by, text } = effect(s, command);
-      share = { key, cities: decisive(by), text };
+      share = { key, cities: decisive(by), text: open(by) ? text : "" };
+      return share.cities;
     }
-    if (share.key !== key) {
-      const stage = s.stage + Number(!!s.notice),
-        now = trial(s, stage),
-        then = trialLine(s, command, stage);
-      share = {
-        key,
-        cities: new Map(
-          then.cities
-            .map((c, i) => [c.id, c.delivered - now.cities[i].delivered])
-            .filter(([, change]) => change),
-        ),
-      };
-    }
+    const stage = s.stage + Number(!!s.notice),
+      { now, then, fullSample } = endless
+        ? trialPay(s, command)
+        : {
+            now: trial(s, stage),
+            then: trialLine(s, command, stage),
+            fullSample: true,
+          },
+      by = new Map(
+        then.cities
+          .map((c, i) => [c.id, c.delivered - now.cities[i].delivered])
+          .filter(([, change]) => change),
+      ),
+      // The one that gains the most and the one that pays for it.
+      told = [...by]
+        .sort((a, b) => b[1] - a[1])
+        .filter((_, i, all) => !i || i === all.length - 1)
+        .map(
+          ([id, more]) =>
+            name(id) +
+            " " +
+            Math.abs(more) +
+            " paket " +
+            (more > 0 ? "daha" : "az"),
+        )
+        .join(", ");
+    share = {
+      key,
+      cities: fullSample ? by : new Map(),
+      text:
+        !fullSample || !open(by)
+          ? ""
+          : "10 turda " + (told ? told + " alır." : "teslimat değişmez."),
+    };
     return share.cities;
   }
   let share = {},
@@ -1584,28 +1609,15 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const teaching =
       settings.guide && !s.stage && !s.total && ui.mode === "build";
 
-    // Short, so the hint keeps its two lines on a phone.
+    // What it brings is told before it is paid. What it takes away comes first.
     if (
-      (changes.size || (changes === share.cities && share.text)) &&
-      !panel.effects.size &&
+      changes === share.cities &&
+      share.text &&
       !feedback &&
       !selection.after &&
       !suggestion.blockedCity
     )
-      suggestion.text =
-        share.text ??
-        "10 turda " +
-          [...changes]
-            .sort((a, b) => b[1] - a[1])
-            .filter((_, i, all) => !i || i === all.length - 1)
-            .map(
-              ([id, more]) =>
-                name(id) + (more > 0 ? " +" : " −") + Math.abs(more),
-            )
-            .join(", ") +
-          " paket. " +
-          (s.credits - selection.result.cost) +
-          " kredin kalır.";
+      suggestion.text = share.text;
     const goal = updatePurpose(teaching, needsRatio);
     const ghost = updateActions(teaching);
     updateLabels(queue, changes, soon, goal, ghost);
@@ -1923,7 +1935,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
             name(to) +
             (stuck.lack ? " hattı " + stuck.cost + " kredi" : " yolu kapandı"),
           text:
-            (stuck.lack ? stuck.lack + " kredi eksik. " : "") +
+            (stuck.lack ? needed(stuck.lack) + " " : "") +
             "İlk hattı geri al, " +
             (stuck.lack
               ? "başka fabrika seç."
@@ -1938,7 +1950,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           title: later.second ? name(to) + " · " + line : name(to) + " hattı",
           text:
             open && !need && later.was > later.cost
-              ? later.was + " yerine " + later.cost + " kredi."
+              ? later.cost + " kredi. Önce " + later.was + " krediydi."
               : open
                 ? later.cost +
                   " kredi. " +
@@ -2218,6 +2230,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       placing ||
       !!suggestion.bridge ||
       !!suggestion.waits ||
+      !!ui.drafted?.() ||
       (!!panel.asked && !!selection.source) ||
       !!suggestion.gift ||
       suggestion.confirm?.type === "BUILD_EDGE";
@@ -2779,7 +2792,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         button.append(
           element("b", title),
           element("span", bare ? "Önce hat çiz" : use),
-          element("small", short ? lack(id) + " kredi eksik" : price),
+          element("small", short ? lack(id) + " kredi daha gerek" : price),
         );
         button.classList.toggle("short", bare || short);
         button.onclick = () => choose(id);
@@ -3546,13 +3559,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
               ? "Merkez " + more + " paket ekler."
               : "Merkez bugün fazladan paket getirmez.")
         : more > 0
-          ? "Merkezle " + name(city) + " " + more + " paket fazla alır."
+          ? "Merkezle " + name(city) + " " + more + " paket daha alır."
           : more < 0
-            ? "Doğrudan hatla " +
-              name(city) +
-              " " +
-              -more +
-              " paket fazla alır."
+            ? "Doğrudan hatla " + name(city) + " " + -more + " paket daha alır."
             : "Bugün ikisi de aynı paketi getirir." +
               (direct.cost < over.cost
                 ? " Doğrudan hat " + (over.cost - direct.cost) + " kredi ucuz."
@@ -3585,7 +3594,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         entry +
         " · çıkış " +
         exit +
-        (lack > 0 ? "\n" + lack + " kredi eksik." : ""),
+        (lack > 0 ? "\n" + needed(lack) : ""),
     );
     for (const [i, w] of ways.entries())
       if (w.less.length)
@@ -3842,8 +3851,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? things[ui.thing] + " " + prices[ui.thing]
         : "Ek merkez " + rules.hubPrice) +
         " kredi. " +
-        lackOfHub() +
-        " kredi eksik.",
+        needed(lackOfHub()),
       (things[ui.thing] ?? "Merkez") + " kurulamadı",
     );
   }
@@ -4204,7 +4212,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         : (wide ? "Hattı genişletmek " : name(best.line.from) + " ile ") +
           best.cost +
           " kredi, " +
-          (left < 0 ? -left + " eksik." : left + " kalır."),
+          (left < 0 ? needed(-left) : left + " kredin kalır."),
       next: best && !wide ? best.line.from : id,
       ...(best && !wide && left >= 0
         ? { draw: node(best.line.from), destination: node(id) }
@@ -4299,7 +4307,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
           (more
             ? ". 10 turda " +
               Math.abs(more) +
-              (more > 0 ? " paket fazla. " : " paket eksik. ")
+              (more > 0 ? " paket daha. " : " paket az. ")
             : ". 10 turda toplam aynı. ")
         : "10 turda teslimat aynı. ") +
       (fresh
@@ -4548,6 +4556,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     const own = vow(s);
     if (own?.lost) body.append(vowLine(own));
     body.append(course(s));
+    body.append(overrun(s));
     view.fit();
     modal(
       name(gap.id) + " paketsiz kaldı",
@@ -4735,11 +4744,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       "★".repeat(stars) +
       " · " +
       spent +
-      " kredi." +
+      " kredi" +
       (stars < 3
-        ? " " +
+        ? "\u00a0\u00a0 " +
           "★".repeat(stars + 1) +
-          " için en çok " +
+          " için en fazla " +
           starLimit(s.level, stars + 1) +
           " kredi."
         : "")
@@ -4789,10 +4798,13 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? s.level.name
         : levelNumber(s.levelId) + ". " + s.level.name,
       endless
-        ? "Her şehir kendi renginden paket ister"
+        ? "Aynı renkteki fabrikayla şehri bağla"
         : seasons
           ? "İlkbahar"
-          : s.level.place + " · ★★★ en çok " + starLimit(s.level, 3) + " kredi",
+          : s.level.place +
+            " · ★★★ en fazla " +
+            starLimit(s.level, 3) +
+            " kredi",
     );
   function announce(...words) {
     document.querySelector(".arrival")?.remove();

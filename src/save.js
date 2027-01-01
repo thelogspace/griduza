@@ -15,6 +15,7 @@ import {
   rateOf,
   sails,
   started,
+  starsFor,
   validateCommand,
   widening,
 } from "./game.js";
@@ -349,10 +350,14 @@ function decodeState(level, saved) {
     undo: null,
   };
 }
-function decodeBest(best) {
+function decodeBest(best, level) {
   if (!best) return null;
   check(integer(best.spent) && integer(best.stars) && best.stars <= 3);
-  return best;
+  // The limit of the last map went up in 1.5.26. What was stored before is a real win
+  // with its real price, so it counts by the new limit too. Stars never go down.
+  return level.id === "grand-network"
+    ? { ...best, stars: Math.max(best.stars, starsFor(level, best.spent)) }
+    : best;
 }
 // Endless maps are not stored. Their seed builds the same map again.
 const find = (id, seed, way) =>
@@ -363,19 +368,21 @@ const find = (id, seed, way) =>
       : levels.find((l) => l.id === id);
 // A game that was begun before the waves of its map changed is played to its end with
 // the waves it began with. Starting over brings the new ones.
-const begun = (level, version) =>
-  level.was && level.was.version === version
+const begun = (level, version) => {
+  const was = [level.was ?? []].flat().find((w) => w.version === version);
+  return was
     ? {
         ...level,
         version,
         now: level,
         stages: level.stages.map(({ rate, demand, ...a }, i) => ({
           ...a,
-          rate: { ...rate, ...level.was.stages[i]?.rate },
-          demand: { ...demand, ...level.was.stages[i]?.demand },
+          rate: { ...rate, ...was.stages[i]?.rate },
+          demand: { ...demand, ...was.stages[i]?.demand },
         })),
       }
     : level;
+};
 function decode(raw) {
   const data = JSON.parse(raw);
   if (data?.schemaVersion > 1) return { future: true };
@@ -400,7 +407,10 @@ function decode(raw) {
     records[id] = {
       state: usable ? decodeState(level, state) : null,
       // A missing total must not break the journey or discard a playable run.
-      best: id === "endless" && !integer(best?.total) ? null : decodeBest(best),
+      best:
+        id === "endless" && !integer(best?.total)
+          ? null
+          : decodeBest(best, today),
       ...(id === "endless" && { keep: readMap(keep), last: readLast(last) }),
     };
   }

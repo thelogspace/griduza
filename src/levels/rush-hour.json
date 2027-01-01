@@ -1,17 +1,32 @@
 {
   "id": "rush-hour",
-  "version": 3,
-  "was": {
-    "version": 2,
-    "stages": {
-      "3": {
-        "rate": {
-          "p1": 4,
-          "p2": 2
+  "version": 4,
+  "was": [
+    {
+      "version": 3,
+      "stages": {
+        "3": {
+          "demand": {
+            "c1": 2
+          }
+        }
+      }
+    },
+    {
+      "version": 2,
+      "stages": {
+        "3": {
+          "rate": {
+            "p1": 4,
+            "p2": 2
+          },
+          "demand": {
+            "c1": 2
+          }
         }
       }
     }
-  },
+  ],
   "name": "Yük Saati",
   "place": "Gediz Ovası",
   "lab": true,
@@ -20,7 +35,7 @@
   "architecture": "vineyard",
   "land": ["#c6b3e0", "#b9a4d6", "#e2d2f3", "#75609c", "#ffe1c4", "mill"],
   "wide": true,
-  "decision": "Turgutlu yakında çok büyüyecek. Yolu buna hazır mı?",
+  "decision": "Önce Turgutlu, sonra Salihli yoğunlaşacak. Yollar hazır mı?",
   "tip": "Hatta dokunup genişletirsen iki kat paket taşır. Depoyu şehre yakın kur, aradaki kısa hattı genişlet.",
   "size": 18,
   "grant": 130,
@@ -126,7 +141,7 @@
         "p2": 1
       },
       "demand": {
-        "c1": 2,
+        "c1": 1,
         "c2": 3
       }
     },

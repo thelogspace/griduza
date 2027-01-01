@@ -37,7 +37,7 @@ export const nearStar = (levels, stop) =>
 // come into that city.
 const ways = {
   "first-wave": {
-    goal: "Elazığ’a iki fabrikadan da hat çek.",
+    goal: "Elazığ’a iki fabrikadan da hat çiz.",
     success: "Elazığ’a iki fabrikadan paket gönderdin.",
     lines: [
       { from: "p1", to: "c2" },
@@ -50,7 +50,7 @@ const ways = {
     lines: [{ to: "c1", boat: false, only: true }],
   },
   "main-artery": {
-    goal: "Sivas’a hem fabrikadan hem merkezden hat çek.",
+    goal: "Sivas’a hem fabrikadan hem merkezden hat çiz.",
     success: "Sivas’a iki koldan paket gönderdin.",
     lines: [
       { from: "p1", to: "c1" },
@@ -77,7 +77,7 @@ const ways = {
     ],
   },
   "one-port": {
-    goal: "Korsika’dan Torino’ya vapurla doğrudan hat çek.",
+    goal: "Korsika’dan Torino’ya vapurla doğrudan hat çiz.",
     success: "Korsika, Torino’ya doğrudan paket gönderdi.",
     lines: [{ from: "p1", to: "c2", boat: true }],
   },
@@ -87,12 +87,12 @@ const ways = {
     lines: [{ to: "c2", wide: true }],
   },
   "two-gates": {
-    goal: "Fethiye’ye Ova fabrikasından hat çek.",
+    goal: "Fethiye’ye Ova fabrikasından hat çiz.",
     success: "Fethiye’ye Ova fabrikasından paket gönderdin.",
     lines: [{ from: "p1", to: "c3" }],
   },
   "last-prep": {
-    goal: "Pretoria’ya da George’a da Kimberley’den hat çek.",
+    goal: "Pretoria’ya da George’a da Kimberley’den hat çiz.",
     success: "Kimberley iki şehre birden paket gönderdi.",
     lines: [
       { from: "h1", to: "c1" },
@@ -159,7 +159,7 @@ function byWay(s, { goal, success, lines }) {
   };
 }
 const boatOnly = {
-  goal: "Van’ı yalnız vapurla besle. Van yoğunluğunda en çok 12 tur eksik kalsın.",
+  goal: "Van’ı yalnız vapurla besle. Van yoğunluğunda en fazla 12 tur eksik kalsın.",
   success: "Van’ı iki sefer arasında depodan besledin.",
   lines: [{ to: "c1", boat: true, only: true }],
 };
@@ -437,11 +437,10 @@ export function verdict(best, { stars, spent }) {
       " kredi daha az harcadın."
     );
   return (
-    "En iyi sonucun " +
-    (gap ? "" : "da ") +
+    (gap ? "Bu deneme · " + spent + " kredi\n" : "") +
+    "En iyi sonucun · " +
     best.spent +
-    " kredi." +
-    (spent > best.spent ? " Bu kez " + gap + " kredi fazla harcadın." : "")
+    " kredi"
   );
 }
 // The line with the most to gain from another way through the network that

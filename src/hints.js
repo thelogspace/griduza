@@ -28,9 +28,11 @@ import {
   blockade,
   openPair,
   receivers,
+  spares,
   sharedWay,
   weighed,
   arrived,
+  needed,
 } from "./guide.js";
 function placement(s, mode, selection, left) {
   const { command, result, weigh, moving, nth, both, aim, thing } = selection,
@@ -52,15 +54,17 @@ function placement(s, mode, selection, left) {
               ],
               relay: () => [
                 "Terminal · " + nodeName(s, command.id),
-                aims.now.length
-                  ? "Önce kendi paketini ayırır. Fazlası gidebilir: " +
-                    names(aims.now) +
-                    "."
-                  : aims.later.length
-                    ? "Şimdi yollayacak şehir yok. " +
-                      names(aims.later) +
-                      " açılınca işe yarar."
-                    : "Buradan başka şehre yol çıkmıyor. Başka bir şehir seç.",
+                !vain && !spares(s, node(s, command.id))
+                  ? "Bu şehre kendi isteğinden fazla paket gelmiyor. Önce hattını güçlendir."
+                  : aims.now.length
+                    ? "Önce kendi paketini ayırır. Fazlası gidebilir: " +
+                      names(aims.now) +
+                      "."
+                    : aims.later.length
+                      ? "Şimdi yollayacak şehir yok. " +
+                        names(aims.later) +
+                        " açılınca işe yarar."
+                      : "Buradan başka şehre yol çıkmıyor. Başka bir şehir seç.",
               ],
               lab: () => [
                 "Araştırma merkezi",
@@ -238,7 +242,7 @@ export function guidance(
         : sails(s.level, command.path)
           ? boatOffer(s)
           : shared.tight
-            ? "Ortak yol her tur en çok " + shared.tight.cap + " paket taşır."
+            ? "Ortak yol her tur en fazla " + shared.tight.cap + " paket taşır."
             : after
               ? (tip && s.levelId !== "seasons" ? "Maliyet aynı. " : "") + after
               : tip
@@ -376,9 +380,8 @@ export function guidance(
                 ? "merkeze"
                 : kindNames[kindOf(s, missing)].toLowerCase() + " fabrikaya") +
               ", sonra bu şehre dokun. Hat çizilir."
-          : "Boşta " +
-              kindNames[kindOf(s, missing)].toLowerCase() +
-              " çıkış yok. Önce bir hattı sil.",
+          : kindNames[kindOf(s, missing)] +
+              " binaların bütün çıkışları dolu. Önce bir hattı sil.",
         from?.id,
       ),
       // The city and its source carry the same mark.
@@ -432,7 +435,7 @@ export function guidance(
             funds: " hattına kredi yetmiyor",
           }[block.key],
         block.key === "funds"
-          ? block.lack + " kredi eksik."
+          ? needed(block.lack)
           : "Değiştirebileceğin hattı gör.",
       ),
       look: missing.id,

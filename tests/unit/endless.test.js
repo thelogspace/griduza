@@ -384,7 +384,7 @@ it("explains a loss only from the lost city's own network", () => {
   expect(lossReason(s)).not.toContain("Gelen hatlar");
   expect(lossReason(s)).not.toContain("Tokyo");
   s.lost = "c1";
-  expect(lossReason(s)).toContain("Gelen hatlar her tur en çok");
+  expect(lossReason(s)).toContain("Gelen hatlar her tur en fazla");
   // The picture tells the same: the full line, less than was asked for, a way out.
   const seen = lossScene(s);
   expect(seen).toMatchObject({ kind: "line", nodes: ["c1"] });
@@ -575,7 +575,7 @@ it("counts one right for one of two cities only", () => {
   s.credits = price(a) + price(b) - 5;
   expect(look(a, b)).toMatchObject({
     ok: false,
-    text: expect.stringContaining("5 eksik."),
+    text: expect.stringContaining("5 kredi daha gerekiyor."),
   });
   expect(giftOpens(s, "hub", needs(s))).toEqual([]);
   expect(giftOpens(s, "credits", needs(s)).toSorted()).toEqual(
@@ -590,9 +590,11 @@ it("tells when credits do not solve the next week", () => {
     text = (credits) => giftPlan({ ...s, credits }, "credits", id).text;
   expect(text(168)).toContain("Kredin zaten yetiyor");
   expect(text(cost - 20)).toContain(
-    "Şimdi 20 eksik, ödülle " + (gain - 20) + " kalır.",
+    "Şimdi yetmiyor, ödülle " + (gain - 20) + " kredin kalır.",
   );
-  expect(text(cost - gain - 1)).toContain("Ödülle bile 1 eksik.");
+  expect(text(cost - gain - 1)).toContain(
+    "Ödülle bile 1 kredi daha gerekiyor.",
+  );
 });
 it("measures a free hub with both lines, never on a taken cell", () => {
   const s = weeks(1, 1, bare),
@@ -901,8 +903,9 @@ it.each(runs)(
     };
     const whole = go([]);
     expect([whole.lost, whole.stage + 1]).toEqual([null, week]);
-    // In the middle of a week, at its end, around the thirtieth week and late.
-    expect(go([1000, 1350, 4400, 4501, 5925])).toEqual(whole);
+    // In the middle of a week, at its end, around the thirtieth week, late and past the
+    // ninetieth.
+    expect(go([1000, 1350, 4400, 4501, 5925, 13600])).toEqual(whole);
     const saved = memory();
     reload(whole, saved);
     expect(saved.size()).toBeLessThan(100_000);

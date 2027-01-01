@@ -10,7 +10,7 @@
   "land": ["#e3d08a", "#d8c47b", "#f7eab0", "#a08646", "#cfe4f2", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Yoğunluk iki şehir arasında gidip gelecek. Ortak yolda paket kime gitsin?",
+  "decision": "İki şehir aynı yolu kullanıyor. Paket önce kime gitsin?",
   "size": 19,
   "grant": 110,
   "pass": 95,

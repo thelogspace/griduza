@@ -77,6 +77,12 @@ function visibleSides(box) {
   box.clearGroups();
   return box;
 }
+// Every side of a roof has its own light.
+function flatSided(shape) {
+  const flat = shape.toNonIndexed();
+  flat.computeVertexNormals();
+  return flat;
+}
 // What every map is drawn with. It outlives a change of level, so the next map
 // needs no new shaders and the last picture stays until the new one is drawn.
 export function createPainter(canvas) {
@@ -86,7 +92,7 @@ export function createPainter(canvas) {
     antialias: true,
     stencil: true,
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   return {
     canvas,
     renderer,
@@ -117,6 +123,15 @@ export function createPainter(canvas) {
       new DodecahedronGeometry(0.5),
       new RingGeometry(0.423, 0.5, 32).rotateX(-Math.PI / 2),
       visibleSides(new BoxGeometry().toNonIndexed()),
+      // A gable roof, a hip roof and a dome, each one cell wide and high.
+      flatSided(
+        new CylinderGeometry(0.577, 0.577, 1, 3)
+          .rotateX(-Math.PI / 2)
+          .scale(1, 1.155, 1)
+          .translate(0, -0.167, 0),
+      ),
+      flatSided(new CylinderGeometry(0, 0.707, 1, 4).rotateY(Math.PI / 4)),
+      new DodecahedronGeometry(0.5, 1),
     ],
   };
 }
@@ -1081,12 +1096,19 @@ export function createView(
     fx.end();
   }
   const lamps = pools?.count;
-  const blocks = batch(0, 640),
-    parts = batch(6, 960),
+  const blocks = batch(0, 1200),
+    parts = batch(6, 3000),
+    gables = batch(7, 200),
+    hips = batch(8, 200),
+    domes = batch(9, 120),
+    drums = batch(2, 60),
     belt = batch(6, 2400),
     cargo = batch(0, 2048),
     glow = batch(1, 700, flat);
-  for (const mesh of [blocks, cargo]) cast(mesh);
+  // After dark a lit window shines by itself.
+  const lights = batch(6, 1200, flat),
+    house = [blocks, parts, lights, gables, hips, domes, drums];
+  for (const mesh of [blocks, gables, hips, domes, drums, cargo]) cast(mesh);
   // The cells come out while a line or a building is being placed.
   const grid = batch(
     6,
@@ -1248,33 +1270,25 @@ export function createView(
   const style = s.level.endless ? 0 : partOf(s.levelId);
   const roofs = [
     // A saw-tooth roof with a row of glass on every step.
-    ({ box, side }, roof, panes) => {
+    ({ gable, side }, roof, panes) => {
       for (const dx of [-0.36, 0, 0.36]) {
-        box(0.79, 0.35, 0.16, 1.12, roof, dx);
-        box(0.92, 0.17, 0.16, 1.12, roof, dx - 0.09);
-        side(0.89, 0.02, 0.09, 0.94, panes, dx, 0);
+        gable(0.86, 0.37, 0.28, 1.12, roof, dx, 0);
+        side(0.82, 0.14, 0.1, 0.03, panes, dx, 0.565);
       }
     },
     // A barn: one steep roof, its loft full of hay, and beams over the white front.
-    ({ box, side }, roof, panes) => {
-      for (const [y, w] of [
-        [0.82, 0.9],
-        [1, 0.56],
-      ])
-        box(y, w, 0.2, 1.04, 0xe2793a);
-      for (const sign of [-1, 1])
-        box(1.02, 0.76, 0.1, 1.16, roof, sign * 0.3, 0, -sign * 0.72);
-      box(1.3, 0.12, 0.08, 1.2, white);
-      side(0.94, 0.26, 0.24, 0.05, white, 0, 0.53);
-      side(0.93, 0.18, 0.16, 0.05, panes, 0, 0.545);
+    ({ box, gable, side }, roof, panes) => {
+      box(0.8, 0.92, 0.2, 1.04, 0xe2793a);
+      gable(1.14, 1.06, 0.52, 1.16, roof, 0, 0);
+      gable(1.12, 0.84, 0.42, 1.18, white, 0, 0);
+      side(1.02, 0.22, 0.2, 0.05, panes, 0, 0.58);
     },
     // A hall at the quay under a round roof, with a crane that reaches over it.
-    ({ box, side }, roof, panes) => {
-      box(0.82, 0.9, 0.24, 1.06, white);
-      box(1, 0.46, 0.1, 1.14, roof);
-      for (const sign of [-1, 1])
-        box(0.9, 0.42, 0.1, 1.14, roof, sign * 0.39, 0, -sign * 0.5);
-      side(0.84, 0.6, 0.14, 0.04, panes, 0, 0.53);
+    ({ box, hip, side }, roof, panes) => {
+      box(0.82, 0.96, 0.24, 1.02, white);
+      hip(1.1, 1.14, 0.36, 1.18, roof, 0, 0);
+      side(0.82, 0.6, 0.14, 0.04, panes, 0, 0.52);
+      side(0.82, 0.04, 0.14, 0.6, panes, 0.49, 0);
       box(1.3, 0.1, 1.3, 0.1, navy, 0.3, -0.44);
       box(1.9, 0.12, 0.1, 1.15, amber, 0.3, -0.02);
       box(1.68, 0.04, 0.4, 0.04, navy, 0.3, 0.42);
@@ -1290,20 +1304,21 @@ export function createView(
         box(0.83, 0.2, 0.07, 0.24, panes, dx, 0.4);
     },
   ];
-  function factory({ box, side }, tone, rate, panes = glass) {
-    const roof = tone?.roof ?? [0xffc321, 0xf7b52c, 0x2f86d0, 0xffc321][style],
+  function factory(cell, tone, rate, panes = glass) {
+    const { box, side, drum } = cell,
+      roof = tone?.roof ?? [0xffc321, 0xf7b52c, 0x2f86d0, 0xffc321][style],
       open = halls(rate),
       // The steel hall is a floor higher, and so is what opens on it.
       up = style > 2 ? 0.29 : 0;
     box(0.5, 1.09, 0.44, 1.09, tone?.wall ?? amber);
-    roofs[style]({ box, side }, roof, panes);
+    roofs[style](cell, roof, panes);
     for (const [dz, h] of [
       [-0.3, 0.98],
       [0.12, 0.72],
     ]) {
-      box(0.86 + h / 2, 0.25, h, 0.25, up ? 0xe9eef5 : brick, -0.4, dz);
-      box(0.72 + h, 0.29, 0.12, 0.29, white, -0.4, dz);
-      box(0.88 + h, 0.19, 0.04, 0.19, navy, -0.4, dz);
+      drum(0.86 + h / 2, 0.27, h, 0.27, up ? 0xe9eef5 : brick, -0.4, dz);
+      drum(0.72 + h, 0.33, 0.12, 0.33, white, -0.4, dz);
+      drum(0.88 + h, 0.2, 0.04, 0.2, navy, -0.4, dz);
     }
     // Production has halls, the store has the silo beside them.
     for (const [floor, dx, dz, w, d] of [
@@ -1424,20 +1439,10 @@ export function createView(
   }
   // A long low hall under a red roof, with its packages in the open on a ramp. goods()
   // fills the ramp.
-  function storehouse({ box, side }) {
+  function storehouse({ box, side, ridge }) {
     box(0.46, 1.09, 0.34, 0.62, 0xf6d2a2, 0, -0.22);
-    for (const sign of [-1, 1])
-      box(
-        0.78,
-        0.44,
-        0.1,
-        1.2,
-        sign < 0 ? 0xd9482b : 0xf0663f,
-        0,
-        -0.22 - sign * 0.16,
-        -sign * 0.5,
-        Math.PI / 2,
-      );
+    ridge(0.85, 1.2, 0.44, 0.76, 0xe5552f, 0, -0.22);
+    box(1.04, 0.5, 0.09, 0.14, white, 0, -0.22);
     for (const dx of [-0.3, 0, 0.3]) side(0.45, 0.2, 0.26, 0.03, navy, dx, 0.1);
     box(0.34, 1.09, 0.1, 0.44, 0x8796a8, 0, 0.33);
   }
@@ -1450,11 +1455,34 @@ export function createView(
     box(0.91, 1.36, 0.05, 0.1, white, 0, 0.66);
   }
   // The research centre: a bright hall, a violet roof, its mast and a lit board.
-  function lab({ box, side }) {
+  // What it studies stands on its roof: two arrows part for the shortage, a stack of
+  // packages for the next wave.
+  function lab({ box, side, drum, ball }, n) {
     box(0.5, 1.06, 0.46, 1.06, 0xe9eef5);
     box(0.78, 1.16, 0.12, 1.16, 0x6b2fd6);
-    box(1.02, 0.6, 0.38, 0.6, glass, -0.16, -0.16);
-    box(1.25, 0.7, 0.09, 0.7, 0xb48cff, -0.16, -0.16);
+    drum(0.94, 0.66, 0.22, 0.66, glass, -0.2, -0.2);
+    ball(1.05, 0.62, 0.66, 0.62, 0xb48cff, -0.2, -0.2);
+    if (n?.mode === "wave")
+      for (const [dx, y] of [
+        [-0.34, 0.95],
+        [-0.1, 0.95],
+        [-0.22, 1.16],
+      ])
+        box(y, 0.21, 0.2, 0.21, 0xffbb00, dx, 0.34);
+    else
+      for (const sign of [-1, 1])
+        for (const turn of [-1, 1])
+          box(
+            0.88,
+            0.26,
+            0.07,
+            0.09,
+            sign < 0 ? mint : 0xff7a3c,
+            -0.22 + sign * 0.16,
+            0.34 + turn * 0.07,
+            0,
+            (sign * turn * Math.PI) / 4,
+          );
     box(1.5, 0.08, 1.4, 0.08, navy, 0.36, 0.3);
     for (const [y, w] of [
       [1.75, 0.5],
@@ -1540,9 +1568,32 @@ export function createView(
               .map((a) => a.demand?.[n.id] ?? 0),
           ),
     sizeOf = (n) =>
-      n.type === "C" ? [1, BIG, 1.36][Math.min(grown(n), 3) - 1] : BIG;
+      n.type === "C" ? [1.12, 1.3, 1.4][Math.min(grown(n), 3) - 1] : BIG;
   // The two helpers draw relative to the middle of a cell.
+  const shaped =
+    (mesh, x, z, k, turn = 0) =>
+    (y, w, h, d, tint, dx, dz) => {
+      peak = Math.max(peak, k * (y + h / 2));
+      if (y - h / 2 > low) return;
+      const [u, v] = turn ? [d, w] : [w, d];
+      add(
+        mesh,
+        x + k * dx,
+        k * y,
+        z + k * dz,
+        k * u,
+        k * h,
+        k * v,
+        fade(tint),
+        turn,
+      );
+    };
   const at = (x, z, k = BIG) => ({
+    gable: shaped(gables, x, z, k),
+    ridge: shaped(gables, x, z, k, Math.PI / 2),
+    hip: shaped(hips, x, z, k),
+    ball: shaped(domes, x, z, k),
+    drum: shaped(drums, x, z, k),
     box: (y, w, h, d, tint, dx = 0, dz = 0, roll = 0, turn = 0) => {
       peak = Math.max(peak, k * (y + h / 2));
       if (y - h / 2 > low) return;
@@ -1563,7 +1614,7 @@ export function createView(
     side: (y, w, h, d, tint, dx, dz) =>
       y > low ||
       add(
-        parts,
+        tint === lamp && dusk && shadeAt > 0.42 && !gloomy ? lights : parts,
         x + k * dx,
         k * y,
         z + k * dz,
@@ -1609,7 +1660,7 @@ export function createView(
   const tops = new Map();
   function buildings() {
     seen = looks();
-    blocks.count = parts.count = 0;
+    for (const mesh of house) mesh.count = 0;
     if (pools) pools.count = lamps;
     for (const id of built) if (!s.nodes.some((n) => n.id === id)) fx.drop(id);
     built = s.nodes.filter((n) => n.built).map((n) => n.id);
@@ -1708,7 +1759,7 @@ export function createView(
         (wings(n, s.level.stages.length - 1) ? plant : workshop)(cell, n);
       else if (t === "P") factory(cell, tone, n.rate, atWork(n) ? lamp : glass);
       else if (n.store) storehouse(cell);
-      else if (t === "R") lab(cell);
+      else if (t === "R") lab(cell, n);
       else if (t === "H") {
         depot(cell, mint, n.upgraded, white, hubState(n));
         fitting(cell, n);

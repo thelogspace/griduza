@@ -181,7 +181,7 @@ export function reason(s, gap, tight) {
           " olurdu.",
     exit: () =>
       who +
-      " her tur en çok " +
+      " her tur en fazla " +
       can +
       " paket gönderiyor. " +
       need +
@@ -204,7 +204,7 @@ export function reason(s, gap, tight) {
           : who + (node(s, nodes[0]).type === "C" ? " şehrine" : " binasına")) +
       " giden " +
       (s.edges.filter((e) => e.to === nodes[0]).length > 1 ? "hatlar" : "hat") +
-      " her tur en çok " +
+      " her tur en fazla " +
       can +
       " paket taşıyor. " +
       need +
@@ -217,7 +217,7 @@ export function reason(s, gap, tight) {
     boat: () =>
       "Vapur " +
       ferry.every +
-      " turda en çok " +
+      " turda en fazla " +
       ferry.load +
       " paket getiriyor. " +
       // What comes by land takes its part first.

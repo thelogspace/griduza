@@ -144,68 +144,89 @@ Dört dakikada yalnızca altı kez Başlat’a basılıyorsa prototip başarıs�
 - Yeni oyuncularla mümkünse ilk beş bölümde ne zaman yardıma baktıklarını, son bölgede hangi kararı aldıklarını gözle. Süreyi medyan ve aralıkla raporla. Hedefe yalnız boş beklemeyle ulaşılıyorsa süreyi kısalt. Beklemeden hızlı bitiren ustaya ceza verme.
 - **Başarı sorusu** — Oyuncu bölüm sonunda “İlk kurduğum ağ şu nedenle yetmedi, şu kararı değiştirince toparladım” diyebiliyor mu?
 
-## 1.5.25 ölçümü · 32 bölüm
+## 1.5.26 ölçümü · 32 bölüm
 
 Bütün satırlar simülasyon. Gerçek oyuncu ölçümü yok, süre iddiası da yok. Her ağ gerçek komutlarla baştan sona oynatıldı (`tests/unit/waves.json`, `rescues.json`, `shifts.json`, `levels.test.js`, `campaign.test.js`). Sayılar bulunan çözümlerdir, daha ucuzunun olmadığı iddia edilmez.
 
-- **Karar anı**, en ucuz ★★★ ağın komut verdiği farklı tur sayısı. “an” ikinci ağ için aynı sayı. Süresiz bölümlerde ölçülmedi (—), orada kararı aşama değişimi getirir.
+- **Karar anı**, en ucuz ★★★ ağın komut verdiği farklı tur sayısı. “an” ikinci ağ için aynı sayı. Süresiz bölümlerde “3 an · 7 komut” gibi, komut sayısıyla yazılır.
 - **İlk uyarı**, tek hatla başlayan oyuncuda yarım kasada duruş. **Uyarıdan sonra**, o duruştan kazanan ağın kredisi.
 - **Yalnız ilk tur**, bilinen ağların sonraki komutları çıkarılınca alınan en iyi sonuç. Baştan hepsini bilip kuran oyuncuyu ölçmez.
 
-| Bölüm                 | Karar anı | İlk uyarı | En ucuz bilinen ★★★      | Farklı ağ                         | Yalnız ilk tur     | Uyarıdan sonra | Not                                                                                                       |
-| --------------------- | --------- | --------- | ------------------------ | --------------------------------- | ------------------ | -------------- | --------------------------------------------------------------------------------------------------------- |
-| 01 İlk Hat            | —         | süre yok  | düz hat 34               | yükseltme 48                      | aşama aşama açılır |                |                                                                                                           |
-| 02 Kısa Yol           | —         | süre yok  | iki merkez 74            | kaynak korunarak 62 (eski harita) | aşama aşama açılır |                |                                                                                                           |
-| 03 Çift Talep         | —         | süre yok  | iki kaynak 68            | merkez yükseltme 78               | aşama aşama açılır |                |                                                                                                           |
-| 04 Sıkışan Ağ         | —         | süre yok  | aktarma ve yükseltme 98  | ortak merkez 102 (★★)             | aşama aşama açılır |                |                                                                                                           |
-| 05 Uzak Nokta         | —         | süre yok  | göl kıyısı 111           | yükseltme 120 (★★)                | aşama aşama açılır |                |                                                                                                           |
-| 06 Dengeli Dağıtım    | —         | süre yok  | bölünmüş akış 126        | yükseltme 154 (★★)                | aşama aşama açılır |                |                                                                                                           |
-| 07 Yeniden Bağla      | —         | süre yok  | kavşak 114               | doğrudan 134                      | aşama aşama açılır |                |                                                                                                           |
-| 08 Ağ Ustası          | —         | süre yok  | yakın merkezler 144      | geç yatırım 150                   | aşama aşama açılır |                |                                                                                                           |
-| 09 Hasat Ambarı       | 2         | 98. tur   | kavşak + ek raf 26       | depo 30 · 1 an                    | ★★★ 26             | 54             | Nefes bölümü, bilerek bırakıldı                                                                           |
-| 10 İki Dalga          | 3         | 128. tur  | kavşak + ek raf 24       | kavşak 26 · 2 an                  | kaybeder           | 58             |                                                                                                           |
-| 11 Önce Hangisi?      | 3         | 96. tur   | düz hat 32               | kavşak + geniş 36 · 3 an          | kaybeder           | 44             |                                                                                                           |
-| 12 Gece Vardiyası     | 5         | 86. tur   | kavşak 34                | kavşak + ek kapı 36 · 4 an        | ★★★ 34             | 84             | Ustalık ağı: üç kavşak baştan bilinirse yeter                                                             |
-| 13 Dar Geçit          | —         | süre yok  | ana yol ve yükseltme 78  | ikinci kaynak 89                  | aşama aşama açılır |                |                                                                                                           |
-| 14 İkinci Şans        | 5         | 117. tur  | kavşak 94                | kavşak + ek raf 102 · 5 an        | kaybeder           | 130            |                                                                                                           |
-| 15 Mevsim Geçişi      | 6         | 114. tur  | kavşak 20                | kavşak + ek raf 23 · 6 an         | ★★★ 32             | 26             | Hazırlık ağı: kavşak ve kapı baştan kurulur                                                               |
-| 16 Büyük Sevkiyat     | 3         | 96. tur   | düz hat 54               | kavşak 54 · 5 an                  | kaybeder           | 104            | Kavşak artık düz hatla aynı fiyatta                                                                       |
-| 17 İlk Sefer          | 5         | 109. tur  | kavşak + depo 70         | kavşak 74 · 5 an                  | kaybeder           | 109            |                                                                                                           |
-| 18 Son Vapur          | 2         | 44. tur   | depo 92                  | düz hat 98 · 1 an                 | ★★★ 92             | 130            | 1.5.25: iki hat artık yetmiyor, depo herhangi bir turda kurtarıyor                                        |
-| 19 Dağ Yolu           | —         | süre yok  | geçitsiz 82              | önce çevre 82                     | aşama aşama açılır |                |                                                                                                           |
-| 20 Geçit Hakkı        | 3         | 51. tur   | düz hat 80               | kavşak 91 · 5 an                  | ★★ 108             | 110            |                                                                                                           |
-| 21 Ana Damar          | 5         | 83. tur   | kavşak + geniş 52        | kavşak + geniş + ek raf 64 · 5 an | kaybeder           | 76             |                                                                                                           |
-| 22 Yük Saati          | 4         | 94. tur   | kavşak + depo + geniş 82 | geniş 92 · 1 an                   | ★★★ 92             | 118            | 1.5.25: akşam üretim Kula fabrikasından Bağ fabrikasına kayıyor. 84’lük kur-bırak ağı düştü, 92’lik kaldı |
-| 23 Aktarma Limanı     | 2         | 113. tur  | düz hat 84               | kavşak 102 · 5 an                 | kaybeder           | 106            |                                                                                                           |
-| 24 Boğaz              | 3         | 84. tur   | düz hat 74               | kavşak + geniş 79 · 6 an          | kaybeder           | 122            |                                                                                                           |
-| 25 İki Metropol       | 3         | 59. tur   | düz hat 70               | kavşak 76 · 2 an                  | kaybeder           | 102            |                                                                                                           |
-| 26 Gece Merkezi       | 3         | 58. tur   | düz hat 74               | kavşak 86 · 4 an                  | kaybeder           | 135            |                                                                                                           |
-| 27 Paylaşılan Fabrika | 6         | 79. tur   | kavşak 76                | düz hat 84 · 4 an                 | kaybeder           | 121            | Terminalin şart olduğu ★★★ ağ 88                                                                          |
-| 28 Tek Liman          | 3         | 109. tur  | ek raf 100               | araştırma 110 · 3 an              | kaybeder           | 168            |                                                                                                           |
-| 29 Yön Değişimi       | 2         | 92. tur   | düz hat 72               | kavşak 88 · 2 an                  | kaybeder           | 92             | 1.5.25: ikinci musonda üretim azaldı, ilk ağ yetmiyor                                                     |
-| 30 Çifte Yoğunluk     | 2         | 121. tur  | geniş 86                 | kavşak + geniş 88 · 3 an          | kaybeder           | 86             | 1.5.25: ikinci zirve Chicago’da. Geniş hat iki sözü de tutuyor                                            |
-| 31 Son Hazırlık       | 2         | 82. tur   | geniş 64                 | düz hat 70 · 2 an                 | kaybeder           | 147            | “Dalgaya hazırla” baştan seçilince 112 ile ★★                                                             |
-| 32 Büyük Ağ           | 3         | 132. tur  | düz hat 84               | kavşak + geniş 106 (★★) · 7 an    | kaybeder           | 196            | Araştırmalı ağ 108 (★★), aynı ağın eksiğini 235’ten 122’ye indiriyor                                      |
+| Bölüm                 | Karar anı    | İlk uyarı | En ucuz bilinen ★★★     | Farklı ağ                         | Yalnız ilk tur   | Uyarıdan sonra | Not                                                                                               |
+| --------------------- | ------------ | --------- | ----------------------- | --------------------------------- | ---------------- | -------------- | ------------------------------------------------------------------------------------------------- |
+| 01 İlk Hat            | 2 · 3 komut  | süre yok  | düz hat 34              | yükseltme 48                      | 2. aşamada durur |                |                                                                                                   |
+| 02 Kısa Yol           | 3 · 5 komut  | süre yok  | iki merkez 74           | kaynak korunarak 62 (eski harita) | 2. aşamada durur |                |                                                                                                   |
+| 03 Çift Talep         | 3 · 4 komut  | süre yok  | iki kaynak 68           | merkez yükseltme 78               | 2. aşamada durur |                |                                                                                                   |
+| 04 Sıkışan Ağ         | 2 · 7 komut  | süre yok  | aktarma ve yükseltme 98 | ortak merkez 102 (★★)             | 2. aşamada durur |                |                                                                                                   |
+| 05 Uzak Nokta         | 3 · 7 komut  | süre yok  | göl kıyısı 111          | yükseltme 120 (★★)                | 2. aşamada durur |                |                                                                                                   |
+| 06 Dengeli Dağıtım    | 3 · 7 komut  | süre yok  | bölünmüş akış 126       | yükseltme 154 (★★)                | 2. aşamada durur |                |                                                                                                   |
+| 07 Yeniden Bağla      | 3 · 7 komut  | süre yok  | kavşak 114              | doğrudan 134                      | 2. aşamada durur |                |                                                                                                   |
+| 08 Ağ Ustası          | 3 · 13 komut | süre yok  | yakın merkezler 144     | geç yatırım 150                   | 2. aşamada durur |                |                                                                                                   |
+| 09 Hasat Ambarı       | 2            | 98. tur   | kavşak + ek raf 26      | depo 30 · 1 an                    | ★★★ 26           | 54             | Nefes bölümü, bilerek bırakıldı                                                                   |
+| 10 İki Dalga          | 3            | 128. tur  | kavşak + ek raf 24      | kavşak 26 · 2 an                  | kaybeder         | 58             |                                                                                                   |
+| 11 Önce Hangisi?      | 3            | 96. tur   | düz hat 32              | kavşak + geniş 36 · 3 an          | kaybeder         | 44             |                                                                                                   |
+| 12 Gece Vardiyası     | 5            | 86. tur   | kavşak 34               | kavşak + ek kapı 36 · 4 an        | ★★★ 34           | 84             | Ustalık ağı: üç kavşak baştan bilinirse yeter                                                     |
+| 13 Dar Geçit          | 3 · 5 komut  | süre yok  | ana yol ve yükseltme 78 | ikinci kaynak 89                  | 2. aşamada durur |                |                                                                                                   |
+| 14 İkinci Şans        | 5            | 117. tur  | kavşak 94               | kavşak + ek raf 102 · 5 an        | kaybeder         | 130            |                                                                                                   |
+| 15 Mevsim Geçişi      | 6            | 114. tur  | kavşak 20               | kavşak + ek raf 23 · 6 an         | ★★★ 32           | 26             | Hazırlık ağı: kavşak ve kapı baştan kurulur                                                       |
+| 16 Büyük Sevkiyat     | 3            | 96. tur   | düz hat 54              | kavşak 54 · 5 an                  | kaybeder         | 104            | Kavşak artık düz hatla aynı fiyatta                                                               |
+| 17 İlk Sefer          | 5            | 109. tur  | kavşak + depo 70        | kavşak 74 · 5 an                  | kaybeder         | 109            |                                                                                                   |
+| 18 Son Vapur          | 2            | 44. tur   | depo 92                 | düz hat 98 · 1 an                 | ★★★ 92           | 130            | Ucuz başlangıç (62) 96 eksikle kaybeder, izin 94. 190. turda depo kurtarır                        |
+| 19 Dağ Yolu           | 2 · 2 komut  | süre yok  | geçitsiz 82             | önce çevre 82                     | 3. aşamada durur |                |                                                                                                   |
+| 20 Geçit Hakkı        | 3            | 51. tur   | düz hat 80              | kavşak 91 · 5 an                  | ★★ 108           | 110            |                                                                                                   |
+| 21 Ana Damar          | 5            | 83. tur   | kavşak + geniş 52       | kavşak + geniş + ek raf 64 · 5 an | kaybeder         | 76             |                                                                                                   |
+| 22 Yük Saati          | 3            | 88. tur   | depo + geniş kol 88     | ikinci kol 91 · 2 an              | kaybeder         | 118            | 1.5.26: akşam Turgutlu sakinleşiyor, izin 186’dan 175’e indi. 92’lik kur-bırak ağı artık yetmiyor |
+| 23 Aktarma Limanı     | 2            | 113. tur  | düz hat 84              | kavşak 102 · 5 an                 | kaybeder         | 106            |                                                                                                   |
+| 24 Boğaz              | 3            | 84. tur   | düz hat 74              | kavşak + geniş 79 · 6 an          | kaybeder         | 122            |                                                                                                   |
+| 25 İki Metropol       | 3            | 59. tur   | düz hat 70              | kavşak 76 · 2 an                  | kaybeder         | 102            |                                                                                                   |
+| 26 Gece Merkezi       | 3            | 58. tur   | düz hat 74              | kavşak 86 · 4 an                  | kaybeder         | 135            | Depo ile araştırma birlikte 134 (★), eksik 25. Yalnız depoyla 45, yalnız araştırmayla 105         |
+| 27 Paylaşılan Fabrika | 6            | 79. tur   | kavşak 76               | düz hat 84 · 4 an                 | kaybeder         | 121            | Terminalin şart olduğu ★★★ ağ 88                                                                  |
+| 28 Tek Liman          | 3            | 109. tur  | ek raf 100              | araştırma 110 · 3 an              | kaybeder         | 168            |                                                                                                   |
+| 29 Yön Değişimi       | 2            | 92. tur   | düz hat 72              | kavşak 88 · 2 an                  | kaybeder         | 92             | 1.5.25: ikinci musonda üretim azaldı, ilk ağ yetmiyor                                             |
+| 30 Çifte Yoğunluk     | 2            | 121. tur  | geniş 86                | kavşak + geniş 88 · 3 an          | kaybeder         | 86             | 1.5.25: ikinci zirve Chicago’da. Geniş hat iki sözü de tutuyor                                    |
+| 31 Son Hazırlık       | 2            | 82. tur   | geniş 64                | düz hat 70 · 2 an                 | kaybeder         | 147            | “Dalgaya hazırla” baştan seçilince 112 ile ★★                                                     |
+| 32 Büyük Ağ           | 3            | 132. tur  | düz hat 84              | kavşak + geniş 106 · 7 an         | kaybeder         | 196            | 1.5.26: ★★★ sınırı 108. Araştırmalı ağ 108 (★★★) eksiği 235’ten 122’ye indiriyor                  |
 
-**Değişen dalgalar** (yıldız sınırları, krediler ve binalar aynı)
+**Değişen dalga** (yıldız sınırı, kredi ve binalar aynı)
 
-| Bölüm             | Önce                                      | Sonra           | Etkisi                                                                                               |
-| ----------------- | ----------------------------------------- | --------------- | ---------------------------------------------------------------------------------------------------- |
-| 18 Son Vapur      | Ara sefer: Van 1, üretim 2                | Van 2, üretim 3 | İki hat 62 krediyle 98 eksik verir, izin 94. Depo 65–83 eksikle geçer                                |
-| 22 Yük Saati      | Akşam yükü: üretim 4 ve 2                 | 5 ve 1          | 84’lük ağ 220 eksikle kaybeder, izin 187. Kavşak, depo ve araştırma ağları aynen kazanır             |
-| 29 Yön Değişimi   | İkinci muson: ikinci fabrika 3            | 2               | İlk turda kurulan geniş ağ artık ★★★ almaz. Hat taşımak (72) veya üçüncü kaynağı bölmek (88) gerekir |
-| 30 Çifte Yoğunluk | Kış öncesi ve son yükleme: Chicago 3 ve 2 | 4 ve 4          | 68’lik ağ 332 eksikle kaybeder, izin 280. İkinci geniş hat (86) iki şehre de eksiksiz yeter          |
+| Bölüm        | Önce                   | Sonra      | Etkisi                                                                                                    |
+| ------------ | ---------------------- | ---------- | --------------------------------------------------------------------------------------------------------- |
+| 22 Yük Saati | Akşam yükü: Turgutlu 2 | Turgutlu 1 | İkinci zirve Salihli’de kalıyor. Depo + geniş kol (88) veya ikinci kol (91) ★★★, tek hamlelik ağ kaybeder |
 
-1.5.24’te yarım kalan oyun bu dört bölümde kendi dalgalarıyla sürer, yeniden başlatınca yeniler gelir (`former.json`, `save.test.js`).
+1.5.25’te değişen 18, 29 ve 30 aynı kaldı.
+
+Eski sürümde yarım kalan oyun kendi dalgasıyla sürer, yeniden başlatınca yenisi gelir. 22’de hem 1.5.24 hem 1.5.25 dalgası saklı (`former.json`, `save.test.js`).
 
 **Kavşak sırası.** Aynı yolu paylaşan kaynaklar artık yalnız kendi aralarında sıra değiştirir. Uzaktaki başka bir kavşak sırayı bozmaz. Dar payla kazanan beş bilinen ağ (15’te üç, 16’da iki) ve üç kıyı ağı bu yüzden kaybetti. Yerlerine aynı türden ağlar bulundu: 15 kavşak 20, ek raf 23, ek kapı 32 · 16 kavşak 54, ek raf 66, terminal 68.
 
 **Yatırımlar nerede gerekiyor?** Aynı ağ bu yapı çıkarılınca kaybediyor: araştırma 22 (94 kredi), 24 (125), 26 (92) ve 32 vardiyası (124). Terminal 15 (62), 17 (106), 20 (108), **27 (88, ★★★)** ve 32 vardiyası (160). “Dalgaya hazırla” 26’da 134 (★) ve 31’de 112 (★★). Merkez kurulurken seçildiği için değişim parası ödenmiyor, bu yüzden 31’de ★’dan ★★’a çıktı. Genel indirim gerekmedi. 30’da genişletmek (86) araştırmadan (98) hâlâ ucuz.
 
-**32 için 1.5.25 ölçümü.** Terminal veya araştırmanın gerçekten işe yaradığı en ucuz ağ 108 kredi, ★★★ sınırı 100. Dört ayrı aramada ve 2.200 dalga değişikliğinde sınırın altında işe yarayan bir örnek çıkmadı. 96–98 krediyle bulunanlarda yapı süs kalıyor, bu yüzden ★★★ planı diye yazılmadı. 1.5.26 kararı doğrultusunda ana bölümün üç yıldız sınırı 108 krediye çıkarılacak. Araştırma ve alternatif yollar gerçek komutlarla yeniden sınanacak.
+**32’nin sınırı.** ★★★ 100’den 108’e çıktı. 84 (düz ağ), 96 (sözler), 106 (kavşak + geniş) ve 108 (araştırma) ★★★, 110 (terminal) ★★. 107, 108 ve 109 testte. Saklı en iyi sonuç yeni sınırla yeniden hesaplanır, hiçbir yıldız azalmaz.
+
+**Denendi, değişmedi.** 18’de 61 dalga değişikliği ve iki ayrı uzun arama yapıldı. Sertleşen her dalga bütün ★★★ yollarını kapattı. Van’a depo (92) ile iki ayrı hat (98) iki farklı ★★★ olarak kaldı, terminalli ağ 106 (★★). 28’de depo ile araştırmayı birlikte isteyen ağ 160 kredi (★) tutuyor. 31’de hazırlıktan (112) ucuz ve verimli yol zaten var: kavşak + depo 102 (★★).
+
+**Ekspres hat deneyi.** Belirli süre tek hedefe ayrılan gönderim hakkı yerelde denendi.
+
+| Bölüm | Ekspres  | Mevcut öncelik              | Daha iyi olan                |
+| ----- | -------- | --------------------------- | ---------------------------- |
+| 18    | 81 eksik | 81                          | Depo 92 kredi, 65 eksik      |
+| 22    | 186      | 186                         | Depo + geniş kol 66 eksik    |
+| 30    | 97       | 97 (iki dokunuş), 103 (bir) | Genişletme 86 kredi, 0 eksik |
+
+Sonuç öncelik değiştirmekle aynı, tek kazancı bir dokunuş. Öneri: kapatılsın. Kodu depoya girmedi.
 
 **Uzun vardiyalar.** 24: depo 120, geniş hat 108 kredi. 28: ek kapı 122, depo 126, ek raf 112. 32: araştırma 124, depo 124, kavşak 134, geniş hat 146, terminal 160.
 
 **Üç Mevsim.** Kıyı 72 (dallanan yol) ve 92 (büyük merkez), iç kesim 64 (ikinci yol) ve 96 (iki kaynak). İlkbaharda geçidi erken kapatan ağ 82, gereksiz yükseltme yapan ağ 84 krediyle yine bitiriyor.
 
-**Sonsuz Ağ.** Sabit tohumlar: ova 25, kıyı 30, dağ 35. Üçü de 41. haftaya, ova ve kıyı 61. haftaya ulaşıyor. Terminalli bir kıyı ağı da 41. haftada yaşıyor. Robot ova ve dağda terminale ihtiyaç duymadı, dağda 14–16. haftada alınan terminal krediyi yiyip 25. haftada kaybettirdi. Kayıt 60. haftada 24 KB, sahne en çok 113 bin üçgen.
+**Sonsuz Ağ.** Sabit tohumlar: ova 25, kıyı 30, dağ 35. Robot kıyı ve dağda 100. haftayı kayıpsız bitirdi, ovada 98. haftada kaybetti. Kıyı ve dağ koşusu altı yerde kayıttan açılarak testte (`endless-runs.json`). 100. haftada 3.600 kredi birikiyor, yani geç oyunda para karar olmaktan çıkıyor.
+
+**Terminal ne zaman yararlı?** Ova ve dağda 7–28. haftalar arasında bir hattın gerçekten gerektiği 23 an bulundu. Her birinde bağımsız hat, kavşak ve terminal aynı anda denenip 250 turluk eksik ölçüldü. Bağımsız hat 10, kavşak 11, terminal 2 kez en iyi. Terminal ovada 16. haftada (80 kredi) ve dağda 20. haftada (28 kredi, tek çare) kazandı. Diğerlerinde aynı paketi daha pahalıya taşıdı. Bu yüzden oyun terminali yalnız fazla paketi olan şehirde öneriyor.
+
+**Çizim yükü** (390×844, 2× piksel, 4 kat yavaşlatılmış işlemci)
+
+| Sahne             | Üçgen 1.5.25 → 1.5.26 | Çizim   | Ortalama kare  | En yavaş %5    |
+| ----------------- | --------------------- | ------- | -------------- | -------------- |
+| Kıyı, 100. hafta  | 108.914 → 113.746     | 15 → 21 | 15,3 → 15,6 ms | 20,9 → 20,9 ms |
+| Dağ, 100. hafta   | 110.776 → 116.438     | 15 → 21 | 15,1 → 15,3 ms | 20,9 → 20,9 ms |
+| 32 Büyük Ağ, sonu | 55.472 → 59.418       | 16 → 22 | 7,5 → 8,2 ms   | 13,9 → 13,9 ms |

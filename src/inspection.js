@@ -53,6 +53,7 @@ import {
   redraw,
   canRedraw,
   receivers,
+  spares,
   looksAhead,
   directLines,
   lastExit,
@@ -73,6 +74,7 @@ import {
   supplier,
   upstream,
   swing,
+  needed,
 } from "./guide.js";
 import { vow, vowLine } from "./vow.js";
 import { boatNow, ready, timetable } from "./ferry.js";
@@ -315,9 +317,7 @@ export function createInspection(
         );
     }
     if (cost > s.credits)
-      box.append(
-        cost + " kredi gerekiyor, " + (cost - s.credits) + " kredi eksik.",
-      );
+      box.append(cost + " kredi tutuyor. " + needed(cost - s.credits));
     else {
       row("Kredin", s.credits + " → " + (s.credits - cost), details);
       const stars = [0, cost].map((v) => starsFor(s.level, paid(s, v)));
@@ -584,7 +584,7 @@ export function createInspection(
               " " +
               Math.abs(c.change) +
               " paket " +
-              (c.change > 0 ? "fazla" : "az"),
+              (c.change > 0 ? "daha" : "az"),
           )
           .join(", ") +
         " alır.",
@@ -600,7 +600,7 @@ export function createInspection(
         shut = names(false),
         still = other?.later.length === later.length ? " yine" : "";
       wide(
-        "Sonraki aşamada " +
+        "Gelecek aşamada " +
           [
             short && short + still + " eksik kalır",
             shut && shut + " için hat kalmaz",
@@ -639,7 +639,7 @@ export function createInspection(
         [
           {
             raise: "Yükselt · ",
-            line: "Hat çek · ",
+            line: "Hat çiz · ",
             swap: "Fabrikasını değiştir",
           }[kind] + (cut ? "" : cost + "\u00a0kredi"),
           () => {
@@ -1176,7 +1176,7 @@ export function createInspection(
       (!into.length
         ? "hat yok"
         : !s.tick || s.edited
-          ? "hat en çok " + sum("cap")
+          ? "hat en fazla " + sum("cap")
           : came + " geliyor" + (stored > 0 ? " · " + stored + " depodan" : ""))
     );
   }
@@ -1643,7 +1643,7 @@ export function createInspection(
     if (left < 0) row("Eksik", -left + " kredi");
     note.textContent = [
       left >= 0 && left < upgrade
-        ? "Yükseltme için " + (upgrade - left) + " kredi eksik kalır."
+        ? "Yükseltme için " + needed(upgrade - left)
         : upgrade
           ? "Önce hattı kur. İki şehre de paket yetişmesi için merkezi yükselt."
           : hub
@@ -2151,7 +2151,7 @@ export function createInspection(
             : "") +
             "Her tur " +
             (sample([e]).length ? "ortalama " + mean([e]) + ", " : "") +
-            "en çok " +
+            "en fazla " +
             e.cap +
             " paket.",
         ),
@@ -2173,11 +2173,11 @@ export function createInspection(
         element(
           "p",
           held
-            ? "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: " +
+            ? "Genişletmek boşa gider. Sorun " +
                 name(held.hub.id) +
-                ". Ek kapı +" +
+                " çıkışında. Ek kapı bölüm sonuna dek " +
                 held.more +
-                " paket."
+                " paket getirir."
             : picked.text +
                 (moves.includes(picked)
                   ? " Eski hat +" +
@@ -2187,7 +2187,7 @@ export function createInspection(
                     (toll ? ", geçit −" + toll : "") +
                     " kredi."
                   : "") +
-                (lack > 0 ? " " + lack + " kredi eksik." : ""),
+                (lack > 0 ? " " + needed(lack) : ""),
           "aim" + (held ? " held" : picked.more < 0 ? " loss" : ""),
         ),
       );
@@ -2264,7 +2264,7 @@ export function createInspection(
     if (s.completed || !n.active || n.type !== "C") return [];
     const { now, later } = receivers(s, n);
     if (!n.relay)
-      return opened(s, "relay") && now.length + later.length
+      return opened(s, "relay") && now.length + later.length && spares(s, n)
         ? [
             [
               "Terminal kur · " + rules.relay.price + " kredi",
@@ -2326,14 +2326,7 @@ export function createInspection(
         element("p", vain ?? picked.text, "aim" + (vain ? " held" : "")),
       );
     if (mode !== n.mode && s.credits < rules.lab.swap)
-      box.append(
-        element(
-          "p",
-          "Değiştirmek için " +
-            (rules.lab.swap - s.credits) +
-            " kredi daha gerekiyor.",
-        ),
-      );
+      box.append(element("p", needed(rules.lab.swap - s.credits)));
     if (all.length < 2 && !s.completed)
       box.append(
         element(
@@ -2352,7 +2345,7 @@ export function createInspection(
           ? []
           : [
               [
-                "Seç · " + rules.lab.swap + " kredi",
+                "Değiştir · " + rules.lab.swap + " kredi",
                 () => {
                   send(swap);
                   guide();
@@ -2454,7 +2447,7 @@ export function createInspection(
     body.append(
       figures([
         ["Taşıdığı", mean([e]), "paket/tur"],
-        ["En çok", e.cap, "paket/tur"],
+        ["En fazla", e.cap, "paket/tur"],
         ["Fiyatı", e.cost || "Hazır", e.cost ? "kredi" : "bedava"],
       ]),
     );
@@ -2588,13 +2581,13 @@ export function createInspection(
           : madeText(n) ||
               (feed.length
                 ? ""
-                : "Gelen hatlar her tur en çok " +
+                : "Gelen hatlar her tur en fazla " +
                   short.gives +
                   " paket taşıyor."),
       );
     else if (hub)
       text.push(
-        name(hub.id) + " her tur en çok " + output(hub) + " paket dağıtıyor.",
+        name(hub.id) + " her tur en fazla " + output(hub) + " paket dağıtıyor.",
       );
     const low = waiting(s).find((c) => c.id === n.id);
     if (low?.critical)
@@ -2616,7 +2609,7 @@ export function createInspection(
           help.cost +
           " kredi." +
           (lack > 0
-            ? " " + lack + " kredi eksik."
+            ? " " + needed(lack)
             : " Kurarsan " + -lack + " kredin kalır."),
       );
       actions.push([
@@ -2633,9 +2626,8 @@ export function createInspection(
       text.push(
         supplier(s, node(target))
           ? "Uygun hat bulunamadı. Fabrika çıkışlarını ve boş kareleri kontrol et."
-          : "Boşta " +
-              kindNames[n.kind].toLowerCase() +
-              " çıkış yok. Önce bir hattı sil.",
+          : kindNames[n.kind] +
+              " binaların bütün çıkışları dolu. Önce bir hattı sil.",
       );
     if (hub && !hub.upgraded)
       actions.unshift([name(hub.id) + "\u00a0· İncele", () => inspect(hub)]);
@@ -2759,7 +2751,13 @@ export function createInspection(
       line.classList.toggle("lack", !!lack || !e);
       line.textContent =
         (lack
-          ? (many ? count + " turda " : "") + lack + " paket eksik · "
+          ? (many
+              ? "Son " + count + " turda "
+              : s.tick
+                ? "Bu tur "
+                : "Her tur ") +
+            lack +
+            (many || s.tick ? " paket eksik kaldı · " : " paket bekliyor · ")
           : e && flows
             ? "Eksik yok · "
             : "") + (lack || e ? by : "Hat yok, şimdilik deposundan alıyor");
@@ -2767,7 +2765,7 @@ export function createInspection(
       line.classList.toggle("lack", !!full(n));
       line.textContent =
         (full(n) ? "Dolu · her tur " : "Her tur ") +
-        (flows ? out(n.id) + "\u00a0/\u00a0" : "en çok ") +
+        (flows ? out(n.id) + "\u00a0/\u00a0" : "en fazla ") +
         output(n) +
         (flows ? " paket gönderiyor" : " paket gönderir");
     }
@@ -3027,7 +3025,7 @@ export function createInspection(
             ["Giden", mean(outgoing), "paket/tur"],
             n.type === "P"
               ? ["Boş çıkış", exits + " / 2", "hat"]
-              : ["En çok", output(n), "paket/tur"],
+              : ["En fazla", output(n), "paket/tur"],
           ]),
         );
         if (incoming.length || outgoing.length)
@@ -3131,7 +3129,7 @@ export function createInspection(
         {
           ports: "! Boş çıkış yok. ",
           path: "! Yol kapalı. ",
-          funds: "! " + block.lack + " kredi eksik. ",
+          funds: "! " + needed(block.lack) + " ",
         }[block.key] +
           (plans.length
             ? "Bir hattı değiştirerek yer açabilirsin."

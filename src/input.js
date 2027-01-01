@@ -57,7 +57,9 @@ export function bindInput(canvas, s, view, ui, signal) {
     // the words that answer the last cell. Nothing of it is ever paid here.
     aimed = null,
     aside = null,
-    word = "";
+    word = "",
+    // A stroke that ended on open ground. It waits there to be led on.
+    draft = false;
   const pos = (e) => {
     const r = canvas.getBoundingClientRect();
     return [e.clientX - r.left, e.clientY - r.top];
@@ -223,7 +225,7 @@ export function bindInput(canvas, s, view, ui, signal) {
   function rest() {
     start = source = trail = proposal = offer = pass = goal = null;
     aimed = aside = null;
-    drag = false;
+    drag = draft = false;
   }
   function clear() {
     rest();
@@ -335,9 +337,11 @@ export function bindInput(canvas, s, view, ui, signal) {
             : (offer?.note ??
               (offer
                 ? (comparing ? offer.traced : offer.after)[choice - 1]
-                : other.length && !target
-                  ? "Bu kare kapalı. İşaretli karelerden sürdür."
-                  : undefined))),
+                : draft
+                  ? "Taslak duruyor. Ucundan sürükle ya da gideceği yere dokun."
+                  : other.length && !target
+                    ? "Bu kare kapalı. İşaretli karelerden sürdür."
+                    : undefined))),
       later ?? (s.levelId === "far-point" ? next : undefined),
     );
     // The other pass carries both prices and answers a tap, like its cells do.
@@ -777,6 +781,9 @@ export function bindInput(canvas, s, view, ui, signal) {
         start = null;
         drag = false;
         preview(offer.target, proposal.path);
+      } else if (draft) {
+        start = null;
+        drag = false;
       } else clear();
       return;
     }
@@ -841,6 +848,15 @@ export function bindInput(canvas, s, view, ui, signal) {
       !proposal.path.some(same(under))
     ) {
       start = { p, n: hit(p), travel: 0, later: under };
+      return;
+    }
+    // The end of a draft is taken up again, whatever stands beside it.
+    if (
+      draft &&
+      distance(p, view.project(...trail.at(-1))) <
+        Math.max(26, 0.9 * view.scale())
+    ) {
+      start = { p, travel: 0, fresh: true, resumed: true };
       return;
     }
     // A tap on the board answers the question what to build.
@@ -985,7 +1001,8 @@ export function bindInput(canvas, s, view, ui, signal) {
     // The name of a building floats over other cells. A swipe that began there is
     // drawn from the ground of the building, and so is its first bend: the place
     // that led the finger farthest round.
-    const straight = start.travel <= distance(start.p, p) * 1.05 + 2;
+    const straight =
+      !start.resumed && start.travel <= distance(start.p, p) * 1.05 + 2;
     start.twin =
       straight && start.ways && target && target !== source
         ? twin(p, target)
@@ -1035,8 +1052,26 @@ export function bindInput(canvas, s, view, ui, signal) {
       needsBridge(s, { ...c, path })
     )
       return;
-    const open = route(s, source.id, target.id);
-    return validateCommand(s, { ...c, path: open }).ok ? open : undefined;
+    const open = (path) => path && validateCommand(s, { ...c, path }).ok,
+      plain = route(s, source.id, target.id),
+      own = meant(target);
+    // The finger picks among ways of the same length, a longer one is not offered.
+    return own?.length === plain?.length && open(own)
+      ? own
+      : open(plain) && plain;
+  }
+  // A crooked stroke that cannot be built still says where it wants to pass: at the
+  // place that lies farthest off the plain way, or halfway where no place does.
+  function meant(target) {
+    const off = ([x, y]) =>
+        Math.abs(x - source.x) +
+        Math.abs(y - source.y) +
+        Math.abs(x - target.x) +
+        Math.abs(y - target.y),
+      cells = trail.slice(1, -1).filter((q) => !closed(q)),
+      most = Math.max(...cells.map(off)),
+      far = cells.filter((q) => off(q) === most);
+    return far.length && through(s, source.id, target.id, far[far.length >> 1]);
   }
   // The stroke from the ground of the building round its farthest place.
   function bent(p, to) {
@@ -1107,6 +1142,12 @@ export function bindInput(canvas, s, view, ui, signal) {
     if (s.choosing) {
       const p = pos(e);
       if (!drag) ui.glance(hit(p), view.pick(...p));
+      start = null;
+      drag = false;
+      return;
+    }
+    // The map was moved under a draft, or its end was only touched.
+    if (draft && drag !== !!start.fresh) {
       start = null;
       drag = false;
       return;
@@ -1267,7 +1308,7 @@ export function bindInput(canvas, s, view, ui, signal) {
         if (start.round) {
           start = null;
           drag = false;
-          suggest(n);
+          suggest(n, false, null, [c.path]);
           return;
         }
         // A stroke through the gate is never a purchase by itself. Both ways are shown.
@@ -1302,7 +1343,13 @@ export function bindInput(canvas, s, view, ui, signal) {
         clear();
         ui.command(c);
       } else if (ui.placing()) rest();
-      else clear();
+      else if (start.fresh && !n && inside(loc) && trail.length > 2) {
+        // Let go too early, the line so far stays. Nothing is paid.
+        start = null;
+        drag = false;
+        draft = true;
+        preview(null, trail);
+      } else clear();
     } else if (ui.weigh(n)) {
       // It is measured from the shown hub, which stays where it is.
     } else if (stray) {
@@ -1335,6 +1382,16 @@ export function bindInput(canvas, s, view, ui, signal) {
             if (n.type === "J") ui.inspect(null, edge);
             else if (n.type === "C" || !n.active || !sends(n)) ui.inspect(n);
             else startLine(n);
+          } else if (draft) {
+            // The building that the draft was meant for.
+            draw(cell(n));
+            const path = tidy(n),
+              c = { type: "BUILD_EDGE", from: source.id, to: n.id };
+            draft = false;
+            const way = [path, meant(n)].find(
+              (path) => path && validateCommand(s, { ...c, path }).ok,
+            );
+            suggest(n, false, null, way && [way]);
           } else suggest(n);
         } else {
           // An empty exit goes on with the line, a used one leads to its line.
@@ -1437,6 +1494,7 @@ export function bindInput(canvas, s, view, ui, signal) {
     // Two ways of one stroke cost what they cost, unlike the pair the game offers.
     drawn: () => !!offer?.drawn?.[1],
     togglePass,
+    drafted: () => draft,
     wayAt,
     cellAt,
     nodeAt,

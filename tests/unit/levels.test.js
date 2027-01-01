@@ -918,13 +918,13 @@ it("finds no second line in a closed or single passage", () => {
 it("shows the stars a line would leave, without calling it final", () => {
   const s = createState(levels["short-path"]);
   s.spent = 48;
-  expect(budget(s)).toBe("48 kredi harcadın · ★★★ için en çok 66");
-  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ için en çok 66");
+  expect(budget(s)).toBe("48 kredi harcadın · ★★★ için en fazla 66");
+  expect(budget(s, 18)).toBe("Kurarsan toplam 66 kredi · ★★★ için en fazla 66");
   expect(budget(s, 20)).toBe(
-    "Kurarsan toplam 68 kredi · ★★★ için en çok 66 olmalı",
+    "Kurarsan toplam 68 kredi · ★★★ için en fazla 66 olmalı",
   );
   expect(budget(s, 26)).toBe(
-    "Kurarsan toplam 74 kredi · ★★ için en çok 72 olmalı",
+    "Kurarsan toplam 74 kredi · ★★ için en fazla 72 olmalı",
   );
   // A refund brings the third star back within reach.
   Object.assign(s, createState(levels["short-path"]));
@@ -1350,7 +1350,7 @@ it("announces the next stage from the level data", () => {
   s.speed = 1;
   expect(guidance(s, "build", {}, true)).toMatchObject({
     title: "Aşama tamam · Ödül +20 kredi",
-    text: "Sonraki aşamada Adana ve Mersin daha çok paket isteyecek. 5 sn",
+    text: "Gelecek aşamada Adana ve Mersin daha çok paket isteyecek. 5 sn",
   });
 });
 const link = (s, line) => {
@@ -1374,11 +1374,11 @@ it("names the city that loses when an upgrade makes things worse", () => {
   });
   expect(swing(s, cities(5, 5), cities(8, 2))).toEqual({
     total: 0,
-    text: "Van 3 paket fazla, Muş 3 paket az alır.",
+    text: "Van 3 paket daha, Muş 3 paket az alır.",
   });
   // If fewer packages arrive in all, the city that pays comes first.
   expect(swing(s, cities(5, 5), cities(6, 1)).text).toBe(
-    "Muş 4 paket az, Van 1 paket fazla alır.",
+    "Muş 4 paket az, Van 1 paket daha alır.",
   );
 });
 it("forecasts exactly what the next ten ticks deliver", () => {
@@ -1443,7 +1443,7 @@ it("says which building has no room and how many credits are missing", () => {
   s.credits = 5;
   const path = route(s, "h1", "c1");
   expect(say("h1", "c1", path, "funds")).toContain(
-    2 * (path.length - 1) + " kredi gerekiyor",
+    2 * (path.length - 1) + " kredi tutuyor",
   );
 });
 it("keeps the star limits of the first ten levels", () => {
@@ -1629,12 +1629,12 @@ it("adds up the next lines of one stage, with its reward, only when all are pric
   expect(plan.text).toBe("+20 ödülle bu iki hattan sonra 26 kredi kalır.");
   const poor = { ...structuredClone(s), credits: 40 };
   expect(linePlan(poor, upgrade("h1")).text).toBe(
-    "+20 ödüle rağmen bu iki hat için 6 kredi eksik.",
+    "+20 ödüle rağmen bu iki hat için 6 kredi daha gerekiyor.",
   );
   // The reward of a finished stage is in the balance already.
   const paid = { ...structuredClone(s), credits: 60, notice: 5000 };
   expect(linePlan(paid, upgrade("h1")).text).toBe(
-    "Bu iki hat için 6 kredi eksik.",
+    "Bu iki hat için 6 kredi daha gerekiyor.",
   );
   // A waiting city is sent to a supplied hub with a free exit first.
   const city = s.nodes.find((n) => n.id === "c2");
@@ -1732,9 +1732,9 @@ it("tells a second line that takes cubes from another city from one that does no
   // The hub shares what it has. The factory still has cubes to spare.
   expect(second("h1")).toEqual([
     30,
-    "Bitlis 10 paket fazla, Van 2 paket az alır.",
+    "Bitlis 10 paket daha, Van 2 paket az alır.",
   ]);
-  expect(second("p2")).toEqual([28, "Bitlis 10 paket fazla alır."]);
+  expect(second("p2")).toEqual([28, "Bitlis 10 paket daha alır."]);
   expect(s).toEqual(before);
 });
 it("measures one line from a hub that is not built", () => {
@@ -1787,7 +1787,7 @@ it("prices the next city from the place of a hub", () => {
   ).toBe(
     "İki hattan sonra 1 kredin kalır.\nBoş çıkışlar: Berlin 20 (19 eksik).",
   );
-  expect(says(b, true, 20)).toContain("İki hat için 4 kredi eksik.");
+  expect(says(b, true, 20)).toContain("İki hat için 4 kredi daha gerekiyor.");
   // Nothing opens after the last stage.
   const last = structuredClone(before);
   last.stage = 2;
@@ -2238,9 +2238,9 @@ it("compares a result only with a real best one", () => {
     "Önceki en iyi sonucundan 6 kredi daha az harcadın.",
   );
   expect(verdict(best, { stars: 3, spent: 80 })).toContain("★★ → ★★★");
-  expect(verdict(best, best)).toBe("En iyi sonucun da 90 kredi.");
+  expect(verdict(best, best)).toBe("En iyi sonucun · 90 kredi");
   expect(verdict(best, { stars: 1, spent: 101 })).toBe(
-    "En iyi sonucun 90 kredi. Bu kez 11 kredi fazla harcadın.",
+    "Bu deneme · 101 kredi\nEn iyi sonucun · 90 kredi",
   );
 });
 

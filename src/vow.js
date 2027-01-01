@@ -30,7 +30,7 @@ export function vow(s) {
     short: lack > 0,
     met: s.completed && passed(s) && !lost,
     other: { id: other, to: to[other] },
-    goal: to[id] + " eksiksiz teslim et · En çok " + limit + " kredi",
+    goal: to[id] + " eksiksiz teslim et · En fazla " + limit + " kredi",
     now: lack
       ? to[id] + " " + lack + " paket eksik gitti"
       : over
@@ -68,7 +68,7 @@ export function vowChoice(level, picked, choose) {
         btn.ariaPressed = String(btn.value === picked);
       note.textContent = picked
         ? to[picked] +
-          " eksiksiz teslim et · En\u00a0çok\u00a0" +
+          " eksiksiz teslim et · En\u00a0fazla\u00a0" +
           limit +
           "\u00a0kredi"
         : "Bir şehir seç. Ona hiç eksik paket gönderme.";

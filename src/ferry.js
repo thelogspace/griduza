@@ -76,7 +76,7 @@ const berth = (dock, k) => {
 const mast = [0.52, 1.28],
   crest = 1.5;
 export const timetable = ({ ferry: { every, load } }) =>
-  every + " turda bir kalkar, en çok " + load + " paket taşır";
+  every + " turda bir kalkar, en fazla " + load + " paket taşır";
 export const boatOffer = (s) =>
   "Vapur " + timetable(s.level) + ". İlki " + nextTrip(s) + " tur sonra.";
 // How much of its store a building has out on its piers. It is drawn there and not twice.

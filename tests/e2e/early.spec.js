@@ -144,3 +144,55 @@ test("a calm week is told before it comes, shown in it and gone after", async ({
   expect(await asked()).toEqual([9, 1, 3]);
   expect(errors).toEqual([]);
 });
+test("a stroke that ends too early waits there, can be led on and costs nothing", async ({
+  page,
+}) => {
+  const errors = await open(page, async () => {
+      const { openSave } = await import("/src/save.js"),
+        save = openSave();
+      save.openAll();
+      save.settings.reduced = true;
+      if (!save.select("tight-network", save.state)) throw Error("select");
+    }),
+    at = (id) => page.evaluate((id) => window.__stats().spots[id], id),
+    drag = async (from, to) => {
+      await page.mouse.move(...(await at(from)));
+      await page.mouse.down();
+      await page.mouse.move(...(await at(to)), { steps: 12 });
+      await page.mouse.up();
+    },
+    step = page.locator("#step"),
+    words = page.locator("#instruction"),
+    credits = page.locator("#credits");
+  const before = await credits.textContent();
+  await drag("p1", "tile4,6");
+  await expect(step).toHaveText("Hat çiziliyor");
+  await expect(words).toContainText("Taslak duruyor");
+  await expect(page.locator("#cancel")).toBeVisible();
+  // Led on from its end, and let go again beside every building.
+  await drag("tile4,6", "tile8,5");
+  await expect(words).toContainText("Taslak duruyor");
+  await expect(credits).toHaveText(before);
+  // The building it was meant for completes it. Only the button pays.
+  await page.touchscreen.tap(...(await at("c2")));
+  await expect(step).toContainText("Konya");
+  await expect(words).toContainText("10 turda Konya 10 paket daha alır.");
+  await expect(credits).toHaveText(before);
+  await page.locator("#confirm").tap();
+  await expect(credits).not.toHaveText(before);
+  // The crooked stroke has too many bends, yet the line passes where the finger was.
+  const path = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem("griduza.2.kampanya")).levels[
+        "tight-network"
+      ].state.edges[0].path,
+  );
+  expect(path.some(([, y]) => y === 6)).toBe(true);
+  await page.locator("#undo").tap();
+  await expect(credits).toHaveText(before);
+  // Given up, nothing of a draft is left.
+  await drag("p1", "tile4,6");
+  await page.locator("#cancel").tap();
+  await expect(words).not.toContainText("Taslak");
+  expect(errors).toEqual([]);
+});

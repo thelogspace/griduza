@@ -1,6 +1,7 @@
 // Aynı Şehir, Üç Mevsim. The region with its own save, one choice before
 // summer and two finished networks that can be laid side by side.
 import { createState, node } from "./game.js";
+import { toNumber } from "./guide.js";
 import { figures } from "./results.js";
 import { region, fund } from "./region.js";
 import { keys } from "./storage.js";
@@ -110,7 +111,14 @@ export function createSeasons(o) {
       line.append(boxes(n, n));
       line.role = "img";
       line.ariaLabel =
-        name(id) + " " + now.demand[id] + " yerine " + n + " paket ister";
+        name(id) +
+        (now.demand[id]
+          ? ": talep tur başına " +
+            now.demand[id] +
+            " paketten " +
+            toNumber(n) +
+            " çıkacak"
+          : " açılacak ve her tur " + n + " paket isteyecek");
       list.append(line);
     }
     for (const id in then.rate)
@@ -257,8 +265,8 @@ export function createSeasons(o) {
           " bu kez " +
           Math.abs(less) +
           " tur daha " +
-          (less > 0 ? "az" : "uzun") +
-          " eksik kaldı."
+          (less > 0 ? "kısa" : "uzun") +
+          " süre paket bekledi."
         : "",
     };
   }
@@ -267,11 +275,13 @@ export function createSeasons(o) {
     const [a, b] = kept.runs.map(measure);
     return {
       spent:
-        "Yeni ağ " +
+        "Yeni ağda " +
         Math.abs(a.spent - b.spent) +
         " kredi daha " +
-        (b.spent < a.spent ? "ucuz." : "pahalı."),
-      met: "Teslimat " + percent(a.met) + " yerine " + percent(b.met) + ".",
+        (b.spent < a.spent ? "az" : "fazla") +
+        " harcadın.",
+      met:
+        "Teslimat: önce " + percent(a.met) + ", şimdi " + percent(b.met) + ".",
       worst: change(kept.runs).text,
       [null]: "İki ağ aynı sonucu verdi.",
     }[decides([a, b])];
@@ -302,7 +312,7 @@ export function createSeasons(o) {
                 name(now.city) +
                 ". " +
                 now.worst +
-                " tur üst üste eksik paket aldı."
+                " tur boyunca paketi eksik kaldı."
             : "Hiçbir şehir 2 turdan uzun eksik kalmadı.",
         ),
         part(

@@ -651,7 +651,7 @@ for (const [name, swap, total, stars, spent] of [
       "Kurarsan toplam " + spent + " kredi",
     );
     await expect(page.locator("#purpose")).toContainText(
-      swap ? "★★★ için en çok 66" : "★★ için en çok 72 olmalı",
+      swap ? "★★★ için en fazla 66" : "★★ için en fazla 72 olmalı",
     );
     await confirm.tap();
     await page.locator("#play").tap();
@@ -680,7 +680,7 @@ for (const [name, swap, total, stars, spent] of [
     }
     await page.setViewportSize(upright);
     // Only a missing star names the difference.
-    const gap = dialog.getByText("İkinci yıldız için 2 kredi daha az harca");
+    const gap = dialog.getByText("★★ için 2 kredi daha az harca");
     await expect(gap).toHaveCount(swap ? 0 : 1);
     await expect(dialog.getByText(/ilk kez bitirdin/)).toBeHidden();
     await dialog.locator("summary").tap();
@@ -717,10 +717,10 @@ for (const [name, swap, total, stars, spent] of [
       await page.getByText("Takibi bırak").tap();
     }
     await expect(best).toContainText(
-      "En iyi sonucun " + stars + " · " + spent + " kredi.",
+      "En iyi sonucun " + stars + " · " + spent + " kredi",
     );
-    if (swap) await expect(best).not.toContainText("için en çok");
-    else await expect(best).toContainText("★★ için en çok 72 kredi");
+    if (swap) await expect(best).not.toContainText("için en fazla");
+    else await expect(best).toContainText("★★ için en fazla 72 kredi");
     expect(errors).toEqual([]);
   });
 test("comparing two lines spends nothing and never builds by surprise", async ({
@@ -876,7 +876,9 @@ test("lines one cell apart are marked and need no second lesson", async ({
   await tap(page, "p2");
   await tap(page, "c3");
   await expect(page.locator("#step")).toContainText("Yol 1/2");
-  await expect(page.locator("#instruction")).toHaveText("");
+  await expect(page.locator("#instruction")).toHaveText(
+    "10 turda Muş 10 paket daha alır.",
+  );
   // The dashes do not reach this corner of a cell, only its mark does.
   const corners = () =>
     page.evaluate(() => {
@@ -1122,7 +1124,7 @@ test("endless mode names the price of one more hub", async ({ page }) => {
   await page.touchscreen.tap(...spot);
   await expect(page.locator("#step")).toHaveText("Merkez kurulamadı");
   await expect(page.locator("#instruction")).toHaveText(
-    "Ek merkez 50 kredi. " + (50 - credits) + " kredi eksik.",
+    "Ek merkez 50 kredi. " + (50 - credits) + " kredi daha gerekiyor.",
   );
   await expect(page.locator("#confirm")).toBeHidden();
   await expect(page.locator("#credits")).toHaveText(credits);
@@ -1639,7 +1641,7 @@ test("a city in need leads to a hub the player places, weighs and pays in steps"
   await expect(dialog).toContainText("Bugün ikisi de aynı paketi getirir.");
   await expect(dialog).toContainText("Merkezsiz");
   await expect(dialog).toContainText("Sonra Berlin");
-  await expect(dialog).toContainText("1 kredi eksik");
+  await expect(dialog).toContainText("1 kredi daha gerekiyor");
   await page.screenshot({ path: "test-results/direct-or-hub.png" });
   await dialog.getByText("Merkeze dön", { exact: true }).tap();
   // The same city and factory from another cell, still without paying.
@@ -1664,7 +1666,9 @@ test("a city in need leads to a hub the player places, weighs and pays in steps"
   });
   await expect(credits).toHaveText("1");
   await expect(step).toHaveText("Paris hattı 2 kredi");
-  await expect(page.locator("#instruction")).toContainText("1 kredi eksik");
+  await expect(page.locator("#instruction")).toContainText(
+    "1 kredi daha gerekiyor",
+  );
   await page.screenshot({ path: "test-results/second-line-short.png" });
   await page.waitForTimeout(700);
   await confirm.tap();
@@ -1740,7 +1744,7 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
     sign = page.locator(".sign:not(.cause)");
   await expect(sign).toHaveText("Çıkış dolu");
   await expect(offer1).toContainText("Kredin 100 → 80");
-  await expect(offer1).toContainText("10 turda Adana 10 paket fazla alır");
+  await expect(offer1).toContainText("10 turda Adana 10 paket daha alır");
   await expect(page.locator("#label-c1")).toHaveText("Adana ▲+10");
   await page.screenshot({ path: "test-results/move-raise.png" });
   // The cheaper move leaves the next city without a line. Nothing is paid.
@@ -1756,7 +1760,7 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
   await dialog.getByText("Kapat").tap();
   await expect(sign).toHaveCount(0);
   await tap(page, "h1");
-  await expect(dialog).toContainText("Adana 10 paket fazla alır");
+  await expect(dialog).toContainText("Adana 10 paket daha alır");
   // A line given up leads back to the same choice.
   const offer = page.locator("#actions").getByText(/^Adana hattı\s· \d+/),
     price = (await offer.textContent()).match(/\d+/)[0];
@@ -1767,7 +1771,7 @@ test("a warned hub explains on a tap and still draws on a drag", async ({
     "Hatay için boş çıkış kalmayacak",
   );
   await page.locator("#cancel").tap();
-  await expect(dialog).toContainText("Adana 10 paket fazla alır");
+  await expect(dialog).toContainText("Adana 10 paket daha alır");
   await expect(page.locator("#credits")).toHaveText(credits);
   await offer.tap();
   await expect(step).toContainText("Fabrika → Adana");
@@ -2365,7 +2369,9 @@ test("level 7 shows another way before the long line is deleted", async ({
   await page.screenshot({ path: "test-results/other-source.png" });
   expect((await savedLines(page, "rewire")).at(-1)[0]).toBe("h2c4");
   await expect(page.locator("#step")).toHaveText("Yalova hattı");
-  await expect(page.locator("#instruction")).toHaveText("36 yerine 20 kredi.");
+  await expect(page.locator("#instruction")).toHaveText(
+    "20 kredi. Önce 36 krediydi.",
+  );
   await expect(page.locator("#confirm")).toHaveText("Hattı gör");
   await page.locator("#confirm").tap();
   await expect(page.locator("#confirm")).toHaveText("Hat kur · 20 kredi");
@@ -2806,7 +2812,7 @@ test("two hubs are planned in the endless network with the price of the second",
   // One right is left, so the second hub is counted with its price.
   await page.locator("#other").tap();
   await expect(purpose).toContainText("Merkezler 50 · Hatlar ");
-  await expect(purpose).toContainText(/kalır|eksik/);
+  await expect(purpose).toContainText(/kalır|daha gerekiyor/);
   await page.locator("#swap").tap();
   await expect(step).toHaveText("Şehirler değişmedi");
   await expect(page.locator("#instruction")).toContainText("Renkleri farklı");
@@ -3307,7 +3313,7 @@ test("a waiting city leads to its line, the wider line and the calm after it", a
   await expect(dialog.locator(".figures dd").nth(1)).toHaveText("20 / 30");
   await first.tap();
   await expect(dialog).toContainText("Her tur taşıdığı 2 → 4");
-  await expect(dialog).toContainText("Tokyo 10 paket fazla");
+  await expect(dialog).toContainText("Tokyo 10 paket daha");
   await expect(first).toHaveText("Hattı genişlet · 16 kredi");
   await first.tap();
   await page.locator("#play").tap();
@@ -3471,7 +3477,7 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
     note = page.locator("#instruction"),
     credits = page.locator("#credits"),
     answers = page.locator("#actions button");
-  await expect(dialog).toContainText("Miami 2 yerine 3 paket isteyecek.");
+  await expect(dialog).toContainText("Miami her tur 3 paket isteyecek.");
   await expect(dialog).toContainText("Köprü hakkını alırsan ikisine de hat");
   // The city is in sight above its window, and so is every answer in it.
   await expect(page.locator("#label-c4")).toBeInViewport({ ratio: 1 });
@@ -3485,7 +3491,7 @@ test("the map shows what a bridge brings and the new week goes on with it", asyn
   await expect(page.locator("#label-c8")).toHaveText(/^2\. Dakar 0→1/);
   await expect(page.locator(".sign")).toHaveText(["1 · Köprü", "2"]);
   await expect(page.locator("#purpose")).toContainText(
-    "2. Dakar 44 kredi, 80 kalır. Sıra sonucu değiştirmez.",
+    "2. Dakar 44 kredi, 80 kredin kalır. Sıra sonucu değiştirmez.",
   );
   // Both orders cost the same here, so neither is held out.
   await expect(page.locator("#via")).toBeHidden();
@@ -3540,7 +3546,7 @@ test("the order that pays for both cities is held out before the other", async (
   // Lima first leaves too little for Tokyo, the other way round there is enough.
   await expect(page.locator("#label-c5")).toContainText("1. Lima");
   await expect(page.locator("#purpose")).toContainText(
-    "2. Tokyo 14 yerine 18 kredi, 2 eksik.",
+    "2. Tokyo 14 yerine 18 kredi, 2 kredi daha gerekiyor.",
   );
   await expect(via).toHaveText("Önce Tokyo · ikisine de yeter");
   await expect(via).toBeInViewport({ ratio: 1 });
@@ -3571,7 +3577,7 @@ test("a gift that is not enough promises nothing on a phone held sideways", asyn
   for (const answer of await page.locator("#actions button").all())
     await expect(answer).toBeInViewport({ ratio: 1 });
   await dialog.getByText("Önce haritaya bak").tap();
-  await expect(note).toContainText("Ödülle bile 1 eksik.");
+  await expect(note).toContainText("Ödülle bile 1 kredi daha gerekiyor.");
   for (const id of ["cancel", "confirm"])
     await expect(page.locator("#" + id)).toBeInViewport({ ratio: 1 });
   await page.locator("#confirm").tap();

@@ -7,7 +7,7 @@
   "architecture": "hillside",
   "land": ["#8fcf87", "#80c078", "#bfe89c", "#4d7f5c", "#cfe6f2", "blossom"],
   "peaks": "snow",
-  "decision": "Geçidi açmak 16 kredi. İki yandaki uzun yollar bedava.",
+  "decision": "Geçidi açmak 16 kredi tutar. Uzun yollarda geçit ücreti yok.",
   "size": 18,
   "grant": 110,
   "goldBudget": 96,

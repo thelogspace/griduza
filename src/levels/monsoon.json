@@ -19,7 +19,7 @@
   "land": ["#f2b77c", "#e8a869", "#ffe0a3", "#8a5a3c", "#ffe3b8", "blossom"],
   "peaks": true,
   "wide": true,
-  "decision": "Haydarabad, Agra, sonra yine Haydarabad yoğunlaşacak. Nagpur kime çalışsın?",
+  "decision": "Yoğunluk iki şehir arasında gidip gelecek. Nagpur kime çalışsın?",
   "tip": "Hatta dokunup taşıyabilirsin. Her taşımada kredinin dörtte biri gider. Genişletmek daha pahalıdır ama kalıcıdır.",
   "size": 22,
   "grant": 150,

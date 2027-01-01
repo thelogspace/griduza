@@ -269,7 +269,7 @@ export function createMenu(
           best.spent +
           " kredi" +
           (stars < 3
-            ? " · ★★★\u00a0için\u00a0en\u00a0çok\u00a0" + starLimit(level)
+            ? " · ★★★\u00a0için\u00a0en\u00a0fazla\u00a0" + starLimit(level)
             : "");
         info.replaceChildren(
           title,

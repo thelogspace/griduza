@@ -92,10 +92,7 @@ export function levelResult(s, stars, outcome) {
     result.append(
       element(
         "div",
-        (stars === 1 ? "İkinci" : "Üçüncü") +
-          " yıldız için " +
-          gap +
-          " kredi daha az harca.",
+        "★".repeat(stars + 1) + " için " + gap + " kredi daha az harca.",
         "goal",
       ),
     );

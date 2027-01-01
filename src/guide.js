@@ -145,17 +145,29 @@ export function budget(s, cost = 0) {
     );
   // A promise that still holds has the nearer limit.
   const own = vow(s);
-  if (own && !own.lost) return text + "Sözün için en çok " + own.limit;
+  if (own && !own.lost) return text + "Sözün için en fazla " + own.limit;
   // The next star that is lost, or the third one while it can still be had.
   const aim = Math.min(3, stars + 1);
   return (
     text +
     "★".repeat(aim) +
-    " için en çok " +
+    " için en fazla " +
     starLimit(s.level, aim) +
     (stars < 3 ? " olmalı" : "")
   );
 }
+// The credits that are still missing, in one and the same sentence.
+export const needed = (n) => n + " kredi daha gerekiyor.";
+// A number with the ending of "to": 1’e, 2’ye, 10’a.
+export const toNumber = (n) =>
+  n +
+  "’" +
+  (["", "e", "ye", "e", "e", "e", "ya", "ye", "e", "a"][n % 10] ||
+    (n
+      ? ["e", "a", "ye", "a", "a", "ye", "a", "e", "e", "a"][
+          ((n / 10) % 10) | 0
+        ]
+      : "a"));
 export const kindNames = ["Sarı", "Mor"];
 // Another producer with a free exit that could still reach a building behind the
 // shortage. Without one, no line from a factory can be offered.
@@ -193,7 +205,7 @@ export function swing(s, before, after) {
   };
   const sum = (t) => t.cities.reduce((v, c) => v + c.delivered, 0),
     total = sum(after) - sum(before),
-    parts = [list(1, " paket fazla"), list(-1, " paket az")].filter(Boolean);
+    parts = [list(1, " paket daha"), list(-1, " paket az")].filter(Boolean);
   // A change for the worse names the city that pays for it first.
   if (total < 0) parts.reverse();
   return {
@@ -342,10 +354,10 @@ export function upcoming(s, id) {
       (!city.active
         ? " açılıyor, " + asks + " paket isteyecek"
         : growsTo(s, city)
-          ? " " + city.demand + " yerine " + asks + " paket isteyecek"
+          ? " her tur " + asks + " paket isteyecek"
           : " her tur " + asks + " paket istiyor"),
     limit: over(city)
-      ? "Gelen hat en çok " + roomOf(s, city.id) + " taşır."
+      ? "Gelen hat en fazla " + roomOf(s, city.id) + " paket taşır."
       : "",
   };
 }
@@ -482,8 +494,8 @@ export function giftBoth(s, gift, { id: first, plan }, id) {
         (now.cost > was.cost ? " " + was.cost + " yerine " : " ") +
         now.cost +
         " kredi, " +
-        (ok ? left + " kalır." : -left + " eksik.") +
-        (lack > 0 ? " " + lack + " paket yine eksik." : ""),
+        (ok ? left + " kredin kalır." : needed(-left)) +
+        (lack > 0 ? " Her tur " + lack + " paket yine eksik kalır." : ""),
   };
 }
 // What a gift changes for one city of the next week. The week is opened by the real
@@ -546,15 +558,11 @@ export function giftPlan(s, gift, id, cell, led) {
       text:
         what +
         (s.credits >= cost
-          ? "Kredin zaten yetiyor, ödülle " + left + " kalır."
+          ? "Kredin zaten yetiyor, ödülle " + left + " kredin kalır."
           : left >= 0
-            ? "Şimdi " +
-              (cost - s.credits) +
-              " eksik, ödülle " +
-              left +
-              " kalır."
-            : "Ödülle bile " + -left + " eksik.") +
-        (best.rich ? "" : " Bu çıkışta artan paket yok."),
+            ? "Şimdi yetmiyor, ödülle " + left + " kredin kalır."
+            : "Ödülle bile " + needed(-left)) +
+        (best.rich ? "" : " Bu binada fazla paket yok."),
     };
   const used = plan.bridges.length,
     plain = withRight(-1);
@@ -567,7 +575,7 @@ export function giftPlan(s, gift, id, cell, led) {
         : plain
           ? "Bu hak olmadan " + plain.cost + " kredi."
           : "Bu hak olmadan yol yok.") +
-      (left < 0 ? " " + -left + " kredi eksik." : ""),
+      (left < 0 ? " " + needed(-left) : ""),
   };
 }
 // Why no useful line leads to this city. Each reason needs another answer.
@@ -583,9 +591,9 @@ export function noLine(s, city) {
   return lines.length > 1
     ? nodeName(s, city.id) + " zaten iki hattan paket alıyor."
     : !free.length
-      ? "Boşta " + kindNames[kind].toLowerCase() + " çıkış yok."
+      ? kindNames[kind] + " binaların bütün çıkışları dolu."
       : lines.length && !free.some((n) => hasSpare(s, n))
-        ? "Artan " + kindNames[kind].toLowerCase() + " paket yok."
+        ? kindNames[kind] + " fabrikalarda fazla paket yok."
         : "Şehre açık yol yok.";
 }
 // The gift of a hub on a cell the player picks, with both lines it would need. A hub
@@ -641,7 +649,7 @@ function hubGift(s, run, city, cell, enough) {
       exit.cost +
       " kredi." +
       (left < 0
-        ? " " + -left + " eksik."
+        ? " " + needed(-left)
         : direct
           ? " Doğrudan hat " + direct.cost + "."
           : ""),
@@ -697,11 +705,23 @@ export function outlook(s) {
   if (city)
     return (
       nodeName(s, city.id) +
-      " sonraki aşamada büyüyecek. Şimdiki hattı ona yetmeyecek."
+      " gelecek aşamada her tur " +
+      s.level.stages[s.stage + 1].demand[city.id] +
+      " paket isteyecek. " +
+      (s.edges.filter((e) => e.to === city.id)[1]
+        ? "Gelen hatlar "
+        : "Gelen hat ") +
+      narrowNext(s, city) +
+      " paket taşıyor."
     );
   if (factory)
     return (
-      nodeName(s, factory.id) + " sonraki aşamada bağlı şehirlere yetmeyecek."
+      nodeName(s, factory.id) +
+      " gelecek aşamada her tur " +
+      factory.rate +
+      " paket üretecek. Bağlı şehirler " +
+      factory.asked +
+      " isteyecek."
     );
   return growth(s);
 }
@@ -712,7 +732,7 @@ function growth(s) {
   const next = s.level.stages[s.stage + 1]?.demand;
   if (!next) return "";
   return (
-    "Sonraki aşamada " +
+    "Gelecek aşamada " +
     s.nodes
       .filter((n) => n.type === "C" && next[n.id] > n.demand)
       .map((n) => nodeName(s, n.id))
@@ -758,10 +778,10 @@ const errors = {
   lab: "Her haritada bir araştırma merkezi olur.",
   duplicate: "Bu hat zaten var. Başka bir yere çiz.",
   funds: "Kredin yetmiyor. Bir hattı silersen kredisinin çoğu geri gelir.",
-  ports: "Bir binaya en çok 2 hat girer, 2 hat çıkar. Önce birini sil.",
+  ports: "Bir binaya en fazla 2 hat girer, 2 hat çıkar. Önce birini sil.",
   blocked: "Yol bir engelden, binadan veya hattan geçiyor. Çevresinden dolaş.",
   direction: "Hattı fabrikadan başlat. Merkeze ya da şehre gidebilir.",
-  turns: "En çok 6 dönüş yapabilirsin. Daha düz bir yol çiz.",
+  turns: "En fazla 6 dönüş yapabilirsin. Daha düz bir yol çiz.",
   path: "Açık yol yok. Yolu kapatan bir hattı silebilirsin.",
 };
 const errorText = (k) => errors[k] ?? "Bu işlem yapılamıyor.";
@@ -791,9 +811,9 @@ export function refusal(s, command, key) {
   if (key === "funds" && cost > s.credits)
     return (
       cost +
-      " kredi gerekiyor, " +
-      (cost - s.credits) +
-      " kredi eksik. " +
+      " kredi tutuyor. " +
+      needed(cost - s.credits) +
+      " " +
       // Advice that can be followed: this line may be the shortest already.
       (command.path.length > route(s, source.id, target.id).length
         ? "Daha kısa bir yol çiz."
@@ -1996,7 +2016,7 @@ export function draftSum(s, lines, shut) {
         ? "Böyle kurarsan " + shut + ". taslağa yol kalmıyor."
         : "Öteki taslağın hatları bu toplamda yok."
       : left < 0
-        ? -left + " kredi eksik."
+        ? needed(-left)
         : "İkisini de kurarsan " + left + " kredin kalır.")
   );
 }
@@ -2106,8 +2126,7 @@ export function afterHub(s, { line, first, moved, goal }) {
         ? (hubsLeft(s) > 0 ? "" : "Merkez ve ") +
             (hubsLeft(s) > 0 ? "İki" : "iki") +
             " hat için " +
-            -left +
-            " kredi eksik."
+            needed(-left)
         : "İki hattan sonra " + left + " kredin kalır.",
     );
   const reward = s.notice ? 0 : rules.reward,
@@ -2244,7 +2263,7 @@ export function linePlan(s, command) {
         : "") +
       these +
       (left < 0
-        ? " için " + -left + " kredi eksik."
+        ? " için " + needed(-left)
         : "tan sonra " + left + " kredi kalır.");
   return { lines, left, text: text[0].toUpperCase() + text.slice(1) };
 }
@@ -2321,7 +2340,7 @@ export function lossReason(s) {
     (!short
       ? ""
       : short.cause.id === city.id
-        ? "\nGelen hatlar her tur en çok " + short.gives + " paket taşıyordu."
+        ? "\nGelen hatlar her tur en fazla " + short.gives + " paket taşıyordu."
         : "\n" + explain(s, short).title) +
     "\nBir dahaki sefere " +
     advice(s, city, short)
@@ -2424,6 +2443,12 @@ export const countable = (s) =>
       s.edges.some((e) => String(e.id) === id),
     ),
   );
+// Whether the lines into a city can ever carry more than it asks for itself. Without
+// that a terminal there has nothing to send.
+export const spares = (s, { id }) =>
+  s.level.stages
+    .slice(s.stage)
+    .some(({ demand }) => roomOf(s, id) > (demand[id] ?? 0));
 // The cities that a terminal in this one could send to: those a line can reach today, and
 // those that only have to open first.
 export function receivers(s, { id }) {

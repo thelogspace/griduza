@@ -13,7 +13,7 @@
   "wide": true,
   "serves": "p3",
   "news": ["Bu fabrikanın hattı taşınabilir", [13, 14]],
-  "decision": "Önce Tokyo, sonra Yokohama, en sonda ikisi birden büyüyecek. Kawasaki kime bağlansın?",
+  "decision": "Yoğunluk şehirden şehre geçecek. Kawasaki kime bağlansın?",
   "tip": "Bir şehrin isteği azalınca hattına dokun, “Hattı taşı” ile öteki şehre ver. Eski kredinin dörtte üçü geri gelir.",
   "size": 20,
   "grant": 150,

@@ -5,6 +5,7 @@ import {
   createState,
   fair,
   route,
+  starsFor,
   tick,
 } from "../../src/game.js";
 import { changeFeed, cutPlans, nextFeeds, pairPlan } from "../../src/guide.js";
@@ -410,4 +411,25 @@ it("reads the goal of level 3 from the network that stands", () => {
   expect(mastery(other).met).toBe(true);
   expect(other.spent).toBeLessThanOrEqual(82);
   expect(mastery(split()).met).toBe(false);
+});
+
+it("counts an older win of the last map by its new limit, and never down", () => {
+  const level = levels.find((l) => l.id === "grand-network"),
+    stored = (best, id = "grand-network") => {
+      const storage = memory();
+      openSave(storage).write(openSave(storage).state);
+      const raw = JSON.parse(storage.getItem(key));
+      raw.levels[id] = { state: null, best };
+      storage.setItem(key, JSON.stringify(raw));
+      return openSave(storage).bestOf(id);
+    };
+  expect([107, 108, 109, 130, 131].map((n) => starsFor(level, n))).toEqual([
+    3, 3, 2, 2, 1,
+  ]);
+  expect(stored({ stars: 2, spent: 108 })).toEqual({ stars: 3, spent: 108 });
+  expect(stored({ stars: 2, spent: 109 })).toEqual({ stars: 2, spent: 109 });
+  // What was won under another rule stays, and no other map is counted again.
+  expect(stored({ stars: 3, spent: 112 }).stars).toBe(3);
+  expect(stored({ stars: 1, spent: 30 }, "intro").stars).toBe(1);
+  expect(stored(null)).toBe(null);
 });

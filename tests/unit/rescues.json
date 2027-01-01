@@ -350,7 +350,7 @@
     "miss": 46
   },
   "rush-hour": {
-    "warned": 94,
+    "warned": 88,
     "steps": [
       [0, "line", "p1", "c2", [[13, 3]]],
       [
@@ -382,7 +382,7 @@
       [410, "first", "j2", "j1"]
     ],
     "paid": 118,
-    "miss": 164
+    "miss": 150
   },
   "harbour": {
     "warned": 113,

@@ -7,7 +7,7 @@
   "timed": true,
   "architecture": "courtyard",
   "land": ["#c6d987", "#b7cb79", "#f2e6a4", "#7d9150", "#a8dcf0", "mill"],
-  "decision": "Önce fabrika yavaşlayacak, sonra Karaman büyüyecek. Neye kredi ayırırsın?",
+  "decision": "Yoğunluk iki kez gelecek. Ek raf mı, ek kapı mı?",
   "tip": "Ek raf ile merkez daha çok paket saklar. Ek kapı ile her tur daha çok paket gönderir. Yalnız birini kurabilirsin.",
   "size": 18,
   "grant": 72,
@@ -114,7 +114,7 @@
       }
     },
     {
-      "name": "Kurak hafta",
+      "name": "Kuraklık",
       "ticks": 70,
       "rate": {
         "p1": 1,
@@ -150,7 +150,7 @@
       }
     },
     {
-      "name": "Son kurak",
+      "name": "Son kuraklık",
       "ticks": 50,
       "rate": {
         "p1": 3,

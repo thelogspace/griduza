@@ -116,7 +116,7 @@ test("a line can be widened on a small screen with its gain in sight", async ({
   await page.touchscreen.tap(...spot);
   const pay = act(page, "Hattı genişlet · 28 kredi"),
     offer = page.locator(".pick [aria-pressed=true] .more");
-  await expect(offer).toHaveText("Şehirlere +37");
+  await expect(offer).toHaveText("+37 paket");
   await expect(page.locator("#label-c1.gain")).toContainText("+37");
   await expect(credits).toHaveText(String(before));
   await expect(offer).toBeInViewport({ ratio: 1 });
@@ -327,7 +327,7 @@ test("a loss shows its place on the map, and every short city its own", async ({
   // Two places for what leaves the port, two red ones for what was missing.
   await expect(dialog.locator(".trouble")).toHaveAttribute(
     "aria-label",
-    "Cenova Limanı her tur en çok 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
+    "Cenova Limanı her tur en fazla 2 paket gönderiyor. 4 gerekiyordu. Ek kapı kurmayı dene.",
   );
   await expect(dialog.locator(".trouble u")).toHaveCount(4);
   await expect(dialog.locator(".trouble u.lost")).toHaveCount(2);
@@ -552,7 +552,7 @@ test("a wider line that brings nothing names the store that holds it back", asyn
   await page.touchscreen.tap(...spot);
   await expect(dialog).toContainText("Cenova Limanı → Milano");
   await expect(dialog.locator(".held")).toContainText(
-    "Genişletmek şu an işe yaramaz. Önce şunu güçlendir: Cenova Limanı.",
+    /^Genişletmek boşa gider\. Sorun Cenova Limanı çıkışında\. Ek kapı bölüm sonuna dek \d+ paket getirir\.$/,
   );
   await expect(dialog.locator(".held")).toBeInViewport({ ratio: 1 });
   // It stays the player's money: the wider line can still be paid for.
@@ -1186,7 +1186,7 @@ for (const [width, height] of [
     await expect(tokyo).toHaveAttribute("aria-pressed", "true");
     await expect(yokohama).toHaveAttribute("aria-pressed", "false");
     await expect(choice.locator("small")).toHaveText(
-      "Tokyo’ya eksiksiz teslim et · En çok 76 kredi",
+      "Tokyo’ya eksiksiz teslim et · En fazla 76 kredi",
     );
     await act(page, "Yeniden oyna").tap();
     await expect(mark).toBeVisible();
@@ -1202,7 +1202,7 @@ for (const [width, height] of [
     await expect(page.locator("#step")).toContainText("Saitama");
     await expect(page.locator("#step")).toContainText("Tokyo");
     await expect(page.locator("#purpose")).toContainText(
-      "Sözün için en çok 76",
+      "Sözün için en fazla 76",
     );
     await page.locator("#confirm").tap();
     // It is still there after a break and after a new start.
@@ -1690,7 +1690,7 @@ test("the research centre is placed, asked another question and moved", async ({
   await expect(dialog).toContainText("Eksiği kapat");
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await act(page, "Dalgaya hazırla").tap();
-  await act(page, "Seç · 4 kredi").tap();
+  await act(page, "Değiştir · 4 kredi").tap();
   await has(-16);
   await press(page, "tile3,3");
   await act(page, "Taşı").tap();

@@ -1,4 +1,4 @@
-import { Matrix4 } from "three";
+import { Matrix4, Vector3 } from "three";
 
 // Capture original instance transforms once. Every pose is relative to the rest pose.
 export function createFeedback(batch, add, project) {
@@ -10,6 +10,7 @@ export function createFeedback(batch, add, project) {
   const transform = new Matrix4(),
     move = new Matrix4(),
     posed = new Matrix4();
+  const size = new Vector3();
   let owner = null,
     lastEffect = null,
     moving = false;
@@ -81,6 +82,7 @@ export function createFeedback(batch, add, project) {
     invalid: 120,
     upgrade: 960,
     raise: 980,
+    grow: 1400,
     relief: 760,
     delivery: 180,
     transfer: 260,
@@ -188,9 +190,9 @@ export function createFeedback(batch, add, project) {
     }
   }
   // Assemble two platforms, then lower them as the finished hub settles.
-  function scaffold(g, t) {
+  function scaffold(g, t, high = 1.95) {
     if (sparks.count > 116) return;
-    const h = 1.95 * Math.min(1, t * 4, (1 - t) * 4);
+    const h = high * Math.min(1, t * 4, (1 - t) * 4);
     for (const dx of [-0.84, 0.84])
       for (const dz of [-0.84, 0.84])
         add(sparks, g.x + dx, h / 2, g.z + dz, 0.085, h, 0.085, 0x263952);
@@ -259,7 +261,7 @@ export function createFeedback(batch, add, project) {
           ? 0xb9ff64
           : tile
             ? 0xfff6ce
-            : ["city", "relief", "delivery", "unload"].includes(kind)
+            : ["city", "grow", "relief", "delivery", "unload"].includes(kind)
               ? 0xc2ff49
               : ["factory", "upgrade", "raise"].includes(kind)
                 ? 0xffc321
@@ -279,24 +281,26 @@ export function createFeedback(batch, add, project) {
       const yScale =
         kind === "raise"
           ? rise
-          : tree
-            ? 1 + 0.08 * spring
-            : tile || kind === "landmark"
-              ? 1
-              : 1 +
-                (kind === "upgrade"
-                  ? 0.3
-                  : [
-                        "produce",
-                        "delivery",
-                        "unload",
-                        "load",
-                        "turn",
-                        "transfer",
-                      ].includes(kind)
-                    ? 0.055
-                    : 0.16) *
-                  spring;
+          : kind === "grow"
+            ? 1
+            : tree
+              ? 1 + 0.08 * spring
+              : tile || kind === "landmark"
+                ? 1
+                : 1 +
+                  (kind === "upgrade"
+                    ? 0.3
+                    : [
+                          "produce",
+                          "delivery",
+                          "unload",
+                          "load",
+                          "turn",
+                          "transfer",
+                        ].includes(kind)
+                      ? 0.055
+                      : 0.16) *
+                    spring;
       const wide = kind === "raise" ? 1 : 1 - (yScale - 1) * 0.4;
       const lift = tile
         ? -0.09 * wave
@@ -312,8 +316,20 @@ export function createFeedback(batch, add, project) {
       transform.multiply(move.makeRotationZ(angle));
       transform.multiply(move.makeScale(wide, yScale, wide));
       transform.multiply(move.makeTranslation(-g.x, 0, -g.z));
+      const top =
+        kind === "grow" &&
+        Math.max(...g.parts.map(({ base }) => base.elements[13]));
       for (const part of g.parts) {
         posed.multiplyMatrices(transform, part.base);
+        // A city grows floor by floor. What is higher comes later, from above.
+        if (top) {
+          const k = Math.min(
+            1,
+            Math.max(0, (1.3 * t - (0.9 * part.base.elements[13]) / top) * 5),
+          );
+          posed.scale(size.setScalar(k));
+          posed.elements[13] += 0.6 * (1 - k);
+        }
         // What a new hub carries above its roof rises out of the building.
         if (kind === "upgrade" && part.base.elements[13] > 1)
           posed.elements[13] -= 1.3 * Math.max(0, 1 - t / 0.7) ** 2;
@@ -339,6 +355,7 @@ export function createFeedback(batch, add, project) {
       }
       if (kind === "raise") site(g, t);
       else if (kind === "upgrade" && t < 0.8) scaffold(g, t / 0.8);
+      else if (top && t < 0.8) scaffold(g, t / 0.8, 0.7 * top);
       else if (kind === "unload") crates(g, t);
       else if (kind === "load") ship(g, t, g.from);
       else if (kind === "turn") {
@@ -364,12 +381,13 @@ export function createFeedback(batch, add, project) {
         kind === "factory" ||
         kind === "city" ||
         kind === "relief" ||
+        kind === "grow" ||
         kind === "hub" ||
         kind === "upgrade" ||
         kind === "connect" ||
         kind === "edge"
       ) {
-        if (kind === "upgrade") particles(g, (t - 0.8) * 5, 10, tint);
+        if (kind === "upgrade" || top) particles(g, (t - 0.8) * 5, 10, tint);
         else particles(g, t, kind === "relief" ? 12 : 5, tint);
       } else if (kind === "transfer") {
         // A cube passes over the depot, while a city keeps the one it gets.

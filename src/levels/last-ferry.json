@@ -23,7 +23,7 @@
   "land": ["#cfd79a", "#c0ca8a", "#ebeeb6", "#7d8a5c", "#b9dcf5", "snow"],
   "peaks": "snow",
   "decision": "Vapur yakın ama seyrek. Kıyı uzun ama hiç durmaz.",
-  "tip": "Vapur her seferde en çok 8 paket taşır. Van tarafına depo kurarsan fazla paketler orada birikir.",
+  "tip": "Vapur her seferde en fazla 8 paket taşır. Van tarafına depo kurarsan fazla paketler orada birikir.",
   "size": 18,
   "grant": 130,
   "pass": 93,

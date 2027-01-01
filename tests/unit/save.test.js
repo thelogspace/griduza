@@ -191,8 +191,12 @@ it("protects the newer tab if storage becomes unreadable during notification", (
 });
 // The waves of some maps changed in 1.5.25. These networks and what they came to were
 // measured with 1.5.24.
-it.each(Object.entries(former))(
-  "a game of 1.5.24 on %s goes on with its own waves",
+it.each(
+  Object.entries(former).flatMap(([id, list]) =>
+    [list].flat().map((old) => [id, old]),
+  ),
+)(
+  "a game of an older version on %s goes on with its own waves",
   (id, { version, steps, paid: price, miss }) => {
     const storage = memory(),
       save = openSave(storage),
@@ -207,7 +211,7 @@ it.each(Object.entries(former))(
         data.levels[id].state.levelVersion = version;
         storage.setItem("griduza.2.kampanya", JSON.stringify(data));
       };
-    expect(today.version).toBe(version + 1);
+    expect(today.version).toBeGreaterThan(version);
     begin(createState(today));
     let s = openSave(storage).state;
     expect(s.levelVersion).toBe(version);

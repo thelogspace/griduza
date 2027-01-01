@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.5.26",
+    "title": "Yaşayan Şehirler",
+    "items": [
+      "Şehirler yeniden çizildi. Kasabadan metropole kadar her büyüklük farklı görünüyor, her bölgenin kendi çatısı ve cephesi var. Büyüyen şehirde katlar sırayla yükseliyor.",
+      "Hattı kurmadan önce kartta sonucu görürsün: hangi şehir kaç paket daha alacak, hangisi kaybedecek.",
+      "Parmağını erken kaldırırsan çizdiğin yol silinmez. Ucundan sürükleyip devam et ya da gideceği binaya dokun.",
+      "Oyundaki yazılar baştan okundu. Eksik paket, yetmeyen kredi, depo ve yıldız hedefi artık daha açık anlatılıyor.",
+      "32. bölümde ★★★ için artık 108 kredi yeter, eski en iyi sonucun da buna göre sayılır. 22. bölümde dalganın sonu değişti. Yarım kalan oyunun eski haliyle sürer."
+    ]
+  },
+  {
     "version": "1.5.25",
     "title": "Akışı gör, ağı değiştir",
     "items": [

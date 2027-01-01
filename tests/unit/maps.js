@@ -46,7 +46,7 @@ export function command(s, [, kind, ...a]) {
       path: cells(from, to, bends),
     }),
     cut: (from, to) => ({ type: "DELETE_EDGE", id: edge(from, to).id }),
-    first: (from, to) => ({ type: "PUT_FIRST", id: edge(from, to).id }),
+    first: (from, to) => ({ type: "PUT_FIRST", id: edge(from, to)?.id }),
     widen: (from, to) => ({ type: "WIDEN_LINE", id: edge(from, to).id }),
     hub: (x, y) => ({ type: "PLACE_HUB", x, y }),
     gift: (gift) => ({ type: "CHOOSE_GIFT", gift }),
