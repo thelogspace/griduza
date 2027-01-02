@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Griduza",
+  "short_name": "Griduza",
+  "description": "Hat kur, paketleri şehirlere ulaştır, ağını büyüt.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7adcea",
+  "theme_color": "#7adcea",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
