@@ -296,3 +296,38 @@ test("the story goes on in the stage that changes the map", async ({
   await expect(page.locator("dialog")).toContainText(text);
   expect(errors).toEqual([]);
 });
+test("a changed research centre tells after ten turns what came of it", async ({
+  page,
+}) => {
+  const errors = await open(page, async () => {
+    const { openSave } = await import("/src/save.js"),
+      { createState } = await import("/src/game.js"),
+      { play } = await import("/tests/unit/maps.js"),
+      waves = await (await fetch("/tests/unit/waves.json")).json();
+    let save = openSave();
+    save.openAll();
+    if (!save.select("rush-hour", save.state)) throw Error("select");
+    save = openSave();
+    const s = play(
+      createState(save.state.level),
+      waves["rush-hour"]["araştırma şart"].steps,
+      200,
+    );
+    s.speed = 0;
+    save.write(s);
+  });
+  const play = page.locator("#play"),
+    dialog = page.locator("dialog");
+  if ((await play.textContent()) === "Duraklat") await play.tap();
+  await page.touchscreen.tap(
+    ...(await page.evaluate(() => window.__stats().spots.lab)),
+  );
+  await dialog.getByText("Dalgaya hazırla").tap();
+  await dialog.getByRole("button", { name: "Değiştir · 4 kredi" }).tap();
+  await expect(dialog).toBeHidden();
+  if ((await play.textContent()) !== "Duraklat") await play.tap();
+  await expect(page.locator(".float.measured")).toContainText(
+    "Araştırma merkezi",
+  );
+  expect(errors).toEqual([]);
+});

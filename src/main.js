@@ -11,6 +11,7 @@ import {
   failed,
   passed,
   tick as turn,
+  labOf,
   validateCommand,
   node as nodeOf,
 } from "./game.js";
@@ -217,7 +218,7 @@ function play(arrival = {}) {
         (s.credits < credits || (c.to && edge))
           ? {
               type: c.type,
-              id: c.to ?? edge?.to ?? c.id,
+              id: c.to ?? edge?.to ?? c.id ?? labOf(s).id,
               before,
               got: {},
               turns: 0,
