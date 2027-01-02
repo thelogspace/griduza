@@ -4715,7 +4715,7 @@ test("a full hub leads along its lines to another source for one city", async ({
   await expect(dialog).toContainText("Tokyo çıkışı · 1 / 2, 2 paket eksik");
   await answer("Yükü paylaş").tap();
   await expect(dialog).toContainText("Tokyo · 2. hat");
-  await expect(dialog).toContainText("10 turda karşılanan 10 → 30 / 30");
+  await expect(dialog).toContainText("10 turda gelen 10 → 30 / 30");
   const lines = await savedLines(page, "endless");
   await answer("Kur").tap();
   // The line from the hub stands as it was, and the real turns tell the result.

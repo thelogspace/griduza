@@ -664,13 +664,14 @@ export function narrowNext(s, n) {
   return !s.level.endless && room && next > room ? room : 0;
 }
 // What each factory makes in the next stage, in a level where one of them stands
-// still while another grows. Nothing where they all do the same.
+// still while another grows. Nothing where they all do the same. The seasons always
+// say it, next to the city that will need it.
 export function makesNext(s) {
   const next = s.level.stages[s.stage + 1],
     list = s.nodes
       .filter((n) => next && n.type === "P" && n.active)
       .map((n) => [n.id, rateOf(next, n), rateOf(next, n) > n.rate]);
-  if (s.level.timed)
+  if (s.level.timed || s.level.hold)
     return new Map(
       list.filter(
         ([id, rate]) => rate !== rateOf(s.level.stages[s.stage], node(s, id)),

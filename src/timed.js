@@ -224,8 +224,11 @@ export function ahead(s) {
         .join(", ")
         .replace(/, ([^,]*)$/, " ve $1");
   // Only what asks for an answer first. The names on the map carry the other changes.
+  const opens = who("C", (a, b) => !a && b),
+    // "Aydın da", "Erciş de": the last vowel decides.
+    too = /[aıou][^aıoueiöü]*$/i.test(opens) ? " da" : " de";
   const [what, does] = [
-    [who("C", (a, b) => !a && b), " açılacak."],
+    [opens, too + " paket isteyecek."],
     [who("C", (a, b) => a && b > a), " daha çok paket isteyecek."],
     [who("P", (a, b) => b < a), " yavaşlayacak."],
     [who("P", (a, b) => !a && b), " çalışmaya başlayacak."],
@@ -536,7 +539,7 @@ export function labIdle(s, mode) {
         ),
     )
       ? undefined
-      : "Deponun önünde talebi artacak şehir yok. Bu seçim bir şey değiştirmez.";
+      : "Deponun önünde daha çok paket isteyecek şehir yok. Bu seçim bir şey değiştirmez.";
   return from.some((n) => outOf(s, n.id).length > 1)
     ? undefined
     : "Paketlerin ayrıldığı bir yer yok. Bir binadan ikinci hat çıkınca işe yarar.";

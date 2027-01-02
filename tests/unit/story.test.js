@@ -32,7 +32,7 @@ it("tells the end as it was: by boat, by land, or what is still missing", () => 
     createState(level("last-ferry")),
     waves["last-ferry"].depo.steps,
   );
-  s.tally[0].c2.need += 1000;
+  s.tally[3].c2.need += 1000;
   const { got, need } = sums(s).c2;
   expect(gain(s)).toBe(
     `Erciş ${got} paket aldı, ${need - got} paket eksik kaldı.`,

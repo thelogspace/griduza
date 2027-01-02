@@ -1237,7 +1237,7 @@ export function createInspection(
       // Each line is paid on its own, so what the first one brings alone counts too.
       if (plan.alone) row("Yalnız ilki", of(plan.alone) + asks);
       row(
-        plan.alone ? "İkisi birlikte" : "10 turda karşılanan",
+        plan.alone ? "İkisi birlikte" : "10 turda gelen",
         of(now) + " → " + of(then) + asks,
       );
     }
@@ -2333,7 +2333,7 @@ export function createInspection(
           "p",
           rises(s)
             ? "Dalgaya hazırlanmak için bir hattın üzerine depo kur."
-            : "İleride talep artışı yok. Dalgaya hazırlık gerekmiyor.",
+            : "İleride daha çok paket isteyen şehir yok. Dalgaya hazırlık gerekmiyor.",
         ),
       );
     const c = { type: "REMOVE_HUB", id: n.id };
