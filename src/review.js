@@ -219,8 +219,10 @@ export function mastery(s) {
     waysInto(s, "c1").some((w) => w.legs.some((e) => sails(s.level, e.path)))
   ) {
     const way = byWay(s, boatOnly),
-      short = s.tally[1].c1?.short ?? 0,
-      met = way.met && s.stage > 1 && short <= 12;
+      // The first stage in which the city asks for more than the boat brings.
+      busy = s.level.stages.findIndex((a) => a.demand.c1 > 1),
+      short = s.tally[busy].c1?.short ?? 0,
+      met = way.met && s.stage > busy && short <= 12;
     // A finished boat network that missed it is offered the other way, which is also
     // what the empty map asks for on the next try.
     if (met || !s.completed)

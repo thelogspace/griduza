@@ -10,9 +10,10 @@ import {
   tick,
 } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
-import { openSave } from "../../src/save.js";
+import { begun, openSave } from "../../src/save.js";
 import { play } from "./maps.js";
 import former from "./former.json";
+import waves from "./waves.json";
 function memory() {
   const data = new Map();
   return {
@@ -203,16 +204,13 @@ it.each(
       today = levels.find((l) => l.id === id),
       half = today.stages.reduce((v, a) => v + a.ticks, 0) >> 1,
       // A game on this map as the older version stored it.
-      begin = (s) => {
+      begin = () => {
         save.openAll();
         save.select(id, save.state);
-        openSave(storage).write(s);
-        const data = JSON.parse(storage.getItem("griduza.2.kampanya"));
-        data.levels[id].state.levelVersion = version;
-        storage.setItem("griduza.2.kampanya", JSON.stringify(data));
+        openSave(storage).write(createState(begun(today, version)));
       };
     expect(today.version).toBeGreaterThan(version);
-    begin(createState(today));
+    begin();
     let s = openSave(storage).state;
     expect(s.levelVersion).toBe(version);
     // Stored again half way, and not touched by the page that opens next.
@@ -225,5 +223,26 @@ it.each(
     // A new start has the waves of today.
     applyCommand(s, { type: "RESET_LEVEL" });
     expect([s.levelVersion, s.level]).toEqual([today.version, today]);
+  },
+);
+
+it.each(["bosphorus", "double-peak"])(
+  "a game on %s is kept while one of its factories rests",
+  (id) => {
+    const storage = memory(),
+      save = openSave(storage),
+      map = levels.find((l) => l.id === id),
+      [{ steps }] = Object.values(waves[id]),
+      rest = map.stages.findLastIndex((a) => a.rate.p2 === 0),
+      from = map.stages.slice(0, rest).reduce((v, a) => v + a.ticks, 0);
+    save.openAll();
+    save.select(id, save.state);
+    const s = play(createState(map), steps, from + 5);
+    expect(s.nodes.find((n) => n.id === "p2")).toMatchObject({
+      rate: 0,
+      active: true,
+    });
+    expect(openSave(storage).write(s)).toBe(true);
+    expect(openSave(storage).state.tick).toBe(from + 5);
   },
 );

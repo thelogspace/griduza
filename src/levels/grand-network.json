@@ -1,6 +1,22 @@
 {
   "id": "grand-network",
-  "version": 2,
+  "version": 3,
+  "was": [
+    {
+      "version": 2,
+      "stages": [
+        "110 313 110",
+        "120 323 211",
+        "130 323 411",
+        "50 323 211",
+        "140 323 141",
+        "130 224 113",
+        "50 323 211",
+        "120 424 241",
+        "110 424 332"
+      ]
+    }
+  ],
   "name": "Büyük Ağ",
   "place": "Marmara",
   "lab": true,
@@ -240,7 +256,7 @@
     },
     {
       "name": "Bandırma hasadı",
-      "ticks": 130,
+      "ticks": 120,
       "rate": {
         "p1": 2,
         "p2": 2,
@@ -254,7 +270,35 @@
     },
     {
       "name": "Son hazırlık",
-      "ticks": 50,
+      "ticks": 60,
+      "rate": {
+        "p1": 3,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1
+      }
+    },
+    {
+      "name": "İstanbul gecesi",
+      "ticks": 130,
+      "rate": {
+        "p1": 4,
+        "p2": 2,
+        "p3": 3
+      },
+      "demand": {
+        "c1": 4,
+        "c2": 1,
+        "c3": 1
+      }
+    },
+    {
+      "name": "Marmara dinlenir",
+      "ticks": 60,
       "rate": {
         "p1": 3,
         "p2": 2,
@@ -267,8 +311,8 @@
       }
     },
     {
-      "name": "Marmara iki yakada",
-      "ticks": 120,
+      "name": "Bursa sabahı",
+      "ticks": 130,
       "rate": {
         "p1": 4,
         "p2": 2,
@@ -277,12 +321,12 @@
       "demand": {
         "c1": 2,
         "c2": 4,
-        "c3": 1
+        "c3": 2
       }
     },
     {
       "name": "Büyük sevkiyat",
-      "ticks": 110,
+      "ticks": 100,
       "rate": {
         "p1": 4,
         "p2": 2,

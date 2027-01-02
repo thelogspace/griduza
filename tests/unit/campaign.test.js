@@ -143,7 +143,10 @@ it("earns 96 stars in one save from the first level to the last", () => {
     // The two regions that open early are open by now.
     if (next) expect(save.unlocked(next.id)).toBe(next.id in doors);
     save.best = { stars, spent };
-    expect(next ? save.select(next.id, s) : save.write(s)).toBe(true);
+    expect([level.id, next ? save.select(next.id, s) : save.write(s)]).toEqual([
+      level.id,
+      true,
+    ]);
   }
   const end = openSave(storage);
   expect(end.status).toBe("loaded");

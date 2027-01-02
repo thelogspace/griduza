@@ -1,6 +1,20 @@
 {
   "id": "harbour",
-  "version": 3,
+  "version": 4,
+  "was": [
+    {
+      "version": 3,
+      "stages": [
+        "90 22 10",
+        "50 22 21",
+        "60 22 11",
+        "60 22 21",
+        "120 23 12",
+        "50 22 11",
+        "60 33 22"
+      ]
+    }
+  ],
   "name": "Aktarma Limanı",
   "place": "İskenderun Körfezi",
   "lab": true,
@@ -193,7 +207,7 @@
     },
     {
       "name": "İlk yoğunluk",
-      "ticks": 50,
+      "ticks": 80,
       "rate": {
         "p1": 2,
         "p2": 2
@@ -216,20 +230,8 @@
       }
     },
     {
-      "name": "Kırıkhan büyür",
-      "ticks": 60,
-      "rate": {
-        "p1": 2,
-        "p2": 2
-      },
-      "demand": {
-        "c1": 2,
-        "c2": 1
-      }
-    },
-    {
       "name": "Antakya büyür",
-      "ticks": 120,
+      "ticks": 100,
       "rate": {
         "p1": 2,
         "p2": 3
@@ -241,9 +243,9 @@
     },
     {
       "name": "Ara",
-      "ticks": 50,
+      "ticks": 60,
       "rate": {
-        "p1": 2,
+        "p1": 3,
         "p2": 2
       },
       "demand": {
@@ -252,14 +254,38 @@
       }
     },
     {
-      "name": "Yoğun hafta",
+      "name": "Payas yavaşlar",
+      "ticks": 100,
+      "rate": {
+        "p1": 3,
+        "p2": 1
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Sakin hafta",
       "ticks": 60,
       "rate": {
         "p1": 3,
+        "p2": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Antakya pazarı",
+      "ticks": 80,
+      "rate": {
+        "p1": 2,
         "p2": 3
       },
       "demand": {
-        "c1": 2,
+        "c1": 1,
         "c2": 2
       }
     }

@@ -117,7 +117,7 @@ describe("another way for a line", () => {
     expect(tried).toBeGreaterThan(25);
   });
   it("keeps the width, the turn and the place of the line", () => {
-    const s = net("bosphorus", "geniş", 60);
+    const s = net("bosphorus", "geniş + kavşak", 60);
     s.credits = 200;
     const e = s.edges.find((o) => o.cost && !sails(s.level, o.path));
     if (!e.wide) applyCommand(s, { type: "WIDEN_LINE", id: e.id });

@@ -1,16 +1,30 @@
 {
   "id": "monsoon",
-  "version": 3,
-  "was": {
-    "version": 2,
-    "stages": {
-      "4": {
-        "rate": {
-          "p2": 3
-        }
-      }
+  "version": 4,
+  "was": [
+    {
+      "version": 3,
+      "stages": [
+        "120 222 21",
+        "140 232 24",
+        "140 322 31",
+        "60 222 11",
+        "140 122 13",
+        "120 342 32"
+      ]
+    },
+    {
+      "version": 2,
+      "stages": [
+        "120 222 21",
+        "140 232 24",
+        "140 322 31",
+        "60 222 11",
+        "140 132 13",
+        "120 342 32"
+      ]
     }
-  },
+  ],
   "name": "Yön Değişimi",
   "place": "Muson Yolu",
   "joints": true,
@@ -120,7 +134,7 @@
   "stages": [
     {
       "name": "Kurak mevsim",
-      "ticks": 120,
+      "ticks": 100,
       "rate": {
         "p1": 2,
         "p2": 2,
@@ -133,7 +147,7 @@
     },
     {
       "name": "Muson",
-      "ticks": 140,
+      "ticks": 130,
       "rate": {
         "p1": 2,
         "p2": 3,
@@ -146,14 +160,14 @@
     },
     {
       "name": "Yağmur diner",
-      "ticks": 140,
+      "ticks": 120,
       "rate": {
         "p1": 3,
         "p2": 2,
         "p3": 2
       },
       "demand": {
-        "c1": 3,
+        "c1": 4,
         "c2": 1
       }
     },
@@ -172,20 +186,46 @@
     },
     {
       "name": "İkinci muson",
-      "ticks": 140,
+      "ticks": 130,
       "rate": {
         "p1": 1,
+        "p2": 3,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 4
+      }
+    },
+    {
+      "name": "Sakin hafta",
+      "ticks": 60,
+      "rate": {
+        "p1": 2,
         "p2": 2,
         "p3": 2
       },
       "demand": {
         "c1": 1,
-        "c2": 3
+        "c2": 1
       }
     },
     {
       "name": "Hasat yolu",
-      "ticks": 120,
+      "ticks": 130,
+      "rate": {
+        "p1": 2,
+        "p2": 2,
+        "p3": 2
+      },
+      "demand": {
+        "c1": 4,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Büyük hasat",
+      "ticks": 90,
       "rate": {
         "p1": 3,
         "p2": 4,

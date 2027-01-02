@@ -1,6 +1,19 @@
 {
   "id": "shared-factory",
-  "version": 3,
+  "version": 4,
+  "was": [
+    {
+      "version": 3,
+      "stages": [
+        "120 32 110",
+        "120 32 122",
+        "50 21 111",
+        "130 24 211",
+        "110 42 131",
+        "90 43 222"
+      ]
+    }
+  ],
   "name": "Paylaşılan Fabrika",
   "place": "Hardanger Fiyordu",
   "relay": true,
@@ -147,7 +160,7 @@
   "stages": [
     {
       "name": "Bahar",
-      "ticks": 120,
+      "ticks": 110,
       "rate": {
         "p1": 3,
         "p2": 2
@@ -163,11 +176,11 @@
       "ticks": 120,
       "rate": {
         "p1": 3,
-        "p2": 2
+        "p2": 3
       },
       "demand": {
         "c1": 1,
-        "c2": 2,
+        "c2": 1,
         "c3": 2
       }
     },
@@ -186,10 +199,10 @@
     },
     {
       "name": "Güz sevkiyatı",
-      "ticks": 130,
+      "ticks": 120,
       "rate": {
-        "p1": 2,
-        "p2": 4
+        "p1": 4,
+        "p2": 2
       },
       "demand": {
         "c1": 2,
@@ -206,21 +219,47 @@
       },
       "demand": {
         "c1": 1,
-        "c2": 3,
+        "c2": 2,
+        "c3": 1
+      }
+    },
+    {
+      "name": "Sakin su",
+      "ticks": 60,
+      "rate": {
+        "p1": 2,
+        "p2": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1
+      }
+    },
+    {
+      "name": "Bergen yavaşlar",
+      "ticks": 120,
+      "rate": {
+        "p1": 1,
+        "p2": 5
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 2,
         "c3": 1
       }
     },
     {
       "name": "Son tekne",
-      "ticks": 90,
+      "ticks": 100,
       "rate": {
         "p1": 4,
-        "p2": 3
+        "p2": 2
       },
       "demand": {
         "c1": 2,
         "c2": 2,
-        "c3": 2
+        "c3": 1
       }
     }
   ]

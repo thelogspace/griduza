@@ -260,7 +260,7 @@ function decodeState(level, saved) {
     }
     n.rate = rateOf(stage, n);
     n.demand = demand;
-    n.active = isActive(n);
+    n.active = isActive(board, n);
     check(
       saved.active === n.active &&
         saved.demand === demand &&
@@ -367,19 +367,30 @@ const find = (id, seed, way) =>
       ? makeEndless(seed ?? randomSeed())
       : levels.find((l) => l.id === id);
 // A game that was begun before the waves of its map changed is played to its end with
-// the waves it began with. Starting over brings the new ones.
-const begun = (level, version) => {
-  const was = [level.was ?? []].flat().find((w) => w.version === version);
+// the waves it began with. Starting over brings the new ones. An old stage is one word
+// for its turns, one for the factories and one for the cities, a digit for each.
+export const begun = (level, version) => {
+  const was = [level.was ?? []].flat().find((w) => w.version === version),
+    digits = (word, type) =>
+      Object.fromEntries(
+        level.nodes
+          .filter((n) => n.type === type)
+          .map((n, i) => [n.id, Number(word[i])]),
+      );
   return was
     ? {
         ...level,
-        version,
+        ...was,
         now: level,
-        stages: level.stages.map(({ rate, demand, ...a }, i) => ({
-          ...a,
-          rate: { ...rate, ...was.stages[i]?.rate },
-          demand: { ...demand, ...was.stages[i]?.demand },
-        })),
+        stages: was.stages.map((line, i) => {
+          const [ticks, rate, demand] = line.split(" ");
+          return {
+            name: i + 1 + ". aşama",
+            ticks: Number(ticks),
+            rate: digits(rate, "P"),
+            demand: digits(demand, "C"),
+          };
+        }),
       }
     : level;
 };

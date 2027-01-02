@@ -56,7 +56,9 @@ describe.each(Object.keys(waves))("%s", (id) => {
     expect(turns(now)).toBeGreaterThan(turns(was) * 1.4);
     expect(now.stages.length).toBeGreaterThan(was.stages.length);
     expect(now.grant).toBe(was.grant);
-    expect([now.nodes, now.obstacles]).toEqual([was.nodes, was.obstacles]);
+    expect(now.nodes).toEqual(was.nodes);
+    // Cells may open, as on the shore of level 18, and none may close.
+    expect(was.obstacles).toEqual(expect.arrayContaining(now.obstacles));
   });
   // One line from the nearest factory to the first city is a beginning, not a loss.
   it("leaves time to see the first shortage and to answer it", () => {
@@ -98,6 +100,25 @@ describe.each(Object.keys(waves))("%s", (id) => {
     expect([passed(s), paid(s), missed(s)]).toEqual([true, price, miss]);
   });
 });
+// The last third still asks for something, or the networks would only be watched there.
+it.each([
+  ["last-ferry", "depo geç"],
+  ["bosphorus", "kavşak"],
+  ["shared-factory", "düz hat"],
+  ["monsoon", "düz hat"],
+  ["double-peak", "geniş"],
+  ["grand-network", "düz hat"],
+])("%s is lost without the last step of: %s", (id, name) => {
+  const { steps } = waves[id][name],
+    late = steps.at(-1)[0],
+    all = level(id).stages.reduce((n, a) => n + a.ticks, 0);
+  expect(late / all).toBeGreaterThan(0.66);
+  const s = play(
+    createState(level(id)),
+    steps.filter(([at]) => at < late),
+  );
+  expect(passed(s)).toBe(false);
+});
 // What is drawn in the first turn is a beginning there, and never the whole answer.
 it.each(["two-metros", "night-hub", "grand-network"])(
   "%s is not won by a network that nobody touches again",
@@ -108,7 +129,14 @@ it.each(["two-metros", "night-hub", "grand-network"])(
     }
   },
 );
-it.each(["monsoon", "double-peak"])(
+it.each([
+  "last-ferry",
+  "harbour",
+  "bosphorus",
+  "shared-factory",
+  "monsoon",
+  "double-peak",
+])(
   "%s gives no three stars to what was drawn in the first turn alone",
   (id) => {
     for (const { steps } of Object.values(waves[id])) {

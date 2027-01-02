@@ -1,19 +1,18 @@
 {
   "id": "last-ferry",
-  "version": 4,
-  "was": {
-    "version": 3,
-    "stages": {
-      "2": {
-        "demand": {
-          "c1": 1
-        },
-        "rate": {
-          "p1": 2
-        }
-      }
+  "version": 5,
+  "was": [
+    {
+      "version": 4,
+      "pass": 93,
+      "stages": ["90 3 11", "100 4 21", "60 3 21", "110 5 12", "90 4 22"]
+    },
+    {
+      "version": 3,
+      "pass": 93,
+      "stages": ["90 3 11", "100 4 21", "60 2 11", "110 5 12", "90 4 22"]
     }
-  },
+  ],
   "name": "Son Vapur",
   "place": "Van Gölü",
   "relay": true,
@@ -26,7 +25,7 @@
   "tip": "Vapur her seferde en fazla 8 paket taşır. Van tarafına depo kurarsan fazla paketler orada birikir.",
   "size": 18,
   "grant": 130,
-  "pass": 93,
+  "pass": 95,
   "goldBudget": 108,
   "starBudget": 98,
   "water": 57,
@@ -126,7 +125,6 @@
     [13, 14],
     [14, 1],
     [14, 2],
-    [14, 3],
     [14, 4],
     [14, 5],
     [14, 6],
@@ -161,9 +159,20 @@
   "stages": [
     {
       "name": "Sakin sular",
-      "ticks": 90,
+      "ticks": 80,
       "rate": {
         "p1": 3
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 0
+      }
+    },
+    {
+      "name": "Erciş açılır",
+      "ticks": 90,
+      "rate": {
+        "p1": 4
       },
       "demand": {
         "c1": 1,
@@ -172,7 +181,7 @@
     },
     {
       "name": "Van yoğunluğu",
-      "ticks": 100,
+      "ticks": 90,
       "rate": {
         "p1": 4
       },
@@ -183,12 +192,12 @@
     },
     {
       "name": "Ara sefer",
-      "ticks": 60,
+      "ticks": 70,
       "rate": {
-        "p1": 3
+        "p1": 4
       },
       "demand": {
-        "c1": 2,
+        "c1": 1,
         "c2": 1
       }
     },
@@ -196,7 +205,7 @@
       "name": "Erciş pazarı",
       "ticks": 110,
       "rate": {
-        "p1": 5
+        "p1": 3
       },
       "demand": {
         "c1": 1,
@@ -204,8 +213,41 @@
       }
     },
     {
+      "name": "Durgun göl",
+      "ticks": 70,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
+      "name": "Akşam seferleri",
+      "ticks": 80,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 2,
+        "c2": 2
+      }
+    },
+    {
+      "name": "Rüzgâr diner",
+      "ticks": 70,
+      "rate": {
+        "p1": 4
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1
+      }
+    },
+    {
       "name": "Son vapur",
-      "ticks": 90,
+      "ticks": 100,
       "rate": {
         "p1": 4
       },

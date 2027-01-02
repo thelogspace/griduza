@@ -48,19 +48,19 @@ export function kindOf(s, n) {
   const own = coloured(n) ? n : network(s, n).find(coloured);
   return own && (own.kind ?? 0);
 }
-export const isActive = (n) =>
-  ["H", "R"].includes(n.type) || (n.type === "C" ? n.demand : n.rate) > 0;
+const works = (a, n) => a.demand[n.id] > 0 || rateOf(a, n) > 0;
+// A building that has opened stays open, also while it rests and makes or asks nothing.
+export const isActive = ({ level, stage }, n) =>
+  ["H", "R"].includes(n.type) ||
+  level.stages.slice(0, stage + 1).some((a) => works(a, n));
 // True for a building that opens at the start of the next stage.
 export function opensNext(s, n) {
   const next = s.level.stages[s.stage + 1];
-  return !n.active && !!next && (next.demand[n.id] > 0 || rateOf(next, n) > 0);
+  return !n.active && !!next && works(next, n);
 }
 // The stage, counted from one, in which a closed building first opens.
 export const opensAt = (s, n) =>
-  1 +
-  s.level.stages.findIndex(
-    (a, i) => i > s.stage && (a.demand[n.id] > 0 || rateOf(a, n) > 0),
-  );
+  1 + s.level.stages.findIndex((a, i) => i > s.stage && works(a, n));
 // A line that crosses water at a pier goes by boat. The boat takes what is ready, up to
 // its load, and only on its own turns. Nothing waits in the boat between two trips.
 // The maps on which the light changes with the stage.
@@ -435,7 +435,7 @@ export function begin(s) {
   for (const n of s.nodes) {
     n.rate = rateOf(a, n);
     n.demand = a.demand[n.id] ?? 0;
-    n.active = isActive(n);
+    n.active = isActive(s, n);
     n.unmet = 0;
     n.wait ??= 0;
   }

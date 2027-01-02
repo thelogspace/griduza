@@ -1,6 +1,19 @@
 {
   "id": "bosphorus",
-  "version": 2,
+  "version": 3,
+  "was": [
+    {
+      "version": 2,
+      "stages": [
+        "100 31 110",
+        "130 32 140",
+        "60 22 111",
+        "130 43 311",
+        "110 34 122",
+        "90 34 222"
+      ]
+    }
+  ],
   "name": "Boğaz",
   "place": "İstanbul",
   "lab": true,
@@ -233,16 +246,29 @@
       }
     },
     {
-      "name": "İki yaka birden",
-      "ticks": 90,
+      "name": "Anadolu bakımda",
+      "ticks": 60,
       "rate": {
-        "p1": 3,
-        "p2": 4
+        "p1": 4,
+        "p2": 0
+      },
+      "demand": {
+        "c1": 1,
+        "c2": 1,
+        "c3": 1
+      }
+    },
+    {
+      "name": "Üç semt, tek köprü",
+      "ticks": 150,
+      "rate": {
+        "p1": 5,
+        "p2": 0
       },
       "demand": {
         "c1": 2,
-        "c2": 2,
-        "c3": 2
+        "c2": 1,
+        "c3": 1
       }
     }
   ],
