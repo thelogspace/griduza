@@ -4013,6 +4013,15 @@ body:has(.arrival.tale) #purpose {
   .cities {
     max-height: 62px;
   }
+  /* The table is what the plan is opened for. The story stands below it here. */
+  .planning #content > div {
+    display: flex;
+    flex-direction: column;
+  }
+  .planning .story {
+    order: 1;
+    margin: 8px 0 0;
+  }
   /* Both stand in the same narrow column. The first tap brings the advice. */
   body:has(.arrival) #hint {
     visibility: hidden;
