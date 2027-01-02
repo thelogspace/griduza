@@ -5,7 +5,7 @@ import { silhouette } from "./journey.js";
 import { levels } from "./levels.js";
 import { broken, crates, paid, starLimit, sums } from "./game.js";
 import { shape } from "./about.js";
-import { gain, longWay, mastery, spending } from "./review.js";
+import { chosen, gain, longWay, mastery, spending } from "./review.js";
 import { vow, vowLine } from "./vow.js";
 import { lossCause, lossReason, nodeName } from "./guide.js";
 
@@ -108,6 +108,20 @@ export function levelResult(s, stars, outcome) {
   }
   if (s.levelId === "grand-network")
     rating.insertAdjacentHTML("afterend", panorama(s));
+  // What it was about and the way this player chose for it, beside the network itself.
+  const told = element(
+    "div",
+    [gain(s), chosen(s)].filter(Boolean).join("\n"),
+    "goal",
+  );
+  if ((way && way.matches(".whole")) || s.levelId === "grand-network")
+    result.append(told);
+  else {
+    const net = element("div", null, "net");
+    net.innerHTML = silhouette(s.level, s);
+    net.append(told);
+    rating.after(net);
+  }
   if (stars < 3) {
     const gap = paid(s) - starLimit(s.level, stars + 1);
     result.append(
@@ -120,9 +134,6 @@ export function levelResult(s, stars, outcome) {
   }
   const details = element("details");
   details.append(element("summary", "Ayrıntılar"));
-  // The first time through, a level of the first region says what it was about.
-  const won = outcome.first && gain(s);
-  if (won) result.append(element("div", won, "goal"));
   if (outcome.move) result.append(element("div", outcome.move, "goal move"));
   const challenge = mastery(s);
   if (challenge) {
@@ -134,9 +145,10 @@ export function levelResult(s, stars, outcome) {
         : "Ek hedef · " + challenge.goal,
       challenge.met ? "mastery met" : "mastery",
     );
-    (!won && !own && (challenge.met || stars === 3) ? result : details).append(
-      note,
-    );
+    (!outcome.first && !own && (challenge.met || stars === 3)
+      ? result
+      : details
+    ).append(note);
   }
   details.append(
     element(

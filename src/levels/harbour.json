@@ -18,6 +18,9 @@
   "name": "Aktarma Limanı",
   "place": "İskenderun Körfezi",
   "why": "Paketler körfezi vapurla geçiyor ama limanda yer az.",
+  "turn": {
+    "4": "Antakya büyüdü. Liman bu yükü boşaltabilecek mi?"
+  },
   "news": ["Vapurlar buraya boşaltır", "h1"],
   "decision": "Liman dolmadan paketleri nasıl dağıtırsın?",
   "end": "Antakya büyüdü, limandan gelen paketler ona da yetti.",

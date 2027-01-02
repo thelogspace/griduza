@@ -147,7 +147,14 @@ function play(arrival = {}) {
     maiden = new Set();
   // Cities that have had their first cubes, so a loaded game does not greet them again.
   const greeted = new Set(s.tick ? s.edges.map((e) => e.to) : []);
-  const paid = ["BUILD_EDGE", "UPGRADE_HUB", "WIDEN_LINE", "REROUTE_EDGE"];
+  const paid = [
+    "BUILD_EDGE",
+    "UPGRADE_HUB",
+    "WIDEN_LINE",
+    "REROUTE_EDGE",
+    "FIT_HUB",
+    "SET_LAB",
+  ];
   sound.enter(save.settings);
   document.addEventListener(
     "input",
@@ -204,6 +211,8 @@ function play(arrival = {}) {
     if (c.type !== "SET_SPEED") {
       invest =
         before &&
+        // More racks only tell later, in the rush they were filled for.
+        c.part !== "rack" &&
         nodeOf(s, c.to ?? c.id)?.type !== "J" &&
         (s.credits < credits || (c.to && edge))
           ? {

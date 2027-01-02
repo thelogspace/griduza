@@ -4,6 +4,9 @@
   "name": "Gece Merkezi",
   "place": "Nil Deltası",
   "why": "Nil Deltası’nda iki yoğunluk var. Gece iki şehir, sabah yalnız Kahire.",
+  "turn": {
+    "5": "Sabah oldu. Bu kez yalnız Kahire kalabalık."
+  },
   "news": ["Gece yavaşlayacak", "p1"],
   "decision": "Gize gece yavaşlayınca paket nereden gelsin?",
   "end": "Kahire de İskenderiye de iki yoğunluğu atlattı.",

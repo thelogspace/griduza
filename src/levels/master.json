@@ -4,6 +4,9 @@
   "name": "Ağ Ustası",
   "place": "Avrupa",
   "why": "Avrupa’da yedi şehir paket bekliyor ama ortada hiç merkez yok.",
+  "turn": {
+    "3": "Londra da açıldı. Artık yedi şehir paket istiyor."
+  },
   "news": ["Son aşamada açılacak", "c7"],
   "decision": "Merkezi nereye kurarsan hatlar kısalır?",
   "end": "Yedi şehir de aynı ağdan paketini alıyor.",

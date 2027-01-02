@@ -4,6 +4,9 @@
   "name": "Dar Geçit",
   "place": "Çanakkale",
   "why": "Biga, Çan ve Ezine karşı kıyıda. Oraya yalnız iki dar geçitten ulaşılıyor.",
+  "turn": {
+    "2": "Çan da paket istiyor. İkinci geçide sıra geldi mi?"
+  },
   "news": ["Sırada Çan var", "c2"],
   "decision": "İkinci geçidi ne zaman kullanırsın?",
   "end": "Karşı kıyıdaki üç ilçe de paketini alıyor.",

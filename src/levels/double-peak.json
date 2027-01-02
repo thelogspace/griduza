@@ -32,6 +32,9 @@
   "name": "Çifte Yoğunluk",
   "place": "Büyük Göller",
   "why": "Toronto ve Chicago farklı günlerde kalabalık. Son aşamada Buffalo da duracak.",
+  "turn": {
+    "8": "Buffalo durdu. Toronto’ya paket nereden gelecek?"
+  },
   "news": ["Son aşamada duracak", "p2"],
   "decision": "Detroit hangi şehre çalışsın?",
   "end": "Buffalo durdu, iki şehrin paketleri yine yetişti.",

@@ -4,6 +4,9 @@
   "name": "Büyük Sevkiyat",
   "place": "Menteşe Kıyısı",
   "why": "Muğla da Fethiye de kıyıdan paket bekliyor. Kıyıda tek yol var.",
+  "turn": {
+    "4": "Fethiye de paket istiyor. Kıyı yolu kimin olacak?"
+  },
   "news": ["Kıyıda önce burası açılacak", "c2"],
   "decision": "Kıyı yolunu hangisine verirsin?",
   "end": "Denizli, Muğla ve Fethiye son dalgayı birlikte atlattı.",

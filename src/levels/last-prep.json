@@ -4,6 +4,9 @@
   "name": "Son Hazırlık",
   "place": "İki Okyanus",
   "why": "Pretoria ve George iki fabrikayı paylaşıyor. İkisi de büyüyecek.",
+  "turn": {
+    "4": "George büyüdü, Pretoria da kalabalık. Fabrikalar ayrı ayrı yeter mi?"
+  },
   "news": ["Sonra burası büyüyecek", "c2"],
   "decision": "Fabrikalar ayrı mı çalışsın, birlikte mi?",
   "end": "Pretoria da George da son yoğunluğu atlattı.",

@@ -4,6 +4,9 @@
   "name": "Sıkışan Ağ",
   "place": "İç Anadolu",
   "why": "Konya büyüyor. Oraya paketi iki fabrikadan biri yetiştirecek.",
+  "turn": {
+    "3": "Konya büyüdü, Kayseri de paket istiyor."
+  },
   "news": ["Yakında büyüyecek", "c2"],
   "decision": "Konya’yı hangi fabrika beslesin?",
   "end": "Konya büyüdü, öteki şehirler de paketini almaya devam etti.",

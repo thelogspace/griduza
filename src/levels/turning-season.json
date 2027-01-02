@@ -4,6 +4,9 @@
   "name": "Mevsim Geçişi",
   "place": "Göller Yöresi",
   "why": "Yazın Dere fabrikası yavaşlar, üretim Yayla’ya kayar.",
+  "turn": {
+    "2": "Yaz geldi. Dere yavaşladı, üretim Yayla’ya kaydı."
+  },
   "news": ["Yazın burası kalabalık", "c1"],
   "decision": "Burdur yazın paketini nereden alsın?",
   "end": "Mevsimler değişti, Burdur ile Eğirdir’in paketleri yetişti.",

@@ -4,6 +4,9 @@
   "name": "Kısa Yol",
   "place": "Ege",
   "why": "İzmir paket bekliyor. Yakında Aydın da dağıtıma katılacak.",
+  "turn": {
+    "3": "Aydın da paket istiyor. Ona bıraktığın yol yetecek mi?"
+  },
   "news": ["Sırada Aydın var", "c3"],
   "decision": "Orta geçidi hangi şehrin hattına ayırırsın?",
   "peaks": true,

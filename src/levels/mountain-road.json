@@ -4,6 +4,9 @@
   "name": "Dağ Yolu",
   "place": "Zigana Geçidi",
   "why": "Gümüşhane ve Bayburt dağın öte yanında. Kısa yoldaki geçit kapalı.",
+  "turn": {
+    "3": "İkinci vadi açıldı. Bayburt da paket istiyor."
+  },
   "news": ["İkinci vadi sonra açılacak", "c2"],
   "decision": "Geçide 16 kredi mi verirsin, dağı mı dolanırsın?",
   "end": "Dağın öte yanındaki iki şehir de paketini alıyor.",

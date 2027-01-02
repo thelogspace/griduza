@@ -14,6 +14,10 @@
   "name": "Yük Saati",
   "place": "Gediz Ovası",
   "why": "Gündüz Turgutlu’da, akşam Salihli’de iş yoğun.",
+  "turn": {
+    "2": "Turgutlu’da gündüz mesaisi başladı.",
+    "4": "Turgutlu’da mesai bitti. Şimdi Salihli’nin siparişleri artıyor."
+  },
   "news": ["Gündüz burası yoğun", "c1"],
   "decision": "Salihli’nin akşamına ne zaman hazırlanırsın?",
   "end": "Turgutlu’nun gündüzü de Salihli’nin akşamı da atlatıldı.",

@@ -4,6 +4,9 @@
   "name": "Tek Liman",
   "place": "Ligurya Kıyısı",
   "why": "Milano ve Torino’nun paketlerinin çoğu Cenova Limanı’ndan geçiyor.",
+  "turn": {
+    "5": "Milano’nun fuarı bitti. Şimdi Torino’nun pazarı kalabalık."
+  },
   "news": ["Yol burada sıkışır", "h1"],
   "decision": "Liman dolunca paket nereden gitsin?",
   "end": "Milano’nun fuarında da Torino’nun pazarında da paket yetişti.",

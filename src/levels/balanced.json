@@ -4,6 +4,9 @@
   "name": "Dengeli Dağıtım",
   "place": "Karadeniz",
   "why": "Son aşamada ilk fabrika daha az paket üretecek. Dört şehir bunu hissetmemeli.",
+  "turn": {
+    "3": "Fabrika 1 yavaşladı, Fabrika 2 hızlandı."
+  },
   "news": ["Son aşamada yavaşlayacak", "p1"],
   "decision": "Yeni hatları hangi fabrikadan çekersin?",
   "end": "İlk fabrika yavaşladı, yükü ikincisi taşıdı.",

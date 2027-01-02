@@ -28,6 +28,9 @@
   "name": "Yön Değişimi",
   "place": "Muson Yolu",
   "why": "Kalabalık bir Haydarabad’da, bir Agra’da. Nagpur ikisine de yetişebilir.",
+  "turn": {
+    "5": "Kalabalık Haydarabad’a döndü, Delhi de yavaşladı."
+  },
   "news": ["İki şehre de yakın", "p3"],
   "decision": "Nagpur şimdi hangi şehre çalışsın?",
   "end": "Büyük hasatta Agra da Haydarabad da paketini aldı.",

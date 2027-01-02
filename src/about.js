@@ -35,7 +35,7 @@ const helpTopics = {
 export function helpContent({ why, tip } = {}) {
   const body = element("div");
   body.className = "about";
-  if (why) body.append(element("p", why, "why"));
+  if (why) body.append(element("p", why, "story"));
   body.append(
     element(
       "p",

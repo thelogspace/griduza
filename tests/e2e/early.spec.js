@@ -241,9 +241,58 @@ test("a level opens with its reason and a sign, and ends with what came of it", 
   await page.locator("#actions button").first().tap();
   await expect(dialog).toContainText("Son Vapur tamamlandı");
   await expect(dialog).toContainText("Van da Erciş de paketini aldı.");
-  // Once won, a new try goes to the map with no more than the name.
+  await expect(dialog.locator(".net")).toContainText(
+    "Senin yolun: Erciş karadan, Van vapurla.",
+  );
+  await expect(dialog.locator(".net svg")).toBeVisible();
+  // A new try goes straight to the map.
   await page.getByRole("button", { name: "Baştan dene" }).tap();
   await expect(tale).toHaveCount(0);
-  await expect(sign).toHaveCount(0);
+  await expect(sign).toHaveText("Yakında burası da açılacak");
+  // A level that was won tells its story as well when it is opened, and again in the
+  // plan of its stages.
+  await page.reload();
+  await page.locator("#actions button").first().tap();
+  await expect(tale).toContainText("Van ve Erciş paket bekliyor.");
+  await page.locator("#stage").tap();
+  await expect(dialog).toContainText("Van ve Erciş paket bekliyor.");
+  expect(errors).toEqual([]);
+});
+test("the story goes on in the stage that changes the map", async ({
+  page,
+}) => {
+  const errors = await open(page, async () => {
+    const { openSave } = await import("/src/save.js"),
+      { createState } = await import("/src/game.js"),
+      { play } = await import("/tests/unit/maps.js"),
+      waves = await (await fetch("/tests/unit/waves.json")).json();
+    let save = openSave();
+    save.settings.reduced = true;
+    save.openAll();
+    if (!save.select("rush-hour", save.state)) throw Error("select");
+    save = openSave();
+    const { level } = save.state,
+      at = level.stages.slice(0, 3).reduce((v, a) => v + a.ticks, 0);
+    const s = play(
+      createState(level),
+      waves["rush-hour"]["ikinci kol"].steps,
+      at - 4,
+    );
+    s.speed = 0;
+    save.write(s);
+  });
+  const text =
+      "Turgutlu’da mesai bitti. Şimdi Salihli’nin siparişleri artıyor.",
+    tale = page.locator(".arrival");
+  await expect(tale).toHaveCount(0);
+  const play = page.locator("#play");
+  if ((await play.textContent()) !== "Duraklat") await play.tap();
+  await expect(tale).toContainText(text);
+  // The same words never stand there twice.
+  await expect(page.locator("#purpose")).toBeHidden();
+  await expect(tale).toHaveCount(0);
+  await expect(page.locator("#purpose")).toHaveText(text);
+  await page.locator("#stage").tap();
+  await expect(page.locator("dialog")).toContainText(text);
   expect(errors).toEqual([]);
 });

@@ -4,6 +4,9 @@
   "name": "İki Metropol",
   "place": "Tokyo Körfezi",
   "why": "Tokyo ile Yokohama sırayla kalabalıklaşıyor. Kawasaki ikisine birden yetişemiyor.",
+  "turn": {
+    "4": "Kalabalık Yokohama’ya geçti. Kawasaki şimdi kime çalışsın?"
+  },
   "decision": "Kawasaki önce hangi şehre çalışsın?",
   "end": "Tokyo’nun da Yokohama’nın da kalabalık günlerinde paket yetişti.",
   "joints": true,

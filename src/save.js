@@ -381,6 +381,7 @@ export const begun = (level, version) => {
     ? {
         ...level,
         ...was,
+        turn: undefined,
         now: level,
         stages: was.stages.map((line, i) => {
           const [ticks, rate, demand] = line.split(" ");

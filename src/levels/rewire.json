@@ -4,6 +4,9 @@
   "name": "Yeniden Bağla",
   "place": "Marmara",
   "why": "İstanbul büyüyor ama paketleri hâlâ eski, uzun yoldan geliyor.",
+  "turn": {
+    "3": "İstanbul büyüdü. Artık her tur üç paket istiyor."
+  },
   "news": ["Paketi uzun yoldan geliyor", "c4"],
   "end": "İstanbul büyüdü, yeni düzen ona yetişti.",
   "joints": true,

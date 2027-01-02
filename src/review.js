@@ -525,3 +525,49 @@ export function spending(s) {
         (back ? ". Satıştan " + back + " kredi döndü, yıldıza sayılmaz." : "")
     : "";
 }
+// The way this player chose, where the map has more than one: by water or by land,
+// through the gate or around it, out of one factory or out of several.
+export function chosen(s) {
+  const fed = supplied(s),
+    from = (id, seen = [id]) =>
+      s.edges
+        .filter((e) => e.to === id && fed.has(e.from) && !seen.includes(e.from))
+        .flatMap((e) => {
+          const boat = sails(s.level, e.path);
+          return node(s, e.from).type === "P"
+            ? { boat, id: e.from }
+            : from(e.from, [...seen, e.from]).map((w) => ({
+                ...w,
+                boat: w.boat || boat,
+              }));
+        }),
+    cities = s.nodes
+      .filter((n) => n.demand)
+      .map(({ id }) => ({ name: nodeName(s, id), ways: from(id) })),
+    names = (test) =>
+      cities
+        .filter(({ ways }) => test(ways))
+        .map((c) => c.name)
+        .join(", ")
+        .replace(/, ([^,]*)$/, " ve $1"),
+    sea = (w) => w.boat;
+  if (s.level.ferry) {
+    const list = [
+      [names((ways) => !ways.some(sea)), " karadan"],
+      [names((ways) => ways.length && ways.every(sea)), " vapurla"],
+      [names((ways) => ways.some(sea) && !ways.every(sea)), " iki yoldan"],
+    ].filter(([who]) => who);
+    return (
+      "Senin yolun: " +
+      (cities.some(({ ways }) => ways.some(sea))
+        ? list.map((a) => a.join("")).join(", ") + "."
+        : "vapuru hiç kullanmadın.")
+    );
+  }
+  if (s.level.gate)
+    return s.gate
+      ? "Senin yolun: geçidi açıp kısadan gittin."
+      : "Senin yolun: geçidi açmadan dağı dolaştın.";
+  const many = names((ways) => new Set(ways.map((w) => w.id)).size > 1);
+  return many && "Senin yolun: " + many + " birden çok fabrikaya bağlı.";
+}

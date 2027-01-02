@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
-import { createState, paid, sums } from "../../src/game.js";
+import { createState, paid, rateOf, sums } from "../../src/game.js";
 import { levels } from "../../src/levels.js";
 import { bestMove, copy } from "../../src/period.js";
-import { gain } from "../../src/review.js";
+import { nodeName } from "../../src/guide.js";
+import { begun } from "../../src/save.js";
+import { chosen, gain } from "../../src/review.js";
 import { play } from "./maps.js";
 import waves from "./waves.json";
 const level = (id) => levels.find((l) => l.id === id);
@@ -61,4 +63,37 @@ it("finds the stage whose steps saved the level", () => {
   );
   // A page that was opened half way knows too little to say anything.
   expect(bestMove([], s)).toBe("");
+});
+it("tells a change only in the stage in which it really happens", () => {
+  for (const l of levels)
+    for (const [no, text] of Object.entries(l.turn ?? {})) {
+      const [was, now] = [l.stages[no - 2], l.stages[no - 1]],
+        s = createState(l),
+        changed = l.nodes.filter((n) =>
+          n.type === "P"
+            ? rateOf(was, n) !== rateOf(now, n)
+            : was.demand[n.id] !== now.demand[n.id],
+        ),
+        named = l.nodes.filter((n) => text.includes(nodeName(s, n.id)));
+      expect(changed.length, l.id + " " + no).toBeGreaterThan(0);
+      expect(
+        !named.length || named.some((n) => changed.includes(n)),
+        l.id + " " + no + ": " + text,
+      ).toBe(true);
+      expect(text, l.id).toMatch(/^.{15,75}[.?]$/);
+    }
+  // Another set of waves has no words of its own.
+  expect(begun(level("last-ferry"), 4).turn).toBeUndefined();
+});
+it("tells which way the player chose", () => {
+  const way = (id, name) =>
+    chosen(play(createState(level(id)), waves[id][name].steps));
+  expect(
+    new Set(Object.keys(waves["last-ferry"]).map((n) => way("last-ferry", n)))
+      .size,
+  ).toBeGreaterThan(1);
+  for (const [id, nets] of Object.entries(waves))
+    for (const name of Object.keys(nets))
+      if (nets[name].steps)
+        expect(way(id, name), id + " " + name).not.toMatch(/undefined|: [.,]/);
 });

@@ -4,6 +4,9 @@
   "name": "Ana Damar",
   "place": "Orta Anadolu",
   "why": "Sivas ve Yozgat aynı yoldan paket alıyor. Kalabalık günleri farklı.",
+  "turn": {
+    "4": "Kalabalık Yozgat’a geçti. Yol ayrımında sıra kimde?"
+  },
   "news": ["Kalabalık önce burada", "c1"],
   "decision": "Yol ayrımında paket önce hangi şehre gitsin?",
   "end": "Sivas’ın da Yozgat’ın da kalabalık günlerinde paket yetişti.",

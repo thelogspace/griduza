@@ -4,6 +4,10 @@
   "name": "İkinci Şans",
   "place": "Amanos Dağları",
   "why": "Fabrikalar iki kez bakıma girecek. Şehirler o günlerde de paket isteyecek.",
+  "turn": {
+    "2": "Fabrika 1 bakımda.",
+    "3": "Fabrika 1 yeniden hızlandı. İkinci bakım gelmeden paket biriktir."
+  },
   "news": ["İki kez bakıma girecek", "p1"],
   "decision": "Bakım gelmeden paketi nerede biriktirirsin?",
   "end": "İki bakımda da şehirlere paket gitmeye devam etti.",

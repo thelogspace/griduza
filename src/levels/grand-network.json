@@ -20,6 +20,12 @@
   "name": "Büyük Ağ",
   "place": "Marmara",
   "why": "İstanbul, Bursa ve Bandırma aynı ağı paylaşıyor. Yoğunlukta hiçbirini yalnız bırakma.",
+  "turn": {
+    "3": "İstanbul’da yoğunluk başladı.",
+    "5": "Kalabalık İstanbul’dan Bursa’ya geçti.",
+    "6": "Bandırma büyüdü, Tekirdağ yavaşladı.",
+    "10": "Son sevkiyat. Üç şehir de kalabalık."
+  },
   "news": ["İki yakaya da yakın", "p2"],
   "decision": "Gebze önce hangi şehre çalışsın?",
   "end": "İstanbul, Bursa ve Bandırma büyük sevkiyatı birlikte atlattı.",

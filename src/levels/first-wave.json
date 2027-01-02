@@ -4,6 +4,9 @@
   "name": "Önce Hangisi?",
   "place": "Yukarı Fırat",
   "why": "Malatya ve Elazığ büyüyor ama kısa geçitten tek hat geçiyor.",
+  "turn": {
+    "4": "Kalabalık bu kez Elazığ’da."
+  },
   "news": ["Önce burası büyüyecek", "c1"],
   "decision": "Kısa yolu önce hangi şehre verirsin?",
   "end": "Malatya’nın da Elazığ’ın da paketleri yetişti.",

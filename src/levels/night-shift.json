@@ -4,6 +4,9 @@
   "name": "Gece Vardiyası",
   "place": "Güneydoğu",
   "why": "Gece vardiyası önce Şanlıurfa’da, sonra Gaziantep’te başlayacak.",
+  "turn": {
+    "4": "Gece vardiyası Gaziantep’e geçti."
+  },
   "news": ["İlk vardiya burada", "c1"],
   "decision": "Önceden paket mi biriktirirsin, yeni hat mı çizersin?",
   "end": "Gece bitti, iki şehrin de paketleri yetişti.",

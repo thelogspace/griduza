@@ -4,6 +4,10 @@
   "name": "İki Dalga",
   "place": "Bozkır",
   "why": "Önce kuraklık gelecek, sonra Karaman büyüyecek.",
+  "turn": {
+    "2": "Kuraklık başladı. Ova yavaşladı.",
+    "4": "Karaman büyüdü. Artık iki şehir de kalabalık."
+  },
   "news": ["Kuraklıkta yavaşlayacak", "p1"],
   "decision": "Merkeze ek raf mı, ek kapı mı?",
   "end": "Ağın hem kuraklığı hem Karaman’ın büyümesini kaldırdı.",

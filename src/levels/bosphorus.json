@@ -17,6 +17,9 @@
   "name": "Boğaz",
   "place": "İstanbul",
   "why": "Beşiktaş, Üsküdar ve Kadıköy sırayla kalabalıklaşacak. Boğaz’da tek köprü var.",
+  "turn": {
+    "6": "Anadolu durdu. Karşıya paket nereden geçecek?"
+  },
   "news": ["Son kalabalık burada", "c3"],
   "decision": "Köprüden geçen tek hattı hangi semte verirsin?",
   "end": "Boğaz’ın iki yakasında da paketler yetişti.",

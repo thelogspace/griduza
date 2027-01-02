@@ -16,6 +16,10 @@
   "name": "Son Vapur",
   "place": "Van Gölü",
   "why": "Van ve Erciş paket bekliyor. Vapur seyrek kalkıyor, kıyı yoluysa uzun.",
+  "turn": {
+    "3": "Van’da kalabalık başladı.",
+    "5": "Kalabalık Erciş’e geçti. Tatvan da yavaşladı."
+  },
   "news": ["Yakında burası da açılacak", "c2"],
   "decision": "İlk paketler hangi yoldan gitsin?",
   "end": "Van da Erciş de paketini aldı.",

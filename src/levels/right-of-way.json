@@ -4,6 +4,9 @@
   "name": "Geçit Hakkı",
   "place": "Kaçkar Vadileri",
   "why": "Artvin’e paket götürmek için dağ aşılacak. Kısa yoldaki geçit kapalı.",
+  "turn": {
+    "2": "Artvin’de en kalabalık günler başladı."
+  },
   "news": ["Yakında çok kalabalık olacak", "c2"],
   "decision": "Geçidi açacak mısın, dağın yanından mı dolaşacaksın?",
   "end": "Artvin en kalabalık günlerini atlattı.",

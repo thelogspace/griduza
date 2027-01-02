@@ -2646,9 +2646,9 @@ test("level 8 drafts two hubs at once and builds only the chosen one", async ({
   await expect(signs).toHaveText(["1. taslak", "2. taslak · seç"]);
   await expect(credits).toHaveText("120");
   expect(await hubs()).toEqual([]);
-  // Giving up takes both of them.
+  // Giving up takes both of them. The empty map says its own sign again.
   await page.locator("#cancel").tap();
-  await expect(signs).toHaveCount(0);
+  await expect(signs).toHaveText(["Son aşamada açılacak"]);
   await expect(via).toBeHidden();
   await two();
   await cell("tile9,9");

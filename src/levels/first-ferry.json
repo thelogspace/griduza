@@ -4,6 +4,9 @@
   "name": "İlk Sefer",
   "place": "İzmit Körfezi",
   "why": "Karamürsel ve Gölcük karşı kıyıda. Köprüden tek hat geçiyor, öteki şehre vapur gidecek.",
+  "turn": {
+    "4": "Bu kez Gölcük kalabalık. Hattı ona yetecek mi?"
+  },
   "decision": "Köprüyü hangi şehre verirsin?",
   "end": "Körfezin karşısındaki iki şehrin de paketleri ulaştı.",
   "relay": true,

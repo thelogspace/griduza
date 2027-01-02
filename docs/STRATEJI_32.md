@@ -144,6 +144,72 @@ Dört dakikada yalnızca altı kez Başlat’a basılıyorsa prototip başarıs�
 - Yeni oyuncularla mümkünse ilk beş bölümde ne zaman yardıma baktıklarını, son bölgede hangi kararı aldıklarını gözle. Süreyi medyan ve aralıkla raporla. Hedefe yalnız boş beklemeyle ulaşılıyorsa süreyi kısalt. Beklemeden hızlı bitiren ustaya ceza verme.
 - **Başarı sorusu** — Oyuncu bölüm sonunda “İlk kurduğum ağ şu nedenle yetmedi, şu kararı değiştirince toparladım” diyebiliyor mu?
 
+## 1.5.27 · İkinci yarısı olan yedi bölüm
+
+Simülasyon sonuçları. İnsan oyuncu süresi değildir. Her ağ gerçek komutlarla baştan sona oynatıldı (`tests/unit/waves.json`, `rescues.json`, `former.json`). Yıldız sınırları, krediler ve bina yerleri aynı. Yalnız 18’de kıyıda bir kare açıldı (14,3).
+
+| Bölüm                 | 1× süre      | En ucuz ★★★, son hamleden sonra kalan | İki farklı ★★★ (kredi / eksik)                        | İzin | Yalnız ilk turla | 1.5.26’nın kısa yolu           | Uyarıdan sonra dönüş |
+| --------------------- | ------------ | ------------------------------------- | ----------------------------------------------------- | ---: | ---------------- | ------------------------------ | -------------------- |
+| 18 Son Vapur          | 90 → 152 sn  | 90 → 116 sn, geç depoyla 34           | Van’a depo 92 / 69 · kıyıda kavşak ve depo 90 / 3     |  100 | kaybeder         | Erciş sonra açılıyor, kurulmaz | 92                   |
+| 23 Aktarma Limanı     | 98 → 126 sn  | 80 → 48 sn                            | liman kavşağı 96 / 36 · güney kıyısı 100 / 66         |   76 | kaybeder         | 84 kaybeder, 102 kazanır       | 96                   |
+| 24 Boğaz              | 124 → 148 sn | 42 sn                                 | geniş köprü kolu 83 / 0 · köprüden kavşak 67 / 164    |  180 | kaybeder         | altı ağın hepsi kaybeder       | 83                   |
+| 27 Paylaşılan Fabrika | 124 → 158 sn | 96 → 78 sn, düz hatta 44              | kavşak 76 / 101 · düz hat 84 / 60 · terminal 88 / 137 |  175 | kaybeder         | üç ağ da kazanır               | 84                   |
+| 29 Yön Değişimi       | 144 → 164 sn | 122 → 44 sn                           | üç kez yön değiştir 85 / 0 · sabit kavşak 88 / 0      |  220 | kaybeder         | 72 kaybeder, 88 kazanır        | 85                   |
+| 30 Çifte Yoğunluk     | 144 → 164 sn | 96 → 42 sn                            | taşı ve genişlet 73 / 224 · iki kez genişlet 82 / 122 |  227 | kaybeder         | dört ağın hepsi kaybeder       | 100                  |
+| 32 Büyük Ağ           | 192 → 230 sn | 170 → 46 sn                           | dört ek hamle 94 / 204 · taşı ve iki çıkış 106 / 112  |  369 | kaybeder         | 84 kaybeder, 96–108 kazanır    | 106                  |
+
+“Uyarıdan sonra dönüş”, tek hatla başlayıp yarım kasada uyarılan oyuncunun o andan kazandığı toplam harcama.
+
+- **18.** Erciş ilk seferden sonra açılıyor. Van’ın iki ayrı yoğunluğu arasında toparlanma boşluğu var. Depo 590. turda bile kurtarıyor. Depo olmadan (62 kredi) 754. turda kaybediliyor. İlk tasarımda uyarıdan sonra dönüş yoktu, yoğunluk ikiye bölününce geldi.
+- **24 ve 30.** Son bölümde bir fabrika duruyor (Anadolu, Buffalo). Bunu yazarken ortaya çıkan hata: bir kez açılan fabrika üretimi sıfıra inince hiç açılmamış sayılıyor, oyun o aşamada kaydedilemiyordu. Artık açık kalıyor (`save.test.js`).
+- **27.** Eski üç ağ hâlâ ★★★. Hiçbiri yalnız ilk turla kazanmıyor, düz hatta 570. turdaki son hamle de gerekli. Kasıtlı bırakıldı.
+- **32.** 110, 410, 730 ve 920. turdaki hamlelerin her biri çıkarılınca 94 kredilik ağ kaybediyor.
+
+**Bilinen bütün ★★★ ağlar.** Yukarıdaki tabloda en ucuz ağ var, tek başına yanıltır. Burada 22 süreli bölümün 100 kayıtlı ★★★ ağı birlikte. Kalan, son komuttan bölüm sonuna 1× hızda geçen süre. Parantezde ağ ve kredisi.
+
+| Bölüm | 1× süre | ★★★ ağ | En az kalan                 | En çok kalan                  |
+| ----- | ------- | ------ | --------------------------- | ----------------------------- |
+| 9     | 48 sn   | 2      | 8 sn (kavşak + ek raf, 26)  | 48 sn (depo, 30)              |
+| 10    | 62 sn   | 7      | 10 sn (kavşak + ek raf, 24) | 26 sn (ek raf, 30)            |
+| 11    | 66 sn   | 6      | 14 sn (kavşak + geniş, 36)  | 40 sn (kavşak + depo, 46)     |
+| 12    | 70 sn   | 3      | 8 sn (kavşak, 34)           | 20 sn (ek kapı, 40)           |
+| 14    | 68 sn   | 4      | 16 sn (kavşak, 94)          | 16 sn (kavşak + depo, 112)    |
+| 15    | 86 sn   | 8      | 18 sn (kavşak + depo, 50)   | 68 sn (düz hat, 48)           |
+| 16    | 80 sn   | 6      | 16 sn (kavşak + depo, 74)   | 36 sn (kavşak, 54)            |
+| 17    | 84 sn   | 2      | 14 sn (kavşak + depo, 70)   | 14 sn (kavşak, 74)            |
+| 18    | 152 sn  | 5      | 34 sn (depo geç, 92)        | 136 sn (hedef 1, 90)          |
+| 20    | 85 sn   | 3      | 20 sn (kavşak, 91)          | 54 sn (terminal, 94)          |
+| 21    | 68 sn   | 5      | 12 sn (kavşak + geniş, 52)  | 26 sn (kavşak + ek raf, 68)   |
+| 22    | 100 sn  | 3      | 18 sn (araştırma şart, 94)  | 56 sn (ikinci kol, 91)        |
+| 23    | 126 sn  | 2      | 48 sn (kavşak, 96)          | 80 sn (güney kıyısı, 100)     |
+| 24    | 148 sn  | 6      | 30 sn (kavşak, 67)          | 42 sn (depo + kavşak, 97)     |
+| 25    | 106 sn  | 5      | 12 sn (söz c2, 73)          | 48 sn (kavşak, 76)            |
+| 26    | 116 sn  | 7      | 18 sn (düz hat, 74)         | 74 sn (ek kapı, 96)           |
+| 27    | 158 sn  | 3      | 44 sn (düz hat, 84)         | 78 sn (kavşak, 76)            |
+| 28    | 122 sn  | 4      | 20 sn (kavşak, 110)         | 56 sn (araştırma, 110)        |
+| 29    | 164 sn  | 2      | 44 sn (düz hat, 85)         | 144 sn (kavşak, 88)           |
+| 30    | 164 sn  | 5      | 42 sn (taşı + geniş, 73)    | 42 sn (araştırma + geniş, 85) |
+| 31    | 114 sn  | 4      | 22 sn (geniş, 64)           | 50 sn (düz hat, 70)           |
+| 32    | 230 sn  | 8      | 20 sn (söz c1, 94)          | 184 sn (geniş, 100)           |
+
+18’de “hedef 1” (90), 29’da sabit kavşak (88) ve 32’de geniş hat (100) hâlâ uzun süre komutsuz izleniyor: 136, 144 ve 184 saniye. Bu üç haritada hamle isteyen ★★★ ağlar da var (34, 44 ve 20 saniye) ama iyi plan yapan oyuncu uzun bekleyebilir. Dalga bu sürümde bunun için yeniden değiştirilmedi. 2× hız yarıya indirir.
+
+**Değişmeyenler.** 12 ve 15’te daha uzun ve değişken dalgalar denedim. Ya bilinen bütün ★★★ ağlar kaybetti ya hiçbir şey değişmedi. 15’te uyarıdan sonra 26 krediyle ★★★, 12’de 84 krediyle ★ dönüş zaten var. 22’nin 88 ve 91 çözümleri korundu. 22, 25, 26, 28 ve 31’in dalgası aynı, son zorunlu hamleleri 230–510. turda. 26’da depo ile araştırma birlikte 134, yalnız araştırma 92 kredi. 28’de 100, 110 ve 112 kredilik üç yol, 160’lık yoldan verimli.
+
+**Süre hedefi.** 32 için tasarım hedefi 4–5 dakikaydı, 1× akış 3 dakika 50 saniye. Daha uzatmak yeni karar getirmedi, yalnız bekletti.
+
+**Depoya parça deneyi, yayımlanmadı.** Ek raf (+8 yer) bilinen 52 depolu ağın 25’inde eksiği azalttı, çoğunda 8 paket, en çok 24. Hiçbirinde kayıp kazanca veya yıldız değişikliğine dönmedi, üçünde eksik arttı. Ek kapının tek işi ikinci çıkış hattı olurdu. Aynı işi bugün depodan sonra konan ücretsiz kavşak görüyor, depo çıkışı (4) hiçbir ağda sınır değil. Aynı fiyata iki karşı örnek çıkmadı.
+
+**Sonsuz Ağ, para ve tıkanma ayrı ayrı**
+
+| Harita    | 30. hafta | 60. hafta | 98. hafta                       | 100. hafta        |
+| --------- | --------: | --------: | ------------------------------- | ----------------- |
+| Ova (25)  | 485 kredi |     1.914 | 3.747, Sydney yüzünden kaybeder | ulaşılamadı       |
+| Kıyı (30) |       367 |     1.702 | 3.584, eksik yok                | 3.657, 3 eksik    |
+| Dağ (35)  |       281 |     1.702 | 3.579, Dubai 299 eksik          | 3.652, toparlandı |
+
+Büyüme 22. haftada duruyor, ağ tamamlanınca haftada yaklaşık 50 kredi birikiyor. Birikim kimseye zarar vermiyor, gelir değişmedi. Ova’daki kaybın parayla ilgisi yok: Sydney 5 paket isterken iki hattı da aynı kavşaktan besleniyor ve en fazla 4 alıyor. O yolu genişletmek (16 kredi) yetmedi, robotun ağına eklenecek tek bir hat da bulunamadı. Dallanmayı daha önce ayırmak gerekiyor.
+
 ## 1.5.26 ölçümü · 32 bölüm
 
 Bütün satırlar simülasyon. Gerçek oyuncu ölçümü yok, süre iddiası da yok. Her ağ gerçek komutlarla baştan sona oynatıldı (`tests/unit/waves.json`, `rescues.json`, `shifts.json`, `levels.test.js`, `campaign.test.js`). Sayılar bulunan çözümlerdir, daha ucuzunun olmadığı iddia edilmez.

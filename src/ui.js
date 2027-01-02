@@ -407,6 +407,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     began() {
       if (shift()) s.trial.nets[s.stage - 1] = snapshot(s);
       if (s.level.timed && (!s.trial || shift())) starts = keep(starts, s);
+      if (beat()) announce(s.stage + 1 + ". aşama", beat(), true);
     },
     leaveBoard() {
       // The plan and its trial must not offer a line that was just discarded.
@@ -446,7 +447,12 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         less = cities.filter((c) => c.more < 0),
         sign = (v) => (v > 0 ? "+" : "−") + Math.abs(v),
         what =
-          name(m.id) + (m.type === "UPGRADE_HUB" ? " yükseltmesi" : " hattı"),
+          name(m.id) +
+          ({
+            UPGRADE_HUB: " yükseltmesi",
+            FIT_HUB: " ek kapısı",
+            SET_LAB: "",
+          }[m.type] ?? " hattı"),
         turns =
           (target.type === "C" ? "" : "şehirlere ") +
           m.turns +
@@ -1006,9 +1012,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         row = spot
           ? spot.row
           : clamp(below ? lower : upper, top + 5, limit - h - 5);
-      // The name of a later city gives way to the names and buildings of today.
+      // The name of a later city gives way to the names and buildings of today, but not
+      // while a sign speaks about it.
       const gives =
         spot?.cost >= 4 &&
+        !signs.some((o) => o.id === n.id) &&
         el.classList.contains("soon") &&
         selection.later?.id !== n.id &&
         !planned(n.id);
@@ -1263,15 +1271,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     // the first game, and never as a window.
     if (
       s.level.news &&
-      !save.best &&
       !started(s) &&
       !s.tick &&
       !selection.source &&
-      !selection.command
+      !selection.command &&
+      ui.mode !== "hub"
     ) {
       const [text, at] = s.level.news,
         n = node(at);
-      sign(text, n ? [n.x, n.y] : at).below = true;
+      Object.assign(sign(text, n ? [n.x, n.y] : at), {
+        below: true,
+        id: n?.id,
+      });
     }
   }
   // The lines through a cell, the lower one first.
@@ -2054,7 +2065,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // A stage that has just begun is news enough. What follows it is told at the
       // next pause.
       purpose =
-        s.completed || (s.stage > 0 && !s.stageTicks) ? "" : nextPeriod(s);
+        s.completed || (s.stage > 0 && !s.stageTicks) ? beat() : nextPeriod(s);
     if (shift() && !s.tick && !s.spent) purpose = s.level.decision;
     // The very first line is shown on the map alone.
     if (intro && !s.edges.length) purpose = "";
@@ -4821,20 +4832,29 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? "Aynı renkteki fabrikayla şehri bağla"
         : seasons
           ? "İlkbahar"
-          : // Who waits and why, the first time. Later the map comes at once.
-            save.best || !s.level.why
-            ? s.level.place
-            : s.level.why,
+          : // Who waits and why. A new try on the same map comes at once.
+            (s.level.why ?? s.level.place),
+      s.level.why,
     );
-  function announce(...words) {
+  // What has just changed for the cities, on the stage in which it really does. The
+  // other waves of a night that is played again have no words of their own.
+  const beat = () =>
+    s.trial || s.completed ? "" : (s.level.turn?.[s.stage + 1] ?? "");
+  function announce(title, text, tale) {
     document.querySelector(".arrival")?.remove();
-    const box = lines(...words);
-    box.className = "arrival" + (words[1] === s.level.why ? " tale" : "");
+    const box = lines(title, text),
+      from = performance.now(),
+      gone = () => box.remove();
+    box.className = "arrival" + (tale ? " tale" : "");
     get("menu").parentElement.append(box);
-    const gone = () => box.remove();
-    document.addEventListener("pointerdown", gone, { signal, once: true });
-    // Long enough to read it once.
-    setTimeout(gone, 2000 + 45 * words.join("").length);
+    // The tap that only came a moment too late does not take it away unread.
+    document.addEventListener(
+      "pointerdown",
+      () => performance.now() - from > 1200 && gone(),
+      { signal },
+    );
+    // Long enough to read it once. Later it stands in the plan of the stages.
+    setTimeout(gone, 2000 + 45 * (title + text).length);
   }
   // Goes on with the open game. The first time after it was opened that starts the
   // flow, later it only comes back to the speed the player had.
@@ -4893,6 +4913,9 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       }
     }
     const body = element("div");
+    // The story can be read again here: why this map, and what has changed last.
+    for (const text of [s.level.why, beat()])
+      if (text) body.append(element("p", text, "story"));
     body.append(
       "Her turda kaç paket. Yeşil sütun: " +
         "şu anki aşama" +

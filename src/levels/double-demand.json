@@ -4,6 +4,9 @@
   "name": "Çift Talep",
   "place": "Akdeniz",
   "why": "Adana paket bekliyor. Mersin’den sonra Hatay da sıraya girecek.",
+  "turn": {
+    "3": "Hatay da paket istiyor. Ona kalan yol yeter mi?"
+  },
   "news": ["Sırada Hatay var", "c3"],
   "decision": "Adana’ya hattı nereden çizersen Hatay’a da yol kalır?",
   "architecture": "apartments",

@@ -4,6 +4,9 @@
   "name": "Hasat Ambarı",
   "place": "Konya Ovası",
   "why": "Konya’da iki panayır kurulacak. O günlerde değirmen yavaşlıyor.",
+  "turn": {
+    "2": "Konya’da ilk panayır kuruldu. Birikmiş paket şimdi işe yarar."
+  },
   "decision": "Bugünün fazla paketini panayıra kadar nerede saklarsın?",
   "end": "Konya iki panayırı da atlattı.",
   "joints": true,

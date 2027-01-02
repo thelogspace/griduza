@@ -4,6 +4,9 @@
   "name": "Uzak Nokta",
   "place": "Doğu Anadolu",
   "why": "Van yakında daha çok paket isteyecek. Kıyı yoluysa çok dar.",
+  "turn": {
+    "2": "Van büyüyor, Bitlis de paket istiyor."
+  },
   "news": ["Yakında büyüyecek", "c1"],
   "decision": "Dar kıyıdan hangi şehrin hattı geçsin?",
   "end": "Van büyüdü, kıyı yolu ona yetti.",

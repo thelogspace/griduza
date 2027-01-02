@@ -2181,6 +2181,28 @@ dialog.choose {
   text-align: center;
 }
 /* The three cities of the last map around the sign of the first hub. */
+/* The network that was really built, small on its own map. */
+.net {
+  display: grid;
+  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.net svg {
+  width: 100%;
+  max-height: 120px;
+}
+.ending .net .goal {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+.goal {
+  white-space: pre-line;
+}
 .cities {
   display: block;
   width: 100%;
@@ -3936,6 +3958,14 @@ header > .row:has(.arrival:not(.tale)) .brand {
   line-height: 1.1;
   pointer-events: none;
 }
+/* The card stands over the task line, which says the same once the card is gone. */
+body:has(.arrival.tale) #purpose {
+  visibility: hidden;
+}
+.story {
+  display: block;
+  margin: 0 0 8px;
+}
 /* Who waits here and why, on a card of its own below the numbers. */
 .arrival.tale {
   z-index: 3;
@@ -3970,17 +4000,46 @@ header > .row:has(.arrival:not(.tale)) .brand {
     background: var(--paper);
     border-radius: 10px;
   }
+  /* From the top of its column, so the buttons below never cover its last line. */
+  .arrival.tale {
+    inset: calc(100% + 6px) auto auto 0;
+    width: 176px;
+    margin: 0;
+    padding: 7px 10px 9px;
+  }
+  .arrival.tale small {
+    font-size: 13px;
+  }
+  .cities {
+    max-height: 62px;
+  }
   /* Both stand in the same narrow column. The first tap brings the advice. */
   body:has(.arrival) #hint {
     visibility: hidden;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* In the very first level the factory calls, then the city that waits. */
+  body:not(.reduced):has(.tale) :is(#label-p, #label-c1) {
+    animation: turn 1.6s ease-in-out infinite;
+  }
+  body:not(.reduced):has(.tale) #label-c1 {
+    animation-delay: 0.8s;
+  }
   body:not(.reduced) .arrival {
     animation: arrival 2.8s ease-out both;
   }
   body:not(.reduced) .arrival.tale {
     animation: toast 0.3s ease-out;
+  }
+}
+@keyframes turn {
+  50%,
+  to {
+    filter: none;
+  }
+  20% {
+    filter: brightness(1.5) drop-shadow(0 0 7px #ffc321);
   }
 }
 @keyframes arrival {
