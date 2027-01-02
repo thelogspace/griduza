@@ -3,6 +3,9 @@
   "version": 2,
   "name": "Yeniden Bağla",
   "place": "Marmara",
+  "why": "İstanbul büyüyor ama paketleri hâlâ eski, uzun yoldan geliyor.",
+  "news": ["Paketi uzun yoldan geliyor", "c4"],
+  "end": "İstanbul büyüdü, yeni düzen ona yetişti.",
   "joints": true,
   "architecture": "stones",
   "landmarks": {

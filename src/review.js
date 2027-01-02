@@ -5,11 +5,13 @@ import {
   alternative,
   applyCommand,
   around,
+  behind,
   fair,
   node,
   passed,
   route,
   sails,
+  sums,
   validateCommand,
 } from "./game.js";
 import { narrows, nodeName, supplied } from "./guide.js";
@@ -398,8 +400,34 @@ export function tries(s, place) {
         )[0] ?? [],
   );
 }
-// What the first three levels were about, read from the network that finished them.
+// What a level was about, answered by the network that finished it. The first three look
+// at its lines, the others say their own sentence. A city that had to wait for more than
+// every tenth of its packages is told as it was.
 export function gain(s) {
+  const { end } = s.level;
+  if (end) {
+    const [id, { got, need }] = Object.entries(s.level.timed ? sums(s) : {})
+      .filter(([, c]) => c.need)
+      .sort(([, a], [, b]) => a.got / a.need - b.got / b.need)[0] ?? ["", {}];
+    if (got < 0.9 * need)
+      return (
+        nodeName(s, id) +
+        " " +
+        got +
+        " paket aldı, " +
+        (need - got) +
+        " paket eksik kaldı."
+      );
+    // What came over the water is told only when a boat really brought it there.
+    return s.levelId === "last-ferry" &&
+      s.edges.some(
+        (e) =>
+          sails(s.level, e.path) &&
+          (e.to === "c2" || behind(s, e.to).some((n) => (n.id ?? n) === "c2")),
+      )
+      ? "Vapurdan gelen paketler Erciş’e ulaştı."
+      : end;
+  }
   const fed = supplied(s),
     ends = (id) => node(s, id),
     lines = s.edges.filter((e) => fed.has(e.from) && ends(e.to).type === "C"),

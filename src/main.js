@@ -528,6 +528,11 @@ function play(arrival = {}) {
       !still() &&
       passed(s) &&
       completesCampaign(s.levelId, save);
+    // The last packages are in. The map is calm for a moment before the numbers come.
+    if (!failed(s) && !s.trial) {
+      const n = s.nodes.find((n) => n.demand && !n.unmet);
+      if (n) ui.float("Son paketler ulaştı", [n.x, n.y], "grown");
+    }
     if (finale)
       s.nodes.forEach((n, i) => view.play(n.id, "upgrade", undefined, 110 * i));
     // After any other win its cities answer, all within a third of a second.
@@ -538,7 +543,7 @@ function play(arrival = {}) {
         .forEach((n, i) =>
           view.play(n.id, "city", undefined, Math.min(280, 70 * i)),
         );
-    setTimeout(show, city ? 1300 : finale ? 1900 : still() ? 0 : 750);
+    setTimeout(show, city ? 1300 : finale ? 1900 : still() ? 0 : 1100);
   }
   let last = performance.now(),
     time = 0,

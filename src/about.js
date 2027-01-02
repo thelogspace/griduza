@@ -32,9 +32,10 @@ const helpTopics = {
   "Sonsuz Ağ’da ne farklı?":
     "Fabrika ile şehrin rengi aynı olmalı. Hatları genişletebilir, boş karelere merkez kurabilirsin. Bir şehir çok uzun beklerse oyun biter.",
 };
-export function helpContent(tip) {
+export function helpContent({ why, tip }) {
   const body = element("div");
   body.className = "about";
+  if (why) body.append(element("p", why, "why"));
   body.append(
     element(
       "p",

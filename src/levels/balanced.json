@@ -3,8 +3,11 @@
   "version": 4,
   "name": "Dengeli Dağıtım",
   "place": "Karadeniz",
+  "why": "Son aşamada ilk fabrika daha az paket üretecek. Dört şehir bunu hissetmemeli.",
+  "news": ["Son aşamada yavaşlayacak", "p1"],
+  "decision": "Yeni hatları hangi fabrikadan çekersin?",
+  "end": "İlk fabrika yavaşladı, yükü ikincisi taşıdı.",
   "joints": true,
-  "decision": "Fabrika 1 sonda yavaşlayacak. Yeni hatlar nereden gelsin?",
   "landmarks": {
     "c2": "terrace",
     "c4": "courtyard"

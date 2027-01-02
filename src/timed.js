@@ -501,14 +501,29 @@ export function timedTip(s, idle) {
 // What these lines carry in a turn, over the last turns since each was built. One
 // turn alone says little where several lines share.
 const usual = (s, lines) =>
-  (
-    Math.round(
-      lines.reduce((v, { id }) => {
-        const seen = s.history.flatMap(({ flows }) => flows?.[id] ?? []);
-        return v + (10 * seen.reduce((a, n) => a + n, 0)) / (seen.length || 1);
-      }, 0),
-    ) / 10
-  ).toLocaleString("tr");
+  Math.round(
+    lines.reduce((v, { id }) => {
+      const seen = s.history.flatMap(({ flows }) => flows?.[id] ?? []);
+      return v + (10 * seen.reduce((a, n) => a + n, 0)) / (seen.length || 1);
+    }, 0),
+  ) / 10;
+// What is wrong at a factory or a hub right now, before anything is offered for it.
+// Only what the last turns show, and nothing while the network has just been changed.
+function trouble(s, n) {
+  const exits = outOf(s, n.id);
+  if (!s.tick || s.edited || s.completed || !exits.length) return "";
+  const sent = usual(s, exits);
+  if (n.stock >= n.cap)
+    return n.type === "P"
+      ? "Çıkan yol dolu, paketler fabrikada bekliyor."
+      : "Raflar dolu, yeni paketler kapıda bekliyor.";
+  return n.type === "H" &&
+    !n.stock &&
+    sent < output(n) &&
+    sent < sum(exits, "cap")
+    ? "Buraya yeterli paket gelmiyor."
+    : "";
+}
 // Why a choice of the research centre can change nothing in this network, if so.
 export function labIdle(s, mode) {
   const from = [...s.nodes, ...s.joints];
@@ -561,7 +576,11 @@ export function timedCard(s, n, act, part) {
           ? ", hattı yok."
           : city || !s.tick || lines.some((e) => sails(s.level, e.path))
             ? "."
-            : ", ortalama " + usual(s, lines) + " gönderiyor."),
+            : usual(s, lines) >= n.rate
+              ? ", hepsi yola çıkıyor."
+              : ", ortalama " +
+                usual(s, lines).toLocaleString("tr") +
+                " gönderiyor."),
     );
   // Then whether that is enough now and what comes next. The rest stands in the plan
   // of the stages. A factory that never changes needs no table.
@@ -608,6 +627,8 @@ export function timedCard(s, n, act, part) {
           ? " Her tur en fazla " + output(n) + " paket gönderir."
           : ""),
     );
+  const wrong = n.type !== "C" && trouble(s, n);
+  if (wrong) say(wrong, "aim held");
   if (!fits && !s.completed && ways.firstChild) box.append(ways);
   // What leaves is what the city itself does not need, and that can be nothing.
   if (n.relay) {
@@ -638,19 +659,26 @@ export function timedCard(s, n, act, part) {
       use: uses[key],
       go: () => act(null, key),
       ...effect(s, c(key)),
-    }));
+    })),
+    // Nobody is talked into a part that brings nothing. It can still be had.
+    vain = all.every(({ more }) => !(more > 0));
   // The one that brings more is looked at first.
   part ??= all[1].more > all[0].more ? "door" : "rack";
   const { by, text } = all.find((o) => o.key === part);
+  // A hub that gets too little is helped at the lines into it, not with a part.
+  if (wrong && vain && !n.stock)
+    box.append(...[...ways.children].slice(0, into.length));
   box.append(choices(all, part));
-  say((part === "door" && idleDoor(s, n)) || text, "aim");
-  say("Yalnız birini kurabilirsin." + (lack > 0 ? " " + needed(lack) : ""));
+  if (!(wrong && vain)) say((part === "door" && idleDoor(s, n)) || text, "aim");
+  if (!vain || lack > 0)
+    say("Yalnız birini kurabilirsin." + (lack > 0 ? " " + needed(lack) : ""));
   return {
     box,
     by,
     part,
+    vain,
     action: [
-      "Kur · " + rules.part.price + " kredi",
+      (vain ? "Yine de kur · " : "Kur · ") + rules.part.price + " kredi",
       () => act(c(part)),
       !validateCommand(s, c(part)).ok,
     ],

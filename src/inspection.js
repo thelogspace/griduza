@@ -2777,6 +2777,7 @@ export function createInspection(
       box,
       action,
       by,
+      vain,
       part: shown,
     } = timedCard(
       s,
@@ -2811,8 +2812,9 @@ export function createInspection(
       name(n.id),
       box,
       [
-        ...(action ? [action] : short ? [draw] : []),
-        [action ? "Vazgeç" : "Kapat", resume],
+        ...(action && !vain ? [action] : short ? [draw] : []),
+        [action && !vain ? "Vazgeç" : "Kapat", resume],
+        ...(vain ? [action] : []),
         ...(draw && !short ? [draw] : []),
         ...terminal(n),
         ...(n.store

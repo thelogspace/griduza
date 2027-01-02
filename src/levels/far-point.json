@@ -3,7 +3,10 @@
   "version": 5,
   "name": "Uzak Nokta",
   "place": "Doğu Anadolu",
-  "decision": "Van yakında büyüyecek. Dar kıyıdan hangi hat geçsin?",
+  "why": "Van yakında daha çok paket isteyecek. Kıyı yoluysa çok dar.",
+  "news": ["Yakında büyüyecek", "c1"],
+  "decision": "Dar kıyıdan hangi şehrin hattı geçsin?",
+  "end": "Van büyüdü, kıyı yolu ona yetti.",
   "landmarks": {
     "c1": "avenue",
     "c2": "shore",

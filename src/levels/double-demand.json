@@ -3,8 +3,10 @@
   "version": 4,
   "name": "Çift Talep",
   "place": "Akdeniz",
+  "why": "Adana paket bekliyor. Mersin’den sonra Hatay da sıraya girecek.",
+  "news": ["Sırada Hatay var", "c3"],
+  "decision": "Adana’ya hattı nereden çizersen Hatay’a da yol kalır?",
   "architecture": "apartments",
-  "decision": "Hatay da açılacak. Adana’ya hattı nereden çizeceksin?",
   "landmarks": {
     "c2": "rows",
     "c3": "market"

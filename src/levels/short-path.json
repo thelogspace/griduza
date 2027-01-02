@@ -3,7 +3,9 @@
   "version": 5,
   "name": "Kısa Yol",
   "place": "Ege",
-  "decision": "Aydın da açılacak. Orta geçit kime kalsın?",
+  "why": "İzmir paket bekliyor. Yakında Aydın da dağıtıma katılacak.",
+  "news": ["Sırada Aydın var", "c3"],
+  "decision": "Orta geçidi hangi şehrin hattına ayırırsın?",
   "peaks": true,
   "landmarks": {
     "c1": "garden",

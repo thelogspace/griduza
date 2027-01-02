@@ -734,6 +734,22 @@ body:not(.reduced) .sign.cause .why:last-child {
 .course .ended {
   border-right: 4px solid #d92f17;
 }
+/* Where the first packages were missing. */
+.course i {
+  position: absolute;
+  top: -6px;
+  width: 4px;
+  height: 25px;
+  margin-left: -2px;
+  border: 1px solid #fff;
+  border-radius: 3px;
+  background: #b3261e;
+}
+.began {
+  display: block;
+  margin: 2px 0 8px;
+  font-size: 14px;
+}
 .lastcall:not(.reduced) .task {
   animation: pop 0.5s;
 }
@@ -2115,10 +2131,11 @@ dialog.choose {
   font-size: 14px;
   white-space: nowrap;
 }
-.parts svg {
+:is(.parts, .finale) svg {
   width: 100%;
   height: 26px;
   fill: none;
+  filter: saturate(calc(0.2 + 0.8 * var(--alive)));
 }
 .parts button {
   flex-direction: column;
@@ -2128,31 +2145,48 @@ dialog.choose {
 .parts .shut svg {
   opacity: 0.45;
 }
-.parts .land {
+:is(.parts, .finale) .land {
   fill: #7ccf6a;
   stroke: #2f7d4b;
 }
-.parts .rock {
+:is(.parts, .finale) .rock {
   fill: #b9a48a;
   stroke: #6b5a45;
 }
-.parts .box {
+:is(.parts, .finale) .box {
   fill: #ffcf26;
   stroke: #a86400;
 }
-.parts .line {
+:is(.parts, .finale) .line {
   stroke: #132948;
   stroke-width: 3;
 }
-.parts .water {
+:is(.parts, .finale) .water {
   stroke: #1f8fc0;
   stroke-width: 5;
+}
+:is(.parts, .finale) .light {
+  stroke: #ff8a00;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.gist b {
+  display: block;
+  font-size: 16px;
 }
 .gist {
   margin: 0 0 8px;
   font-size: 14px;
   line-height: 1.25;
   text-align: center;
+}
+/* The three cities of the last map around the sign of the first hub. */
+.cities {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+  border-radius: 14px;
+  background: linear-gradient(#bfeaf7 62%, #57bfe0 62%);
 }
 /* Another region that a win has opened. */
 .opened {
@@ -3329,6 +3363,10 @@ dialog.dock::before {
   text-wrap: balance;
 }
 /* An optional goal, apart from the stars and the credits. */
+.ending .move {
+  color: #142a4b;
+  font-size: 14px;
+}
 .mastery {
   margin-block: 10px;
   padding: 8px 12px;
@@ -3886,7 +3924,7 @@ table.runs {
 header > .row {
   position: relative;
 }
-header > .row:has(.arrival) .brand {
+header > .row:has(.arrival:not(.tale)) .brand {
   visibility: hidden;
 }
 .arrival {
@@ -3897,6 +3935,23 @@ header > .row:has(.arrival) .brand {
   text-align: center;
   line-height: 1.1;
   pointer-events: none;
+}
+/* Who waits here and why, on a card of its own below the numbers. */
+.arrival.tale {
+  z-index: 3;
+  inset: calc(100% + 78px) 0 auto;
+  width: min(100%, 340px);
+  margin: auto;
+  padding: 10px 14px 12px;
+  gap: 4px;
+  transform: none;
+  border-bottom: 4px solid #e0b64e;
+  border-radius: 16px;
+  background: var(--paper);
+}
+.arrival.tale small {
+  font-size: 15px;
+  line-height: 1.3;
 }
 .arrival b {
   font-size: clamp(14px, 4vw, 19px);
@@ -3923,6 +3978,9 @@ header > .row:has(.arrival) .brand {
 @media (prefers-reduced-motion: no-preference) {
   body:not(.reduced) .arrival {
     animation: arrival 2.8s ease-out both;
+  }
+  body:not(.reduced) .arrival.tale {
+    animation: toast 0.3s ease-out;
   }
 }
 @keyframes arrival {

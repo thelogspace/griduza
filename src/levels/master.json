@@ -3,9 +3,12 @@
   "version": 2,
   "name": "Ağ Ustası",
   "place": "Avrupa",
+  "why": "Avrupa’da yedi şehir paket bekliyor ama ortada hiç merkez yok.",
+  "news": ["Son aşamada açılacak", "c7"],
+  "decision": "Merkezi nereye kurarsan hatlar kısalır?",
+  "end": "Yedi şehir de aynı ağdan paketini alıyor.",
   "joints": true,
   "architecture": "skyline",
-  "decision": "Merkezi nereye kurarsan hatlar kısalır?",
   "landmarks": {
     "c1": "spire"
   },

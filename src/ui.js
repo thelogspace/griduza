@@ -1,7 +1,7 @@
 import { element, get, offerRow } from "./dom.js";
 import { campaignTour, tour } from "./journey.js";
 import { race } from "./maps.js";
-import { copy, keep, periodResult, startFor } from "./period.js";
+import { bestMove, copy, keep, periodResult, startFor } from "./period.js";
 import { mapOf, sameMap } from "./save.js";
 import { counted } from "./endless.js";
 import { calmNow, calmText } from "./calm.js";
@@ -13,6 +13,7 @@ import {
 } from "./results.js";
 import { helpContent, versionLabel, shape } from "./about.js";
 import {
+  allowed,
   nights,
   applyCommand,
   bridgeCells,
@@ -881,15 +882,20 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         taken.push([r.left + r.width / 2, y - top, r.width / 2]);
     }
     // Names make room for the signs of an offered bridge.
-    for (const { el, cell, hub, side } of signs) {
+    for (const { el, cell, hub, side, below } of signs) {
       const half = el.offsetWidth / 2,
         h = el.offsetHeight,
         [middle, roof] = view.project(...cell, hub ? 0.4 : 1),
         // A reason stands beside its building, so the roof and the name stay free.
-        x = hub
-          ? clamp(middle, half + 5, width - half - 5)
-          : middle + (side ? Math.min(view.scale() * 0.8, 30) : 0);
-      let y = side ? view.project(...cell)[1] + h * 0.45 : roof - (hub ? 5 : 0);
+        x =
+          hub || below
+            ? clamp(middle, half + 5, width - half - 5)
+            : middle + (side ? Math.min(view.scale() * 0.8, 30) : 0);
+      let y = below
+        ? view.project(...cell)[1] + view.scale() * 0.5 + h
+        : side
+          ? view.project(...cell)[1] + h * 0.45
+          : roof - (hub ? 5 : 0);
       if (hub) {
         const [u, v] = view.project(...hub, 0.5);
         if (Math.abs(u - x) < half + 12 && v < y + 8 && v > y - h - 14)
@@ -1262,8 +1268,11 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       !s.tick &&
       !selection.source &&
       !selection.command
-    )
-      sign(...s.level.news);
+    ) {
+      const [text, at] = s.level.news,
+        n = node(at);
+      sign(text, n ? [n.x, n.y] : at).below = true;
+    }
   }
   // The lines through a cell, the lower one first.
   const edgesAt = (cell) =>
@@ -4555,8 +4564,18 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       );
     const own = vow(s);
     if (own?.lost) body.append(vowLine(own));
-    body.append(course(s));
-    body.append(overrun(s));
+    // The packages a new line needs to get there are no gap yet, a whole crate is one.
+    const all = gaps(s).sort((a, b) => a.stage - b.stage),
+      first = all.find((g) => g.need - g.got >= allowed(s) / crates) ?? all[0];
+    body.append(
+      course(s, first.stage),
+      element(
+        "small",
+        "İlk eksik · " + name(first.id) + ", " + (first.stage + 1) + ". aşama",
+        "began",
+      ),
+      overrun(s),
+    );
     view.fit();
     modal(
       name(gap.id) + " paketsiz kaldı",
@@ -4650,6 +4669,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
       // Only a network this page has really seen can be called another one.
       anew,
       last: panel.last?.note,
+      move: s.level.timed && bestMove(starts, s),
     };
     // What this first win opens beside the next level, told once.
     const shut = Object.keys(doors).filter((id) => !save.unlocked(id));
@@ -4801,25 +4821,27 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         ? "Aynı renkteki fabrikayla şehri bağla"
         : seasons
           ? "İlkbahar"
-          : s.level.place +
-            " · ★★★ en fazla " +
-            starLimit(s.level, 3) +
-            " kredi",
+          : // Who waits and why, the first time. Later the map comes at once.
+            save.best
+            ? s.level.place
+            : s.level.why,
     );
   function announce(...words) {
     document.querySelector(".arrival")?.remove();
     const box = lines(...words);
-    box.className = "arrival";
+    box.className = "arrival" + (words[1] === s.level.why ? " tale" : "");
     get("menu").parentElement.append(box);
     const gone = () => box.remove();
     document.addEventListener("pointerdown", gone, { signal, once: true });
-    setTimeout(gone, 2800);
+    // Long enough to read it once.
+    setTimeout(gone, 2000 + 45 * words.join("").length);
   }
   // Goes on with the open game. The first time after it was opened that starts the
   // flow, later it only comes back to the speed the player had.
   function proceed() {
     if (!untouched) return resume();
     untouched = false;
+    if (!started(s)) arrive();
     // A new period asks for a decision, also from whoever comes back to it.
     const asks = s.level.timed && s.stage && !s.stageTicks;
     if (started(s) && s.edges.length && !s.choosing && !s.completed && !asks)
@@ -5151,7 +5173,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     }
   }
   function help() {
-    modal("Nasıl oynanır?", helpContent(s.level.tip), [
+    modal("Nasıl oynanır?", helpContent(s.level), [
       ["Anladım", resume],
       [settings.guide ? "Rehberi kapat" : "Rehberi aç", () => toggle("guide")],
     ]);
@@ -5192,7 +5214,6 @@ export function createUI(s, view, send, signal, save, swap, travel) {
     if (seasons && s.notice) return seasons.pause();
     if (!go && started(s)) return handlers.menu();
     proceed();
-    if (!started(s)) arrive();
   }
   function confirmReset() {
     if (seasons) return seasons.sure();

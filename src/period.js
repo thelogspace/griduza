@@ -3,6 +3,7 @@
 import { missed, playOut, rateOf, route, sums, passed } from "./game.js";
 import { element } from "./dom.js";
 import { course } from "./crates.js";
+import { nodeName } from "./guide.js";
 export const copy = ({ level, ...state }) => ({
   ...structuredClone({ ...state, undo: null, speed: 0 }),
   level,
@@ -61,6 +62,39 @@ export const startFor = (starts, gap) =>
   [gap.stage - 1, gap.stage]
     .map((stage) => starts.find((s) => s.stage === stage))
     .find((s) => s && worth(s));
+// The stage whose steps did the most, out of those this page saw begin. Each start is
+// played on without another step, and so is the next one. What is between them was done
+// in that stage. The very first stage is left out, it only brings the network itself.
+export function bestMove(starts, s) {
+  const runs = starts.filter((a) => a.stage).map((a) => [a.stage, playOut(a)]),
+    steps = runs.map(([stage, run], i) => {
+      const [next, then] = runs[i + 1] ?? [s.level.stages.length, s],
+        sum = sums(run),
+        [id, more] = Object.entries(sums(then))
+          .map(([id, c]) => [id, c.got - sum[id].got])
+          .reduce((a, b) => (b[1] > a[1] ? b : a));
+      return {
+        id,
+        more,
+        name: stage + 1 + ". aşamadaki hamlen",
+        known: next === stage + 1,
+        saved: !passed(run) && passed(then),
+      };
+    }),
+    known = steps.filter((o) => o.known),
+    saved = known.findLast((o) => o.saved);
+  if (saved) return saved.name + " bu bölümü kurtardı.";
+  const [best] = known.sort((a, b) => b.more - a.more);
+  return best?.more >= 8
+    ? "En değerli karar: " +
+        best.name +
+        ". " +
+        nodeName(s, best.id) +
+        " " +
+        best.more +
+        " paket fazla aldı."
+    : "";
+}
 // Both runs as they went: how far each came and the crates it had left.
 export function periodResult(s, real, name) {
   const body = element("div", null, "scene"),

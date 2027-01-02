@@ -1,28 +1,39 @@
 import { element } from "./dom.js";
 import { mapsOf, partOf, parts } from "./levels.js";
-// What each region is about: a picture of what stands there and the question it asks.
+// What each region is about: a picture of what stands there, the work and its question.
 const gists = [
   [
     // A line through a narrow gap.
     '<path class="land" d="M2 25h18V7h8v18h18"/><path class="rock" d="M16 4h5v10h-5zM27 14h5v11h-5z"/><path class="line" d="M6 18h17V9h18"/>',
+    "Mahalleleri bağla",
     "Yol dar. Hangi hat nereden geçsin?",
   ],
   [
     // A mill and a store.
     '<path class="rock" d="M11 11l3 14H6l3-14z"/><path class="line" d="M10 11l-7-6M10 11l7-6M10 11l-7 6M10 11l7 6"/><path class="land" d="M24 13l10-7 10 7v12H24z"/><path class="box" d="M28 18h5v6h-5zM35 18h5v6h-5z"/>',
+    "Yoğunluğa hazırlan",
     "Bollukta depola, kalabalıkta gönder.",
   ],
   [
     // Two shores and a boat.
     '<path class="land" d="M1 6h9v18H1zM38 6h9v18h-9z"/><path class="water" d="M10 21h28"/><path class="rock" d="M15 15h19l-3 6H18z"/><path class="box" d="M19 9h5v6h-5zM25 9h5v6h-5z"/>',
+    "Engelleri aş",
     "Köprü mü sürekli taşısın, vapur mu topluca?",
   ],
   [
     // Towers around one factory.
     '<path class="land" d="M3 9h8v16H3zM12 4h7v21h-7zM36 7h9v18h-9z"/><path class="box" d="M23 14h9v11h-9z"/><path class="line" d="M23 19h-4M32 19h4"/>',
+    "Bağlı şehirleri ayakta tut",
     "Aynı fabrika iki metropole nasıl yeter?",
   ],
 ];
+// The picture of a region. It gets its colours with every level that is finished there,
+// and its lights with the last one.
+function picture(n, stop) {
+  const maps = mapsOf(parts[n]),
+    done = maps.filter((l) => stop(l).best).length / maps.length;
+  return `<svg viewBox="0 0 48 28" aria-hidden="true" style="--alive:${done}">${gists[n][0]}${done < 1 ? "" : '<path class="light" d="M6 3v4M4 5h4M43 2v4M41 4h4M24 1v3"/>'}</svg>`;
+}
 // How many of the closed cells are water. They come first in the list.
 const water = (level) =>
   level.water ?? (["far-point", "rewire"].includes(level.id) ? 99 : 0);
@@ -116,6 +127,7 @@ export function campaignTour(stop, show) {
   box.append(element("b", levels + " bölüm · " + stars));
   for (const [n, part] of parts.entries()) {
     const btn = element("button", n + 1 + ". bölge");
+    btn.insertAdjacentHTML("afterbegin", picture(n, stop));
     btn.append(...count(mapsOf(part)).map((text) => element("small", text)));
     btn.onclick = () => show(n);
     box.append(btn);
@@ -150,10 +162,7 @@ export function journey(stop, pick, at, go) {
   tabs.className = "parts";
   for (const n of parts.keys()) {
     const tab = element("button", n + 1 + ". bölge");
-    tab.insertAdjacentHTML(
-      "afterbegin",
-      '<svg viewBox="0 0 48 28" aria-hidden="true">' + gists[n][0] + "</svg>",
-    );
+    tab.insertAdjacentHTML("afterbegin", picture(n, stop));
     tab.classList.toggle("shut", !stop(mapsOf(parts[n])[0]).open);
     tab.ariaPressed = String(n === at);
     if (n !== at) tab.onclick = () => go(n);
@@ -190,6 +199,8 @@ export function journey(stop, pick, at, go) {
     }
   }
   const box = element("div");
-  box.append(tabs, element("p", gists[at][1], "gist"), route);
+  const gist = element("p", gists[at][2], "gist");
+  gist.prepend(element("b", gists[at][1]));
+  box.append(tabs, gist, route);
   return box;
 }

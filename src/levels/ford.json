@@ -3,10 +3,13 @@
   "version": 1,
   "name": "Dar Geçit",
   "place": "Çanakkale",
+  "why": "Biga, Çan ve Ezine karşı kıyıda. Oraya yalnız iki dar geçitten ulaşılıyor.",
+  "news": ["Sırada Çan var", "c2"],
+  "decision": "İkinci geçidi ne zaman kullanırsın?",
+  "end": "Karşı kıyıdaki üç ilçe de paketini alıyor.",
   "joints": true,
   "architecture": "shore",
   "land": ["#a6de8c", "#96d17e", "#cdf2a6", "#4f9a6c", "#8fdff2", "beacon"],
-  "decision": "Karşıya iki dar geçit var. İkinciyi ne zaman kullanırsın?",
   "size": 16,
   "passes": [
     [

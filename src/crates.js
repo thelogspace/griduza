@@ -79,7 +79,8 @@ export function timeline({ stages }) {
   return "linear-gradient(90deg," + parts.join() + ")";
 }
 // How far a run came: its way to the cup and the crates it had left there.
-export function course(s) {
+// A mark stands where the first packages were missing.
+export function course(s, began) {
   const box = element("div", null, "course"),
     bar = element("div", null, "meter"),
     gone = element("div"),
@@ -89,6 +90,15 @@ export function course(s) {
   gone.style.width = progress(s) + "%";
   gone.className = won ? "" : "ended";
   bar.append(gone);
+  if (began !== undefined) {
+    const mark = element("i");
+    mark.style.left =
+      progress({
+        level: s.level,
+        tick: s.level.stages.slice(0, began).reduce((v, a) => v + a.ticks, 0),
+      }) + "%";
+    bar.append(mark);
+  }
   box.append(bar, row(left, crates));
   return box;
 }

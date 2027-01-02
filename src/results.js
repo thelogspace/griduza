@@ -3,7 +3,8 @@ import { rules } from "./config.js";
 import { counted, weeks } from "./endless.js";
 import { silhouette } from "./journey.js";
 import { levels } from "./levels.js";
-import { broken, crates, paid, starLimit } from "./game.js";
+import { broken, crates, paid, starLimit, sums } from "./game.js";
+import { shape } from "./about.js";
 import { gain, longWay, mastery, spending } from "./review.js";
 import { vow, vowLine } from "./vow.js";
 import { lossCause, lossReason, nodeName } from "./guide.js";
@@ -29,6 +30,24 @@ function news({ record, closed, less }) {
   const text =
     "Yeni rekor!" + (less > 0 ? " " + less + " kredi daha az harcadın." : "");
   return record ? [element("div", text, "record")] : [];
+}
+
+// The last map shows its three cities around the same small hub the first map began with.
+// A city has its lights on when its packages came.
+const roofs = {
+  c1: '<path fill="#fff6e9" d="M14 40V26h40v14z"/><path fill="#00b8a5" d="M20 26a14 12 0 0 1 28 0z"/><path fill="#fff6e9" d="M8 40V12l3-7 3 7v28zM54 40V12l3-7 3 7v28z"/>',
+  c2: '<path fill="#7ccf6a" d="M0 40L24 6l14 18 8-9 20 25z"/><path fill="#fff" d="M24 6l6 8-6 4-6-3z"/><path fill="#fff6e9" d="M16 40V27h16v13zM36 40V31h14v9z"/><path fill="#ef6a4c" d="M14 28l10-7 10 7zM34 32l9-6 9 6z"/>',
+  c3: '<path fill="#fff6e9" d="M6 40V25h22v15z"/><path fill="#ef6a4c" d="M4 26l13-8 13 8z"/><path fill="#ffb700" d="M44 40V8h4v6h16v4H48v22z"/><path fill="#205479" d="M34 40l3-8h22l-4 8z"/>',
+};
+function panorama(s) {
+  const all = sums(s),
+    spots = { c3: [6, 30], c1: [118, 4], c2: [228, 30] },
+    city = ([id, [x, y]]) => {
+      const { got, need } = all[id],
+        on = got >= 0.9 * need;
+      return `<path stroke="#142a4b" stroke-width="5" stroke-linecap="round" d="M150 84L${x + 33} ${y + 44}"/><g transform="translate(${x} ${y})" opacity="${on ? 1 : 0.5}">${roofs[id]}${on ? '<path fill="#ffdb46" d="M20 33h4v4h-4zM40 33h4v4h-4z"/>' : ""}<text x="33" y="55" stroke="#d6f3fb" stroke-width="4" paint-order="stroke">${nodeName(s, id)}</text></g>`;
+    };
+  return `<svg class="cities" viewBox="0 0 300 112" role="img" aria-label="Üç şehir aynı ağda"><g font-size="13" text-anchor="middle" fill="#142a4b">${Object.entries(spots).map(city).join("")}</g>${shape("H").replace("<svg", '<svg x="128" y="66" width="44" height="44"')}</svg>`;
 }
 
 export function levelResult(s, stars, outcome) {
@@ -87,6 +106,8 @@ export function levelResult(s, stars, outcome) {
     if (way.matches(".whole")) rating.after(way);
     else result.append(way);
   }
+  if (s.levelId === "grand-network")
+    rating.insertAdjacentHTML("afterend", panorama(s));
   if (stars < 3) {
     const gap = paid(s) - starLimit(s.level, stars + 1);
     result.append(
@@ -102,6 +123,7 @@ export function levelResult(s, stars, outcome) {
   // The first time through, a level of the first region says what it was about.
   const won = outcome.first && gain(s);
   if (won) result.append(element("div", won, "goal"));
+  if (outcome.move) result.append(element("div", outcome.move, "goal move"));
   const challenge = mastery(s);
   if (challenge) {
     const note = element(

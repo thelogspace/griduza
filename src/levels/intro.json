@@ -3,6 +3,7 @@
   "version": 1,
   "name": "İlk Hat",
   "place": "Trakya",
+  "why": "Griduza’nın dağıtım ağı sana emanet. İlk paketleri bekleyen iki şehir var.",
   "architecture": "hall",
   "landmarks": {
     "c1": "cottage"
