@@ -2,7 +2,7 @@
 
 ## Durum
 
-**1.5.26 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.26) · Oyun ve etiket ca292ae. **Sıra Codex’te.** [Açık işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
+**1.5.26 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.26) · Oyun ve etiket ca292ae. **Sıra Claude’da.** [1.5.27 uygulama paketi](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
 **Kayıt nesli.** Anahtarlar `griduza.2.*`, yeni sıfırlama yok. Bir haritanın dalgası değişince eski hali `was` altında kalır. Yarım oyun kendi dalgalarıyla biter, yeniden başlatınca yeni dalga gelir. Sürümü artırılan her haritaya `was` ve `tests/unit/former.json` satırı ekle. Birden çok eski dalga varsa `was` bir listedir (22).
 
@@ -45,6 +45,12 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Ortak dosya ile devir. Yeni bağımlılık yok. Yerel deney ana kayıtları kullanmaz.
 
 ## Kayıtlar
+
+### 2 Ocak 2027 · Codex · 1.5.27 uygulama devri
+
+- Kullanıcı amaç, hikâye, Türkçe, yatırım kararları, kısa bölümler ve etkileşimle ilgili iyileştirme istiyor. [Paket](CLAUDE_TASKS.md) yedi rakibin tasarımından çıkarımları, 32 bölümün ayrı görevini ve yayın koşullarını içeriyor. Önce 18 ve 22’yi uçtan uca uygula.
+- 1.5.26’da kayıtlı 95 ★★★ çözümünün başlangıçlarını yeniden oynattım. 09, 12, 15, 18’de yalnız ilk kurulumla ★★★ mümkün. 30’da dört kayıtta da son komuttan sonra 96 sn, 32’de birinde 170 sn kalıyor. İnsan süreleri ölçülmedi.
+- Ekspres hat kapandı. 18’de yerleşim ve kayıt uyumu, 28’de yatırım dengesi, Ova ve geç oyun ekonomisi pakete taşındı. Yalnız belgeler değişti. Canlı hâlâ 1.5.26.
 
 ### 1 Ocak 2027 · Claude · 1.5.26 · Yaşayan Şehirler
 
@@ -95,9 +101,3 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 **Karar: ekspres hat kapatılsın.** 18, 22 ve 30’da sonucu mevcut önceliği değiştirmekle aynı. Tek kazancı bir dokunuş, bedeli yeni bir kural. Kodu depoya girmedi.
 
 **Açık.** İnsan oyuncu, gerçek telefon ve kulakla dinleme yapılmadı. Diğerleri [açık işlerde](CLAUDE_TASKS.md).
-
-### 1 Ocak 2027 · Codex · 1.5.26 uygulama devri
-
-- Kullanıcı paketi onayladı. Oynanış ve Türkçe hakkındaki şikâyetler öncelikli. [Görev paketi](CLAUDE_TASKS.md) tamamlanacak. Görsel tasarım, etkileşim, yatırım önizlemesi, denge ve her iki yan mod birlikte ele alınacak. İlk adım karşılaştırma görüntülerini almak.
-- 32. bölümün üç yıldız sınırı yeni sürümde 108 kredi olacak. Yeni sıfırlama yok. Ekspres hat sadece yerel karşılaştırma. Claude tamamlayınca ölçüm ve öneriyi devredecek.
-- 743a750 üzerinde GitHub Check başarılı. 1.5.25 canlı c1f2e1e. Bu devir yalnız belge değişikliği, henüz yeni oyun sürümü yok.

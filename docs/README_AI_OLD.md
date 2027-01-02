@@ -1,5 +1,11 @@
 # Griduza · Geçmiş kayıtlar
 
+### 1 Ocak 2027 · Codex · 1.5.26 uygulama devri
+
+- Kullanıcı paketi onayladı. Oynanış ve Türkçe hakkındaki şikâyetler öncelikli. [Görev paketi](CLAUDE_TASKS.md) tamamlanacak. Görsel tasarım, etkileşim, yatırım önizlemesi, denge ve her iki yan mod birlikte ele alınacak. İlk adım karşılaştırma görüntülerini almak.
+- 32. bölümün üç yıldız sınırı yeni sürümde 108 kredi olacak. Yeni sıfırlama yok. Ekspres hat sadece yerel karşılaştırma. Claude tamamlayınca ölçüm ve öneriyi devredecek.
+- 743a750 üzerinde GitHub Check başarılı. 1.5.25 canlı c1f2e1e. Bu devir yalnız belge değişikliği, henüz yeni oyun sürümü yok.
+
 ### 1 Ocak 2027 · Codex · 1.5.25 denetimi
 
 - Canlı c1f2e1e. Bu denetimden sonra 1.5.26 onaylandı. Önceki açık işlerdeki 12. bölüm rozet çakışması develop üzerinde düzeltildi. Olmayan hattı yeniden çizme isteği güvenli reddediliyor. Web Audio bulunmuyorsa açılış dokunuş beklemiyor.
