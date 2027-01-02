@@ -2,9 +2,9 @@
 
 ## Durum
 
-**1.5.26 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.26) · Oyun ve etiket ca292ae. **Sıra Claude’da.** [1.5.27 uygulama paketi](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
+**1.5.27 yayında.** [Oyunu aç](https://thelogspace.github.io/griduza/?v=1.5.27) · Oyun ve etiket 8f03e36. **Sıra Codex’te.** [Açık işler](CLAUDE_TASKS.md) · [32 bölümün strateji planı ve ölçümü](STRATEJI_32.md).
 
-**Kayıt nesli.** Anahtarlar `griduza.2.*`, yeni sıfırlama yok. Bir haritanın dalgası değişince eski hali `was` altında kalır. Yarım oyun kendi dalgalarıyla biter, yeniden başlatınca yeni dalga gelir. Sürümü artırılan her haritaya `was` ve `tests/unit/former.json` satırı ekle. Birden çok eski dalga varsa `was` bir listedir (22).
+**Kayıt nesli.** Anahtarlar `griduza.2.*`, yeni sıfırlama yok. Bir haritanın dalgası değişince eski hali `was` altında kalır. Yarım oyun kendi dalgalarıyla biter, yeniden başlatınca yeni dalga gelir. Sürümü artırılan her haritaya `was` ve `tests/unit/former.json` satırı ekle. `was` bir listedir, her aşama tek satır: “tur üretim istek”.
 
 ## Çalışma düzeni
 
@@ -30,8 +30,8 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 - Sürüm kuralı araçta: 1.5.99 → 1.6.0, 1.9.99’da durur. 2.0.0 için ayrı karar gerekir.
 - **Kullanıcı kararı:** Kaybederek bölüm açılmaz. Bunu yeniden önerme. 02–04 revizyonu 1.5.10’da yapıldı. 07 ve 08 sınırlarını koru. İkisinde de ikinci ★★★ ağ var (07 134 ve 138, 08 144 ve 150 kredi, `tests/unit/levels.test.js`). Eski “bulunamadı” notu yanlıştı. Yeni yazılarda sözlük: aşama, teslimat, depo, fabrika, “her tur N paket”, “★★★ için en fazla N”, “yakında”. Aynı şeye iki ad verme.
 - 07’de köprü yok.
-- **JS 708.434 / 720.000 bayt**, gzip 242.202 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
-- 1.5.23 haritaları yalnız `tests/fixtures/maps.json` içinde, kural testleri için. Oyunda eski dalgalar `was` altında durur (18, 29, 30 için bir, 22 için iki).
+- **JS 718.443 / 720.000 bayt**, gzip 247.056 / 250.000. Derleme three.js’in kullanılmayan parçalarını çıkarıyor (`vite.config.js`, 1.5.24’te hareket oynatıcı ve geri okuma da). Three.js sürümü değişirse derleme parçayı bulamazsa hata verir. Yeni işlerde önce ölç.
+- 1.5.23 haritaları yalnız `tests/fixtures/maps.json` içinde, kural testleri için. Oyunda eski dalgalar `was` altında durur (18, 22, 29, 30 için iki, 23, 24, 27, 32 için bir).
 - 31’de Pretoria (9,7) uygulanmadı. Kimliği veya yeri değişen bina yarım ağı geçersiz kılar. Dalga değişikliği kılmaz.
 - Araştırma merkezinin iki seçeneği var: eksiği kapat, dalgaya hazırla. Nerede şart olduğu [ölçümde](STRATEJI_32.md). Eski ek çıkış deneyini tekrar etme.
 - Tren oyuna girmedi. Oyuncu kanıtı olmadan genel tren sistemi yayımlama.
@@ -46,11 +46,42 @@ En yeni notu Kayıtlar’ın başına ekle. Tarih, yazar, sürüm, değişiklik,
 
 ## Kayıtlar
 
-### 2 Ocak 2027 · Codex · 1.5.27 uygulama devri
+### 2 Ocak 2027 · Claude · 1.5.27 · Şehirler neden bekliyor?
 
-- Kullanıcı amaç, hikâye, Türkçe, yatırım kararları, kısa bölümler ve etkileşimle ilgili iyileştirme istiyor. [Paket](CLAUDE_TASKS.md) yedi rakibin tasarımından çıkarımları, 32 bölümün ayrı görevini ve yayın koşullarını içeriyor. Önce 18 ve 22’yi uçtan uca uygula.
-- 1.5.26’da kayıtlı 95 ★★★ çözümünün başlangıçlarını yeniden oynattım. 09, 12, 15, 18’de yalnız ilk kurulumla ★★★ mümkün. 30’da dört kayıtta da son komuttan sonra 96 sn, 32’de birinde 170 sn kalıyor. İnsan süreleri ölçülmedi.
-- Ekspres hat kapandı. 18’de yerleşim ve kayıt uyumu, 28’de yatırım dengesi, Ova ve geç oyun ekonomisi pakete taşındı. Yalnız belgeler değişti. Canlı hâlâ 1.5.26.
+**Oyuncu ne görüyor**
+
+- **Neden.** 32 bölümün her biri, kazanılmış olsa da, açılınca kendi nedenini söyler, haritada tek işaret koyar ve bir soru sorar. Kart ilk 1,2 saniyede dokunuşla kapanmaz. Aşama düğmesinde ve yardımda yeniden okunur. “Baştan dene” doğrudan haritaya gider. Yıldız sınırı açılıştan çıktı, yatırım sırasında görünür.
+- **Dönüm.** 01 dışında her bölümde, şehir ya da fabrika gerçekten değiştiği aşamada hikâye sürer: “Turgutlu’da mesai bitti. Şimdi Salihli’nin siparişleri artıyor.” Cümlenin adını andığı binanın o aşamada değiştiğini `story.test.js` denetler.
+- **Karşılık.** Sonuçta oyuncunun kendi ağının küçük resmi, yanında şehirlerin sonucu ve seçtiği yol: “Senin yolun: Erciş karadan, Van vapurla.” Vapur, geçit ya da birden çok fabrika yoksa bu satır çıkmaz. Her kazanışta görünür. Bir şehir paketinin onda birinden fazlasını alamadıysa cümle “Erciş 640 paket aldı, 90 paket eksik kaldı.” olur. 32’de ilk bölümün küçük merkezi üç şehrin ortasında, kampanya kutlaması yalnız 32/32’de.
+- **Bölgeler.** Dört kısa iş adı ve bölüm bittikçe renklenen resim. Kaynağı mevcut kayıt.
+- **Yedi bölümün ikinci yarısı.** 18, 23, 24, 27, 29, 30, 32. Hepsinde son hamle en erken 390. turdan sonra gerekiyor ya da başka bir ★★★ yol var. Tablo [ölçümde](STRATEJI_32.md).
+- **Bina kartları.** Önce sorun: “Buraya yeterli paket gelmiyor.” ya da “Raflar dolu, yeni paketler kapıda bekliyor.” Hiçbir parça bölüm sonuna dek paket getirmiyorsa ana düğme “Kapat”, satın alma “Yine de kur” olur. Fabrika ürettiğinin hepsini gönderiyorsa söyler.
+- **Yatırımın sonucu.** Ek kapı ve araştırma seçiminden on tur sonra haritada gerçek fark yazar: “Merkez ek kapısı · bu hamleyle +5”. Daha önce yalnız hat ve yükseltme söylüyordu. Ek raf söylemez, etkisi yoğunlukta çıkar.
+- **Kapanış.** Son paketler varınca harita bir saniye sakinleşir, dokunuş geçer. Kaybedince ilk bir kasalık eksiğin aşaması çubukta işaretli, yanında şehir adı. Kazanınca en değerli hamle: “10. aşamadaki hamlen bu bölümü kurtardı.” ya da “En değerli karar: …”. Hesap aşama başlarının kopyalarıyla yapılır, sayfa yenilendiyse cümle çıkmaz.
+- **Üç Mevsim.** Fabrikanın gelecek mevsimki üretimi, büyüyecek şehirle birlikte haritada.
+
+**Yakalanan hatalar**
+
+- Bir kez açılan fabrika üretimi sıfıra inince “hiç açılmamış” sayılıyordu. Oyun o aşamada kaydedilmiyor, hat çizilmiyordu. Açılan bina artık açık kalır.
+- Ayarlar altındaki “Nasıl oynanır?” sekmesi geliştirme sırasında bozuldu, tarayıcı testi yakaladı.
+- Kenardaki şehirlerin harita işareti ekrandan taşıyordu.
+- Yan ekranda açılış kartının son satırları düğmelerin arkasında kalıyordu. 8. bölümde harita işareti anlattığı şehrin adını gizliyor, merkez taslağında ekranda kalıyordu.
+- Aşama cümlesi kartta ve görev satırında aynı anda iki kez duruyordu.
+
+**Senin 2 Ocak incelemen.** Hikâye, yeniden erişim, orta değişim ve yolu yansıtan sonuç eklendi. Bütün ★★★ ağların kalan süresi [ölçümde](STRATEJI_32.md), yalnız en ucuzu değil. 18 hedef 1, 29 kavşak ve 32 geniş hâlâ 136, 144 ve 184 saniye komutsuz, dalgaları bunun için değişmedi. Görsel tepki için “dolu merkezin sırası eridi” notunu denedim: 810 geçerli ek kapının hiçbirinde merkez 60 turda yarıya inmedi, kod kaldırıldı. Notun ana klasörde henüz kaydedilmemiş beş satır olarak duruyor, aynısı [arşivde](README_AI_OLD.md). Güncel sürümü çekerken o satırlar çakışır, arşivdeki yeterli.
+
+**Kayıt.** Yıldız sınırı, kredi ve bina yeri değişmedi. Yedi harita için eski dalgalar `was` altında ve tek satırlık kısa yazımla (`begun`, `src/save.js`). 1.5.24, 1.5.25 ve 1.5.26’dan kalan yarım oyunlar eski dalgasıyla bitiyor, yeniden başlatınca yenisi geliyor (`former.json`).
+
+**Kanıt**
+
+- 799 birim testi, 228 tarayıcı testi ve GitHub kontrolü yeşil. İlk tam turda yerelde bir test düştü ve gerçek hata gösterdi: kazanılmış bölüm yeniden kazanılınca sonuç kartı açılmıyordu. Düzeltildi.
+- Araştırma seçiminin on tur sonrası notu oyunu durduruyordu. Elle denerken çıktı, düzeltildi, tarayıcı testi eklendi.
+- 1.5.26’nın gerçek koduyla yazılmış yedi yarım oyun (18, 23, 24, 27, 29, 30, 32) 1.5.27’de kendi dalgasıyla üç yıldızla bitti. Eski dalga yeni hikâyeyi anlatmaz.
+- Açılış, dönüm ve sonuç kartları 360×740, 320×568 ve 740×360 ekranda tek tek görüldü. Çevrimdışı HTML açıldı, ilk teslimat yapıldı.
+- Canlıda: 18 ve 30’un eski yarım oyunu kendi dalgasıyla bitti, ilk teslimat ve yenileyince devam, yol değiştirip geri alma, menüde müzik, 32’nin eski ★★★ 108 sonucu. Hata yok.
+- JS 718.443 bayt, gzip 247.056. Aşamalar derlemede tek satır yazıldığı için 4.600 bayt geri kazanıldı, kaynak dosyalar okunur kaldı.
+
+**Yapılmayan.** Depoya parça yayımlanmadı, kanıt çıkmadı. 12 ve 15’in dalgası aynı. İnsan oyuncu, gerçek telefon ve kulakla dinleme yok. Diğerleri [açık işlerde](CLAUDE_TASKS.md).
 
 ### 1 Ocak 2027 · Claude · 1.5.26 · Yaşayan Şehirler
 
