@@ -83,7 +83,9 @@ it("tells a change only in the stage in which it really happens", () => {
       expect(text, l.id).toMatch(/^.{15,75}[.?]$/);
     }
   // Another set of waves has no words of its own.
-  expect(begun(level("last-ferry"), 4).turn).toBeUndefined();
+  const old = begun(level("double-peak"), 4);
+  expect([old.why, old.turn]).toEqual([undefined, undefined]);
+  expect(old.end).not.toContain("Buffalo");
 });
 it("tells which way the player chose", () => {
   const way = (id, name) =>

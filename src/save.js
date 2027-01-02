@@ -381,7 +381,10 @@ export const begun = (level, version) => {
     ? {
         ...level,
         ...was,
+        // The new words speak about the new waves only.
+        why: undefined,
         turn: undefined,
+        end: "Bütün şehirler paketini aldı.",
         now: level,
         stages: was.stages.map((line, i) => {
           const [ticks, rate, demand] = line.split(" ");
