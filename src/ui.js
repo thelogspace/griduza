@@ -4822,7 +4822,7 @@ export function createUI(s, view, send, signal, save, swap, travel) {
         : seasons
           ? "İlkbahar"
           : // Who waits and why, the first time. Later the map comes at once.
-            save.best
+            save.best || !s.level.why
             ? s.level.place
             : s.level.why,
     );

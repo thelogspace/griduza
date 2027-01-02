@@ -43,7 +43,7 @@ test("the second level shows its passes, the later cities and no price at first"
   await expect(page.locator("#label-c3")).toHaveText("Aydın · sonra");
   for (const id of ["c2", "c3"]) await free(page, id);
   await expect(purpose).toHaveText(
-    "Aydın da açılacak. Orta geçit kime kalsın?",
+    "Orta geçidi hangi şehrin hattına ayırırsın?",
   );
   await expect(page.locator("#label-p1")).toHaveText("Fabrika");
   // The price in stars is told with the price of the line, and gone with it.
@@ -194,5 +194,56 @@ test("a stroke that ends too early waits there, can be led on and costs nothing"
   await drag("p1", "tile4,6");
   await page.locator("#cancel").tap();
   await expect(words).not.toContainText("Taslak");
+  expect(errors).toEqual([]);
+});
+
+test("a level opens with its reason and a sign, and ends with what came of it", async ({
+  page,
+}) => {
+  const errors = await open(page, async () => {
+      const { openSave } = await import("/src/save.js"),
+        save = openSave();
+      save.settings.reduced = true;
+      save.openAll();
+      if (!save.select("last-ferry", save.state)) throw Error("select");
+    }),
+    tale = page.locator(".arrival"),
+    sign = page.locator(".sign");
+  await expect(tale).toContainText("18. Son Vapur");
+  await expect(tale).toContainText("Van ve Erciş paket bekliyor.");
+  await expect(tale).toBeInViewport({ ratio: 1 });
+  await expect(sign).toHaveText("Yakında burası da açılacak");
+  await expect(sign).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: "test-results/tale.png" });
+  // The first touch on the board puts the story away, the question stays.
+  await tap(page, "p1");
+  await expect(tale).toHaveCount(0);
+  await expect(page.locator("#purpose")).toHaveText(
+    "İlk paketler hangi yoldan gitsin?",
+  );
+  // The same level, won: the first result answers the same cities.
+  await page.goto("/icon.svg");
+  await page.evaluate(async () => {
+    const { openSave } = await import("/src/save.js"),
+      { createState } = await import("/src/game.js"),
+      { play } = await import("/tests/unit/maps.js"),
+      waves = await (await fetch("/tests/unit/waves.json")).json(),
+      save = openSave(),
+      s = play(
+        createState(save.state.level),
+        waves["last-ferry"]["depo"].steps,
+      );
+    s.speed = 0;
+    save.write(s);
+  });
+  await page.goto("/");
+  const dialog = page.locator("dialog");
+  await page.locator("#actions button").first().tap();
+  await expect(dialog).toContainText("Son Vapur tamamlandı");
+  await expect(dialog).toContainText("Van da Erciş de paketini aldı.");
+  // Once won, a new try goes to the map with no more than the name.
+  await page.getByRole("button", { name: "Baştan dene" }).tap();
+  await expect(tale).toHaveCount(0);
+  await expect(sign).toHaveCount(0);
   expect(errors).toEqual([]);
 });
